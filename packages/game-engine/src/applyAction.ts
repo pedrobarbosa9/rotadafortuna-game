@@ -1,0 +1,124 @@
+import { STEP_BOUND_ACTIONS, type GameAction, type GameState, type PlayerId } from '@rota/shared';
+import { Draft, type EngineContext, type EngineResult } from './core/draft';
+import { RuleError } from './core/errors';
+import { getPlayer } from './core/selectors';
+import { deadlineOf, pauseTimer, resumeTimer } from './core/timer';
+import { closeAuction, passBid, placeBid } from './rules/auction';
+import { build, liquidateGroup, sellBuilding } from './rules/building';
+import { payBail, payDebt } from './rules/debt';
+import { abandon, declareBankruptcy } from './rules/elimination';
+import { finishByTime } from './rules/endgame';
+import { spendJailPass } from './rules/jail';
+import { mortgage, redeem } from './rules/mortgage';
+import { acceptTrade, cancelTrade, declineTrade, proposeTrade, pruneTrades } from './rules/trade';
+import { buy, declinePurchase, endTurn, roll, settle } from './rules/turn';
+
+function dispatch(draft: Draft, playerId: PlayerId, action: GameAction): void {
+  switch (action.type) {
+    case 'ROLL':
+      return roll(draft, playerId);
+    case 'PAY_BAIL':
+      return payBail(draft, playerId);
+    case 'USE_JAIL_PASS':
+      return spendJailPass(draft, playerId);
+    case 'BUY':
+      return buy(draft, playerId);
+    case 'DECLINE_PURCHASE':
+      return declinePurchase(draft, playerId);
+    case 'END_TURN':
+      return endTurn(draft, playerId);
+    case 'BID':
+      return placeBid(draft, playerId, action.amount);
+    case 'PASS_BID':
+      return passBid(draft, playerId);
+    case 'BUILD':
+      return build(draft, playerId, action.propertyId);
+    case 'SELL_BUILDING':
+      return sellBuilding(draft, playerId, action.propertyId);
+    case 'LIQUIDATE_GROUP':
+      return liquidateGroup(draft, playerId, action.groupId);
+    case 'MORTGAGE':
+      return mortgage(draft, playerId, action.propertyId);
+    case 'REDEEM':
+      return redeem(draft, playerId, action.propertyId);
+    case 'PAY_DEBT':
+      return payDebt(draft, playerId);
+    case 'DECLARE_BANKRUPTCY':
+      return declareBankruptcy(draft, playerId);
+    case 'PROPOSE_TRADE':
+      return proposeTrade(draft, playerId, action);
+    case 'ACCEPT_TRADE':
+      return acceptTrade(draft, playerId, action.tradeId, action.acknowledgeMortgages);
+    case 'DECLINE_TRADE':
+      return declineTrade(draft, playerId, action.tradeId);
+    case 'CANCEL_TRADE':
+      return cancelTrade(draft, playerId, action.tradeId);
+  }
+}
+
+/**
+ * Aplica a intenção de um jogador. Função pura: devolve um novo estado e os eventos gerados,
+ * ou lança RuleError sem alterar nada.
+ */
+export function applyAction(
+  state: GameState,
+  playerId: PlayerId,
+  action: GameAction,
+  context: EngineContext,
+): EngineResult {
+  if (state.phase === 'GAME_OVER') throw new RuleError('GAME_OVER', 'A partida terminou.');
+  if (getPlayer(state, playerId).status !== 'ACTIVE') {
+    throw new RuleError('ELIMINATED', 'Você não está mais na partida.');
+  }
+  const draft = new Draft(state, context);
+  dispatch(draft, playerId, action);
+  settle(draft);
+  pruneTrades(draft);
+  if (STEP_BOUND_ACTIONS.has(action.type)) draft.state.step += 1;
+  return draft.finish();
+}
+
+/** Ações que só o servidor pode originar. Nunca chegam pela rede. */
+export type SystemAction =
+  | { type: 'ABANDON'; playerId: PlayerId }
+  | { type: 'AUCTION_TIMEOUT' }
+  | { type: 'TIME_UP' }
+  | { type: 'SET_TIMERS'; clockRunning: boolean; auctionRunning: boolean };
+
+function dispatchSystem(draft: Draft, action: SystemAction): void {
+  const { state } = draft;
+  switch (action.type) {
+    case 'ABANDON':
+      if (getPlayer(state, action.playerId).status === 'ACTIVE') abandon(draft, action.playerId);
+      return;
+    case 'AUCTION_TIMEOUT': {
+      const deadline = state.auction && deadlineOf(state.auction.timer);
+      if (deadline !== null && draft.now >= deadline) closeAuction(draft);
+      return;
+    }
+    case 'TIME_UP': {
+      const deadline = state.clock && deadlineOf(state.clock);
+      if (deadline !== null && draft.now >= deadline) finishByTime(draft);
+      return;
+    }
+    case 'SET_TIMERS':
+      if (state.clock) {
+        state.clock = action.clockRunning ? resumeTimer(state.clock, draft.now) : pauseTimer(state.clock, draft.now);
+      }
+      if (state.auction) {
+        const { timer } = state.auction;
+        state.auction.timer = action.auctionRunning ? resumeTimer(timer, draft.now) : pauseTimer(timer, draft.now);
+      }
+      return;
+  }
+}
+
+export function applySystemAction(state: GameState, action: SystemAction, context: EngineContext): EngineResult {
+  if (state.phase === 'GAME_OVER') return { state, events: [] };
+  const draft = new Draft(state, context);
+  dispatchSystem(draft, action);
+  settle(draft);
+  pruneTrades(draft);
+  if (draft.events.length > 0) draft.state.step += 1;
+  return draft.finish();
+}

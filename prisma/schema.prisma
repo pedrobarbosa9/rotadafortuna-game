@@ -1,0 +1,86 @@
+// SQLite no MVP. Para PostgreSQL: trocar o provider aqui e o adaptador em
+// apps/server/src/database/client.ts. Veja docs/ARCHITECTURE.md.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../apps/server/src/database/generated"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Room {
+  id            String       @id
+  code          String       @unique
+  status        String
+  hostId        String
+  settings      String
+  /// Partida em andamento ou a última encerrada. Nulo no lobby.
+  currentGameId String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  players       RoomPlayer[]
+  games         Game[]
+
+  @@index([updatedAt])
+}
+
+model RoomPlayer {
+  id        String  @id
+  roomId    String
+  name      String
+  color     String
+  pawn      String
+  seat      Int
+  ready     Boolean @default(false)
+  hasLeft   Boolean @default(false)
+  /// SHA-256 do token de reconexão. O token em si só existe no aparelho do jogador.
+  tokenHash String  @unique
+  room      Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+}
+
+model Game {
+  id              String             @id
+  roomId          String
+  /// Trava otimista: toda gravação exige a versão anterior exata.
+  version         Int
+  phase           String
+  turn            Int
+  currentPlayerId String
+  /// GameState completo em JSON, incluindo a ordem secreta dos baralhos.
+  state           String
+  winnerId        String?
+  startedAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  finishedAt      DateTime?
+  room            Room               @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  events          GameEvent[]
+  commands        ProcessedCommand[]
+
+  @@index([roomId])
+}
+
+model GameEvent {
+  gameId  String
+  seq     Int
+  type    String
+  payload String
+  at      DateTime
+  game    Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, seq])
+}
+
+/// Comandos já executados. A chave impede que um reenvio por reconexão rode duas vezes.
+model ProcessedCommand {
+  gameId    String
+  playerId  String
+  requestId String
+  at        DateTime @default(now())
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, playerId, requestId])
+}

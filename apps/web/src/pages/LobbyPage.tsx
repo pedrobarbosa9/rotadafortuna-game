@@ -1,0 +1,175 @@
+import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
+import { Check, Copy, Crown, LogOut, WifiOff } from 'lucide-react';
+import { Logo } from '../components/art/Logo';
+import { PawnIcon } from '../components/art/PawnIcon';
+import { PLAYER_HEX } from '../components/art/palette';
+import { PieceEditor } from '../features/lobby/PieceEditor';
+import { SettingsEditor } from '../features/lobby/SettingsEditor';
+import { useAsync } from '../hooks/useAsync';
+import { navigate } from '../hooks/useRoute';
+import { leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
+import { copyInvite } from '../services/share';
+
+export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
+  const { pending, run } = useAsync();
+  const me = room.players.find((player) => player.id === myId);
+  if (!me) return null;
+
+  const isHost = room.hostId === myId;
+  const others = room.players.filter((player) => player.id !== myId);
+  const waitingFor = others.filter((player) => !player.ready);
+  const missing = MIN_PLAYERS - room.players.length;
+  const vacancies = Math.max(0, room.settings.maxPlayers - room.players.length);
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <Logo className="text-5xl" />
+        <button
+          type="button"
+          className="botao botao-mesa botao-compacto"
+          disabled={pending}
+          onClick={() =>
+            run(async () => {
+              await leaveRoom();
+              navigate('/');
+            })
+          }
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          Sair da sala
+        </button>
+      </header>
+
+      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1.1fr_1fr]">
+        <div className="space-y-5">
+          <section className="rounded-xl bg-ouro p-5 text-tinta">
+            <h1 className="font-bold">Código para convidar</h1>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-5xl font-extrabold tracking-[0.12em]" data-codigo={room.code}>
+                {room.code}
+              </p>
+              <button type="button" className="botao botao-papel" onClick={() => void copyInvite(room.code)}>
+                <Copy className="size-4" aria-hidden="true" />
+                Copiar convite
+              </button>
+            </div>
+          </section>
+
+          <section aria-label="Participantes">
+            <ul className="grid gap-2.5 sm:grid-cols-2">
+              {room.players.map((player) => (
+                <Seat
+                  key={player.id}
+                  player={player}
+                  isHost={player.id === room.hostId}
+                  isMe={player.id === myId}
+                  canFree={isHost && !player.connected}
+                />
+              ))}
+              {Array.from({ length: vacancies }, (_, i) => (
+                <li
+                  key={i}
+                  className="hidden min-h-20 items-center justify-center rounded-xl border-2 border-dashed border-mesa-linha text-nevoa sm:flex"
+                >
+                  Lugar livre
+                </li>
+              ))}
+              {vacancies > 0 && (
+                <li className="rounded-xl border-2 border-dashed border-mesa-linha py-2 text-center text-nevoa sm:hidden">
+                  {vacancies === 1 ? '1 lugar livre' : `${vacancies} lugares livres`}
+                </li>
+              )}
+            </ul>
+          </section>
+
+          <section className="rounded-xl bg-mesa-alta p-5">
+            {isHost ? (
+              <>
+                <button
+                  type="button"
+                  className="botao botao-ouro min-h-13 w-full text-lg"
+                  disabled={pending || missing > 0}
+                  onClick={() => run(startGame)}
+                >
+                  Iniciar partida
+                </button>
+                <p className="mt-3 text-center text-sm leading-snug text-nevoa" role="status">
+                  {missing > 0
+                    ? 'Convide pelo menos mais uma pessoa para começar.'
+                    : waitingFor.length > 0
+                      ? `Ainda sem confirmar: ${new Intl.ListFormat('pt-BR').format(waitingFor.map((player) => player.name))}. Você pode iniciar mesmo assim.`
+                      : 'Todo mundo pronto.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  aria-pressed={me.ready}
+                  className={`botao min-h-13 w-full text-lg ${me.ready ? 'botao-esmeralda' : 'botao-ouro'}`}
+                  disabled={pending}
+                  onClick={() => run(() => updatePlayer({ ready: !me.ready }))}
+                >
+                  {me.ready && <Check className="size-5" aria-hidden="true" />}
+                  {me.ready ? 'Pronto para jogar' : 'Estou pronto'}
+                </button>
+                <p className="mt-3 text-center text-sm text-nevoa" role="status">
+                  {me.ready ? 'Aguardando o anfitrião iniciar.' : 'Confira as regras da mesa antes de confirmar.'}
+                </p>
+              </>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-5">
+          <PieceEditor key={me.name} me={me} others={others} />
+          <SettingsEditor settings={room.settings} isHost={isHost} playerCount={room.players.length} />
+        </div>
+      </div>
+    </main>
+  );
+}
+
+interface SeatProps {
+  player: RoomPlayerView;
+  isHost: boolean;
+  isMe: boolean;
+  canFree: boolean;
+}
+
+function Seat({ player, isHost, isMe, canFree }: SeatProps) {
+  const { pending, run } = useAsync();
+  const status = !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
+  return (
+    <li
+      className="sobre-papel flex min-h-20 items-center gap-3 rounded-xl bg-papel py-2 pr-4 pl-3 text-tinta"
+      style={{ boxShadow: `inset 8px 0 0 ${PLAYER_HEX[player.color]}` }}
+      data-participante={player.name}
+    >
+      <PawnIcon pawn={player.pawn} color={player.color} className="ml-1.5 size-14 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-lg leading-tight font-extrabold">
+          {player.name}
+          {isMe && <span className="ml-1.5 text-sm font-semibold text-tinta-media">você</span>}
+        </p>
+        <p className="flex items-center gap-1 text-sm font-semibold text-tinta-media">
+          {!player.connected && <WifiOff className="size-4 text-coral" aria-hidden="true" />}
+          {player.connected && isHost && <Crown className="size-4 text-ouro-fundo" aria-hidden="true" />}
+          {player.connected && !isHost && player.ready && <Check className="size-4 text-esmeralda" strokeWidth={3} aria-hidden="true" />}
+          {status}
+        </p>
+      </div>
+      {canFree && (
+        <button
+          type="button"
+          className="botao botao-papel botao-compacto"
+          disabled={pending}
+          onClick={() => run(() => removeAbsent(player.id))}
+        >
+          Liberar vaga
+        </button>
+      )}
+    </li>
+  );
+}

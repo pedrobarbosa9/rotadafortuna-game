@@ -1,0 +1,152 @@
+# Regras do jogo
+
+Este é o documento de referência das regras. Onde a especificação deixava margem, a escolha está marcada com **Decisão**.
+Valores vêm de [ECONOMY.md](ECONOMY.md); o código de cada regra está em `packages/game-engine/src/rules/`.
+
+## 1. Objetivo e preparação
+
+- De 2 a 6 jogadores. No modo tradicional vence a última pessoa financeiramente ativa.
+- Cada jogador recebe CR$ 1.500.000. O restante fica no banco.
+- **Decisão:** a ordem de jogada é sorteada pelo servidor no início e não muda.
+- Os dois baralhos são embaralhados. Todos partem do Início.
+
+## 2. Turno
+
+1. Lance os dois dados e avance a soma, no sentido horário.
+2. Se completar a volta, receba o salário na hora.
+3. Resolva a casa.
+4. Se tirou dupla, jogue de novo. Se não, administre seus bens e encerre o turno.
+
+**Duplas.** A jogada extra só vem depois de a casa estar totalmente resolvida. Na terceira dupla seguida o peão não anda: vai direto para a detenção, sem salário. Não é possível encerrar o turno devendo a jogada extra.
+
+**Encerramento.** O turno termina quando o jogador encerra, ou sozinho quando ele é detido.
+
+## 3. Casas
+
+| Casa | Efeito |
+| --- | --- |
+| Início | Salário de CR$ 100.000 ao passar ou parar, uma vez por volta |
+| Detenção | Quem para com os dados está só visitando |
+| Praça Livre | Nada acontece |
+| Vá para Detenção | Detido, sem salário, turno encerrado |
+| Malha Fina | Paga CR$ 120.000 ao banco |
+| Restituição | Recebe CR$ 80.000 do banco |
+| Oportunidade e Contratempo | Tira a carta do topo do baralho |
+| Propriedade ou empresa | Compra, aluguel ou nada |
+
+**Decisão:** recuar por carta nunca paga salário, mesmo cruzando ou parando no Início.
+
+## 4. Compra
+
+- Parou em título livre: pode comprar pelo preço de tabela ou recusar.
+- Sem saldo não compra, mas pode antes hipotecar ou vender construções, ainda na mesma decisão.
+- Modo tradicional: recusado, o título continua livre.
+- Modo com leilão: recusado, vai a leilão (seção 10).
+
+## 5. Aluguel
+
+A cobrança é automática. Não há aluguel se o título é do próprio visitante ou está hipotecado. O dono detido continua recebendo.
+
+**Propriedades**
+
+- Com construções: o valor do título para aquele nível.
+- Sem construções: aluguel básico, dobrado se o dono tem o grupo completo e **nenhuma** propriedade dele está hipotecada. Vale para cada terreno vazio, mesmo que outros do grupo já tenham casas.
+
+**Empresas**
+
+- Soma dos dados × taxa do título × multiplicador pela quantidade de empresas do dono (1, 2, 3, 5, 7, 10).
+- **Decisão:** empresas hipotecadas não contam para o multiplicador, pela mesma lógica do grupo completo.
+- **Decisão:** quem chega por carta paga com os dados que lançou no turno.
+
+## 6. Cartas
+
+- 16 de Oportunidade e 16 de Contratempo. A carta usada vai para o descarte; quando o monte acaba, o descarte é embaralhado.
+- As duas cartas de saída da detenção ficam com o jogador até serem usadas ou negociadas. Enquanto isso, não estão em nenhum baralho.
+- **Decisão:** carta que leva a outra casa aplica o efeito completo do destino, inclusive nova carta.
+- **Decisão:** em cartas de cobrança coletiva, cada pagamento é uma dívida separada, resolvida na ordem de jogada.
+
+## 7. Detenção
+
+Entra-se por Vá para Detenção, terceira dupla ou carta. Sai-se de três formas, na própria vez:
+
+1. **Fiança** de CR$ 50.000. Depois lança os dados normalmente, com direito a dupla.
+2. **Dupla.** Anda a soma, mas não ganha jogada extra.
+3. **Carta de saída.** Depois lança os dados normalmente.
+
+São até três tentativas de dupla, uma por turno. Depois da terceira falha, o turno acaba e, **no turno seguinte**, a fiança é obrigatória antes de lançar os dados.
+
+- **Decisão:** esgotadas as tentativas, a carta de saída ainda vale no lugar da fiança.
+- **Decisão:** fiança obrigatória sem saldo vira dívida com o banco (seção 12). Fiança voluntária exige saldo.
+- Detido, o jogador recebe aluguéis, negocia, constrói, vende e hipoteca normalmente.
+
+## 8. Construções
+
+- Exige o grupo completo e sem hipotecas. Só na própria vez, sem decisão pendente.
+- **Uniformidade:** a diferença entre os terrenos do grupo nunca passa de um nível, ao construir e ao vender.
+- Até quatro casas por terreno. O hotel é o quinto nível: exige quatro casas em todo o grupo e devolve ao banco as quatro do terreno.
+- Estoque de 48 casas e 12 hotéis. Sem peça no banco, não se constrói.
+- Venda ao banco pela metade do custo. Vender um hotel devolve quatro casas ao terreno, se o banco as tiver.
+- **Decisão:** é possível vender de uma vez **todas** as construções de um grupo, sem depender do estoque de casas. Sem isso, faltar casas no banco poderia prender um devedor a hotéis invendáveis.
+
+## 9. Hipoteca
+
+- Vale 50% do preço. Só na própria vez, ou para pagar dívida.
+- Proibida enquanto houver construções em qualquer terreno do grupo.
+- Título hipotecado continua com o dono, não cobra aluguel e trava construções no grupo.
+- Resgate: valor da hipoteca mais 20%.
+
+## 10. Leilão (opcional)
+
+- Participam todos os ativos, inclusive quem recusou a compra.
+- Lance inicial de CR$ 10.000 e incrementos de pelo menos CR$ 10.000, sempre dentro do saldo.
+- Dura 20 segundos. Cada lance garante ao menos mais 10.
+- Termina pelo tempo ou quando só resta quem deu o maior lance. Sem lances, o título continua livre.
+- Quem sai do leilão não volta. Quem tem o maior lance não pode sair.
+- **Decisão:** durante o leilão não há negociação nem gestão de bens, para o saldo de cada um ser confiável.
+
+## 11. Negociação
+
+- Entre dois jogadores ativos, a qualquer momento, mesmo fora da vez. Só o leilão bloqueia.
+- Cada lado pode incluir títulos, dinheiro e cartas de saída.
+- Só vale com o aceite do destinatário, e acontece inteira ou não acontece.
+- **Decisão:** os dois lados precisam entregar algo e ao menos um título ou carta deve estar envolvido. Isso impede doações e empréstimos.
+- Terrenos de um grupo com construções não podem ser negociados.
+- **Hipotecados:** continuam hipotecados. Quem recebe paga ao banco 10% do valor da hipoteca (taxa de cartório) e precisa declarar ciência antes de confirmar.
+- **Decisão:** a proposta cai sozinha se um bem trocar de dono, se faltar saldo ou se a situação de hipoteca de algum título mudar. Assim ninguém aceita algo diferente do que viu.
+- Até três propostas abertas por jogador.
+
+## 12. Dívida e falência
+
+Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor. Ele pode vender construções, hipotecar e negociar, e então pagar.
+
+- **Decisão:** a falência só é aceita quando nem vendendo e hipotecando tudo a dívida seria coberta. Quem quer desistir antes pode abandonar a partida.
+
+| Credor | Destino dos bens |
+| --- | --- |
+| Jogador | Construções são vendidas ao banco pela metade. O credor recebe todo o dinheiro, os títulos (hipotecados continuam assim, sem taxa) e as cartas |
+| Banco | Construções e dinheiro voltam ao banco, títulos ficam livres e sem hipoteca, cartas vão para o descarte |
+
+**Decisão:** se outra pessoa quebra fora da própria vez (por carta de cobrança coletiva), o turno de quem está jogando continua.
+
+## 13. Ausência e abandono
+
+- Quem cai mantém tudo. Ninguém decide por essa pessoa e nada é comprado, pago ou vendido em seu nome.
+- No modo com tempo, o relógio para enquanto quem deve decidir estiver ausente.
+- Um lance dado antes de cair continua valendo, porque foi decisão da própria pessoa.
+- Depois de 3 minutos de ausência (configurável), qualquer participante pode seguir sem ela. Nunca é automático.
+- Abandono, voluntário ou não, equivale a falência com o banco. Se houver dívida com um jogador, ele é o credor.
+
+## 14. Fim de partida
+
+**Tradicional:** vence quem restar.
+
+**Com tempo:** ao fim do prazo a partida para na hora. Dívidas em aberto são pagas até onde o saldo alcança, compra ou leilão pendentes são ignorados e os ativos são ordenados pelo patrimônio:
+
+- dinheiro em caixa
+- \+ preço de compra de cada título livre
+- \+ preço menos custo de resgate de cada título hipotecado
+- \+ valor de venda ao banco das construções (metade do custo)
+
+**Desempate:** mais dinheiro; depois mais títulos; depois quem joga mais tarde na ordem, por ter tido menos turnos.
+
+Eliminados ficam atrás dos ativos, na ordem inversa de eliminação.

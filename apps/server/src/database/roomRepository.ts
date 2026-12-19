@@ -1,0 +1,166 @@
+import { pauseTimer } from '@rota/game-engine';
+import type { GameEvent, GameState, Pawn, PlayerColor, PlayerId, RoomSettings, RoomStatus } from '@rota/shared';
+import { RECENT_EVENTS, Room, type Member } from '../rooms/room';
+import type { Database } from './client';
+
+const DAY_MS = 86_400_000;
+
+interface EventRow {
+  seq: number;
+  at: Date;
+  payload: string;
+}
+
+const toEventRow = (gameId: string, { seq, at, ...body }: GameEvent) => ({
+  gameId,
+  seq,
+  type: body.type,
+  payload: JSON.stringify(body),
+  at: new Date(at),
+});
+
+const fromEventRow = (row: EventRow): GameEvent =>
+  ({ ...JSON.parse(row.payload), seq: row.seq, at: row.at.getTime() }) as GameEvent;
+
+const toGameColumns = (state: GameState) => ({
+  version: state.version,
+  phase: state.phase,
+  turn: state.turn,
+  currentPlayerId: state.currentPlayerId,
+  state: JSON.stringify(state),
+  winnerId: state.result?.winnerId ?? null,
+  finishedAt: state.endedAt === null ? null : new Date(state.endedAt),
+});
+
+export class RoomRepository {
+  constructor(private readonly db: Database) {}
+
+  async isCodeTaken(code: string): Promise<boolean> {
+    return (await this.db.room.count({ where: { code } })) > 0;
+  }
+
+  /** Grava sala e participantes como um conjunto só. */
+  async saveRoom(room: Room): Promise<void> {
+    const columns = {
+      status: room.status,
+      hostId: room.hostId,
+      settings: JSON.stringify(room.settings),
+      currentGameId: room.game?.id ?? null,
+    };
+    await this.db.$transaction([
+      this.db.room.upsert({
+        where: { id: room.id },
+        create: { id: room.id, code: room.code, ...columns },
+        update: columns,
+      }),
+      this.db.roomPlayer.deleteMany({
+        where: { roomId: room.id, id: { notIn: room.members.map((member) => member.id) } },
+      }),
+      ...room.members.map(({ id, name, color, pawn, seat, ready, hasLeft, tokenHash }) => {
+        const data = { name, color, pawn, seat, ready, hasLeft, tokenHash };
+        return this.db.roomPlayer.upsert({
+          where: { id },
+          create: { id, roomId: room.id, ...data },
+          update: data,
+        });
+      }),
+    ]);
+  }
+
+  async deleteRoom(roomId: string): Promise<void> {
+    await this.db.room.deleteMany({ where: { id: roomId } });
+  }
+
+  async createGame(roomId: string, state: GameState, events: GameEvent[]): Promise<void> {
+    await this.db.$transaction([
+      this.db.game.create({
+        data: { id: state.id, roomId, ...toGameColumns(state), startedAt: new Date(state.startedAt) },
+      }),
+      this.db.room.update({ where: { id: roomId }, data: { status: 'PLAYING', currentGameId: state.id } }),
+      this.db.gameEvent.createMany({ data: events.map((event) => toEventRow(state.id, event)) }),
+    ]);
+  }
+
+  /**
+   * Grava uma transição inteira ou nada: estado, eventos e o comando que a originou. A condição
+   * na versão anterior garante que duas gravações nunca partam do mesmo estado.
+   */
+  async saveTransition(
+    roomId: string,
+    previousVersion: number,
+    state: GameState,
+    events: GameEvent[],
+    command: { playerId: PlayerId; requestId: string } | null,
+  ): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      const { count } = await tx.game.updateMany({
+        where: { id: state.id, version: previousVersion },
+        data: toGameColumns(state),
+      });
+      if (count !== 1) throw new Error(`Versão ${previousVersion} da partida ${state.id} já foi substituída.`);
+      if (events.length > 0) {
+        await tx.gameEvent.createMany({ data: events.map((event) => toEventRow(state.id, event)) });
+      }
+      if (command) await tx.processedCommand.create({ data: { gameId: state.id, ...command } });
+      if (state.phase === 'GAME_OVER') {
+        await tx.room.update({ where: { id: roomId }, data: { status: 'FINISHED' } });
+      }
+    });
+  }
+
+  async eventsBefore(gameId: string, beforeSeq: number, limit: number): Promise<GameEvent[]> {
+    const rows = await this.db.gameEvent.findMany({
+      where: { gameId, seq: { lt: beforeSeq } },
+      orderBy: { seq: 'desc' },
+      take: limit,
+    });
+    return rows.reverse().map(fromEventRow);
+  }
+
+  /** Reconstrói a sala do banco, com todos desconectados e os relógios parados. */
+  async loadRoom(code: string): Promise<Room | null> {
+    const row = await this.db.room.findUnique({ where: { code }, include: { players: true } });
+    if (!row) return null;
+
+    const now = Date.now();
+    const room = new Room(row.id, row.code, row.hostId, JSON.parse(row.settings) as RoomSettings);
+    room.status = row.status as RoomStatus;
+    room.members = row.players
+      .map((player): Member => ({
+        id: player.id,
+        name: player.name,
+        color: player.color as PlayerColor,
+        pawn: player.pawn as Pawn,
+        seat: player.seat,
+        ready: player.ready,
+        tokenHash: player.tokenHash,
+        hasLeft: player.hasLeft,
+        socketId: null,
+        disconnectedAt: now,
+      }))
+      .sort((a, b) => a.seat - b.seat);
+
+    if (row.currentGameId) await this.loadGameInto(room, row.currentGameId);
+    return room;
+  }
+
+  private async loadGameInto(room: Room, gameId: string): Promise<void> {
+    const game = await this.db.game.findUniqueOrThrow({ where: { id: gameId }, include: { commands: true } });
+    const state = JSON.parse(game.state) as GameState;
+    // O tempo em que o servidor ficou fora do ar não é descontado de ninguém.
+    const savedAt = game.updatedAt.getTime();
+    if (state.clock) state.clock = pauseTimer(state.clock, savedAt);
+    if (state.auction) state.auction.timer = pauseTimer(state.auction.timer, savedAt);
+    room.game = state;
+    room.recentEvents = await this.eventsBefore(gameId, state.eventSeq + 1, RECENT_EVENTS);
+    room.processedCommands = new Set(game.commands.map((item) => `${item.playerId}:${item.requestId}`));
+  }
+
+  async deleteStaleRooms(retentionDays: number): Promise<number> {
+    const cutoff = new Date(Date.now() - retentionDays * DAY_MS);
+    const { count } = await this.db.room.deleteMany({
+      where: { updatedAt: { lt: cutoff }, games: { none: { updatedAt: { gte: cutoff } } } },
+    });
+    return count;
+  }
+}

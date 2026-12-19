@@ -1,0 +1,209 @@
+@import 'tailwindcss';
+@import './board.css';
+@import './pieces.css';
+
+/*
+  Princípio: papel é jogo, azul é mesa. Tudo que pertence à partida (casas, títulos, cartas,
+  fichas) é papel claro; a interface em volta é a mesa azul-marinho.
+*/
+@theme {
+  --font-sans: 'Gabarito Variable', system-ui, sans-serif;
+  --font-cond: 'Sofia Sans Condensed Variable', 'Arial Narrow', sans-serif;
+
+  --color-mesa: #0f2346;
+  --color-mesa-alta: #183160;
+  --color-mesa-linha: #2c4a82;
+  --color-nevoa: #b9c8e6;
+  --color-cobalto: #1f4fd8;
+  --color-cobalto-fundo: #173da8;
+  --color-ouro: #f5b82e;
+  --color-ouro-fundo: #c98a0c;
+  --color-esmeralda: #0b7a56;
+  --color-esmeralda-fundo: #075a3f;
+  --color-coral: #cf3d25;
+  --color-coral-fundo: #9c2a17;
+  --color-terracota: #a84a2b;
+  --color-papel: #fffdf7;
+  --color-papel-sombra: #ece7da;
+  --color-tinta: #14213d;
+  --color-tinta-media: #4d5a78;
+
+  --breakpoint-mesa: 1100px;
+}
+
+@layer base {
+  html {
+    background: var(--color-mesa);
+    color: var(--color-papel);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-feature-settings: 'tnum';
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ouro);
+    outline-offset: 2px;
+  }
+  .sobre-papel :focus-visible,
+  .tile:focus-visible {
+    outline-color: var(--color-cobalto);
+  }
+}
+
+/* Valores em dinheiro: sempre condensados e alinhados por dígito. */
+@utility dinheiro {
+  font-family: var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Placa de rua esmaltada: a marca, a vez do jogador e os títulos de tela. */
+@utility placa {
+  background: var(--color-cobalto);
+  color: var(--color-papel);
+  border-radius: 0.5em;
+  box-shadow:
+    inset 0 0 0 0.12em var(--color-cobalto),
+    inset 0 0 0 0.22em var(--color-papel),
+    0 0.14em 0 var(--color-cobalto-fundo);
+}
+
+/* Na camada de componentes, para que os utilitários do Tailwind possam ajustar cada uso. */
+@layer components {
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 8px;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    background: var(--botao-cor);
+    color: var(--botao-texto);
+    box-shadow: 0 3px 0 var(--botao-base);
+    transition:
+      transform 90ms,
+      box-shadow 90ms,
+      filter 120ms;
+  }
+  .botao:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+  .botao:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--botao-base);
+  }
+  .botao:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+  }
+  .botao-ouro {
+    --botao-cor: var(--color-ouro);
+    --botao-base: var(--color-ouro-fundo);
+    --botao-texto: var(--color-tinta);
+  }
+  .botao-esmeralda {
+    --botao-cor: var(--color-esmeralda);
+    --botao-base: var(--color-esmeralda-fundo);
+    --botao-texto: #fff;
+  }
+  .botao-coral {
+    --botao-cor: var(--color-coral);
+    --botao-base: var(--color-coral-fundo);
+    --botao-texto: #fff;
+  }
+  .botao-papel {
+    border: 2px solid #c9c2b0;
+    --botao-cor: var(--color-papel);
+    --botao-base: #c9c2b0;
+    --botao-texto: var(--color-tinta);
+  }
+  .botao-mesa {
+    --botao-cor: var(--color-mesa-alta);
+    --botao-base: #0a1934;
+    --botao-texto: var(--color-papel);
+  }
+  .botao-compacto {
+    min-height: 2.25rem;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.875rem;
+  }
+
+  .campo {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    border: 2px solid var(--color-tinta);
+    background: var(--color-papel);
+    color: var(--color-tinta);
+    font-weight: 600;
+  }
+  .campo::placeholder {
+    color: #7d869b;
+    font-weight: 500;
+  }
+
+  /* Janelas usam <dialog>: foco preso e Esc já vêm do navegador. */
+  .janela {
+    margin: auto;
+    width: min(100vw - 1.5rem, var(--janela-largura, 30rem));
+    max-height: min(100dvh - 1.5rem, 56rem);
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: var(--color-papel);
+    color: var(--color-tinta);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .janela::backdrop {
+    background: rgb(6 15 34 / 0.72);
+  }
+  .janela[open] {
+    animation: abrir 180ms ease-out;
+  }
+  @keyframes abrir {
+    from {
+      transform: translateY(14px);
+      opacity: 0;
+    }
+  }
+  @media (max-width: 640px) {
+    .janela {
+      margin: auto 0 0;
+      width: 100vw;
+      max-width: none;
+      max-height: 92dvh;
+      border-radius: 16px 16px 0 0;
+    }
+  }
+}
+
+.rolagem {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-mesa-linha) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

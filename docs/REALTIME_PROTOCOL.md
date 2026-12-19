@@ -1,0 +1,81 @@
+# Protocolo em tempo real
+
+Socket.IO, com tipos em `packages/shared/src/protocol.ts` e validação Zod de tudo que chega. Cada sala é um canal próprio.
+
+## Princípios
+
+1. **O cliente envia intenções.** Nenhuma ação carrega preço, saldo ou resultado de dado. Campos extras são recusados.
+2. **A identidade é da conexão.** Ao criar, entrar ou retomar, o servidor amarra jogador e sala ao socket. Comandos não informam quem age, então não há como agir por outra pessoa.
+3. **Gravar antes de publicar.** Ninguém vê uma jogada que o banco não confirmou.
+4. **O estado oficial sempre vai inteiro.** Cada atualização traz o estado público completo e os eventos que levaram a ele. Eventos servem para animar e narrar, nunca para reconstruir o estado.
+
+## Cliente para servidor
+
+Toda mensagem recebe resposta `{ ok: true, data }` ou `{ ok: false, error: { code, message } }`, com a mensagem pronta para exibir.
+
+| Evento | Uso |
+| --- | --- |
+| `room:create` `{ name }` | Cria a sala e devolve a sessão com o token |
+| `room:peek` `{ code }` | Prévia pública antes de entrar |
+| `room:join` `{ code, name }` | Entra no lobby e devolve a sessão com o token |
+| `room:resume` `{ code, token }` | Recupera a participação |
+| `room:leave` | Sai; durante a partida é abandono |
+| `room:settings` | Anfitrião muda as regras; todos precisam confirmar de novo |
+| `room:rematch` | Anfitrião volta ao lobby depois do fim |
+| `player:update` | Apelido, cor, peão e confirmação |
+| `player:remove-absent` `{ playerId }` | Segue sem quem caiu |
+| `game:start` | Anfitrião inicia |
+| `game:action` | Qualquer ação de jogo (abaixo) |
+| `game:sync` | Pede a sessão completa |
+| `game:history` `{ beforeSeq }` | Página de eventos anteriores |
+
+### `game:action`
+
+```ts
+{
+  gameId: string,
+  requestId: string,      // único por comando
+  expectedStep?: number,  // obrigatório nas ações de turno
+  action: { type: 'ROLL' } | { type: 'BID', amount } | ...
+}
+```
+
+Os tipos de ação estão em `packages/shared/src/actions.ts`. A especificação sugeria um evento por ação (`game:roll`, `game:buy`...). Um evento único com união discriminada dá o mesmo resultado com uma só validação, fila e proteção contra repetição.
+
+## Servidor para cliente
+
+| Evento | Conteúdo |
+| --- | --- |
+| `room:update` | Sala, participantes, conexão e prazo de abandono |
+| `game:update` | Estado público, eventos novos e relógio do servidor |
+| `player:presence` | Caiu, voltou ou saiu, durante a partida |
+| `session:replaced` | A mesma identidade foi aberta em outro lugar |
+
+A ordem dos baralhos nunca sai do servidor: o cliente recebe só as contagens.
+
+## Comandos repetidos e atrasados
+
+- **Reenvio** (`requestId`): o comando executado fica registrado na mesma transação do seu efeito. Recebê-lo de novo confirma sem repetir, mesmo depois de reiniciar o servidor.
+- **Clique duplo** (`expectedStep`): `state.step` avança a cada ação de turno. Depois de uma dupla a fase continua sendo "lançar dados", mas o passo mudou, e o segundo clique recebe `STALE_STEP`.
+- **Corrida entre jogadores**: cada sala processa um comando por vez, em fila.
+
+## Reconexão
+
+1. O token (256 bits) é entregue uma vez, só ao dono, e fica no aparelho. O servidor guarda apenas o SHA-256.
+2. Na queda, o jogador aparece como desconectado e as decisões dele ficam em espera.
+3. Ao voltar, o cliente envia `room:resume` e recebe o estado atual com os últimos 80 eventos.
+4. Se a resposta de um comando se perdeu, o cliente o reenvia com o mesmo `requestId`.
+
+## Limites
+
+| Limite | Valor |
+| --- | --- |
+| Tamanho de mensagem | 16 KB |
+| Mensagens por conexão | rajada de 40, depois 12 por segundo |
+| Criação de salas por IP | rajada de 10, depois 2 por minuto |
+| Códigos consultados por IP | rajada de 30, depois 1 a cada 2 segundos |
+| Origem | a própria página ou `ALLOWED_ORIGINS` |
+
+## Erros
+
+`INVALID_PAYLOAD`, `RATE_LIMITED`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_STARTED`, `NAME_TAKEN`, `CHOICE_TAKEN`, `NOT_IN_ROOM`, `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `INVALID_TOKEN`, `STALE_STEP`, `RULE` (recusa do mecanismo de regras), `NOT_ALLOWED`, `INTERNAL`.

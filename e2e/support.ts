@@ -1,0 +1,133 @@
+import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
+import { CONTROL_PORT } from './ports';
+
+const control = `http://127.0.0.1:${CONTROL_PORT}`;
+
+/** Define as faces das próximas rolagens do servidor de testes. */
+export async function nextDice(...faces: number[]): Promise<void> {
+  await fetch(`${control}/dados?faces=${faces.join(',')}`);
+}
+
+export async function restartServer(): Promise<void> {
+  await fetch(`${control}/reiniciar`);
+}
+
+interface Scenario {
+  players?: Record<string, { cash?: number; position?: number; jailed?: boolean }>;
+  properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
+}
+
+/** Um jogador e sua janela, em um contexto isolado como se fosse outro aparelho. */
+export class Player {
+  constructor(
+    readonly name: string,
+    readonly page: Page,
+  ) {}
+
+  button(name: string | RegExp) {
+    return this.page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
+  }
+
+  async roll(first: number, second: number): Promise<void> {
+    await nextDice(first, second);
+    await this.button('Lançar dados').click();
+  }
+
+  async endTurn(): Promise<void> {
+    await this.button('Encerrar turno').click();
+  }
+
+  async expectCash(name: string, formatted: string): Promise<void> {
+    await expect(this.page.locator(`[data-saldo="${name}"]`)).toHaveText(`CR$ ${formatted}`);
+  }
+
+  async expectPosition(name: string, position: number): Promise<void> {
+    await expect(this.page.locator(`[data-peao="${name}"]`)).toHaveAttribute('data-posicao', String(position));
+  }
+
+  space(id: string) {
+    return this.page.locator(`[data-casa="${id}"]`);
+  }
+
+  async expectHistory(text: string | RegExp): Promise<void> {
+    await expect(this.page.getByRole('list', { name: 'Histórico da partida' }).getByText(text).last()).toBeVisible();
+  }
+}
+
+export interface Table {
+  code: string;
+  players: Player[];
+  /** Na ordem de jogada sorteada pelo servidor. */
+  seats: Player[];
+  arrange(scenario: Scenario): Promise<void>;
+}
+
+export async function openLobby(
+  browser: Browser,
+  names: string[],
+  options: BrowserContextOptions[] = [],
+): Promise<{ code: string; players: Player[] }> {
+  const players: Player[] = [];
+  let code = '';
+  for (const [index, name] of names.entries()) {
+    const context = await browser.newContext(options[index]);
+    const player = new Player(name, await context.newPage());
+    players.push(player);
+    await player.page.goto('/');
+    await player.page.getByLabel('Seu apelido').fill(name);
+    if (index === 0) {
+      await player.button('Criar partida').click();
+      code = (await player.page.locator('[data-codigo]').getAttribute('data-codigo'))!;
+    } else {
+      await player.page.getByLabel('Recebeu um convite?').fill(code);
+      await player.button('Entrar em partida').click();
+    }
+    await expect(player.page.locator(`[data-participante="${name}"]`)).toBeVisible();
+  }
+  return { code, players };
+}
+
+export async function startTable(
+  browser: Browser,
+  names: string[],
+  options: BrowserContextOptions[] = [],
+  beforeStart?: (host: Player) => Promise<void>,
+): Promise<Table> {
+  const { code, players } = await openLobby(browser, names, options);
+  const host = players[0]!;
+  await beforeStart?.(host);
+  await host.button('Iniciar partida').click();
+  for (const { page } of players) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+
+  const order = await host.page
+    .locator('[data-jogador]')
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-jogador')));
+  const seats = order.map((name) => players.find((player) => player.name === name)!);
+
+  return {
+    code,
+    players,
+    seats,
+    async arrange(scenario) {
+      const response = await fetch(`${control}/cenario`, {
+        method: 'POST',
+        body: JSON.stringify({ code, ...scenario }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      // O servidor religa; cada janela cai e recupera a própria sessão sozinha.
+      for (const { page } of players) {
+        await expect(page.getByRole('alert')).toBeHidden({ timeout: 15_000 });
+        for (const [name, { position }] of Object.entries(scenario.players ?? {})) {
+          if (position === undefined) continue;
+          await expect(page.locator(`[data-peao="${name}"]`)).toHaveAttribute('data-posicao', String(position), {
+            timeout: 15_000,
+          });
+        }
+      }
+    },
+  };
+}
+
+export async function closeAll(browser: Browser): Promise<void> {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+}

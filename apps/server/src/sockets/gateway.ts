@@ -1,0 +1,268 @@
+import type { Server as HttpServer } from 'node:http';
+import {
+  createRoomSchema,
+  gameCommandSchema,
+  historySchema,
+  joinRoomSchema,
+  peekRoomSchema,
+  removeAbsentSchema,
+  resumeRoomSchema,
+  roomSettingsSchema,
+  updatePlayerSchema,
+  type Ack,
+  type ClientToServerEvents,
+  type ServerToClientEvents,
+  type Session,
+} from '@rota/shared';
+import { toPublicState, type Rng } from '@rota/game-engine';
+import { Server, type Socket } from 'socket.io';
+import type { ZodType, z } from 'zod';
+import type { ServerConfig } from '../config';
+import type { RoomRepository } from '../database/roomRepository';
+import { GameService } from '../game/gameService';
+import { isOriginAllowed } from '../middleware/origin';
+import { KeyedRateLimiter, TokenBucket } from '../middleware/rateLimit';
+import type { Broadcaster } from '../rooms/broadcaster';
+import { toRoomPreview, toRoomView, type Member, type Room } from '../rooms/room';
+import { RoomService } from '../rooms/roomService';
+import { RoomStore } from '../rooms/roomStore';
+import { AppError, toAckError } from '../services/errors';
+
+/** Identidade amarrada à conexão pelo servidor. O cliente nunca a informa em um comando. */
+interface SocketIdentity {
+  roomCode: string;
+  playerId: string;
+}
+interface SocketData {
+  identity?: SocketIdentity;
+}
+
+type GameServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
+type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
+type EventName = keyof ClientToServerEvents;
+type RawListener = (...args: unknown[]) => void;
+
+const MAX_MESSAGE_BYTES = 16 * 1024;
+const VIOLATIONS_BEFORE_DISCONNECT = 40;
+
+export interface Gateway {
+  io: GameServer;
+  store: RoomStore;
+  sweep(): void;
+  /** Encerra as conexões e espera as gravações em andamento. */
+  close(): Promise<void>;
+}
+
+export function createGateway(
+  httpServer: HttpServer,
+  repository: RoomRepository,
+  config: ServerConfig,
+  rng: Rng,
+): Gateway {
+  const io: GameServer = new Server(httpServer, {
+    maxHttpBufferSize: MAX_MESSAGE_BYTES,
+    // Detecta queda de conexão em cerca de 20 segundos no pior caso.
+    pingInterval: 10_000,
+    pingTimeout: 10_000,
+    cors: { origin: config.allowedOrigins },
+    allowRequest: (request, done) => {
+      const allowed = isOriginAllowed(request, config.allowedOrigins);
+      done(allowed ? null : 'Origem não permitida', allowed);
+    },
+  });
+
+  const broadcaster: Broadcaster = {
+    roomChanged: (room) => void io.to(room.id).emit('room:update', toRoomView(room, config.abandonGraceMs)),
+    gameChanged: (room, events) => {
+      if (!room.game) return;
+      io.to(room.id).emit('game:update', { state: toPublicState(room.game), events, serverNow: Date.now() });
+    },
+    presence: (room, playerId, kind) => void io.to(room.id).emit('player:presence', { playerId, kind }),
+  };
+
+  const store = new RoomStore(repository);
+  const games = new GameService(repository, broadcaster, rng);
+  const rooms = new RoomService(store, repository, games, broadcaster, config);
+
+  const factor = config.rateLimitFactor;
+  // Criar salas é caro; tentar códigos é o caminho de quem quer adivinhar convites.
+  const createLimiter = new KeyedRateLimiter(10 * factor, (1 / 30) * factor);
+  const codeLimiter = new KeyedRateLimiter(30 * factor, 0.5 * factor);
+
+  const addressOf = (socket: GameSocket): string => {
+    const forwarded = socket.handshake.headers['x-forwarded-for'];
+    if (config.trustProxy && typeof forwarded === 'string') return forwarded.split(',').at(-1)!.trim();
+    return socket.handshake.address;
+  };
+  const throttle = (limiter: KeyedRateLimiter, socket: GameSocket): void => {
+    if (!limiter.take(addressOf(socket))) {
+      throw new AppError('RATE_LIMITED', 'Muitas tentativas seguidas. Espere um minuto e tente de novo.');
+    }
+  };
+
+  const toSession = (room: Room, member: Member): Session => ({
+    room: toRoomView(room, config.abandonGraceMs),
+    playerId: member.id,
+    game: games.snapshot(room),
+  });
+
+  /** Solta a identidade atual do socket, como se ele tivesse caído daquela sala. */
+  async function release(socket: GameSocket): Promise<void> {
+    const { identity } = socket.data;
+    if (!identity) return;
+    socket.data.identity = undefined;
+    const room = await store.get(identity.roomCode);
+    await socket.leave(room.id);
+    await room.queue.run(() => rooms.disconnect(room, identity.playerId, socket.id));
+  }
+
+  async function bind(socket: GameSocket, room: Room, member: Member): Promise<void> {
+    socket.data.identity = { roomCode: room.code, playerId: member.id };
+    await socket.join(room.id);
+  }
+
+  function dropReplacedSocket(socketId: string | null, room: Room): void {
+    const old = socketId ? io.sockets.sockets.get(socketId) : undefined;
+    if (!old) return;
+    old.data.identity = undefined;
+    void old.leave(room.id);
+    old.emit('session:replaced');
+  }
+
+  const pendingReleases = new Set<Promise<void>>();
+
+  io.on('connection', (socket) => {
+    const bucket = new TokenBucket(40 * factor, 12 * factor);
+    let violations = 0;
+
+    /** Toda mensagem passa por aqui: frequência, formato, execução e resposta padronizada. */
+    function register(event: EventName, schema: ZodType | null, run: (payload: never) => Promise<unknown>): void {
+      const listener: RawListener = (...args) => {
+        const reply = args.at(-1);
+        if (typeof reply !== 'function') return;
+        const respond = reply as (ack: Ack<unknown>) => void;
+        if (!bucket.take()) {
+          violations += 1;
+          if (violations > VIOLATIONS_BEFORE_DISCONNECT) socket.disconnect(true);
+          respond({ ok: false, error: { code: 'RATE_LIMITED', message: 'Calma! Espere um instante antes de agir de novo.' } });
+          return;
+        }
+        Promise.resolve()
+          .then(() => run((schema ? schema.parse(args[0]) : undefined) as never))
+          .then((data) => respond({ ok: true, data: data ?? null }))
+          .catch((error: unknown) => respond({ ok: false, error: toAckError(error) }));
+      };
+      (socket as unknown as { on(name: string, fn: RawListener): void }).on(event, listener);
+    }
+
+    function on<S extends ZodType>(
+      event: EventName,
+      schema: S,
+      run: (payload: z.output<S>) => Promise<unknown>,
+    ): void {
+      register(event, schema, run as (payload: never) => Promise<unknown>);
+    }
+
+    /** Executa na fila da sala, com a identidade que o servidor amarrou a este socket. */
+    async function inRoom<T>(run: (room: Room, playerId: string) => Promise<T> | T): Promise<T> {
+      const { identity } = socket.data;
+      if (!identity) throw new AppError('NOT_IN_ROOM', 'Você não está em uma sala.');
+      const room = await store.get(identity.roomCode);
+      return room.queue.run(() => {
+        const member = room.findMember(identity.playerId);
+        if (!member || member.socketId !== socket.id) {
+          throw new AppError('NOT_IN_ROOM', 'Sua conexão com essa sala não está mais ativa.');
+        }
+        return run(room, identity.playerId);
+      });
+    }
+
+    on('room:create', createRoomSchema, async ({ name }) => {
+      throttle(createLimiter, socket);
+      await release(socket);
+      const { room, member, token } = await rooms.create(name, socket.id);
+      await bind(socket, room, member);
+      return { ...toSession(room, member), token };
+    });
+
+    on('room:peek', peekRoomSchema, async ({ code }) => {
+      throttle(codeLimiter, socket);
+      return toRoomPreview(await store.get(code));
+    });
+
+    on('room:join', joinRoomSchema, async ({ code, name }) => {
+      throttle(codeLimiter, socket);
+      const room = await store.get(code);
+      await release(socket);
+      return room.queue.run(async () => {
+        const { member, token } = await rooms.join(room, name, socket.id);
+        await bind(socket, room, member);
+        return { ...toSession(room, member), token };
+      });
+    });
+
+    on('room:resume', resumeRoomSchema, async ({ code, token }) => {
+      throttle(codeLimiter, socket);
+      const room = await store.get(code);
+      if (socket.data.identity && socket.data.identity.roomCode !== code) await release(socket);
+      const previous = socket.data.identity;
+      return room.queue.run(async () => {
+        const { member, replacedSocketId } = await rooms.resume(room, token, socket.id);
+        if (previous && previous.playerId !== member.id) {
+          await rooms.disconnect(room, previous.playerId, socket.id);
+        }
+        dropReplacedSocket(replacedSocketId, room);
+        await bind(socket, room, member);
+        return toSession(room, member);
+      });
+    });
+
+    register('room:leave', null, async () => {
+      await inRoom(async (room, playerId) => {
+        await rooms.leave(room, playerId);
+        socket.data.identity = undefined;
+        await socket.leave(room.id);
+      });
+    });
+
+    on('room:settings', roomSettingsSchema, (settings) =>
+      inRoom((room, playerId) => rooms.updateSettings(room, playerId, settings)),
+    );
+    on('player:update', updatePlayerSchema, (changes) =>
+      inRoom((room, playerId) => rooms.updatePlayer(room, playerId, changes)),
+    );
+    on('player:remove-absent', removeAbsentSchema, ({ playerId: targetId }) =>
+      inRoom((room, playerId) => rooms.removeAbsent(room, playerId, targetId)),
+    );
+    register('room:rematch', null, () => inRoom((room, playerId) => rooms.rematch(room, playerId)));
+    register('game:start', null, () => inRoom((room, playerId) => rooms.start(room, playerId)));
+    on('game:action', gameCommandSchema, (command) =>
+      inRoom((room, playerId) => games.act(room, playerId, command)),
+    );
+    register('game:sync', null, () =>
+      inRoom((room, playerId) => toSession(room, room.findMember(playerId)!)),
+    );
+    on('game:history', historySchema, ({ beforeSeq }) => inRoom((room) => games.history(room, beforeSeq)));
+
+    socket.on('disconnect', () => {
+      const pending = release(socket)
+        .catch((error) => console.error('[desconexão]', error))
+        .finally(() => pendingReleases.delete(pending));
+      pendingReleases.add(pending);
+    });
+  });
+
+  return {
+    io,
+    store,
+    sweep() {
+      createLimiter.sweep();
+      codeLimiter.sweep();
+    },
+    async close() {
+      await io.close();
+      await Promise.all(pendingReleases);
+      await store.close();
+    },
+  };
+}

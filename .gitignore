@@ -1,0 +1,42 @@
+# Dependências
+node_modules/
+
+# Saídas de build e código gerado
+dist/
+/apps/server/src/database/generated/
+*.tsbuildinfo
+.vite/
+
+# Banco local. Com a barra inicial, para não ignorar packages/game-engine/src/data.
+/data/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Segredos e configuração da máquina
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.claude/settings.local.json
+
+# Testes
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Temporários e logs
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,174 @@
+import {
+  BOARD,
+  activeCompanyCount,
+  companyMultiplier,
+  getGroup,
+  getPlayer,
+  getTitle,
+  hasActiveMonopoly,
+  mortgageValue,
+  redeemCost,
+} from '@rota/game-engine';
+import { formatMoney, type CompanyTitle, type GameView, type LandTitle, type PropertyId } from '@rota/shared';
+import { buildingLabel } from '../../components/art/Buildings';
+import { MotifFill } from '../../components/art/Motif';
+import { PawnIcon } from '../../components/art/PawnIcon';
+import { GROUP_COLORS } from '../../components/art/palette';
+import { CompanyIcon } from '../board/spaceIcons';
+
+interface Row {
+  label: string;
+  value: string;
+  current: boolean;
+}
+
+function landRows(state: GameView, title: LandTitle): Row[] {
+  const { ownerId, level, mortgaged } = state.properties[title.id]!;
+  const charging = ownerId !== null && !mortgaged;
+  const monopoly = charging && hasActiveMonopoly(state, ownerId, title.groupId);
+  const [base, ...built] = title.rents;
+  const names = ['Com 1 casa', 'Com 2 casas', 'Com 3 casas', 'Com 4 casas', 'Com hotel'];
+  return [
+    { label: 'Aluguel básico', value: formatMoney(base), current: charging && level === 0 && !monopoly },
+    {
+      label: 'Com grupo completo',
+      value: formatMoney(base * state.ruleset.economy.monopolyRentMultiplier),
+      current: charging && level === 0 && monopoly,
+    },
+    ...built.map((rent, i) => ({
+      label: names[i]!,
+      value: formatMoney(rent),
+      current: charging && level === i + 1,
+    })),
+  ];
+}
+
+function companyRows(state: GameView, title: CompanyTitle): Row[] {
+  const { ownerId, mortgaged } = state.properties[title.id]!;
+  const owned = ownerId && !mortgaged ? activeCompanyCount(state, ownerId) : 0;
+  return state.ruleset.economy.companyMultipliers.map((_, i) => ({
+    label: i === 0 ? 'Com 1 empresa' : `Com ${i + 1} empresas`,
+    value: `${formatMoney(title.feePerPoint * companyMultiplier(state, i + 1))} por ponto`,
+    current: owned === i + 1,
+  }));
+}
+
+function DeedHeader({ propertyId, compact }: { propertyId: PropertyId; compact: boolean }) {
+  const title = getTitle(propertyId);
+  const registry = BOARD.find((space) => space.id === propertyId)!.position;
+  const padding = compact ? 'px-3 py-2' : 'px-5 pt-5 pb-4';
+  const name = <p className={`${compact ? 'text-lg' : 'text-2xl'} leading-tight font-extrabold`}>{title.name}</p>;
+
+  if (title.kind === 'COMPANY') {
+    return (
+      <header className={`flex items-center gap-3 bg-tinta text-papel ${padding}`}>
+        <CompanyIcon id={title.id} className={compact ? 'size-7' : 'size-10'} strokeWidth={1.8} />
+        <div>
+          {name}
+          <p className="text-sm text-nevoa">{title.sector}</p>
+        </div>
+      </header>
+    );
+  }
+  return (
+    <header className="relative overflow-hidden" style={{ background: GROUP_COLORS[title.groupId] }}>
+      <MotifFill groupId={title.groupId} opacity={0.3} scale={compact ? 1.6 : 2.2} />
+      <div className={`relative ${compact ? 'p-2' : 'p-4'}`}>
+        <div className={`w-fit max-w-[88%] rounded-md bg-papel ${compact ? 'px-2.5 py-1.5' : 'px-3.5 py-2'}`}>
+          {name}
+          <p className="text-sm text-tinta-media">
+            {title.city}, {title.state}
+            {!compact && `. Matrícula ${String(registry).padStart(2, '0')}`}
+          </p>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Escritura digital: tudo que se precisa saber de um título, com a linha de aluguel vigente marcada. */
+export function TitleDeed({
+  state,
+  propertyId,
+  compact = false,
+}: {
+  state: GameView;
+  propertyId: PropertyId;
+  compact?: boolean;
+}) {
+  const title = getTitle(propertyId);
+  const property = state.properties[propertyId]!;
+  const owner = property.ownerId ? getPlayer(state, property.ownerId) : null;
+  const rows = title.kind === 'LAND' ? landRows(state, title) : companyRows(state, title);
+
+  return (
+    <article className="overflow-hidden bg-papel text-tinta">
+      <DeedHeader propertyId={propertyId} compact={compact} />
+      <div className={compact ? 'px-3 py-2 text-[0.85rem]' : 'px-5 py-4'}>
+        {!compact && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-2 font-semibold">
+              {owner ? (
+                <>
+                  <PawnIcon pawn={owner.pawn} color={owner.color} className="size-8" />
+                  {owner.name}
+                </>
+              ) : (
+                'Sem dono'
+              )}
+            </p>
+            <p className="text-sm font-semibold text-tinta-media">
+              {title.kind === 'LAND' ? `Grupo ${getGroup(title.groupId).name}` : 'Empresa'}
+              {title.kind === 'LAND' && owner ? `, ${buildingLabel(property.level)}` : ''}
+            </p>
+          </div>
+        )}
+        {property.mortgaged && (
+          <p className="mb-3 border-2 border-coral px-3 py-2 text-center leading-snug font-bold text-coral">
+            Hipotecado: não cobra aluguel até o resgate.
+          </p>
+        )}
+        <dl>
+          {rows.map(({ label, value, current }) => (
+            <div
+              key={label}
+              className={`flex justify-between gap-3 ${compact ? 'py-px' : 'py-1'} ${
+                current ? '-mx-2 rounded bg-ouro px-2 font-bold' : ''
+              }`}
+            >
+              <dt>{label}</dt>
+              <dd className="dinheiro">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {title.kind === 'COMPANY' && (
+          <p className="mt-1 text-sm text-tinta-media">O aluguel é a soma dos dois dados vezes a taxa por ponto.</p>
+        )}
+        {compact ? (
+          title.kind === 'LAND' && (
+            <dl className="mt-1.5 flex justify-between gap-3 border-t-2 border-tinta pt-1.5">
+              <dt>Construir</dt>
+              <dd className="dinheiro">{formatMoney(title.buildCost)}</dd>
+            </dl>
+          )
+        ) : (
+          <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 border-t-2 border-tinta pt-2 text-[0.95rem]">
+            <Fact label="Compra" value={formatMoney(title.price)} />
+            {title.kind === 'LAND' && <Fact label="Construir" value={formatMoney(title.buildCost)} />}
+            <Fact label="Hipoteca" value={formatMoney(mortgageValue(state, propertyId))} />
+            <Fact label="Resgate" value={formatMoney(redeemCost(state, propertyId))} />
+          </dl>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-sm text-tinta-media">{label}</dt>
+      <dd className="dinheiro">{value}</dd>
+    </div>
+  );
+}

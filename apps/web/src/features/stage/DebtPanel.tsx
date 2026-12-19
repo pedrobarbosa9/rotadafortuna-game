@@ -1,0 +1,88 @@
+import { getTitle, getTurnActions, unpayableAmount } from '@rota/game-engine';
+import { formatMoney } from '@rota/shared';
+import { useState } from 'react';
+import { ConfirmModal } from '../../components/Modal';
+import { useAct } from '../../hooks/useAct';
+import { useGame, useMe } from '../../hooks/useGame';
+import { PanelShell } from './PanelShell';
+import { fundingOptions } from './fundingOptions';
+
+export function DebtPanel({ onTrade }: { onTrade: () => void }) {
+  const game = useGame();
+  const me = useMe()!;
+  const { locked, send } = useAct();
+  const [confirming, setConfirming] = useState(false);
+  const debt = game.debts[0]!;
+  const creditor = debt.creditorId === 'BANK' ? 'o banco' : game.players[debt.creditorId]!.name;
+  const { payDebt, declareBankruptcy } = getTurnActions(game, me.id);
+  const missing = Math.max(0, debt.amount - me.cash);
+  const options = fundingOptions(game, me.id);
+
+  return (
+    <PanelShell title={`Você deve ${formatMoney(debt.amount)}`}>
+      <p className="leading-snug text-tinta-media">
+        O pagamento é para {creditor}
+        {debt.propertyId ? `, pelo aluguel de ${getTitle(debt.propertyId).name}` : ''}.{' '}
+        {missing > 0 ? (
+          <strong className="text-coral">Faltam {formatMoney(missing)}.</strong>
+        ) : (
+          <strong className="text-esmeralda">O saldo já cobre a dívida.</strong>
+        )}
+      </p>
+      {missing > 0 && options.length > 0 && (
+        <ul className="rolagem mt-3 max-h-36 divide-y divide-papel-sombra overflow-y-auto border-y-2 border-tinta">
+          {options.map(({ key, label, amount, action }) => (
+            <li key={key}>
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => send(action)}
+                className="flex min-h-10 w-full items-center justify-between gap-3 px-2 text-left text-sm font-semibold hover:bg-papel-sombra disabled:opacity-50"
+              >
+                <span>{label}</span>
+                <span className="dinheiro text-esmeralda">+ {formatMoney(amount)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {declareBankruptcy.allowed && (
+        <p className="mt-3 text-sm leading-snug">
+          Mesmo vendendo tudo, faltariam {formatMoney(unpayableAmount(game, me.id))}. Só uma negociação evita a
+          falência.
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap justify-center gap-2.5">
+        <button
+          type="button"
+          className="botao botao-esmeralda"
+          disabled={locked || !payDebt.allowed}
+          onClick={() => send({ type: 'PAY_DEBT' })}
+        >
+          Pagar dívida
+        </button>
+        <button type="button" className="botao botao-papel" onClick={onTrade}>
+          Negociar
+        </button>
+        {declareBankruptcy.allowed && (
+          <button type="button" className="botao botao-coral" disabled={locked} onClick={() => setConfirming(true)}>
+            Declarar falência
+          </button>
+        )}
+      </div>
+      {confirming && (
+        <ConfirmModal
+          title="Declarar falência?"
+          text={`Você sai da partida e tudo o que tem passa para ${creditor}. Não dá para desfazer.`}
+          confirmLabel="Declarar falência"
+          cancelLabel="Continuar tentando"
+          onClose={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            send({ type: 'DECLARE_BANKRUPTCY' });
+          }}
+        />
+      )}
+    </PanelShell>
+  );
+}

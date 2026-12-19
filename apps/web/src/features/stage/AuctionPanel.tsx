@@ -1,0 +1,132 @@
+import { getTitle, getTurnActions, minimumBid, timeLeft } from '@rota/game-engine';
+import { formatMoney, formatMoneyShort, type AuctionState, type Money } from '@rota/shared';
+import { useState } from 'react';
+import { PawnIcon } from '../../components/art/PawnIcon';
+import { useAct } from '../../hooks/useAct';
+import { useGame, useMyId } from '../../hooks/useGame';
+import { useServerNow } from '../../hooks/useNow';
+import { PanelShell } from './PanelShell';
+
+/** Atalhos de lance: o mínimo e dois saltos maiores. */
+const QUICK_RAISES = [0, 40_000, 90_000];
+
+function Countdown({ auction }: { auction: AuctionState }) {
+  const seconds = Math.ceil(timeLeft(auction.timer, useServerNow()) / 1000);
+  return (
+    <p
+      className={`dinheiro text-2xl ${seconds <= 5 ? 'text-coral' : ''}`}
+      aria-label={`${seconds} segundos restantes`}
+    >
+      {auction.timer.runningSince === null ? 'Pausado' : `${seconds} s`}
+    </p>
+  );
+}
+
+export function AuctionPanel() {
+  const game = useGame();
+  const myId = useMyId();
+  const { send, locked } = useAct();
+  const auction = game.auction!;
+  const title = getTitle(auction.propertyId);
+  const { highestBid } = auction;
+  const leader = highestBid ? game.players[highestBid.playerId]! : null;
+  const { bid, passBid } = getTurnActions(game, myId);
+  const minimum = minimumBid(game);
+  const cash = game.players[myId]?.cash ?? 0;
+
+  return (
+    <PanelShell title={`Leilão: ${title.name}`}>
+      <div className="flex items-center justify-between gap-3 border-y-2 border-tinta py-2 text-left">
+        <div className="flex items-center gap-2">
+          {leader && <PawnIcon pawn={leader.pawn} color={leader.color} className="size-9" />}
+          <div>
+            <p className="text-sm text-tinta-media">
+              {leader ? `Maior lance: ${leader.name}` : `Sem lances. Preço de tabela: ${formatMoney(title.price)}`}
+            </p>
+            <p className="dinheiro text-xl">
+              {highestBid ? formatMoney(highestBid.amount) : `A partir de ${formatMoney(minimum)}`}
+            </p>
+          </div>
+        </div>
+        <Countdown auction={auction} />
+      </div>
+      {passBid.allowed ? (
+        <>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {QUICK_RAISES.map((raise) => minimum + raise)
+              .filter((amount) => amount <= cash)
+              .map((amount) => (
+                <button
+                  key={amount}
+                  type="button"
+                  className="botao botao-ouro botao-compacto"
+                  disabled={locked}
+                  onClick={() => send({ type: 'BID', amount })}
+                >
+                  {formatMoneyShort(amount)}
+                </button>
+              ))}
+            <button
+              type="button"
+              className="botao botao-papel botao-compacto"
+              disabled={locked}
+              onClick={() => send({ type: 'PASS_BID' })}
+            >
+              Sair do leilão
+            </button>
+          </div>
+          {bid.allowed ? (
+            <CustomBid minimum={minimum} cash={cash} locked={locked} onBid={(amount) => send({ type: 'BID', amount })} />
+          ) : (
+            <p className="mt-2 text-sm text-tinta-media">{bid.reason}</p>
+          )}
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-tinta-media">{passBid.reason} Aguarde o fim da disputa.</p>
+      )}
+    </PanelShell>
+  );
+}
+
+interface CustomBidProps {
+  minimum: Money;
+  cash: Money;
+  locked: boolean;
+  onBid: (amount: Money) => void;
+}
+
+function CustomBid({ minimum, cash, locked, onBid }: CustomBidProps) {
+  const [thousands, setThousands] = useState('');
+  const amount = Math.round(Number(thousands) * 1_000);
+  return (
+    <form
+      className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onBid(amount);
+        setThousands('');
+      }}
+    >
+      <label htmlFor="lance" className="font-semibold">
+        Outro valor, em mil
+      </label>
+      <input
+        id="lance"
+        type="number"
+        inputMode="numeric"
+        min={minimum / 1_000}
+        max={Math.floor(cash / 1_000)}
+        value={thousands}
+        onChange={(event) => setThousands(event.target.value)}
+        className="campo min-h-9 w-24 py-1"
+      />
+      <button
+        type="submit"
+        className="botao botao-papel botao-compacto"
+        disabled={locked || amount < minimum || amount > cash}
+      >
+        Dar lance
+      </button>
+    </form>
+  );
+}

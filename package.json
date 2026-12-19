@@ -1,0 +1,42 @@
+{
+  "name": "rota-da-fortuna",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "setup": "prisma generate && prisma migrate deploy",
+    "dev": "node scripts/dev.mjs",
+    "build": "prisma generate && npm run build -w @rota/web && npm run build -w @rota/server",
+    "start": "prisma migrate deploy && npm run start -w @rota/server",
+    "typecheck": "tsc -p packages/shared && tsc -p packages/game-engine && tsc -p apps/server && tsc -p apps/web && tsc -p e2e",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "docs:economy": "tsx packages/game-engine/scripts/economyTables.ts",
+    "simulate": "tsx packages/game-engine/scripts/simulate.ts",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,77 @@
+import type { GameState } from '@rota/shared';
+import { HOTEL_LEVEL, getPlayer, getProperty, hotelsOf, housesOf, isActive } from './core/selectors';
+import { BOARD_SIZE, JAIL_POSITION } from './data/board';
+import { CARDS } from './data/cards';
+import { GROUPS, LANDS, TITLES, landsOfGroup } from './data/titles';
+
+/**
+ * Verdades que nenhuma jogada pode quebrar. Devolve a lista de violações (vazia = íntegro).
+ * Os testes rodam isto a cada passo; o servidor, antes de salvar qualquer estado.
+ */
+export function findInvariantViolations(state: GameState): string[] {
+  const problems: string[] = [];
+  const expect = (condition: boolean, message: string): void => {
+    if (!condition) problems.push(message);
+  };
+  const { economy } = state.ruleset;
+  const players = state.order.map((id) => getPlayer(state, id));
+
+  // Dinheiro: inteiro, nunca negativo, total conservado.
+  const total = players.reduce((sum, player) => sum + player.cash, state.bank.cash);
+  expect(total === economy.bankReserve + state.bank.issued, `dinheiro total divergente: ${total}`);
+  expect(Number.isSafeInteger(state.bank.cash) && state.bank.cash >= 0, 'saldo do banco inválido');
+  for (const player of players) {
+    expect(Number.isSafeInteger(player.cash) && player.cash >= 0, `saldo inválido: ${player.name}`);
+    expect(player.position >= 0 && player.position < BOARD_SIZE, `posição inválida: ${player.name}`);
+    expect(!player.jailed || player.position === JAIL_POSITION, `detido fora da detenção: ${player.name}`);
+    if (player.status !== 'ACTIVE') {
+      expect(player.cash === 0 && player.heldCards.length === 0, `eliminado com bens: ${player.name}`);
+    }
+  }
+
+  // Peças: o que está no tabuleiro mais o estoque é sempre o total da caixa.
+  const levels = LANDS.map((land) => getProperty(state, land.id).level);
+  const houses = levels.reduce((sum, level) => sum + housesOf(level), 0);
+  const hotels = levels.reduce((sum, level) => sum + hotelsOf(level), 0);
+  expect(state.bank.houses >= 0 && houses + state.bank.houses === economy.houseStock, 'estoque de casas divergente');
+  expect(state.bank.hotels >= 0 && hotels + state.bank.hotels === economy.hotelStock, 'estoque de hotéis divergente');
+
+  // Títulos e construções.
+  for (const title of TITLES) {
+    const property = getProperty(state, title.id);
+    if (property.ownerId) expect(isActive(state, property.ownerId), `dono inativo: ${title.name}`);
+    else expect(!property.mortgaged && property.level === 0, `título livre com estado: ${title.name}`);
+    if (title.kind === 'COMPANY') expect(property.level === 0, `empresa com construção: ${title.name}`);
+  }
+  for (const group of GROUPS) {
+    const properties = landsOfGroup(group.id).map((land) => getProperty(state, land.id));
+    const groupLevels = properties.map((property) => property.level);
+    const highest = Math.max(...groupLevels);
+    expect(highest <= HOTEL_LEVEL && highest - Math.min(...groupLevels) <= 1, `construção desigual: ${group.name}`);
+    if (highest > 0) {
+      expect(new Set(properties.map((property) => property.ownerId)).size === 1, `construção sem grupo: ${group.name}`);
+      expect(properties.every((property) => !property.mortgaged), `construção com hipoteca: ${group.name}`);
+    }
+  }
+
+  // Cartas: cada uma em exatamente um lugar.
+  const cards = [
+    ...Object.values(state.decks).flatMap((deck) => [...deck.draw, ...deck.discard]),
+    ...players.flatMap((player) => player.heldCards),
+  ];
+  expect(cards.length === CARDS.length && new Set(cards).size === CARDS.length, 'cartas perdidas ou duplicadas');
+
+  // Fase coerente com o que está pendente.
+  if (state.phase !== 'GAME_OVER') {
+    expect(isActive(state, state.currentPlayerId) || state.auction !== null || state.debts.length > 0, 'vez de eliminado');
+    expect((state.phase === 'AUCTION') === (state.auction !== null), 'fase de leilão incoerente');
+    expect((state.phase === 'DEBT_RESOLUTION') === state.debts.length > 0, 'fase de dívida incoerente');
+    expect(
+      (state.phase === 'WAITING_FOR_PURCHASE_DECISION') === (state.pendingPurchase !== null),
+      'fase de compra incoerente',
+    );
+  } else {
+    expect(state.result !== null, 'partida encerrada sem resultado');
+  }
+  return problems;
+}

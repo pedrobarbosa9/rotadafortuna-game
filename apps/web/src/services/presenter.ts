@@ -1,0 +1,192 @@
+import type { GameEvent, GameUpdate, PublicGameState } from '@rota/shared';
+import { EMPTY_SCENE, getState, setScene, setState } from './store';
+
+const TIMING = {
+  diceRoll: 900,
+  diceRead: 420,
+  step: 165,
+  glide: 650,
+  // Dá para ler com calma; quem terminar antes dispensa a carta.
+  card: 7_000,
+  money: 380,
+  short: 260,
+  elimination: 400,
+};
+/** Com tantas jogadas acumuladas (aba em segundo plano), vale mais alcançar do que animar. */
+const MAX_BACKLOG = 3;
+const HISTORY_LIMIT = 600;
+
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+let queue: GameUpdate[] = [];
+let running = false;
+/** Trocado a cada recomeço; animações de uma época antiga param sozinhas. */
+let epoch = 0;
+let skipWait: (() => void) | null = null;
+let rollId = 0;
+let floatId = 0;
+
+const positionsOf = (state: PublicGameState): Record<string, number> =>
+  Object.fromEntries(Object.values(state.players).map((player) => [player.id, player.position]));
+const cashOf = (state: PublicGameState): Record<string, number> =>
+  Object.fromEntries(Object.values(state.players).map((player) => [player.id, player.cash]));
+
+/** Mostra um estado imediatamente, sem animação (entrada, reconexão). */
+export function presentNow(state: PublicGameState | null, history: GameEvent[]): void {
+  epoch += 1;
+  queue = [];
+  running = false;
+  skipWait = null;
+  setState({
+    game: state,
+    history,
+    scene: state
+      ? {
+          ...EMPTY_SCENE,
+          positions: positionsOf(state),
+          cash: cashOf(state),
+          dice: state.dice ? { values: state.dice, rolling: false, rollId: ++rollId } : null,
+        }
+      : EMPTY_SCENE,
+  });
+}
+
+/** Recebe uma jogada oficial e a encena depois das que já estão na fila. */
+export function present(update: GameUpdate): void {
+  const last = queue.at(-1)?.state ?? getState().game;
+  if (last && last.id === update.state.id && update.state.version <= last.version) return;
+  if (!last || last.id !== update.state.id) {
+    presentNow(update.state, update.events);
+    return;
+  }
+  queue.push(update);
+  if (!running) void run();
+}
+
+/** Dispensa a espera atual (por exemplo, a leitura de uma carta). */
+export function skipPause(): void {
+  skipWait?.();
+}
+
+async function run(): Promise<void> {
+  const own = epoch;
+  running = true;
+  while (queue.length > 0) {
+    const update = queue[0]!;
+    if (update.events.length > 0) setScene({ busy: true });
+    for (const event of update.events) {
+      await play(event, own);
+      if (epoch !== own) return;
+      setState({ history: [...getState().history, event].slice(-HISTORY_LIMIT) });
+    }
+    queue.shift();
+    commit(update.state, queue.length > 0);
+  }
+  running = false;
+}
+
+function commit(state: PublicGameState, more: boolean): void {
+  const { scene } = getState();
+  setState({
+    game: state,
+    scene: {
+      ...scene,
+      positions: positionsOf(state),
+      cash: cashOf(state),
+      card: null,
+      gliding: false,
+      dice: scene.dice,
+      busy: more,
+    },
+  });
+}
+
+function wait(ms: number): Promise<void> {
+  if (document.hidden || queue.length > MAX_BACKLOG) return Promise.resolve();
+  return new Promise((done) => {
+    const finish = (): void => {
+      clearTimeout(timer);
+      skipWait = null;
+      done();
+    };
+    const timer = setTimeout(finish, ms);
+    skipWait = finish;
+  });
+}
+
+const movementWait = (ms: number): Promise<void> => (motionQuery.matches ? Promise.resolve() : wait(ms));
+
+async function play(event: GameEvent, own: number): Promise<void> {
+  const { scene } = getState();
+  switch (event.type) {
+    case 'DICE_ROLLED':
+      setScene({ dice: { values: event.dice, rolling: true, rollId: ++rollId } });
+      await movementWait(TIMING.diceRoll);
+      if (epoch !== own) return;
+      setScene({ dice: { values: event.dice, rolling: false, rollId } });
+      return wait(TIMING.diceRead);
+
+    case 'PLAYER_MOVED':
+      return move(event, own);
+
+    case 'CARD_DRAWN':
+      setScene({ card: { cardId: event.cardId, playerId: event.playerId } });
+      await wait(TIMING.card);
+      if (epoch === own) setScene({ card: null });
+      return;
+
+    case 'MONEY': {
+      const cash = { ...scene.cash };
+      const floats = { ...scene.floats };
+      floatId += 1;
+      if (event.from !== 'BANK') {
+        cash[event.from] = (cash[event.from] ?? 0) - event.amount;
+        floats[event.from] = { id: floatId, amount: -event.amount };
+      }
+      if (event.to !== 'BANK') {
+        cash[event.to] = (cash[event.to] ?? 0) + event.amount;
+        floats[event.to] = { id: floatId, amount: event.amount };
+      }
+      setScene({ cash, floats });
+      return wait(TIMING.money);
+    }
+
+    case 'PROPERTY_BOUGHT':
+    case 'AUCTION_WON':
+    case 'BUILT':
+    case 'BUILDING_SOLD':
+    case 'MORTGAGED':
+    case 'REDEEMED':
+      setScene({ highlight: event.propertyId });
+      return wait(TIMING.short);
+
+    case 'PLAYER_ELIMINATED':
+      setScene({ elimination: event });
+      return wait(TIMING.elimination);
+
+    default:
+      return;
+  }
+}
+
+async function move(event: Extract<GameEvent, { type: 'PLAYER_MOVED' }>, own: number): Promise<void> {
+  const place = (position: number): void =>
+    setScene({ positions: { ...getState().scene.positions, [event.playerId]: position } });
+
+  if (event.mode === 'DIRECT' || motionQuery.matches) {
+    setScene({ gliding: true });
+    place(event.to);
+    await wait(TIMING.glide);
+    if (epoch === own) setScene({ gliding: false });
+    return;
+  }
+  const direction = event.mode === 'FORWARD' ? 1 : -1;
+  let position = event.from;
+  do {
+    position = (position + direction + 40) % 40;
+    place(position);
+    await wait(TIMING.step);
+    if (epoch !== own) return;
+  } while (position !== event.to);
+  return wait(TIMING.short);
+}

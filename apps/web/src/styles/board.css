@@ -1,0 +1,316 @@
+/*
+  Todas as medidas internas usam cqw: 1cqw = 1% da largura do tabuleiro. Ele pode crescer,
+  encolher ou ser ampliado no celular sem que nada saia do lugar.
+*/
+.tabuleiro {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  user-select: none;
+}
+
+.tabuleiro-grade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr;
+  grid-template-rows: 1.55fr repeat(9, 1fr) 1.55fr;
+  gap: 0.22cqw;
+  padding: 0.7cqw;
+  border-radius: 1.6cqw;
+  background: var(--color-tinta);
+  box-shadow: 0 1cqw 0 #081631;
+}
+
+.tabuleiro-centro {
+  grid-area: 2 / 2 / 11 / 11;
+  position: relative;
+  overflow: hidden;
+  background: var(--color-cobalto);
+}
+
+/* --- Casas --------------------------------------------------------------- */
+
+.tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-cond);
+  font-size: 1.5cqw;
+  line-height: 1.02;
+  text-align: center;
+  overflow: hidden;
+}
+.tile:hover {
+  background: #fff;
+}
+.tile:focus-visible {
+  z-index: 3;
+  outline-offset: -2px;
+}
+/* A faixa do grupo fica sempre voltada para o centro da mesa. */
+.tile-topo {
+  flex-direction: column;
+}
+.tile-direita {
+  flex-direction: row-reverse;
+}
+.tile-base {
+  flex-direction: column-reverse;
+}
+.tile-esquerda {
+  flex-direction: row;
+}
+
+.tile-faixa {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grupo);
+}
+.tile-topo .tile-faixa,
+.tile-base .tile-faixa {
+  width: 100%;
+  height: 2.9cqw;
+}
+.tile-direita .tile-faixa,
+.tile-esquerda .tile-faixa {
+  height: 100%;
+  width: 2.9cqw;
+}
+
+.tile-corpo {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35cqw;
+  padding: 0.3cqw;
+}
+.tile-nome {
+  font-weight: 750;
+  text-wrap: balance;
+}
+/* Sigla do estado: só no tabuleiro reduzido do celular, onde o nome não cabe. */
+.tile-uf {
+  display: none;
+  font-size: 3.1cqw;
+  font-weight: 750;
+}
+.tabuleiro-mini .tile-uf {
+  display: block;
+}
+.tile-preco {
+  font-weight: 550;
+  font-size: 1.32cqw;
+  color: var(--color-tinta-media);
+}
+.tile-icone {
+  width: 2.7cqw;
+  height: 2.7cqw;
+}
+
+/* Etiqueta do dono, na borda de fora. O peão repete a informação sem depender da cor. */
+.tile-dono {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dono);
+}
+.tile-topo .tile-dono,
+.tile-base .tile-dono {
+  width: 100%;
+  height: 2cqw;
+}
+.tile-direita .tile-dono,
+.tile-esquerda .tile-dono {
+  height: 100%;
+  width: 2cqw;
+}
+.tile-dono svg {
+  width: 1.9cqw;
+  height: 1.9cqw;
+}
+
+.tile-hipoteca .tile-corpo {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgb(20 33 61 / 0.2) 0 0.35cqw,
+    transparent 0.35cqw 1.1cqw
+  );
+}
+.tile-hipoteca .tile-faixa {
+  filter: grayscale(0.75);
+}
+.tile-selo {
+  padding: 0.1cqw 0.5cqw;
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  font-size: 1.15cqw;
+  font-weight: 700;
+}
+
+.tile-destaque::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0.45cqw solid var(--color-ouro);
+  animation: destaque 1.2s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes destaque {
+  0% {
+    background: rgb(245 184 46 / 0.75);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    background: rgb(245 184 46 / 0);
+    opacity: 0;
+  }
+}
+
+/* --- Cantos --------------------------------------------------------------- */
+
+.tile-canto {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4cqw;
+  padding: 0.6cqw;
+  font-size: 1.75cqw;
+}
+.tile-canto svg {
+  width: 6cqw;
+  height: 6cqw;
+}
+.tile-canto .tile-nome {
+  font-family: var(--font-sans);
+  font-weight: 800;
+}
+.tile-inicio {
+  background: var(--color-ouro);
+}
+.tile-inicio:hover {
+  background: #ffc645;
+}
+.tile-praca {
+  background: #d5ecdc;
+}
+.tile-va {
+  background: #f7cfc4;
+}
+
+/* A cela ocupa o canto interno; a visita passa pela calçada em L, do lado de fora. */
+.tile-detencao {
+  display: block;
+  padding: 0;
+  background: #dfe5f1;
+}
+.cela {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 70%;
+  height: 70%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 0.4cqw;
+  background: #51607f;
+  color: var(--color-papel);
+}
+.cela-grades {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, var(--color-tinta) 0 0.4cqw, transparent 0.4cqw 1.75cqw);
+}
+.cela-nome {
+  position: relative;
+  padding: 0 0.5cqw;
+  background: var(--color-tinta);
+  font-size: 1.4cqw;
+  font-weight: 700;
+}
+.visita-nome {
+  position: absolute;
+  top: 0.9cqw;
+  left: 0;
+  width: 70%;
+  text-align: center;
+  font-size: 1.4cqw;
+  font-weight: 700;
+}
+
+/* --- Peões ---------------------------------------------------------------- */
+
+.camada-peoes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.peao {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--tamanho) * 1cqw);
+  height: calc(var(--tamanho) * 1cqw);
+  margin: calc(var(--tamanho) * -0.5cqw) 0 0 calc(var(--tamanho) * -0.5cqw);
+  transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1cqw));
+  transition:
+    transform var(--passo, 170ms) ease-in-out,
+    width 150ms,
+    height 150ms;
+  filter: drop-shadow(0 0.35cqw 0.2cqw rgb(6 15 34 / 0.45));
+}
+.peao-da-vez {
+  z-index: 2;
+}
+.peao-da-vez > svg {
+  animation: respirar 1.5s ease-in-out infinite;
+}
+@keyframes respirar {
+  50% {
+    transform: translateY(-9%);
+  }
+}
+
+/* --- Celular: tabuleiro inteiro na largura da tela -------------------------- */
+
+/* Nomes ficariam ilegíveis, então cada casa mostra cor, motivo, sigla ou ícone, dono e construções. */
+.tabuleiro-mini .tile:not(.tile-canto) .tile-nome,
+.tabuleiro-mini .tile-preco,
+.tabuleiro-mini .tile-selo,
+.tabuleiro-mini .tile-canto .tile-nome,
+.tabuleiro-mini .visita-nome,
+.tabuleiro-mini .cela-nome {
+  display: none;
+}
+.tabuleiro-mini .tile-icone {
+  width: 4.4cqw;
+  height: 4.4cqw;
+}
+.tabuleiro-mini .tile-canto svg {
+  width: 9cqw;
+  height: 9cqw;
+}
+.tabuleiro-mini .tile-topo .tile-faixa,
+.tabuleiro-mini .tile-base .tile-faixa {
+  height: 4.6cqw;
+}
+.tabuleiro-mini .tile-direita .tile-faixa,
+.tabuleiro-mini .tile-esquerda .tile-faixa {
+  width: 4.6cqw;
+}

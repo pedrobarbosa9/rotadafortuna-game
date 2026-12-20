@@ -136,12 +136,14 @@ O sistema instala sozinho as correções de segurança do Ubuntu, mas não as do
 
 ## Privacidade
 
-A página promete apagar apelidos e partidas após 30 dias sem atividade. O jogo cumpre isso no banco, e cada cópia também some em 30 dias. **Os dois prazos se somam:** um apelido pode continuar em uma cópia por até 60 dias. Para ficar dentro de 30 ao todo, use em `/etc/rota-da-fortuna.env`:
+A página promete apagar apelidos e partidas após 30 dias sem atividade. Esse prazo tem duas partes, em `/etc/rota-da-fortuna.env`:
 
-```
-ROOM_RETENTION_DAYS=23
-BACKUP_RETENTION_DAYS=7
-```
+| Variável | Valor | O que faz |
+| --- | --- | --- |
+| `ROOM_RETENTION_DAYS` | 23 | Dias sem atividade até a sala sair do banco |
+| `BACKUP_RETENTION_DAYS` | 7 | Idade que nenhuma cópia diária ultrapassa |
+
+**Se mudar um, mantenha a soma em até 30.** Na prática, isso dá seis cópias diárias guardadas. Se a cópia do dia falhar, as antigas não são apagadas, e o alerta sai: resolva logo, porque o prazo para de ser cumprido.
 
 O log de acesso do Nginx corta o fim do IP e esconde o código da sala. O de erros não permite isso e some em 14 dias. O do jogo some em 30. As cópias que você levar para outro lugar, apague você.
 

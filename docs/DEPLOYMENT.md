@@ -106,7 +106,7 @@ npm run db:backup -- /outro/lugar/copia.db
 
 Sem caminho, a cópia vai para `data/backups/`, com data e hora no nome. O script confere a cópia antes de dar o nome final e se recusa a substituir um arquivo que já existe.
 
-**Apague cópias com mais de 30 dias.** A página promete que apelidos e partidas somem depois desse prazo, e o script não apaga nada sozinho.
+**Apague as cópias antigas.** A página promete que apelidos e partidas somem em 30 dias, e o script não apaga nada sozinho. O prazo do banco e o das cópias se somam: com `ROOM_RETENTION_DAYS=23`, apague as de 7 dias. O kit de `deploy/` já faz isso.
 
 Para restaurar: pare o servidor, coloque a cópia no lugar de `rota.db`, apague `rota.db-journal` se existir e inicie. As partidas voltam ao ponto da cópia.
 
@@ -120,7 +120,7 @@ Jogar com amigos exige só o que está acima. Para público aberto, faltam ainda
 
 Já resolvido no código:
 
-- **Aviso de privacidade** na página inicial e no convite, junto do campo de apelido. Se mudar `ROOM_RETENTION_DAYS`, mude também a constante de mesmo nome em `packages/shared/src/protocol.ts`, que é o que a página mostra.
+- **Aviso de privacidade** na página inicial e no convite, junto do campo de apelido. O prazo que a página mostra é a constante `ROOM_RETENTION_DAYS` de `packages/shared/src/protocol.ts`. A variável de mesmo nome pode ser menor, para dar lugar às cópias de segurança, mas nunca maior.
 - **Apelidos ofensivos** são recusados ao criar, entrar e trocar de apelido. É um filtro leve de termos óbvios em português: quem se esforçar passa, e nomes como Pinto são aceitos de propósito. A lista está em `apps/server/src/services/nicknames.ts`.
 
 ## Roteiro quando você autorizar

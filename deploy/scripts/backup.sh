@@ -6,9 +6,9 @@
 # Roda todo dia pelo rota-backup.timer. À mão: sudo systemctl start rota-backup
 #
 # As cópias ficam em /var/backups/rota-da-fortuna/rota-AAAAMMDD-HHMMSS.db, legíveis só pelo usuário
-# "rota". As de mais de BACKUP_RETENTION_DAYS dias (padrão 30) são apagadas, porque a página promete que
-# apelidos e partidas não ficam guardados para sempre. O mesmo vale para os bancos que o
-# restore-backup.sh deixa de lado.
+# "rota". Nenhuma passa de BACKUP_RETENTION_DAYS dias (padrão 7): a página promete que apelidos e partidas
+# somem em 30, e o banco já os guarda por 23. O mesmo vale para os bancos que o restore-backup.sh deixa de
+# lado. Se a cópia nova falhar, as antigas ficam: podem ser as últimas que você tem.
 #
 # Elas estão no mesmo disco do banco: copie-as de vez em quando para outro lugar.
 set -euo pipefail
@@ -45,15 +45,17 @@ cd "$app_dir"
 as_app node scripts/backup.mjs "$target"
 chmod 600 "$target"
 
-days=$(setting BACKUP_RETENTION_DAYS 30)
+days=$(setting BACKUP_RETENTION_DAYS 7)
 case $days in
-  '' | *[!0-9]* | 0) fail "BACKUP_RETENTION_DAYS precisa ser um número de dias maior que zero." ;;
+  *[!0-9]* | 0 | 1) fail "BACKUP_RETENTION_DAYS precisa ser um número de dias, 2 ou mais." ;;
 esac
-# "-mtime +N" conta dias completos e quer dizer "mais de N": com N = dias - 1, apaga ao completar o prazo.
+# Isto roda uma vez por dia, com alguns minutos de variação. Sai agora a cópia que passaria do prazo antes da
+# próxima vez: por isso um dia e meia hora a menos.
+max_minutes=$((days * 1440 - 1470))
 removed=$(
   {
-    find "$BACKUP_DIR" -maxdepth 1 -type f -name 'rota-*.db' -mtime "+$((days - 1))" -print -delete
-    find "$(dirname "$database")" -maxdepth 1 -type f -name '*.antes-restauracao-*' -mtime "+$((days - 1))" -print -delete
+    find "$BACKUP_DIR" -maxdepth 1 -type f -name 'rota-*.db' -mmin "+$max_minutes" -print -delete
+    find "$(dirname "$database")" -maxdepth 1 -type f -name '*.antes-restauracao-*' -mmin "+$max_minutes" -print -delete
   } | wc -l
 )
 ok "Cópia em $target. Antigas apagadas: $removed. Guardadas: $(find "$BACKUP_DIR" -maxdepth 1 -name 'rota-*.db' | wc -l)."

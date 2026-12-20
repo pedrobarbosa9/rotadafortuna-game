@@ -50,6 +50,7 @@ describe('partida completa pela rede', () => {
         phase: 'GAME_OVER',
       });
       expect(stored).toEqual({ total: leader.game!.eventSeq });
+      expect(server.audit()).toEqual([]);
     },
     240_000,
   );

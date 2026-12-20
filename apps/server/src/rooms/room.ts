@@ -40,6 +40,10 @@ export class Room {
   deadlineTimer: NodeJS.Timeout | null = null;
   hostTimer: NodeJS.Timeout | null = null;
   lastActivityAt = Date.now();
+  /** Saiu da memória. Quem ainda tiver esta referência precisa buscar a sala de novo. */
+  isDiscarded = false;
+  /** Uma gravação falhou sem dizer se valeu. O banco precisa ser consultado antes da próxima jogada. */
+  needsReconciliation = false;
 
   constructor(
     readonly id: string,
@@ -62,6 +66,17 @@ export class Room {
 
   isConnected(playerId: PlayerId): boolean {
     return this.connected.some((member) => member.id === playerId);
+  }
+
+  /** Guarda o estado atual e devolve como voltar a ele, se a gravação de uma mudança falhar. */
+  checkpoint(): () => void {
+    const { status, hostId, settings, game, recentEvents, members } = this;
+    const copies = members.map((member) => ({ ...member }));
+    const commands = new Set(this.processedCommands);
+    return () => {
+      members.forEach((member, i) => Object.assign(member, copies[i]));
+      Object.assign(this, { status, hostId, settings, game, recentEvents, members, processedCommands: commands });
+    };
   }
 
   stopTimers(): void {

@@ -24,7 +24,12 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 18 | Zod sem compilação dinâmica (`jitless`) | A política de segurança da página proíbe `eval` |
 | 19 | `scripts/dev.mjs` no lugar do `concurrently` | No Windows, o `tsx watch` lê a entrada padrão herdada e o servidor nunca iniciava. O script não a repassa e só abre a interface com o servidor no ar |
 | 20 | A carta fica 7 segundos na tela, e cada um dispensa a sua | Tempo para ler sem travar quem já leu. O texto completo fica no histórico |
+| 21 | `effect` fixado em 3.22.1 por `overrides` | O Prisma 7.10.1 exige a 3.20.0, com falha alta (CVE-2026-121707). A 3.22.1 é a menor versão corrigida. Remover quando o Prisma 7 atualizar a dependência dele |
+| 22 | Conexão começa por HTTP e passa a WebSocket | Com a ordem inversa, a biblioteca não tenta o HTTP quando a rede bloqueia WebSocket |
+| 23 | Entrar em outra sala só solta a anterior depois de conseguir | Uma entrada recusada não pode custar o lugar que a pessoa já tinha |
 
-## Pendência conhecida
+## Vulnerabilidades de dependências
 
-`npm audit` aponta uma falha alta (ReDoS) no pacote `effect`, trazido pela linha de comando do Prisma. Ela roda só em desenvolvimento e na migração, com arquivos do próprio projeto, e não faz parte do servidor em execução. A correção sugerida pelo npm é voltar ao Prisma 6. Reavaliar quando sair uma versão 7 corrigida.
+Situação em 19/12/2026: `npm audit` e `npm audit --omit=dev` sem ocorrências.
+
+A falha anterior (ReDoS em `Schema.TemplateLiteral`, do pacote `effect`) vinha por `prisma` > `@prisma/config` > `effect`. Uma versão antiga deste documento dizia que ela não fazia parte da produção. Isso estava impreciso: `@prisma/client` declara `prisma` como dependência opcional, então `npm ci --omit=dev` também a instala, e `npm start` executa `prisma migrate deploy`. O processo do servidor não a carrega, o que foi confirmado iniciando-o sem o pacote. O `@prisma/config` não usa a função vulnerável e só lê arquivos do próprio projeto.

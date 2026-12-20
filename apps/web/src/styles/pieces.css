@@ -68,6 +68,16 @@
   }
 }
 
+/* Indicação de espera: só surge se a resposta passar do que se percebe como imediato. */
+.surgir-se-demorar {
+  animation: surgir 200ms 700ms both;
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+
 .aparecer {
   animation: abrir 180ms ease-out;
 }

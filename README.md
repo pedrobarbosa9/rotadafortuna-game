@@ -25,9 +25,9 @@ npm run build
 npm start
 ```
 
-Os outros aparelhos acessam `http://IP-DO-SEU-COMPUTADOR:3001`. No Windows, o IP aparece com `ipconfig`, em "Endereço IPv4". Se o Firewall perguntar, permita redes privadas.
+O terminal mostra o endereço para os outros aparelhos. O passo a passo, com firewall, roteiro de teste e solução de problemas, está em [docs/LOCAL_NETWORK.md](docs/LOCAL_NETWORK.md).
 
-**Pela internet.** O servidor precisa estar em um endereço público, seja em uma hospedagem, seja por um túnel até o seu computador. É um processo Node comum que serve a interface e o multiplayer na mesma porta, com WebSocket e um arquivo SQLite em `data/`. Atrás de um proxy, defina `TRUST_PROXY=true`. Use `https`. Nada é publicado automaticamente.
+**Pela internet.** Ainda não está publicado. O que falta, o que escolher e os riscos estão em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Não abra a porta do seu roteador para isso.
 
 ## Comandos
 
@@ -37,6 +37,7 @@ Os outros aparelhos acessam `http://IP-DO-SEU-COMPUTADOR:3001`. No Windows, o IP
 | `npm run build` e `npm start` | Versão final, em um processo só |
 | `npm test` | Testes das regras e do servidor |
 | `npm run test:e2e` | Testes em navegadores reais (antes: `npx playwright install chromium`) |
+| `npm run test:e2e:partida` | Uma partida completa pela interface, com quedas e reinícios |
 | `npm run check` | Tipos, lint, testes e build |
 | `npm run simulate -- 150` | Mede o equilíbrio com partidas entre bots |
 
@@ -53,5 +54,8 @@ As partidas ficam em `data/rota.db`. Salas paradas por 30 dias são apagadas.
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Protocolo em tempo real](docs/REALTIME_PROTOCOL.md)
 - [Testes](docs/TEST_PLAN.md)
+- [Jogar na rede local](docs/LOCAL_NETWORK.md)
+- [Publicar na internet](docs/DEPLOYMENT.md)
+- [Auditoria de dezembro de 2026](docs/AUDIT.md)
 - [Decisões](docs/DECISIONS.md)
 - [Produto](docs/PRODUCT_BRIEF.md)

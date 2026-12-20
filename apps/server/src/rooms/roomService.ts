@@ -37,19 +37,23 @@ export class RoomService {
     private readonly options: RoomServiceOptions,
   ) {}
 
-  async create(name: string, socketId: string): Promise<{ room: Room; member: Member; token: string }> {
+  /** Devolve só o código: a partir daqui, a sala é acessada como qualquer outra, pela fila dela. */
+  async create(name: string, socketId: string): Promise<{ code: string; token: string }> {
     const token = newToken();
     const member = this.newMember(name, socketId, token, []);
     const room = new Room(newId(), await this.freeCode(), member.id, { ...DEFAULT_SETTINGS });
     room.members.push(member);
     await this.repository.saveRoom(room);
     this.store.add(room);
-    return { room, member, token };
+    return { code: room.code, token };
   }
 
   async join(room: Room, name: string, socketId: string): Promise<{ member: Member; token: string }> {
-    if (room.status !== 'LOBBY') {
-      throw new AppError('ROOM_STARTED', 'Essa partida já começou. Peça um novo convite quando ela terminar.');
+    if (room.status === 'FINISHED') {
+      throw new AppError('ROOM_STARTED', 'Essa partida já terminou. Peça ao anfitrião para abrir uma nova.');
+    }
+    if (room.status === 'PLAYING') {
+      throw new AppError('ROOM_STARTED', 'Essa partida já começou e não aceita novos jogadores.');
     }
     if (room.present.length >= room.settings.maxPlayers) {
       throw new AppError('ROOM_FULL', 'Essa sala está cheia.');
@@ -57,7 +61,9 @@ export class RoomService {
     this.assertNameIsFree(room, name);
     const token = newToken();
     const member = this.newMember(name, socketId, token, room.members);
-    await this.changeRoom(room, () => room.members.push(member));
+    await this.changeRoom(room, () => {
+      room.members = [...room.members, member];
+    });
     return { member, token };
   }
 
@@ -76,12 +82,12 @@ export class RoomService {
     member.socketId = socketId;
     member.disconnectedAt = null;
     room.lastActivityAt = Date.now();
-    await this.ensureHost(room);
+    await this.bestEffort('anfitrião', () => this.ensureHost(room));
     this.broadcaster.roomChanged(room);
     if (previous === null && room.status === 'PLAYING') {
       this.broadcaster.presence(room, member.id, 'RECONNECTED');
     }
-    await this.games.syncTimers(room);
+    await this.bestEffort('relógio', () => this.games.syncTimers(room));
     return { member, replacedSocketId: previous === socketId ? null : previous };
   }
 
@@ -95,28 +101,35 @@ export class RoomService {
     this.broadcaster.roomChanged(room);
     if (room.status === 'PLAYING') this.broadcaster.presence(room, playerId, 'DISCONNECTED');
     if (room.hostId === playerId) this.scheduleHostCheck(room);
-    await this.games.syncTimers(room);
+    await this.bestEffort('relógio', () => this.games.syncTimers(room));
   }
 
   async leave(room: Room, playerId: PlayerId): Promise<void> {
     const member = room.findMember(playerId);
     if (!member) return;
     await this.games.abandon(room, playerId);
+
+    const undo = room.checkpoint();
     if (room.status === 'LOBBY') room.members = room.members.filter((item) => item.id !== playerId);
     member.hasLeft = true;
     member.socketId = null;
-
-    if (room.present.length === 0) {
-      this.store.remove(room);
-      if (room.status === 'LOBBY') await this.repository.deleteRoom(room.id);
+    const isEmpty = room.present.length === 0;
+    if (!isEmpty && room.hostId === playerId) room.hostId = this.nextHost(room).id;
+    try {
+      if (isEmpty && room.status === 'LOBBY') await this.repository.deleteRoom(room.id);
       else await this.repository.saveRoom(room);
+    } catch (error) {
+      undo();
+      throw error;
+    }
+    if (isEmpty) {
+      // Depois de apagar do banco: quem esperava na fila não pode reencontrá-la lá.
+      this.store.remove(room);
       return;
     }
-    if (room.hostId === playerId) room.hostId = this.nextHost(room).id;
-    await this.repository.saveRoom(room);
     this.broadcaster.roomChanged(room);
     this.broadcaster.presence(room, playerId, 'LEFT');
-    await this.games.syncTimers(room);
+    await this.bestEffort('relógio', () => this.games.syncTimers(room));
   }
 
   /**
@@ -190,17 +203,36 @@ export class RoomService {
       room.status = 'LOBBY';
       room.game = null;
       room.recentEvents = [];
-      room.processedCommands.clear();
+      room.processedCommands = new Set();
     });
   }
 
   // --- Apoio -----------------------------------------------------------------
 
+  /** Muda, grava e só então avisa. Se a gravação falhar, a memória volta ao que o banco tem. */
   private async changeRoom(room: Room, change: () => void): Promise<void> {
+    const undo = room.checkpoint();
     change();
+    try {
+      await this.repository.saveRoom(room);
+    } catch (error) {
+      undo();
+      throw error;
+    }
     room.lastActivityAt = Date.now();
-    await this.repository.saveRoom(room);
     this.broadcaster.roomChanged(room);
+  }
+
+  /**
+   * Para o que acompanha uma mudança de presença. Estar conectado é um fato: não pode ser desfeito
+   * porque o relógio ou o cargo não foram gravados. A próxima jogada acerta os dois.
+   */
+  private async bestEffort(what: string, task: () => Promise<unknown>): Promise<void> {
+    try {
+      await task();
+    } catch (error) {
+      console.error(`[${what}]`, error);
+    }
   }
 
   private newMember(name: string, socketId: string, token: string, existing: Member[]): Member {
@@ -248,8 +280,14 @@ export class RoomService {
     const hostIsFine = host && (host.socketId !== null || absentFor < this.options.hostGraceMs);
     const heir = room.connected[0];
     if (hostIsFine || !heir) return false;
+    const undo = room.checkpoint();
     room.hostId = heir.id;
-    await this.repository.saveRoom(room);
+    try {
+      await this.repository.saveRoom(room);
+    } catch (error) {
+      undo();
+      throw error;
+    }
     return true;
   }
 

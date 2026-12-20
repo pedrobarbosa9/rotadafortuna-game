@@ -2,6 +2,8 @@ import type { RoomRepository } from '../database/roomRepository';
 import { AppError } from '../services/errors';
 import type { Room } from './room';
 
+const DISCARDED = Symbol('sala descartada');
+
 /** Salas em memória, carregadas do banco sob demanda. É o que permite retomar após um reinício. */
 export class RoomStore {
   private readonly rooms = new Map<string, Room>();
@@ -9,7 +11,22 @@ export class RoomStore {
 
   constructor(private readonly repository: RoomRepository) {}
 
-  async get(code: string): Promise<Room> {
+  /**
+   * Executa uma tarefa na fila da sala. É o único caminho para ler ou mudar uma sala: se ela for
+   * descartada enquanto a tarefa espera a vez, a tarefa recomeça com a versão vigente, e nunca
+   * trabalha em uma cópia que mais ninguém vê.
+   */
+  async run<T>(code: string, task: (room: Room) => Promise<T> | T): Promise<T> {
+    for (;;) {
+      const room = await this.get(code);
+      const outcome = await room.queue.run(async () =>
+        room.isDiscarded ? DISCARDED : { value: await task(room) },
+      );
+      if (outcome !== DISCARDED) return outcome.value;
+    }
+  }
+
+  private async get(code: string): Promise<Room> {
     const room = this.rooms.get(code) ?? (await this.load(code));
     if (!room) {
       throw new AppError('ROOM_NOT_FOUND', 'Não encontramos uma sala com esse código. Confira e tente de novo.');
@@ -37,16 +54,27 @@ export class RoomStore {
     this.rooms.set(room.code, room);
   }
 
+  /** Só pode ser chamado de dentro da fila da sala. */
   remove(room: Room): void {
+    room.isDiscarded = true;
     room.stopTimers();
     this.rooms.delete(room.code);
   }
 
+  connectedMembers(): number {
+    return [...this.rooms.values()].reduce((total, room) => total + room.connected.length, 0);
+  }
+
   /** Libera memória de salas vazias. O estado delas já está salvo e volta quando alguém retornar. */
   evictIdle(idleMs: number): void {
-    const cutoff = Date.now() - idleMs;
+    const isIdle = (room: Room): boolean =>
+      room.connected.length === 0 && room.lastActivityAt < Date.now() - idleMs;
     for (const room of this.rooms.values()) {
-      if (room.connected.length === 0 && room.lastActivityAt < cutoff) this.remove(room);
+      if (!isIdle(room)) continue;
+      // Alguém pode estar voltando agora mesmo: decide de novo quando chegar a vez na fila.
+      void room.queue.run(() => {
+        if (isIdle(room)) this.remove(room);
+      });
     }
   }
 

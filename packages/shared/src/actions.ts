@@ -65,3 +65,14 @@ export const STEP_BOUND_ACTIONS: ReadonlySet<GameActionType> = new Set<GameActio
   'PAY_DEBT',
   'DECLARE_BANKRUPTCY',
 ]);
+
+/**
+ * Ações conferidas contra o passo que o jogador via. Além das que fazem o turno andar, os lances:
+ * eles não mudam o passo (várias pessoas disputam ao mesmo tempo), mas um lance reenviado após uma
+ * queda não pode cair no leilão seguinte, de outro título.
+ */
+export const STEP_CHECKED_ACTIONS: ReadonlySet<GameActionType> = new Set<GameActionType>([
+  ...STEP_BOUND_ACTIONS,
+  'BID',
+  'PASS_BID',
+]);

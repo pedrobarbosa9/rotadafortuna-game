@@ -15,6 +15,7 @@ export async function restartServer(): Promise<void> {
 interface Scenario {
   players?: Record<string, { cash?: number; position?: number; jailed?: boolean }>;
   properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
+  nextCard?: string;
 }
 
 /** Um jogador e sua janela, em um contexto isolado como se fosse outro aparelho. */

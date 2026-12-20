@@ -1,5 +1,5 @@
 import { formatMoney, type GameEvent, type PublicGameState } from '@rota/shared';
-import { useMemo, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
 import { useAsync } from '../../hooks/useAsync';
@@ -60,6 +60,13 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
   const history = useClient((state) => state.history);
   const isHost = useClient((state) => state.room?.hostId === state.session?.playerId);
   const { pending, run } = useAsync();
+  const ref = useRef<HTMLDialogElement>(null);
+  // Janela de verdade: o teclado e o leitor de tela não alcançam o tabuleiro que ficou atrás.
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    if (!dialog.open) dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const result = game.result!;
   const winner = game.players[result.winnerId]!;
   const best = result.standings[0]!;
@@ -73,7 +80,15 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
   ];
 
   return (
-    <div className="rolagem fixed inset-0 z-40 overflow-y-auto bg-cobalto" role="dialog" aria-label="Fim de partida">
+    <dialog
+      ref={ref}
+      aria-label="Fim de partida"
+      className="rolagem m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-cobalto p-0 text-papel"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
       <svg className="absolute inset-0 size-full" aria-hidden="true">
         <rect width="100%" height="100%" fill="url(#motivo-calcada)" />
       </svg>
@@ -87,7 +102,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
           {result.reason === 'TIME_UP'
             ? 'O tempo acabou e a fortuna foi contada.'
             : 'Foi a última pessoa de pé no mercado.'}{' '}
-          {duration(game)} de jogo, {game.turn} turnos.
+          {duration(game)} de jogo, {game.turn === 1 ? '1 turno' : `${game.turn} turnos`}.
         </p>
 
         <div className="sobre-papel mt-6 overflow-hidden rounded-xl border-2 border-tinta bg-papel text-left text-tinta">
@@ -171,6 +186,6 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
         </div>
         {!isHost && <p className="mt-3 text-sm text-white/85">O anfitrião pode abrir uma nova partida com a mesma mesa.</p>}
       </div>
-    </div>
+    </dialog>
   );
 }

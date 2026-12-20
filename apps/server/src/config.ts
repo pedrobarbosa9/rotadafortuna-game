@@ -7,6 +7,7 @@ export const ROOT = resolve(import.meta.dirname, '../../..');
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(0).max(65_535).default(3001),
+  HOST: z.string().default(''),
   DATABASE_URL: z.string().startsWith('file:').default('file:./data/rota.db'),
   ALLOWED_ORIGINS: z.string().default(''),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
@@ -18,6 +19,8 @@ const envSchema = z.object({
 
 export interface ServerConfig {
   port: number;
+  /** Endereço em que o servidor escuta. Vazio = todos, para aceitar aparelhos da rede local. */
+  host: string;
   databaseFile: string;
   allowedOrigins: string[];
   trustProxy: boolean;
@@ -34,6 +37,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
   mkdirSync(dirname(databaseFile), { recursive: true });
   return {
     port: parsed.PORT,
+    host: parsed.HOST,
     databaseFile,
     allowedOrigins: parsed.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
     trustProxy: parsed.TRUST_PROXY === 'true',

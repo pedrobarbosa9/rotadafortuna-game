@@ -73,7 +73,7 @@ Entra-se por Vá para Detenção, terceira dupla ou carta. Sai-se de três forma
 2. **Dupla.** Anda a soma, mas não ganha jogada extra.
 3. **Carta de saída.** Depois lança os dados normalmente.
 
-São até três tentativas de dupla, uma por turno. Depois da terceira falha, o turno acaba e, **no turno seguinte**, a fiança é obrigatória antes de lançar os dados.
+São até três tentativas de dupla, uma por turno. Depois da terceira falha não há mais lançamentos naquele turno: o jogador administra seus bens e encerra. **No turno seguinte**, a fiança é obrigatória antes de lançar os dados.
 
 - **Decisão:** esgotadas as tentativas, a carta de saída ainda vale no lugar da fiança.
 - **Decisão:** fiança obrigatória sem saldo vira dívida com o banco (seção 12). Fiança voluntária exige saldo.
@@ -114,6 +114,8 @@ São até três tentativas de dupla, uma por turno. Depois da terceira falha, o 
 - **Hipotecados:** continuam hipotecados. Quem recebe paga ao banco 10% do valor da hipoteca (taxa de cartório) e precisa declarar ciência antes de confirmar.
 - **Decisão:** a proposta cai sozinha se um bem trocar de dono, se faltar saldo ou se a situação de hipoteca de algum título mudar. Assim ninguém aceita algo diferente do que viu.
 - Até três propostas abertas por jogador.
+- Contraproposta é uma proposta nova. A original só é recusada quando a nova é enviada; desistir no meio mantém a original.
+- **Decisão:** um devedor pode negociar livremente, inclusive vendendo barato. As regras não impedem que ele favoreça outra pessoa antes de falir.
 
 ## 12. Dívida e falência
 

@@ -1,0 +1,188 @@
+import { expect, test, type Page } from '@playwright/test';
+import { closeAll, nextDice, openLobby, startTable } from './support';
+
+test.afterEach(({ browser }) => closeAll(browser));
+
+const SCREENS = [
+  { name: 'celular pequeno', width: 360, height: 640 },
+  { name: 'celular', width: 390, height: 844 },
+  { name: 'tablet', width: 820, height: 1180 },
+  { name: 'notebook', width: 1280, height: 640 },
+  { name: 'monitor', width: 1920, height: 1080 },
+];
+// O pior caso: seis pessoas com apelidos do tamanho máximo.
+const NAMES = ['Maximiliana Wong', 'Wanderley Magno', 'Guilhermina Wolf', 'Washington Melo', 'Emmanuelle Gomm', 'Bartholomeu Wagn'];
+
+/** Defeitos de layout que dá para medir: texto cortado, botão coberto ou fora da tela, rolagem lateral. */
+async function defects(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const label = (element: Element): string =>
+      `${element.tagName.toLowerCase()} "${(element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 50)}"`;
+    if (document.documentElement.scrollWidth > window.innerWidth + 1) found.push('a página rola para o lado');
+    const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
+
+    for (const element of root.querySelectorAll<HTMLElement>('button, .dinheiro, h1, h2, h3, p, dd, dt, label, .placa')) {
+      if (!element.checkVisibility() || element.closest('.sr-only, .tile, nav, [aria-hidden="true"]')) continue;
+      const style = getComputedStyle(element);
+      const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
+      if (clips && style.textOverflow !== 'ellipsis' && element.scrollWidth > element.clientWidth + 1) {
+        found.push(`texto cortado: ${label(element)}`);
+      }
+      // Passa da borda do painel que o contém, mesmo sem ser cortado.
+      const box = element.getBoundingClientRect();
+      const container = element.parentElement!.closest('section, article, dialog, aside, li, main') ?? document.body;
+      const panel = container.getBoundingClientRect();
+      const scrolls = element.closest('.rolagem, .overflow-x-auto') !== null;
+      if (!scrolls && box.width > 0 && (box.right > panel.right + 2 || box.left < panel.left - 2)) {
+        found.push(`vaza do painel: ${label(element)}`);
+      }
+    }
+    for (const button of root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')) {
+      if (!button.checkVisibility() || button.closest('.sr-only, nav')) continue;
+      button.scrollIntoView({ block: 'center', inline: 'center' });
+      const box = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      if (!hit || !(button.contains(hit) || hit.closest('button') === button)) {
+        found.push(`botão coberto por ${hit ? label(hit) : 'nada'}: ${label(button)}`);
+      }
+    }
+    window.scrollTo(0, 0);
+    return [...new Set(found)];
+  });
+}
+
+/** Avisos passageiros cobrem a faixa do topo no celular por alguns segundos, e podem ser dispensados. */
+async function dismissNotices(page: Page): Promise<void> {
+  for (const notice of await page.getByRole('button', { name: 'Dispensar aviso' }).all()) {
+    await notice.click({ timeout: 500 }).catch(() => undefined);
+  }
+  await expect(page.getByRole('button', { name: 'Dispensar aviso' })).toHaveCount(0, { timeout: 8_000 });
+}
+
+async function sweep(page: Page, what: string): Promise<string[]> {
+  const problems: string[] = [];
+  await dismissNotices(page);
+  for (const { name, width, height } of SCREENS) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    problems.push(...(await defects(page)).map((defect) => `${what}, ${name}: ${defect}`));
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${what}-${width}.png` });
+  }
+  return problems;
+}
+
+test('nenhuma tela corta texto, cobre botão ou rola para o lado, do celular ao monitor', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const problems: string[] = [];
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto('/');
+  problems.push(...(await sweep(visitor, 'início')));
+
+  const lobby = await openLobby(browser, NAMES.slice(0, 5));
+  problems.push(...(await sweep(lobby.players[0]!.page, 'lobby do anfitrião')));
+  problems.push(...(await sweep(lobby.players[1]!.page, 'lobby')));
+  await visitor.goto(`/sala/${lobby.code}`);
+  await expect(visitor.getByText(/Mesa de/)).toBeVisible();
+  problems.push(...(await sweep(visitor, 'convite')));
+  await closeAll(browser);
+
+  const table = await startTable(browser, NAMES);
+  const [first, second] = [table.seats[0]!, table.seats[1]!];
+  const { page } = first;
+  await table.arrange({
+    players: { [first.name]: { cash: 12_345_500, position: 0 }, [second.name]: { cash: 9_876_500 } },
+    properties: {
+      'cidade-velha': { owner: first.name, level: 4 },
+      umarizal: { owner: first.name, level: 5 },
+      'moinhos-de-vento': { owner: first.name, mortgaged: true },
+      'praia-de-iracema': { owner: first.name },
+      uirapuru: { owner: first.name, mortgaged: true },
+      boitata: { owner: first.name },
+      curupira: { owner: first.name },
+      'largo-da-ordem': { owner: second.name, mortgaged: true },
+      iara: { owner: second.name },
+    },
+  });
+  problems.push(...(await sweep(page, 'mesa')));
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.getByRole('button', { name: /Umarizal, Belém/ }).click();
+  problems.push(...(await sweep(page, 'título próprio')));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Negociar' }).first().click();
+  problems.push(...(await sweep(page, 'negociação')));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const dialog = page.getByRole('dialog', { name: 'Negociar' });
+  await dialog.getByRole('button', { name: second.name }).click();
+  await dialog.getByRole('checkbox', { name: /Praia de Iracema/ }).check();
+  await dialog.getByRole('checkbox', { name: /Moinhos de Vento/ }).check();
+  await dialog.getByRole('spinbutton').last().fill('4500');
+  await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
+  await expect(second.page.getByText(/quer negociar/)).toBeVisible();
+  problems.push(...(await sweep(second.page, 'proposta recebida')));
+
+  await page.locator(`[data-jogador="${first.name}"]`).click();
+  problems.push(...(await sweep(page, 'patrimônio')));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.keyboard.press('Escape');
+
+  await nextDice(3, 4);
+  await first.button('Lançar dados').click();
+  await expect(first.button('Comprar')).toBeEnabled();
+  problems.push(...(await sweep(page, 'compra')));
+
+  // Dívida impagável, com todas as opções de levantar dinheiro na lista.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await first.button('Recusar').click();
+  await first.endTurn();
+  await table.arrange({
+    players: { [second.name]: { cash: 1_500, position: 0 } },
+    properties: { 'asa-sul': { owner: first.name, level: 5 }, 'lago-sul': { owner: first.name, level: 5 }, pelourinho: { owner: first.name } },
+    nextCard: 'co-boleto',
+  });
+  await nextDice(6, 6);
+  await second.button('Lançar dados').click();
+  await second.button('Entendi').click();
+  await expect(second.page.getByText('Você deve')).toBeVisible();
+  problems.push(...(await sweep(second.page, 'dívida')));
+  problems.push(...(await sweep(page, 'esperando o devedor')));
+
+  expect(problems).toEqual([]);
+});
+
+test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const problems: string[] = [];
+  const table = await startTable(browser, NAMES.slice(0, 2), [], (host) =>
+    host.page.getByText('Com leilão', { exact: true }).click(),
+  );
+  const [first, second] = [table.seats[0]!, table.seats[1]!];
+  await table.arrange({ players: { [first.name]: { cash: 20_000, position: 10, jailed: true } } });
+  await expect(first.page.getByText('Você está na detenção')).toBeVisible();
+  problems.push(...(await sweep(first.page, 'detenção')));
+
+  await table.arrange({ players: { [first.name]: { cash: 12_345_000, position: 0, jailed: false } } });
+  await first.page.setViewportSize({ width: 1440, height: 900 });
+  await nextDice(3, 4);
+  await first.button('Lançar dados').click();
+  await first.button('Mandar a leilão').click();
+  await first.page.getByRole('spinbutton').fill('11000');
+  await first.button('Dar lance').click();
+  await expect(second.page.getByText(/Maior lance/)).toBeVisible();
+  await dismissNotices(second.page);
+  // O leilão acaba sozinho em segundos: só o menor celular e o notebook baixo.
+  for (const { width, height } of [SCREENS[0]!, SCREENS[3]!]) {
+    await second.page.setViewportSize({ width, height });
+    problems.push(...(await defects(second.page)).map((defect) => `leilão, ${width}: ${defect}`));
+  }
+
+  await second.page.setViewportSize({ width: 1440, height: 900 });
+  await second.page.getByRole('button', { name: 'Abandonar' }).click();
+  await second.page.getByRole('dialog').getByRole('button', { name: 'Abandonar', exact: true }).click();
+  await expect(first.page.getByText('Você venceu!')).toBeVisible({ timeout: 15_000 });
+  problems.push(...(await sweep(first.page, 'vitória')));
+  expect(problems).toEqual([]);
+});

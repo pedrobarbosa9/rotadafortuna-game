@@ -65,6 +65,8 @@ export interface ClientState {
   history: GameEvent[];
   scene: Scene;
   toasts: Toast[];
+  /** Pedidos ao servidor ainda sem resposta. */
+  requestsInFlight: number;
 }
 
 let state: ClientState = {
@@ -76,6 +78,7 @@ let state: ClientState = {
   history: [],
   scene: EMPTY_SCENE,
   toasts: [],
+  requestsInFlight: 0,
 };
 const listeners = new Set<() => void>();
 

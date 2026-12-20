@@ -32,6 +32,15 @@ const toGameColumns = (state: GameState) => ({
   finishedAt: state.endedAt === null ? null : new Date(state.endedAt),
 });
 
+/** Identidade de um comando: o mesmo `requestId` de outro jogador é outro comando. */
+export const commandKey = (playerId: PlayerId, requestId: string): string => `${playerId}:${requestId}`;
+
+/**
+ * Toda escrita usa `$transaction`, mesmo a de um comando só. As salas dividem uma conexão, e o
+ * adaptador do SQLite só isola transações entre si: um comando avulso entraria na transação que
+ * outra sala tivesse aberta e seria desfeito junto com ela. Para um comando só, use a forma com
+ * função: o Prisma executa uma lista de um item sem abrir transação.
+ */
 export class RoomRepository {
   constructor(private readonly db: Database) {}
 
@@ -68,7 +77,7 @@ export class RoomRepository {
   }
 
   async deleteRoom(roomId: string): Promise<void> {
-    await this.db.room.deleteMany({ where: { id: roomId } });
+    await this.db.$transaction((tx) => tx.room.deleteMany({ where: { id: roomId } }));
   }
 
   async createGame(roomId: string, state: GameState, events: GameEvent[]): Promise<void> {
@@ -144,23 +153,33 @@ export class RoomRepository {
     return room;
   }
 
-  private async loadGameInto(room: Room, gameId: string): Promise<void> {
+  /** Partida exatamente como está gravada, com os comandos já executados. */
+  async readGame(gameId: string): Promise<{ state: GameState; savedAt: number; commands: Set<string> }> {
     const game = await this.db.game.findUniqueOrThrow({ where: { id: gameId }, include: { commands: true } });
-    const state = JSON.parse(game.state) as GameState;
+    return {
+      state: JSON.parse(game.state) as GameState,
+      savedAt: game.updatedAt.getTime(),
+      commands: new Set(game.commands.map(({ playerId, requestId }) => commandKey(playerId, requestId))),
+    };
+  }
+
+  private async loadGameInto(room: Room, gameId: string): Promise<void> {
+    const { state, savedAt, commands } = await this.readGame(gameId);
     // O tempo em que o servidor ficou fora do ar não é descontado de ninguém.
-    const savedAt = game.updatedAt.getTime();
     if (state.clock) state.clock = pauseTimer(state.clock, savedAt);
     if (state.auction) state.auction.timer = pauseTimer(state.auction.timer, savedAt);
     room.game = state;
     room.recentEvents = await this.eventsBefore(gameId, state.eventSeq + 1, RECENT_EVENTS);
-    room.processedCommands = new Set(game.commands.map((item) => `${item.playerId}:${item.requestId}`));
+    room.processedCommands = commands;
   }
 
   async deleteStaleRooms(retentionDays: number): Promise<number> {
     const cutoff = new Date(Date.now() - retentionDays * DAY_MS);
-    const { count } = await this.db.room.deleteMany({
-      where: { updatedAt: { lt: cutoff }, games: { none: { updatedAt: { gte: cutoff } } } },
-    });
+    const { count } = await this.db.$transaction((tx) =>
+      tx.room.deleteMany({
+        where: { updatedAt: { lt: cutoff }, games: { none: { updatedAt: { gte: cutoff } } } },
+      }),
+    );
     return count;
   }
 }

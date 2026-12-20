@@ -102,10 +102,7 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
           type="button"
           className="botao botao-papel botao-compacto"
           disabled={locked || inAuction}
-          onClick={() => {
-            answer({ type: 'DECLINE_TRADE', tradeId: trade.id });
-            onCounter({ toId: trade.fromId, offer: trade.request, request: trade.offer });
-          }}
+          onClick={() => onCounter({ toId: trade.fromId, offer: trade.request, request: trade.offer, replyTo: trade.id })}
         >
           Contrapropor
         </button>

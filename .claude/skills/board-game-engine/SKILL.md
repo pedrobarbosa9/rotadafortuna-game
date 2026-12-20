@@ -13,7 +13,7 @@ description: Orienta mudanças nas mecânicas do jogo Rota da Fortuna (regras, t
 
 ## Criar uma ação
 
-1. Schema em `packages/shared/src/actions.ts`. Só intenção: nada de preço, saldo ou resultado. Se ela faz o turno andar, inclua em `STEP_BOUND_ACTIONS`.
+1. Schema em `packages/shared/src/actions.ts`. Só intenção: nada de preço, saldo ou resultado. Se ela faz o turno andar, inclua em `STEP_BOUND_ACTIONS`; se um reenvio atrasado puder valer em outro momento, em `STEP_CHECKED_ACTIONS`.
 2. Em `rules/<assunto>.ts`, um `checkX(state, playerId, ...)` que devolve `null` ou `RuleError`, e a execução, que começa com `assertAllowed(checkX(...))`.
 3. `case` em `applyAction.ts`.
 4. Evento novo, se houver, em `GameEventBody` (`packages/shared/src/domain.ts`).

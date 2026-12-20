@@ -37,6 +37,8 @@ export function JoinPage({ code }: { code: string }) {
   const { pending, run } = useAsync();
   const previous = savedSession(code);
 
+  // `attempt` muda a cada entrada recusada: a mesa pode ter enchido ou começado desde a última olhada.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     peekRoom(code)
@@ -48,7 +50,7 @@ export function JoinPage({ code }: { code: string }) {
     return () => {
       active = false;
     };
-  }, [code]);
+  }, [code, attempt]);
 
   if (lookup.status === 'loading') return <Shell>Procurando a sala {code}…</Shell>;
   if (lookup.status === 'error') {
@@ -68,7 +70,14 @@ export function JoinPage({ code }: { code: string }) {
   const canJoin = preview.status === 'LOBBY' && vacancies > 0;
   const join = (event: FormEvent): void => {
     event.preventDefault();
-    run(() => joinRoom(code, name));
+    run(async () => {
+      try {
+        await joinRoom(code, name);
+      } catch (error) {
+        setAttempt((count) => count + 1);
+        throw error;
+      }
+    });
   };
 
   return (
@@ -127,7 +136,9 @@ export function JoinPage({ code }: { code: string }) {
           <p className="mt-5 border-t-2 border-papel-sombra pt-4 leading-snug">
             {preview.status === 'LOBBY'
               ? 'A mesa está completa. Peça ao anfitrião para abrir mais uma vaga.'
-              : 'A partida já começou e não aceita novos jogadores.'}
+              : preview.status === 'FINISHED'
+                ? 'Essa partida já terminou. Peça ao anfitrião para abrir uma nova com a mesma mesa.'
+                : 'A partida já começou e não aceita novos jogadores.'}
           </p>
         )
       )}

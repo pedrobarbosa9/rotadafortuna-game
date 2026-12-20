@@ -1,5 +1,5 @@
 import {
-  STEP_BOUND_ACTIONS,
+  STEP_CHECKED_ACTIONS,
   type Ack,
   type AckError,
   type ClientToServerEvents,
@@ -18,7 +18,11 @@ import { getState, setState, toast, type LocalSession } from './store';
 
 const REPLY_TIMEOUT_MS = 8_000;
 
-const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({ transports: ['websocket', 'polling'] });
+/**
+ * Começa por HTTP comum e passa para WebSocket assim que ele responde (a ordem padrão da
+ * biblioteca). Ao contrário não funciona: quando a rede bloqueia WebSocket, ela não tenta o HTTP.
+ */
+const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io();
 
 /** Recusa do servidor ou falha de rede, com mensagem pronta para a tela. */
 export class RequestError extends Error {
@@ -32,14 +36,28 @@ export class RequestError extends Error {
 
 type RawEmit = { emit(event: string, ...args: unknown[]): void };
 
-function request<T = null>(event: keyof ClientToServerEvents, payload?: unknown): Promise<T> {
+/**
+ * `apply` roda no instante em que a resposta chega. Para respostas que trazem estado isso importa:
+ * esperar a promessa deixaria um aviso mais novo, recebido no mesmo pacote, ser sobrescrito por elas.
+ */
+function request<T = null>(
+  event: keyof ClientToServerEvents,
+  payload?: unknown,
+  apply?: (data: T) => void,
+): Promise<T> {
   if (!socket.connected) {
     return Promise.reject(new RequestError('TIMEOUT', 'Sem conexão com o servidor. Estamos tentando voltar.'));
   }
+  const track = (change: number): void => setState({ requestsInFlight: getState().requestsInFlight + change });
+  track(1);
   return new Promise((resolve, reject) => {
     const done = (failure: Error | null, ack: Ack<T>): void => {
+      track(-1);
       if (failure) reject(new RequestError('TIMEOUT', 'O servidor demorou a responder. Confira sua conexão.'));
-      else if (ack.ok) resolve(ack.data);
+      else if (ack.ok) {
+        apply?.(ack.data);
+        resolve(ack.data);
+      }
       else reject(new RequestError(ack.error.code, ack.error.message));
     };
     const target = socket.timeout(REPLY_TIMEOUT_MS) as unknown as RawEmit;
@@ -65,14 +83,12 @@ function clearSession(): void {
 }
 
 export async function createRoom(name: string): Promise<string> {
-  const session = await request<NewSession>('room:create', { name });
-  adopt(session, session.token);
+  const session = await request<NewSession>('room:create', { name }, (data) => adopt(data, data.token));
   return session.room.code;
 }
 
 export async function joinRoom(code: string, name: string): Promise<string> {
-  const session = await request<NewSession>('room:join', { code, name });
-  adopt(session, session.token);
+  const session = await request<NewSession>('room:join', { code, name }, (data) => adopt(data, data.token));
   return session.room.code;
 }
 
@@ -80,7 +96,7 @@ export const peekRoom = (code: string): Promise<RoomPreview> => request('room:pe
 
 export async function resumeRoom({ code, token }: Pick<LocalSession, 'code' | 'token'>): Promise<void> {
   try {
-    adopt(await request<Session>('room:resume', { code, token }), token);
+    await request<Session>('room:resume', { code, token }, (data) => adopt(data, token));
   } catch (error) {
     const gone = error instanceof RequestError && (error.code === 'INVALID_TOKEN' || error.code === 'ROOM_NOT_FOUND');
     if (gone) {
@@ -142,7 +158,7 @@ export async function act(action: GameAction): Promise<boolean> {
     gameId: game.id,
     requestId: newRequestId(),
     action,
-    ...(STEP_BOUND_ACTIONS.has(action.type) ? { expectedStep: game.step } : {}),
+    ...(STEP_CHECKED_ACTIONS.has(action.type) ? { expectedStep: game.step } : {}),
   };
   try {
     await request('game:action', command);

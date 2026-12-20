@@ -14,7 +14,15 @@ export default defineConfig({
     trace: 'retain-on-failure',
     locale: 'pt-BR',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: '**/full-match.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+    // Uma partida inteira leva dezenas de minutos: fica fora da rodada comum (npm run test:e2e:partida).
+    { name: 'partida', testMatch: '**/full-match.spec.ts', use: { ...devices['Desktop Chrome'] } },
+  ],
   webServer: {
     command: 'npm run build -w @rota/web && npx tsx e2e/server.ts',
     url: `http://127.0.0.1:${CONTROL_PORT}/pronto`,

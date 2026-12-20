@@ -38,6 +38,10 @@ export function JailPanel() {
         {roll.allowed
           ? `Tentativa ${me.jailAttempts + 1} de ${maxJailAttempts}. Uma dupla liberta e já move o seu peão.`
           : roll.reason}
+        {!roll.allowed &&
+          me.cash < bail &&
+          ` Faltam ${formatMoney(bail - me.cash)}: ao continuar, a fiança vira uma dívida e você poderá hipotecar, vender ou negociar para quitá-la.`}
+        {roll.allowed && !payBail.allowed && ` ${payBail.reason}`}
       </p>
       <div className="mt-3 flex flex-wrap justify-center gap-2.5">
         {roll.allowed && (

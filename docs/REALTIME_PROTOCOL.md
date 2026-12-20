@@ -35,7 +35,7 @@ Toda mensagem recebe resposta `{ ok: true, data }` ou `{ ok: false, error: { cod
 {
   gameId: string,
   requestId: string,      // único por comando
-  expectedStep?: number,  // obrigatório nas ações de turno
+  expectedStep?: number,  // obrigatório nas ações de turno e nos lances de leilão
   action: { type: 'ROLL' } | { type: 'BID', amount } | ...
 }
 ```
@@ -57,6 +57,7 @@ A ordem dos baralhos nunca sai do servidor: o cliente recebe só as contagens.
 
 - **Reenvio** (`requestId`): o comando executado fica registrado na mesma transação do seu efeito. Recebê-lo de novo confirma sem repetir, mesmo depois de reiniciar o servidor.
 - **Clique duplo** (`expectedStep`): `state.step` avança a cada ação de turno. Depois de uma dupla a fase continua sendo "lançar dados", mas o passo mudou, e o segundo clique recebe `STALE_STEP`.
+- **Lance atrasado** (`expectedStep`): lances não avançam o passo, porque várias pessoas disputam ao mesmo tempo, mas são conferidos contra ele. Um lance reenviado depois de uma queda não vale no leilão seguinte.
 - **Corrida entre jogadores**: cada sala processa um comando por vez, em fila.
 
 ## Reconexão
@@ -65,13 +66,20 @@ A ordem dos baralhos nunca sai do servidor: o cliente recebe só as contagens.
 2. Na queda, o jogador aparece como desconectado e as decisões dele ficam em espera.
 3. Ao voltar, o cliente envia `room:resume` e recebe o estado atual com os últimos 80 eventos.
 4. Se a resposta de um comando se perdeu, o cliente o reenvia com o mesmo `requestId`.
+5. Se a conexão cair enquanto o servidor ainda gravava a entrada ou a volta, a pessoa é marcada como ausente ao fim da gravação. Ninguém fica "conectado" sem estar.
+
+O cliente aplica o estado de uma resposta no instante em que ela chega. Esperar a promessa permitiria que um aviso mais novo, no mesmo pacote, fosse sobrescrito por ela.
+
+## Transporte
+
+A conexão começa por HTTP comum e passa para WebSocket quando ele responde. Na ordem inversa, redes que bloqueiam WebSocket não conectariam nunca.
 
 ## Limites
 
 | Limite | Valor |
 | --- | --- |
 | Tamanho de mensagem | 16 KB |
-| Mensagens por conexão | rajada de 40, depois 12 por segundo |
+| Mensagens por conexão | rajada de 40, depois 12 por segundo, inclusive malformadas ou sem pedido de confirmação |
 | Criação de salas por IP | rajada de 10, depois 2 por minuto |
 | Códigos consultados por IP | rajada de 30, depois 1 a cada 2 segundos |
 | Origem | a própria página ou `ALLOWED_ORIGINS` |

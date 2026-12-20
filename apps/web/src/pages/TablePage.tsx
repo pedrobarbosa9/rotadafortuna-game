@@ -1,7 +1,7 @@
 import { actingPlayerId } from '@rota/game-engine';
 import { BRAND, type BoardSpace, type PlayerId } from '@rota/shared';
 import { Handshake, History, ScrollText, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Logo } from '../components/art/Logo';
 import { Board } from '../features/board/Board';
 import { EliminationNotice } from '../features/endgame/EliminationNotice';
@@ -170,12 +170,33 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
   );
 }
 
+/**
+ * No celular o tabuleiro ocupa quase a tela toda. Quando a decisão é desta pessoa, o painel vem
+ * para a área visível; enquanto a jogada dela se anima, o tabuleiro volta. Nunca mexe na rolagem
+ * por causa das jogadas dos outros.
+ */
+function useFollowDecision(): RefObject<HTMLDivElement | null> {
+  const game = useGame();
+  const myId = useMyId();
+  const busy = useClient((state) => state.scene.busy);
+  const ref = useRef<HTMLDivElement>(null);
+  const isMine = actingPlayerId(game) === myId || (game.auction?.activeBidders.includes(myId) ?? false);
+  useEffect(() => {
+    if (!isMine) return;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    if (busy) window.scrollTo({ top: 0, behavior });
+    else ref.current?.scrollIntoView({ block: 'nearest', behavior });
+  }, [isMine, busy, game.phase]);
+  return ref;
+}
+
 type Drawer = 'titles' | 'history' | null;
 
 function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: TableProps) {
   const game = useGame();
   const myId = useMyId();
   const [drawer, setDrawer] = useState<Drawer>(null);
+  const decision = useFollowDecision();
   const tab = 'flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-bold';
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col">
@@ -198,7 +219,10 @@ function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showResult }:
         <div className="w-full">
           <TradeOffers onCounter={openTrade} />
         </div>
-        <ActionPanel onTrade={() => openTrade()} onShowResult={showResult} />
+        {/* A margem deixa o painel acima da barra fixa do rodapé. */}
+        <div ref={decision} className="flex w-full scroll-mb-24 justify-center">
+          <ActionPanel onTrade={() => openTrade()} onShowResult={showResult} />
+        </div>
         <RecentSummary count={2} />
       </div>
 

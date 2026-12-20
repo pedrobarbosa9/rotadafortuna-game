@@ -19,7 +19,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:partida": "playwright test --project=partida",
     "docs:economy": "tsx packages/game-engine/scripts/economyTables.ts",
     "simulate": "tsx packages/game-engine/scripts/simulate.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
@@ -33,10 +34,15 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "prisma": "^7.10.1",
+    "prisma": "7.10.1",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   }
 }

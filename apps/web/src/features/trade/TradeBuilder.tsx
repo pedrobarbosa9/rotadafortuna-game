@@ -1,12 +1,12 @@
 import { activeOpponents, checkTradeTerms, getTurnActions, tradeFees } from '@rota/game-engine';
-import { formatMoney, type PlayerId, type TradeSide } from '@rota/shared';
+import { formatMoney, type PlayerId, type TradeId, type TradeSide } from '@rota/shared';
 import { useState } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
-import { toast } from '../../services/store';
+import { getState, toast } from '../../services/store';
 import { TradeSideEditor } from './TradeSideEditor';
 import { EMPTY_SIDE, hasMortgaged, referenceValue } from './tradeValue';
 
@@ -14,6 +14,8 @@ export interface TradeDraft {
   toId?: PlayerId;
   offer?: TradeSide;
   request?: TradeSide;
+  /** Proposta que esta responde. Ela só é recusada quando a contraproposta for enviada. */
+  replyTo?: TradeId;
 }
 
 export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: () => void }) {
@@ -25,6 +27,11 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const [request, setRequest] = useState(draft.request ?? EMPTY_SIDE);
   const [aware, setAware] = useState(false);
   const { pending, run } = useAsync();
+  // A ciência vale para o que a pessoa viu: mudou o que ela recebe, precisa confirmar de novo.
+  const changeRequest = (side: TradeSide): void => {
+    setRequest(side);
+    setAware(false);
+  };
 
   const recipient = game.players[toId];
   const trade = getTurnActions(game, myId).trade;
@@ -47,14 +54,22 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
     run(async () => {
       const sent = await act({ type: 'PROPOSE_TRADE', toId, offer, request, acknowledgeMortgages: aware });
       if (!sent) return;
-      toast(`Proposta enviada a ${recipient.name}.`, 'success');
+      const { replyTo } = draft;
+      const isStillOpen = getState().game?.trades.some((item) => item.id === replyTo);
+      if (replyTo && isStillOpen) await act({ type: 'DECLINE_TRADE', tradeId: replyTo });
+      toast(`${replyTo ? 'Contraproposta' : 'Proposta'} enviada a ${recipient.name}.`, 'success');
       onClose();
     });
 
   return (
-    <Modal title="Negociar" onClose={onClose} width="46rem">
+    <Modal title={draft.replyTo ? 'Contraproposta' : 'Negociar'} onClose={onClose} width="46rem">
       <div className="px-5 pt-3 pb-5">
-        {opponents.length > 1 && (
+        {draft.replyTo && (
+          <p className="mb-4 text-sm leading-snug text-tinta-media">
+            Ajuste os termos e envie. A proposta original só é recusada quando você enviar esta.
+          </p>
+        )}
+        {opponents.length > 1 && !draft.replyTo && (
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Com quem negociar">
             {opponents.map((player) => (
               <button
@@ -63,7 +78,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
                 aria-pressed={player.id === toId}
                 onClick={() => {
                   setToId(player.id);
-                  setRequest(EMPTY_SIDE);
+                  changeRequest(EMPTY_SIDE);
                 }}
                 className={`flex items-center gap-2 rounded-lg border-2 py-1 pr-3 pl-1.5 font-bold ${
                   player.id === toId ? 'border-tinta bg-ouro' : 'border-papel-sombra hover:border-tinta'
@@ -82,7 +97,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
             ownerId={toId}
             heading={`${recipient.name} entrega`}
             side={request}
-            onChange={setRequest}
+            onChange={changeRequest}
           />
         </div>
         <div className="mt-4 border-t-2 border-tinta pt-3 text-sm leading-snug">

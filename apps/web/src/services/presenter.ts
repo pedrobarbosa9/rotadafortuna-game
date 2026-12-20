@@ -26,6 +26,12 @@ let skipWait: (() => void) | null = null;
 let rollId = 0;
 let floatId = 0;
 
+/**
+ * Hora de alcançar a mesa em vez de animar: há jogadas demais acumuladas, ou um leilão já está
+ * correndo no servidor. Ninguém pode perder tempo de lance lendo a carta de outra pessoa.
+ */
+const isBehind = (): boolean => queue.length > MAX_BACKLOG || queue.slice(1).some(({ state }) => state.auction !== null);
+
 const positionsOf = (state: PublicGameState): Record<string, number> =>
   Object.fromEntries(Object.values(state.players).map((player) => [player.id, player.position]));
 const cashOf = (state: PublicGameState): Record<string, number> =>
@@ -61,6 +67,7 @@ export function present(update: GameUpdate): void {
   }
   queue.push(update);
   if (!running) void run();
+  else if (isBehind()) skipWait?.();
 }
 
 /** Dispensa a espera atual (por exemplo, a leitura de uma carta). */
@@ -102,7 +109,7 @@ function commit(state: PublicGameState, more: boolean): void {
 }
 
 function wait(ms: number): Promise<void> {
-  if (document.hidden || queue.length > MAX_BACKLOG) return Promise.resolve();
+  if (document.hidden || isBehind()) return Promise.resolve();
   return new Promise((done) => {
     const finish = (): void => {
       clearTimeout(timer);

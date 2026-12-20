@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
-  STEP_BOUND_ACTIONS,
+  STEP_CHECKED_ACTIONS,
   type Ack,
   type ClientToServerEvents,
   type GameAction,
@@ -21,6 +21,8 @@ import { io, type Socket } from 'socket.io-client';
 import { startServer, type RunningServer } from '../src/app';
 import { ROOT, loadConfig, type ServerConfig } from '../src/config';
 import { cryptoRng } from '../src/services/identity';
+import { auditDatabase } from './audit';
+import { UnreliableDatabase } from './unreliableRepository';
 
 /** Faces de dado a usar nas próximas rolagens. Vazia, vale o sorteio de verdade. */
 export class LoadedDice {
@@ -49,6 +51,7 @@ function migrate(file: string): void {
 
 export class TestServer {
   readonly dice = new LoadedDice();
+  readonly database = new UnreliableDatabase();
   private readonly folder = mkdtempSync(join(tmpdir(), 'rota-'));
   private readonly clients: TestClient[] = [];
   private server!: RunningServer;
@@ -64,8 +67,30 @@ export class TestServer {
 
   async start(): Promise<this> {
     const config = loadConfig({ PORT: '0', RATE_LIMIT_FACTOR: '100' });
-    this.server = await startServer({ ...config, databaseFile: this.databaseFile, ...this.overrides }, this.dice.rng);
+    this.server = await startServer(
+      { ...config, databaseFile: this.databaseFile, ...this.overrides },
+      { rng: this.dice.rng, wrapRepository: this.database.wrap },
+    );
     return this;
+  }
+
+  connectedMembers(): number {
+    return this.server.connectedMembers();
+  }
+
+  /** Refaz as contas pelos eventos gravados. Vazio = dinheiro e títulos conferem. */
+  audit(): string[] {
+    return auditDatabase(this.databaseFile);
+  }
+
+  /** A sala existe no banco, com participantes: sobreviveria a um reinício. */
+  roomIsSaved(code: string): boolean {
+    const db = new Database(this.databaseFile, { readonly: true });
+    const row = db
+      .prepare('SELECT COUNT(*) AS total FROM RoomPlayer p JOIN Room r ON r.id = p.roomId WHERE r.code = ?')
+      .get(code);
+    db.close();
+    return (row as { total: number }).total > 0;
   }
 
   /** Derruba o servidor e sobe outro, do zero, com o mesmo banco. */
@@ -74,8 +99,8 @@ export class TestServer {
     await this.start();
   }
 
-  async client(headers: Record<string, string> = {}): Promise<TestClient> {
-    const client = new TestClient(this.port, headers);
+  async client(headers: Record<string, string> = {}, port = this.port): Promise<TestClient> {
+    const client = new TestClient(port, headers);
     this.clients.push(client);
     await client.ready;
     return client;
@@ -123,17 +148,30 @@ export class TestClient {
   }
 
   /** Envia e devolve a resposta crua, inclusive recusas. */
-  send<T = unknown>(event: keyof ClientToServerEvents, payload?: unknown): Promise<Ack<T>> {
+  send<T = unknown>(
+    event: keyof ClientToServerEvents,
+    payload?: unknown,
+    apply?: (data: T) => void,
+  ): Promise<Ack<T>> {
     const emit = this.socket.emit.bind(this.socket) as Emit;
-    return new Promise((done) => {
+    return new Promise((resolve) => {
+      // Como no navegador: o estado da resposta é aplicado na hora em que ela chega.
+      const done = (ack: Ack<T>): void => {
+        if (ack.ok) apply?.(ack.data);
+        resolve(ack);
+      };
       if (payload === undefined) emit(event, done);
       else emit(event, payload, done);
     });
   }
 
   /** Envia esperando sucesso. */
-  async ok<T = unknown>(event: keyof ClientToServerEvents, payload?: unknown): Promise<T> {
-    const ack = await this.send<T>(event, payload);
+  async ok<T = unknown>(
+    event: keyof ClientToServerEvents,
+    payload?: unknown,
+    apply?: (data: T) => void,
+  ): Promise<T> {
+    const ack = await this.send<T>(event, payload, apply);
     if (!ack.ok) throw new Error(`${event}: ${ack.error.code} ${ack.error.message}`);
     return ack.data;
   }
@@ -152,20 +190,16 @@ export class TestClient {
   }
 
   async create(name: string): Promise<string> {
-    const session = await this.ok<NewSession>('room:create', { name });
-    this.adopt(session, session.token);
+    const session = await this.ok<NewSession>('room:create', { name }, (data) => this.adopt(data, data.token));
     return session.room.code;
   }
 
   async join(code: string, name: string): Promise<void> {
-    const session = await this.ok<NewSession>('room:join', { code, name });
-    this.adopt(session, session.token);
+    await this.ok<NewSession>('room:join', { code, name }, (data) => this.adopt(data, data.token));
   }
 
   async resume(code: string, token: string): Promise<Session> {
-    const session = await this.ok<Session>('room:resume', { code, token });
-    this.adopt(session, token);
-    return session;
+    return this.ok<Session>('room:resume', { code, token }, (data) => this.adopt(data, token));
   }
 
   command(action: GameAction, requestId: string = randomUUID()): object {
@@ -173,7 +207,7 @@ export class TestClient {
       gameId: this.game!.id,
       requestId,
       action,
-      ...(STEP_BOUND_ACTIONS.has(action.type) ? { expectedStep: this.game!.step } : {}),
+      ...(STEP_CHECKED_ACTIONS.has(action.type) ? { expectedStep: this.game!.step } : {}),
     };
   }
 
@@ -192,6 +226,14 @@ export async function until(condition: () => boolean, what = 'condição', timeo
     if (Date.now() > limit) throw new Error(`Tempo esgotado esperando: ${what}`);
     await new Promise((done) => setTimeout(done, 5));
   }
+}
+
+/**
+ * Deixa o laço de eventos dar `count` voltas. Cliente e servidor rodam no mesmo processo, então
+ * isto acerta janelas de frações de milissegundo, que um setTimeout (até 15 ms no Windows) pula.
+ */
+export async function turns(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) await new Promise((done) => setImmediate(done));
 }
 
 export const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));

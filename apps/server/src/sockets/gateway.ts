@@ -106,17 +106,26 @@ export function createGateway(
     game: games.snapshot(room),
   });
 
-  /** Solta a identidade atual do socket, como se ele tivesse caído daquela sala. */
-  async function release(socket: GameSocket): Promise<void> {
-    const { identity } = socket.data;
+  /** Marca como ausente quem este socket representava, como se ele tivesse caído daquela sala. */
+  async function release(socket: GameSocket, identity: SocketIdentity | undefined): Promise<void> {
     if (!identity) return;
-    socket.data.identity = undefined;
-    const room = await store.get(identity.roomCode);
-    await socket.leave(room.id);
-    await room.queue.run(() => rooms.disconnect(room, identity.playerId, socket.id));
+    await store.run(identity.roomCode, async (room) => {
+      // O mesmo socket pode já representar outra pessoa na mesma sala; o canal continua dele.
+      if (socket.data.identity?.roomCode !== room.code) await socket.leave(room.id);
+      await rooms.disconnect(room, identity.playerId, socket.id);
+    });
   }
 
+  /**
+   * Amarra o socket ao participante. Deve ser o último passo da tarefa na fila da sala. Se a
+   * conexão caiu enquanto a entrada era gravada, o evento de desconexão já passou e ninguém mais
+   * o trataria: a pessoa é marcada como ausente aqui mesmo.
+   */
   async function bind(socket: GameSocket, room: Room, member: Member): Promise<void> {
+    if (!socket.connected) {
+      await rooms.disconnect(room, member.id, socket.id);
+      return;
+    }
     socket.data.identity = { roomCode: room.code, playerId: member.id };
     await socket.join(room.id);
   }
@@ -131,6 +140,17 @@ export function createGateway(
 
   const pendingReleases = new Set<Promise<void>>();
 
+  /**
+   * Solta sem esperar. Quem troca de sala recebe a resposta já: se ela aguardasse a fila da sala
+   * antiga, avisos mais novos da sala nova chegariam antes dela.
+   */
+  function releaseLater(socket: GameSocket, identity: SocketIdentity | undefined): void {
+    const pending = release(socket, identity)
+      .catch((error: unknown) => console.error('[desconexão]', error))
+      .finally(() => pendingReleases.delete(pending));
+    pendingReleases.add(pending);
+  }
+
   io.on('connection', (socket) => {
     const bucket = new TokenBucket(40 * factor, 12 * factor);
     let violations = 0;
@@ -139,11 +159,15 @@ export function createGateway(
     function register(event: EventName, schema: ZodType | null, run: (payload: never) => Promise<unknown>): void {
       const listener: RawListener = (...args) => {
         const reply = args.at(-1);
-        if (typeof reply !== 'function') return;
-        const respond = reply as (ack: Ack<unknown>) => void;
-        if (!bucket.take()) {
+        // Antes de olhar o conteúdo: mensagens malformadas também gastam a cota.
+        const allowed = bucket.take();
+        if (!allowed) {
           violations += 1;
           if (violations > VIOLATIONS_BEFORE_DISCONNECT) socket.disconnect(true);
+        }
+        if (typeof reply !== 'function') return;
+        const respond = reply as (ack: Ack<unknown>) => void;
+        if (!allowed) {
           respond({ ok: false, error: { code: 'RATE_LIMITED', message: 'Calma! Espere um instante antes de agir de novo.' } });
           return;
         }
@@ -167,8 +191,7 @@ export function createGateway(
     async function inRoom<T>(run: (room: Room, playerId: string) => Promise<T> | T): Promise<T> {
       const { identity } = socket.data;
       if (!identity) throw new AppError('NOT_IN_ROOM', 'Você não está em uma sala.');
-      const room = await store.get(identity.roomCode);
-      return room.queue.run(() => {
+      return store.run(identity.roomCode, (room) => {
         const member = room.findMember(identity.playerId);
         if (!member || member.socketId !== socket.id) {
           throw new AppError('NOT_IN_ROOM', 'Sua conexão com essa sala não está mais ativa.');
@@ -179,42 +202,46 @@ export function createGateway(
 
     on('room:create', createRoomSchema, async ({ name }) => {
       throttle(createLimiter, socket);
-      await release(socket);
-      const { room, member, token } = await rooms.create(name, socket.id);
-      await bind(socket, room, member);
-      return { ...toSession(room, member), token };
+      const previous = socket.data.identity;
+      const { code, token } = await rooms.create(name, socket.id);
+      const session = await store.run(code, async (room) => {
+        const member = room.members[0]!;
+        await bind(socket, room, member);
+        return { ...toSession(room, member), token };
+      });
+      releaseLater(socket, previous);
+      return session;
     });
 
     on('room:peek', peekRoomSchema, async ({ code }) => {
       throttle(codeLimiter, socket);
-      return toRoomPreview(await store.get(code));
+      return store.run(code, toRoomPreview);
     });
 
     on('room:join', joinRoomSchema, async ({ code, name }) => {
       throttle(codeLimiter, socket);
-      const room = await store.get(code);
-      await release(socket);
-      return room.queue.run(async () => {
+      const previous = socket.data.identity;
+      const session = await store.run(code, async (room) => {
         const { member, token } = await rooms.join(room, name, socket.id);
         await bind(socket, room, member);
         return { ...toSession(room, member), token };
       });
+      // Só depois de entrar: uma entrada recusada não custa o lugar que a pessoa já tinha.
+      releaseLater(socket, previous);
+      return session;
     });
 
     on('room:resume', resumeRoomSchema, async ({ code, token }) => {
       throttle(codeLimiter, socket);
-      const room = await store.get(code);
-      if (socket.data.identity && socket.data.identity.roomCode !== code) await release(socket);
       const previous = socket.data.identity;
-      return room.queue.run(async () => {
+      const session = await store.run(code, async (room) => {
         const { member, replacedSocketId } = await rooms.resume(room, token, socket.id);
-        if (previous && previous.playerId !== member.id) {
-          await rooms.disconnect(room, previous.playerId, socket.id);
-        }
         dropReplacedSocket(replacedSocketId, room);
         await bind(socket, room, member);
         return toSession(room, member);
       });
+      if (previous?.playerId !== session.playerId) releaseLater(socket, previous);
+      return session;
     });
 
     register('room:leave', null, async () => {
@@ -245,10 +272,9 @@ export function createGateway(
     on('game:history', historySchema, ({ beforeSeq }) => inRoom((room) => games.history(room, beforeSeq)));
 
     socket.on('disconnect', () => {
-      const pending = release(socket)
-        .catch((error) => console.error('[desconexão]', error))
-        .finally(() => pendingReleases.delete(pending));
-      pendingReleases.add(pending);
+      const { identity } = socket.data;
+      socket.data.identity = undefined;
+      releaseLater(socket, identity);
     });
   });
 

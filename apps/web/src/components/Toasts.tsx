@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
+import { useTopLayer } from '../hooks/useTopLayer';
 import { dismissToast, useClient } from '../services/store';
 
 const ICONS = { info: Info, success: CircleCheck, error: CircleAlert };
@@ -6,9 +7,13 @@ const ACCENTS = { info: 'text-cobalto', success: 'text-esmeralda', error: 'text-
 
 export function Toasts() {
   const toasts = useClient((state) => state.toasts);
+  // Sem isto, o motivo de uma recusa ficaria escondido atrás da janela em que a pessoa clicou.
+  const ref = useTopLayer<HTMLDivElement>(toasts);
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-3 mesa:inset-x-auto mesa:top-auto mesa:bottom-3 mesa:left-0 mesa:w-72 mesa:items-stretch"
+      ref={ref}
+      popover="manual"
+      className="pointer-events-none fixed inset-x-0 top-3 bottom-auto z-50 m-0 flex w-full max-w-none flex-col items-center gap-2 overflow-visible border-0 bg-transparent px-3 py-0 mesa:inset-x-auto mesa:top-auto mesa:bottom-3 mesa:left-0 mesa:w-72 mesa:items-stretch"
       role="status"
       aria-live="polite"
     >

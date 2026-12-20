@@ -10,10 +10,8 @@ import {
   type Availability,
 } from '@rota/game-engine';
 import { formatMoney, type GameAction, type PropertyId } from '@rota/shared';
-import { useAsync } from '../../hooks/useAsync';
+import { useAct } from '../../hooks/useAct';
 import { useGame, useMyId } from '../../hooks/useGame';
-import { act } from '../../services/client';
-import { useClient } from '../../services/store';
 
 interface Option {
   label: string;
@@ -27,8 +25,7 @@ interface Option {
 export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
   const game = useGame();
   const myId = useMyId();
-  const busy = useClient((state) => state.scene.busy);
-  const { pending, run } = useAsync();
+  const { locked, send } = useAct();
 
   const title = getTitle(propertyId);
   const property = game.properties[propertyId]!;
@@ -91,8 +88,8 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
             key={label}
             type="button"
             className={`botao ${tone} flex-col gap-0`}
-            disabled={!availability.allowed || pending || busy}
-            onClick={() => run(() => act(action))}
+            disabled={!availability.allowed || locked}
+            onClick={() => send(action)}
           >
             <span>{label}</span>
             <span className="dinheiro text-sm font-semibold opacity-85">{value}</span>

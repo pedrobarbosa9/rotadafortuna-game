@@ -12,6 +12,7 @@ npm run build && npm start     tudo em um processo só, na porta 3001
 npm run check                  tipos, lint, testes e build
 npm test                       Vitest (regras, servidor e lógica da interface)
 npm run test:e2e               Playwright (navegadores reais)
+npm run test:e2e:partida       uma partida inteira pela interface (dezenas de minutos)
 npm run simulate -- 150        equilíbrio econômico com bots
 npm run docs:economy           atualiza as tabelas de docs/ECONOMY.md
 npm run db:migrate             nova migração após mudar prisma/schema.prisma
@@ -39,7 +40,7 @@ Antes de mexer em regras, leia `docs/RULEBOOK.md` e use a skill `board-game-engi
 3. **O mecanismo é puro.** Sem `Date`, rede, disco ou `Math.random`. Tempo e sorteio chegam por parâmetro.
 4. **Dinheiro é inteiro** e só muda de mãos por `Draft.transfer`.
 5. **Só `settle()` e `finishGame()` escrevem `phase`.**
-6. **Gravar antes de publicar.** Toda transição passa por `GameService.commit`.
+6. **Gravar antes de publicar.** Toda transição passa por `GameService.commit`. Toda escrita usa `$transaction`, e toda tarefa de sala passa por `RoomStore.run`.
 7. **Segredos não saem:** ordem dos baralhos (`toPublicState`), tokens e seus hashes.
 8. **Testes podem escolher os dados por código.** Nunca crie variável de ambiente ou rota que faça isso no servidor real.
 

@@ -11,13 +11,15 @@ import { findInvariantViolations, hotelsOf, housesOf } from '@rota/game-engine';
 import type { GameState } from '@rota/shared';
 import Database from 'better-sqlite3';
 import { startServer } from '../apps/server/src/app';
+import { auditDatabase } from '../apps/server/test/audit';
 import { ROOT, loadConfig } from '../apps/server/src/config';
 import { cryptoRng } from '../apps/server/src/services/identity';
 import { CONTROL_PORT, GAME_PORT } from './ports';
 
-const DATABASE_URL = 'file:./data/e2e.db';
+const DATABASE = `data/e2e-${GAME_PORT}.db`;
+const DATABASE_URL = `file:./${DATABASE}`;
 for (const suffix of ['', '-journal', '-wal', '-shm']) {
-  rmSync(resolve(ROOT, `data/e2e.db${suffix}`), { force: true });
+  rmSync(resolve(ROOT, `${DATABASE}${suffix}`), { force: true });
 }
 execFileSync(process.execPath, [resolve(ROOT, 'node_modules/prisma/build/index.js'), 'migrate', 'deploy'], {
   cwd: ROOT,
@@ -40,16 +42,18 @@ const config = loadConfig({
   ABANDON_GRACE_MS: '3000',
   HOST_GRACE_MS: '2000',
 });
-let server = await startServer(config, rng);
+let server = await startServer(config, { rng });
 
 interface Scenario {
   code: string;
   players?: Record<string, { cash?: number; position?: number; jailed?: boolean }>;
   properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
+  /** Carta que sairá na próxima compra do baralho dela. */
+  nextCard?: string;
 }
 
 /** Reescreve a partida salva e religa o servidor, como se ela sempre tivesse sido assim. */
-function applyScenario({ code, players = {}, properties = {} }: Scenario): void {
+function applyScenario({ code, players = {}, properties = {}, nextCard }: Scenario): void {
   const db = new Database(config.databaseFile);
   const row = db
     .prepare('SELECT g.id, g.state FROM Game g JOIN Room r ON r.currentGameId = g.id WHERE r.code = ?')
@@ -66,7 +70,12 @@ function applyScenario({ code, players = {}, properties = {} }: Scenario): void 
     state.bank.houses -= housesOf(level);
     state.bank.hotels -= hotelsOf(level);
   }
-  if (state.phase === 'WAITING_FOR_ROLL' && state.players[state.currentPlayerId]!.jailed) state.phase = 'JAIL_DECISION';
+  for (const deck of Object.values(state.decks)) {
+    if (nextCard && deck.draw.includes(nextCard)) deck.draw = [nextCard, ...deck.draw.filter((id) => id !== nextCard)];
+  }
+  if (state.phase === 'WAITING_FOR_ROLL' || state.phase === 'JAIL_DECISION') {
+    state.phase = state.players[state.currentPlayerId]!.jailed ? 'JAIL_DECISION' : 'WAITING_FOR_ROLL';
+  }
   const problems = findInvariantViolations(state);
   if (problems.length > 0) throw new Error(problems.join('; '));
   db.prepare('UPDATE Game SET state = ? WHERE id = ?').run(JSON.stringify(state), row.id);
@@ -76,7 +85,7 @@ function applyScenario({ code, players = {}, properties = {} }: Scenario): void 
 async function restart(change?: () => void): Promise<void> {
   await server.close();
   change?.();
-  server = await startServer(config, rng);
+  server = await startServer(config, { rng });
 }
 
 createServer((request, response) => {
@@ -87,6 +96,21 @@ createServer((request, response) => {
     reply();
   } else if (url.pathname === '/reiniciar') {
     void restart().then(reply);
+  } else if (url.pathname === '/oficial') {
+    // O que está gravado, para comparar com o que cada janela mostra.
+    const db = new Database(config.databaseFile, { readonly: true });
+    const row = db
+      .prepare('SELECT g.id, g.state FROM Game g JOIN Room r ON r.currentGameId = g.id WHERE r.code = ?')
+      .get(url.searchParams.get('code')) as { id: string; state: string } | undefined;
+    db.close();
+    if (!row) {
+      response.statusCode = 404;
+      response.end('Sala sem partida.');
+      return;
+    }
+    // Só esta partida: as de outros testes podem ter saldos montados de propósito, sem eventos.
+    const problems = auditDatabase(config.databaseFile, row.id);
+    response.end(JSON.stringify({ state: JSON.parse(row.state) as GameState, problems }));
   } else if (url.pathname === '/cenario') {
     void json(request)
       .then((scenario) => restart(() => applyScenario(scenario as Scenario)))

@@ -18,6 +18,8 @@ const IDLE_ROOM_MS = 30 * 60_000;
 export interface RunningServer {
   port: number;
   http: HttpServer;
+  /** Quantos lugares, em todas as salas na memória, constam como conectados. */
+  connectedMembers(): number;
   close(): Promise<void>;
 }
 
@@ -31,10 +33,19 @@ function serveWeb(app: express.Express): void {
   app.get('/{*path}', (_request, response) => response.sendFile(index));
 }
 
-/** `rng` só é trocado por código, nos testes. Não existe configuração externa que altere os dados. */
-export async function startServer(config: ServerConfig, rng: Rng = cryptoRng): Promise<RunningServer> {
+/**
+ * Pontos que só os testes trocam, e só por código. Não existe configuração externa que altere
+ * os dados sorteados ou a gravação.
+ */
+export interface ServerOverrides {
+  rng?: Rng;
+  wrapRepository?: (repository: RoomRepository) => RoomRepository;
+}
+
+export async function startServer(config: ServerConfig, overrides: ServerOverrides = {}): Promise<RunningServer> {
+  const { rng = cryptoRng, wrapRepository = (repository) => repository } = overrides;
   const db = connectDatabase(config.databaseFile);
-  const repository = new RoomRepository(db);
+  const repository = wrapRepository(new RoomRepository(db));
 
   const app = express();
   app.disable('x-powered-by');
@@ -60,11 +71,12 @@ export async function startServer(config: ServerConfig, rng: Rng = cryptoRng): P
 
   await new Promise<void>((done, fail) => {
     http.once('error', fail);
-    http.listen(config.port, done);
+    http.listen({ port: config.port, ...(config.host ? { host: config.host } : {}) }, done);
   });
 
   return {
     http,
+    connectedMembers: () => gateway.store.connectedMembers(),
     port: (http.address() as AddressInfo).port,
     async close() {
       clearInterval(sweepTimer);

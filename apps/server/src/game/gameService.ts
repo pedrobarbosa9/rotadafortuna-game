@@ -13,14 +13,14 @@ import {
   type SystemAction,
 } from '@rota/game-engine';
 import {
-  STEP_BOUND_ACTIONS,
+  STEP_CHECKED_ACTIONS,
   type GameCommand,
   type GameEvent,
   type GameSnapshot,
   type GameState,
   type PlayerId,
 } from '@rota/shared';
-import type { RoomRepository } from '../database/roomRepository';
+import { commandKey, type RoomRepository } from '../database/roomRepository';
 import type { Broadcaster } from '../rooms/broadcaster';
 import { RECENT_EVENTS, type Room } from '../rooms/room';
 import { AppError } from '../services/errors';
@@ -30,6 +30,8 @@ const MINUTE_MS = 60_000;
 const HISTORY_PAGE = 80;
 /** Folga para o setTimeout não disparar um instante antes do prazo. */
 const DEADLINE_MARGIN_MS = 10;
+/** Um prazo que não pôde ser gravado é tentado de novo: sem isso a partida ficaria parada nele. */
+const DEADLINE_RETRY_MS = 1_500;
 
 /**
  * Liga o mecanismo de regras ao mundo: relógio, aleatoriedade, gravação e transmissão.
@@ -59,32 +61,35 @@ export class GameService {
     );
     await this.repository.createGame(room.id, state, events);
     room.status = 'PLAYING';
-    room.processedCommands.clear();
+    room.processedCommands = new Set();
     room.recentEvents = [];
+    room.needsReconciliation = false;
     this.publish(room, state, events);
   }
 
   async act(room: Room, playerId: PlayerId, command: GameCommand): Promise<void> {
+    await this.reconcileIfNeeded(room);
     const game = this.requireGame(room, command.gameId);
-    const key = `${playerId}:${command.requestId}`;
+    const key = commandKey(playerId, command.requestId);
     // Reenvio de um comando já executado: confirma de novo, sem repetir o efeito.
     if (room.processedCommands.has(key)) return;
 
-    if (STEP_BOUND_ACTIONS.has(command.action.type) && command.expectedStep !== game.step) {
+    if (STEP_CHECKED_ACTIONS.has(command.action.type) && command.expectedStep !== game.step) {
       throw new AppError('STALE_STEP', 'A partida avançou enquanto você clicava. Confira a mesa e tente de novo.');
     }
     const result = applyAction(game, playerId, command.action, this.context());
     await this.commit(room, result, { playerId, requestId: command.requestId });
-    room.processedCommands.add(key);
   }
 
   async abandon(room: Room, playerId: PlayerId): Promise<void> {
+    await this.reconcileIfNeeded(room);
     if (room.game?.players[playerId]?.status !== 'ACTIVE') return;
     await this.applySystem(room, { type: 'ABANDON', playerId });
   }
 
   /** Chamado quando alguém conecta ou cai: pausa ou retoma os relógios conforme a presença. */
   async syncTimers(room: Room): Promise<void> {
+    await this.reconcileIfNeeded(room);
     if (!room.game || room.status !== 'PLAYING') return;
     const synced = this.withTimers(room, { state: room.game, events: [] });
     if (synced.state !== room.game) await this.commit(room, synced, null);
@@ -123,8 +128,38 @@ export class GameService {
     if (problems.length > 0) {
       throw new Error(`Transição recusada na partida ${state.id}: ${problems.join('; ')}`);
     }
-    await this.repository.saveTransition(room.id, room.game!.version, state, events, command);
+    const key = command && commandKey(command.playerId, command.requestId);
+    try {
+      await this.repository.saveTransition(room.id, room.game!.version, state, events, command);
+    } catch (error) {
+      // Um erro não garante que nada foi gravado: a confirmação pode ter se perdido no caminho.
+      room.needsReconciliation = true;
+      await this.reconcileIfNeeded(room);
+      if (key && room.processedCommands.has(key)) return;
+      throw error;
+    }
+    if (key) room.processedCommands.add(key);
     this.publish(room, state, events);
+  }
+
+  /**
+   * Depois de uma gravação incerta, o banco diz o que vale. Se ele estiver à frente, a memória
+   * adota o que está lá e todos recebem; se não, nada aconteceu e a partida segue de onde estava.
+   */
+  private async reconcileIfNeeded(room: Room): Promise<void> {
+    if (!room.needsReconciliation || !room.game) return;
+    const { id, version, eventSeq } = room.game;
+    const { state, commands } = await this.repository.readGame(id);
+    if (state.version !== version) {
+      const recent = await this.repository.eventsBefore(id, state.eventSeq + 1, RECENT_EVENTS);
+      room.processedCommands = commands;
+      this.publish(
+        room,
+        state,
+        recent.filter((event) => event.seq > eventSeq),
+      );
+    }
+    room.needsReconciliation = false;
   }
 
   private publish(room: Room, state: GameState, events: GameEvent[]): void {
@@ -160,10 +195,19 @@ export class GameService {
     room.deadlineTimer = null;
     const deadline = this.nextDeadline(room);
     if (deadline === null) return;
-    const delay = Math.max(0, deadline - Date.now()) + DEADLINE_MARGIN_MS;
+    this.arm(room, Math.max(0, deadline - Date.now()) + DEADLINE_MARGIN_MS);
+  }
+
+  private arm(room: Room, delayMs: number): void {
+    if (room.isDiscarded) return;
     room.deadlineTimer = setTimeout(() => {
-      room.queue.run(() => this.onDeadline(room)).catch((error) => console.error('[prazo]', error));
-    }, delay);
+      room.queue
+        .run(() => this.onDeadline(room))
+        .catch((error: unknown) => {
+          console.error('[prazo]', error);
+          this.arm(room, DEADLINE_RETRY_MS);
+        });
+    }, delayMs);
   }
 
   private nextDeadline(room: Room): number | null {
@@ -176,6 +220,8 @@ export class GameService {
   }
 
   private async onDeadline(room: Room): Promise<void> {
+    if (room.isDiscarded) return;
+    await this.reconcileIfNeeded(room);
     const isDue = (timer: GameState['clock'] | undefined): boolean => {
       const deadline = timer ? deadlineOf(timer) : null;
       return deadline !== null && Date.now() >= deadline;

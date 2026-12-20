@@ -15,7 +15,8 @@ const PARTS = ['caralh', 'estupr', 'hitler', 'nazist', 'pedofil', 'piroca', 'pun
 
 const LOOKALIKES: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't' };
 
-const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** NFKD, e não NFD: letras de largura dupla, matemáticas e sobrescritas (ｐ, 𝐩, º) voltam a ser as comuns. */
+const plain = (text: string): string => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 /** "puuuta" e "puta" viram a mesma coisa. */
 const squeeze = (text: string): string => text.replace(/(.)\1+/g, '$1');
 

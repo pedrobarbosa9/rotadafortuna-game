@@ -7,6 +7,7 @@ import express from 'express';
 import { ROOT, type ServerConfig } from './config';
 import { connectDatabase } from './database/client';
 import { RoomRepository } from './database/roomRepository';
+import { clientErrors } from './middleware/clientError';
 import { healthCheck } from './middleware/health';
 import { plainErrors, securityHeaders } from './middleware/security';
 import { cryptoRng } from './services/identity';
@@ -48,13 +49,15 @@ export interface ServerOverrides {
 
 export async function startServer(config: ServerConfig, overrides: ServerOverrides = {}): Promise<RunningServer> {
   const { rng = cryptoRng, wrapRepository = (repository) => repository } = overrides;
-  const db = connectDatabase(config.databaseFile);
+  const db = await connectDatabase(config.databaseFile);
   const repository = wrapRepository(new RoomRepository(db));
 
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
   app.get('/api/health', healthCheck(() => repository.ping()));
+  const crashes = clientErrors(config);
+  app.post('/api/client-error', ...crashes.handlers);
   serveWeb(app);
   app.use(plainErrors);
 
@@ -63,6 +66,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
 
   const sweep = async (): Promise<void> => {
     gateway.sweep();
+    crashes.sweep();
     gateway.store.evictIdle(IDLE_ROOM_MS);
     await repository.deleteStaleRooms(config.roomRetentionDays);
   };

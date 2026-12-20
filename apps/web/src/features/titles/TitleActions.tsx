@@ -20,8 +20,9 @@ interface Option {
   action: GameAction;
   availability: Availability;
   tone: string;
-  /** Desfazer custa dinheiro: no toque, pede confirmação. */
+  /** Desfazer custa dinheiro: pede confirmação. */
   isCostly?: boolean;
+  isSale?: boolean;
 }
 
 /** Gestão de um título próprio. As ações e os motivos de recusa vêm do mecanismo de regras. */
@@ -35,36 +36,25 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
   const actions = getPropertyActions(game, myId, propertyId);
   const options: Option[] = [];
 
-  if (title.kind === 'LAND') {
-    const buildsHotel = property.level === 4;
-    if (property.level < 5) {
-      options.push({
-        label: buildsHotel ? 'Construir hotel' : 'Construir casa',
-        value: formatMoney(title.buildCost),
-        action: { type: 'BUILD', propertyId },
-        availability: actions.build,
-        tone: 'botao-esmeralda',
-      });
-    }
-    if (property.level > 0) {
-      const groupValue = landsOfGroup(title.groupId).reduce((sum, land) => sum + buildingsWorth(game, land), 0);
-      options.push({
-        label: property.level === 5 ? 'Vender hotel' : 'Vender casa',
-        value: `recebe ${formatMoney(buildingSaleValue(game, title))}`,
-        action: { type: 'SELL_BUILDING', propertyId },
-        availability: actions.sellBuilding,
-        tone: 'botao-papel',
-        isCostly: true,
-      });
-      options.push({
-        label: 'Vender tudo do grupo',
-        value: `recebe ${formatMoney(groupValue)}`,
-        action: { type: 'LIQUIDATE_GROUP', groupId: title.groupId },
-        availability: canLiquidateGroup(game, myId, title.groupId),
-        tone: 'botao-papel',
-        isCostly: true,
-      });
-    }
+  if (title.kind === 'LAND' && property.level < 5) {
+    options.push({
+      label: property.level === 4 ? 'Construir hotel' : 'Construir casa',
+      value: formatMoney(title.buildCost),
+      action: { type: 'BUILD', propertyId },
+      availability: actions.build,
+      tone: 'botao-esmeralda',
+    });
+  }
+  if (title.kind === 'LAND' && property.level > 0) {
+    options.push({
+      label: property.level === 5 ? 'Vender hotel' : 'Vender casa',
+      value: `recebe ${formatMoney(buildingSaleValue(game, title))}`,
+      action: { type: 'SELL_BUILDING', propertyId },
+      availability: actions.sellBuilding,
+      tone: 'botao-papel',
+      isCostly: true,
+      isSale: true,
+    });
   }
   if (property.mortgaged) {
     options.push({
@@ -84,14 +74,28 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
       isCostly: true,
     });
   }
+  if (title.kind === 'LAND' && property.level > 0) {
+    const groupValue = landsOfGroup(title.groupId).reduce((sum, land) => sum + buildingsWorth(game, land), 0);
+    options.push({
+      label: 'Vender tudo do grupo',
+      value: `recebe ${formatMoney(groupValue)}`,
+      action: { type: 'LIQUIDATE_GROUP', groupId: title.groupId },
+      availability: canLiquidateGroup(game, myId, title.groupId),
+      tone: 'botao-papel',
+      isCostly: true,
+      isSale: true,
+    });
+  }
 
   const reasons = [...new Set(options.flatMap(({ availability }) => availability.reason ?? []))];
   return (
     // Presas ao rodapé: a escritura rola por trás e as ações continuam ao alcance.
     <div className="sticky bottom-0 border-t-2 border-papel-sombra bg-papel px-5 py-3 baixa:static mesa:py-4">
+      {/* Vendas só na segunda coluna, e construir só na primeira. Ao construir, a janela cresce e os botões
+          sobem ou descem: assim nenhuma venda vai parar debaixo de quem ainda está clicando em construir. */}
       <div className="grid grid-cols-2 gap-3">
-        {options.map(({ label, value, action, availability, tone, isCostly }) => {
-          const className = `botao ${tone} flex-col gap-0 px-2`;
+        {options.map(({ label, value, action, availability, tone, isCostly, isSale }) => {
+          const className = `botao ${tone} flex-col gap-0 px-2 ${isSale ? 'col-start-2' : ''}`;
           const disabled = !availability.allowed || locked;
           const content = (
             <>

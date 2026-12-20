@@ -38,7 +38,9 @@ try {
   await db.backup(partial);
   db.close();
 
-  const copy = new Database(partial, { readonly: true });
+  // O jogo usa o modo WAL, que espalha o banco por três arquivos. A cópia volta a ser um arquivo só.
+  const copy = new Database(partial);
+  copy.pragma('journal_mode = DELETE');
   const result = copy.pragma('integrity_check', { simple: true });
   copy.close();
   if (result !== 'ok') throw new Error(`a conferência da cópia acusou: ${result}`);

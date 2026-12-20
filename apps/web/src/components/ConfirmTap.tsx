@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useIsTouch } from '../hooks/useMediaQuery';
 
-/** Tempo para confirmar, e intervalo em que um toque duplo acidental não conta como confirmação. */
+/** Tempo para confirmar, e intervalo em que um clique duplo acidental não conta como confirmação. */
 const ARMED_MS = 4_000;
 const BOUNCE_MS = 350;
 
@@ -13,11 +12,11 @@ interface ConfirmTapProps {
 }
 
 /**
- * Botão para o que custa dinheiro desfazer (vender, hipotecar). Com o dedo, o primeiro toque só
- * arma e o segundo executa, sem abrir mais uma janela. Com mouse ou teclado, vale o primeiro.
+ * Botão para o que custa dinheiro desfazer (vender, hipotecar). O primeiro clique só arma e o segundo
+ * executa, sem abrir mais uma janela. Vale também com o mouse: os botões mudam depois de cada jogada, e
+ * um destes pode surgir debaixo do cursor de quem ainda está clicando no anterior.
  */
 export function ConfirmTap({ className, disabled, onConfirm, children }: ConfirmTapProps) {
-  const isTouch = useIsTouch();
   const [armed, setArmed] = useState(false);
   const armedAt = useRef(0);
 
@@ -29,12 +28,12 @@ export function ConfirmTap({ className, disabled, onConfirm, children }: Confirm
 
   const isArmed = armed && !disabled;
   const press = (): void => {
-    if (isTouch && !armed) {
+    if (!armed) {
       armedAt.current = performance.now();
       setArmed(true);
       return;
     }
-    if (isTouch && performance.now() - armedAt.current < BOUNCE_MS) return;
+    if (performance.now() - armedAt.current < BOUNCE_MS) return;
     setArmed(false);
     onConfirm();
   };

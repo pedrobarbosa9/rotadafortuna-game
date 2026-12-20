@@ -53,6 +53,7 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 | `sockets/gateway.ts` | Conexões, identidade e padronização das respostas |
 | `rooms/roomService.ts` | Entrar, sair, anfitrião, início, abandono |
 | `game/gameService.ts` | Aplica ações, relógios, grava e publica |
+| `middleware/clientError.ts` | `POST /api/client-error`: registra no log que uma tela quebrou |
 | `rooms/roomStore.ts` | Salas em memória, carregadas do banco sob demanda |
 | `database/roomRepository.ts` | Persistência com Prisma |
 | `database/gameState.ts` | Única porta entre o JSON gravado e o jogo: migra, completa e confere |
@@ -62,6 +63,8 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 **Fila por sala.** Cada sala executa uma tarefa por vez. Não há duas ações lendo o mesmo estado. O acesso é sempre por `RoomStore.run(código, tarefa)`: se a sala for descartada enquanto a tarefa espera, ela recomeça com a versão vigente. Entre duas tarefas o laço de eventos dá uma volta, para a resposta da primeira sair antes dos avisos da segunda.
 
 **Gravação.** Estado, eventos e comando executado entram em uma transação só, condicionada à versão anterior. Se ela falha, a memória volta ao que era e ninguém é avisado de nada.
+
+**Modo WAL.** O banco são até três arquivos: `rota.db`, `rota.db-wal` (as últimas jogadas) e `rota.db-shm`. `connectDatabase` liga o modo e exige que cada jogada chegue ao disco antes de seguir. Ao desligar, tudo volta para o primeiro. O backup sai sempre em um arquivo só.
 
 **Gravação incerta.** Um erro não prova que nada foi gravado: a confirmação pode ter se perdido. Por isso, depois de qualquer falha o servidor relê a partida do banco antes da próxima jogada. Se o banco estiver à frente, a memória adota o que está lá e todos recebem.
 
@@ -122,7 +125,8 @@ A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`)
 | `BoardViewport` | Tabuleiro inteiro ou ampliado, com arrasto e pinça |
 | `RouteStrip` | No tabuleiro pequeno, as casas ao redor do peão em tamanho legível |
 | `ManageSheet` | Construir, vender, hipotecar e resgatar, uma aba por tarefa |
-| `ConfirmTap` | Segundo toque para o que custa caro desfazer, só em tela de toque |
+| `ConfirmTap` | Segundo clique ou toque para o que custa caro desfazer |
+| `CrashScreen` | Troca a página em branco de um erro de tela por uma explicação e um botão de recarregar, e avisa o servidor |
 | `useBackGuard` | O "voltar" do Android fecha a janela e depois pergunta, em vez de sair da partida |
 
 **O tabuleiro decide sozinho quando resumir.** Abaixo de 35rem de largura *dele* (não da tela), uma consulta de contêiner troca nomes por siglas. Por isso o ampliado mostra os nomes no mesmo celular.
@@ -131,7 +135,7 @@ A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`)
 
 **Teclado do iPhone.** O Safari não encolhe a página: o teclado a cobre. `services/keyboard.ts` compara a altura da página com a do `visualViewport` e, quando há um teclado por cima, põe a classe `teclado-por-cima` e as medidas `--altura-visivel` e `--topo-visivel`. A mesa e as janelas passam a caber nelas, e `teclado` vale também nesse caso. Onde a página já encolheu a diferença é zero, então o Android não passa por aqui. A classe só sai quando o teclado sai: se saísse com o foco, o botão fugiria de baixo do dedo no instante do toque.
 
-**Painel que troca sob o dedo.** Quando a fase muda, um véu invisível ignora toques por 350 ms: o segundo toque em "Lançar dados" não pode virar "Comprar".
+**Painel que troca sob o dedo.** Quando a fase muda, um véu invisível ignora toques por 350 ms: o segundo toque em "Lançar dados" não pode virar "Comprar". Na escritura a fase não muda, mas os botões mudam: ali a proteção são as colunas fixas e a confirmação.
 
 ## Migrar para PostgreSQL
 

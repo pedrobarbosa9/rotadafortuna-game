@@ -60,9 +60,10 @@ kept=''
 if [ -f "$database" ]; then
   kept="$database.antes-restauracao-$(date +%Y%m%d-%H%M%S)"
   mv "$database" "$kept"
+  # Só existe se o jogo não saiu direito. Tem as últimas jogadas do banco guardado, que o procura por este nome.
+  if [ -f "$database-wal" ]; then mv "$database-wal" "$kept-wal"; fi
 fi
-# Restos de gravação do banco anterior corromperiam o restaurado. O jogo usa o "-journal"; os outros dois
-# só existem se alguém tiver ligado o modo WAL.
+# Restos de gravação do banco anterior corromperiam o restaurado.
 rm -f "$database-journal" "$database-wal" "$database-shm"
 install -o "$APP_USER" -g "$APP_USER" -m 600 "$work/copia.db" "$database"
 
@@ -75,5 +76,11 @@ if systemctl start "$APP_NAME" && wait_for_health 30; then
 fi
 journalctl -u "$APP_NAME" -n 30 --no-pager || true
 warn "O jogo não respondeu com o banco restaurado. Para voltar ao anterior:"
-printf '  sudo systemctl stop %s\n  sudo mv %s %s\n  sudo systemctl start %s\n' "$APP_NAME" "${kept:-?}" "$database" "$APP_NAME" >&2
+{
+  echo "  sudo systemctl stop $APP_NAME"
+  echo "  sudo rm -f $database-wal $database-shm"
+  echo "  sudo mv ${kept:-?} $database"
+  if [ -n "$kept" ] && [ -f "$kept-wal" ]; then echo "  sudo mv $kept-wal $database-wal"; fi
+  echo "  sudo systemctl start $APP_NAME"
+} >&2
 exit 1

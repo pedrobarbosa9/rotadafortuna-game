@@ -43,12 +43,13 @@ Sockets reais e um banco temporário por teste.
 - `recovery`: gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
 - `attack`: um participante falando direto com o socket, com dados adulterados, fora da vez e da fase
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios
-- `database`: isolamento entre as gravações de salas diferentes
+- `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
-- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, backup restaurado, logs sem token nem hash
+- `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
+- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, programa morto de repente, backup restaurado, aviso de tela quebrada e seus limites, logs sem token nem hash
 - `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
 - `highlights`: os mesmos destaques para quem viu tudo, quem voltou perto do fim e depois de reiniciar o servidor
-- `nicknames`: termos recusados e, mais importante, nomes comuns que precisam passar
+- `nicknames`: termos recusados, caracteres invisíveis e acentos empilhados e, mais importante, nomes comuns que precisam passar
 
 `unreliableRepository.ts` simula um banco lento ou com defeito. O SQLite local grava sem ceder o laço de eventos e esconde disputas que um banco pela rede mostraria. `audit.ts` refaz saldos e posses só pelos eventos gravados.
 
@@ -63,7 +64,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 
 - `acceptance`: os 20 passos da seção 26 da especificação
 - `rooms`: lobby, convite, seis jogadores, queda, reinício, segunda aba
-- `economy`: hotel, negociação, leilão, detenção, falência, nova partida
+- `economy`: hotel, insistir no clique depois de construir, confirmação de venda e hipoteca, negociação, leilão, detenção, falência, nova partida
 - `interface`: celular, teclado, movimento reduzido, console limpo
 - `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Em quatro formatos: vender construções até o grupo inteiro com hotel, sair da detenção (fiança, dupla e carta) e resolver dívida até pagar e até falir. Recusa botões com menos de 44 px, cobertos ou fora da tela
 - `iphone`: o mesmo no motor do Safari (veja abaixo)
@@ -71,7 +72,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
 - `network`: entrada pelo IP da rede local, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
-- `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, sessão em outra tela
+- `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, sessão em outra tela, página que quebra e volta
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `full-match` (separado): do lobby à vitória
 

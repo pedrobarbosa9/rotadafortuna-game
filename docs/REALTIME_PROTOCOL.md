@@ -82,9 +82,10 @@ A conexão começa por HTTP comum e passa para WebSocket quando ele responde. Na
 | --- | --- |
 | Tamanho de mensagem | 16 KB |
 | Mensagens por conexão | rajada de 40, depois 12 por segundo, inclusive malformadas ou sem pedido de confirmação |
-| Conexões abertas por IP | 60 (`MAX_CONNECTIONS_PER_IP`). O excesso recebe HTTP 403 com a explicação, que a página mostra |
+| Conexões abertas por IP | 60 (`MAX_CONNECTIONS_PER_IP`). Em todos os limites por IP, uma rede IPv6 `/64` conta como um endereço só. O excesso recebe HTTP 403 com a explicação, que a página mostra |
 | Criação de salas por IP | rajada de 10, depois 2 por minuto |
 | Códigos consultados por IP | rajada de 30, depois 1 a cada 2 segundos |
+| Avisos de tela quebrada (`POST /api/client-error`) | 3 por IP e 30 no servidor inteiro, depois 1 por minuto cada. Mensagem de até 300 caracteres e pilha de até 2.000 |
 | Origem | a própria página ou `ALLOWED_ORIGINS` |
 
 ## Erros

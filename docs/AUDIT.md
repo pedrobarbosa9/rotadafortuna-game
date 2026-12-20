@@ -101,3 +101,21 @@ Um iPhone **não** foi usado em nenhum momento.
 | `npm run test:e2e` | 82 de 82: 69 em Chromium, um deles com Chrome, Edge e Firefox na mesma mesa, e 13 em WebKit |
 | Prova dos testes novos | Com as correções do teclado e do tamanho do campo desligadas, 4 dos 5 testes de iPhone envolvidos falham. Com o texto secundário clareado de propósito, o verificador acusa. Com os destaques escolhidos na tela, como antes, o negócio do início some da lista de quem recarregou |
 | `npm run test:e2e:partida` | Não repetido nesta revisão |
+
+## Depois de uma análise externa, no mesmo dia
+
+Regras e valores não mudaram. Na escritura de um terreno com construções, "Hipotecar" e "Vender tudo do grupo" trocaram de lugar. Os quatro defeitos foram reproduzidos antes da correção.
+
+| # | Defeito | Consequência | Teste |
+| --- | --- | --- | --- |
+| 35 | Com o mouse, depois de "Construir", o botão debaixo do cursor virava "Vender tudo do grupo" ou "Vender hotel", sem confirmação. Com o dedo, a venda também surgia ali, mas pedia confirmação | Um clique a mais vendia o grupo inteiro pela metade | `economy` |
+| 36 | Apelidos invisíveis, só de pontuação ou com acentos empilhados eram aceitos, e letras de largura especial escapavam do filtro | Ninguém sabia quem era na mesa, ou o texto invadia a linha de cima | `nicknames` |
+| 37 | Um erro ao desenhar a tela apagava a página inteira, sem explicação nem registro | A pessoa achava que o jogo tinha caído, e ninguém ficava sabendo | `feedback`, `operation` |
+| 38 | O banco ia várias vezes ao disco a cada jogada | Metade da capacidade. Com 150 mesas agindo sem parar, resposta mediana de 781 ms; agora, 343 ms | `database` |
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run check` | Sem erros, 400 testes |
+| `npm run test:e2e` | 90 de 90 |
+| `npm run test:e2e:partida` | Feita **antes** destas quatro correções: vitória em 572 turnos e 2.995 eventos, com 16 páginas atualizadas, 16 navegadores reabertos, 15 reinícios do servidor e 47 conferências sem divergência |
+| Banco gravado pela versão anterior | Aberto pela nova, com o programa morto à força duas vezes. Auditoria contábil sem divergência |

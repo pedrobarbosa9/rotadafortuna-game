@@ -1,9 +1,9 @@
-import { execFile, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import type { GameAction, GameEvent } from '@rota/shared';
+import type { Ack, GameAction, GameEvent, NewSession } from '@rota/shared';
 import Database from 'better-sqlite3';
 import { io, type Socket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -101,6 +101,13 @@ describe('limite de conexões por endereço', () => {
     expect((await handshake({ 'x-forwarded-for': '198.51.100.1, 203.0.113.7' })).status).toBe(403);
   });
 
+  it('uma rede IPv6 inteira divide o mesmo limite', async () => {
+    server = await new TestServer({ maxConnectionsPerIp: 1, trustProxy: true }).start();
+    expect((await handshake({ 'x-forwarded-for': '2001:db8:1:2::1' })).status).toBe(200);
+    expect((await handshake({ 'x-forwarded-for': '2001:db8:1:2::2' })).status).toBe(403);
+    expect((await handshake({ 'x-forwarded-for': '2001:db8:1:3::1' })).status).toBe(200);
+  });
+
   it('sem proxy confiável, ignora o cabeçalho', async () => {
     server = await new TestServer({ maxConnectionsPerIp: 1 }).start();
     expect((await handshake({ 'x-forwarded-for': '203.0.113.7' })).status).toBe(200);
@@ -179,7 +186,8 @@ describe('desligamento', () => {
     await server.start();
   });
 
-  it('o programa de verdade sai com código 0 ao receber o sinal, com a sala gravada', async () => {
+  /** O programa como roda de verdade, em outro processo, com um banco novo. */
+  function launch(): { folder: string; file: string; child: ChildProcess } {
     const folder = mkdtempSync(join(tmpdir(), 'rota-sinal-'));
     const file = join(folder, 'teste.db');
     migrate(file);
@@ -190,6 +198,11 @@ describe('desligamento', () => {
       env: { ...process.env, PORT: '0', DATABASE_URL: `file:${file}`, LOG_FORMAT: 'json' },
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     });
+    return { folder, file, child };
+  }
+
+  it('o programa de verdade sai com código 0 ao receber o sinal, com a sala gravada', async () => {
+    const { folder, file, child } = launch();
     let output = '';
     child.stdout!.on('data', (chunk: Buffer) => (output += chunk.toString()));
     child.stderr!.on('data', (chunk: Buffer) => (output += chunk.toString()));
@@ -204,9 +217,40 @@ describe('desligamento', () => {
       child.send('SIGTERM');
       expect(await exited).toBe(0);
       for (const line of output.trim().split('\n')) expect(JSON.parse(line)).toMatchObject({ level: 'info' });
+      // Saindo direito, o banco volta a ser um arquivo só.
+      expect(readdirSync(folder)).toEqual([basename(file)]);
       const db = new Database(file, { readonly: true });
       expect(db.prepare('SELECT COUNT(*) AS total FROM Room').get()).toEqual({ total: 1 });
       db.close();
+    } finally {
+      socket?.disconnect();
+      child.kill();
+      await pause(100);
+      rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  }, 40_000);
+
+  // É o que acontece ao fechar a janela do terminal. O que já foi confirmado ainda está no arquivo "-wal".
+  it('morto de repente, o programa não perde o que já tinha confirmado', async () => {
+    const { folder, file, child } = launch();
+    let output = '';
+    child.stdout!.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    let socket: Socket | undefined;
+    try {
+      await until(() => output.includes('no ar em'), 'servidor no ar', 20_000);
+      socket = io(/http:\/\/localhost:\d+/.exec(output)![0], { transports: ['websocket'], reconnection: false });
+      const created = (await socket.emitWithAck('room:create', { name: 'Ana' })) as Ack<NewSession>;
+      if (!created.ok) throw new Error(created.error.message);
+      const exited = new Promise((done) => child.once('exit', done));
+      child.kill('SIGKILL');
+      await exited;
+      expect(readdirSync(folder)).toContain(`${basename(file)}-wal`);
+
+      server = await new TestServer({ databaseFile: file }).start();
+      const back = await server.client();
+      await back.resume(created.data.room.code, created.data.token);
+      expect(back.room!.players.map(({ name }) => name)).toEqual(['Ana']);
+      await server.stop();
     } finally {
       socket?.disconnect();
       child.kill();
@@ -234,6 +278,8 @@ describe('backup', () => {
     const target = `${server.databaseFile}.copia`;
     await backup(target);
     await first.act({ type: 'END_TURN' });
+    // Um arquivo só: quem guardar a cópia em outro lugar não deixa um pedaço para trás.
+    expect(readdirSync(dirname(target)).filter((name) => name.startsWith(basename(target)))).toEqual([basename(target)]);
 
     const restored = new TestServer({ databaseFile: target });
     await restored.start();
@@ -252,6 +298,51 @@ describe('backup', () => {
     const target = `${server.databaseFile}.copia`;
     await backup(target);
     await expect(backup(target)).rejects.toThrow(/Já existe um arquivo/);
+  });
+});
+
+describe('aviso de tela quebrada', () => {
+  const report = (body: unknown, headers: Record<string, string> = {}): Promise<number> =>
+    fetch(`http://localhost:${server.port}/api/client-error`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }).then((response) => response.status);
+
+  it('vai para o log em uma linha, sem token e sem deixar forjar outro registro', async () => {
+    server = await new TestServer().start();
+    const token = newToken();
+    const message = 'Cannot read properties of undefined';
+    expect(await report({ message, stack: `TypeError: ${message} ${token}\n    at Board (/assets/index.js:1:2)\u001b[2J\n[servidor] falso` })).toBe(204);
+    // O Safari não repete a mensagem na pilha.
+    expect(await report({ message, stack: 'Board@/assets/index.js:1:2' })).toBe(204);
+    expect(errors).toEqual([
+      `[tela] TypeError: ${message} [oculto] | at Board (/assets/index.js:1:2) | [2J | [servidor] falso`,
+      `[tela] ${message} | Board@/assets/index.js:1:2`,
+    ]);
+  });
+
+  it('recusa o que não é um aviso, sem registrar nada', async () => {
+    server = await new TestServer().start();
+    expect(await report({ message: 'a' })).toBe(400);
+    expect(await report({ message: 'a', stack: '', sala: 'ABCDEF' })).toBe(400);
+    expect(await report({ message: 'a'.repeat(301), stack: '' })).toBe(400);
+    expect(await report('{')).toBe(400);
+    expect(await report({ message: 'a', stack: 'a'.repeat(50_000) })).toBe(413);
+    expect(await report({ message: 'a', stack: '' }, { Origin: 'https://outro.example' })).toBe(403);
+    expect(errors).toEqual([]);
+  });
+
+  it('não deixa ninguém encher o log, nem de um endereço nem de vários', async () => {
+    server = await new TestServer({ rateLimitFactor: 1, trustProxy: true }).start();
+    const from = (address: string): Promise<number> => report({ message: 'a', stack: '' }, { 'X-Forwarded-For': address });
+    const same = [];
+    for (let i = 0; i < 5; i++) same.push(await from('203.0.113.1'));
+    expect(same).toEqual([204, 204, 204, 429, 429]);
+    const many = [];
+    for (let i = 0; i < 40; i++) many.push(await from(`198.51.100.${i}`));
+    expect(many.filter((status) => status === 204)).toHaveLength(27);
+    expect(errors).toHaveLength(30);
   });
 });
 

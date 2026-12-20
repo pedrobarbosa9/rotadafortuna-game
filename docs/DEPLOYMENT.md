@@ -21,7 +21,7 @@ Um único servidor Node com **disco persistente**, SQLite e um proxy com HTTPS n
 | Desligamento | Com `SIGTERM` ou `SIGINT`, termina de gravar e responder antes de sair (abaixo) | Dar ao processo pelo menos 10 segundos antes de matá-lo |
 | Tratamento de erros | O jogador recebe mensagem pronta; o detalhe fica no log | Nada |
 | Segurança das salas | Código de 6 caracteres (729 milhões de combinações) com limite de tentativas por IP; token de 256 bits guardado só como hash; 60 conexões simultâneas por IP | Nada. Contra inundação de verdade, o proxy ainda é a primeira barreira |
-| Verificação de saúde | `GET /api/health` lê uma tabela do banco: 200 se responder, 503 se falhar ou demorar mais de 2 segundos | Apontar o monitor para ela |
+| Verificação de saúde | `GET /api/health` pede ao banco a vez de gravar, sem alterar nada: 200 se responder, 503 se falhar ou demorar mais de 2 segundos | Apontar o monitor para ela |
 | Várias instâncias | **Não suportado** | Ver abaixo |
 
 ## Configuração atrás de um proxy na mesma máquina
@@ -47,7 +47,7 @@ Ao receber `SIGTERM` ou `SIGINT`, o servidor:
 
 Se passar de 9 segundos, sai à força com código 1. Nada do que foi confirmado se perde: toda jogada é gravada antes de ser respondida. Quem clicou no meio do desligamento tem o comando reenviado se o servidor voltar em até 8 segundos, e ele vale uma vez só. Depois disso a pessoa vê um erro e clica de novo.
 
-No Windows, `Ctrl+C` funciona, mas encerrar pelo Gerenciador de Tarefas mata o processo na hora. Isso também não corrompe o banco.
+No Windows, `Ctrl+C` funciona, mas encerrar pelo Gerenciador de Tarefas mata o processo na hora. Isso também não corrompe o banco, e nenhuma jogada confirmada se perde: as últimas ficam em `rota.db-wal` e voltam no próximo início. **Não apague esse arquivo.**
 
 ## Logs
 
@@ -64,6 +64,7 @@ No Windows, `Ctrl+C` funciona, mas encerrar pelo Gerenciador de Tarefas mata o p
 | `partida ilegível` | Uma partida gravada não pôde ser aberta. Costuma ser um servidor mais antigo que o banco. Nada é apagado | Sim |
 | `prazo`, `relógio`, `anfitrião`, `desconexão`, `destaques`, `limpeza` | Tarefa de fundo que falhou. Prazos são tentados de novo sozinhos | Se repetir |
 | `http`, `servidor` | Página ou inicialização | Sim |
+| `tela` | A página de alguém quebrou. A pessoa viu "Esta tela parou de funcionar" e pôde recarregar. Quem escreve é o navegador, então não confie no texto | Se repetir |
 
 O código da sala aparece para você achar a partida. Ele também é o convite: quem lê os logs pode entrar em uma sala ainda no lobby. As linhas do `prisma migrate deploy`, no início do `npm start`, saem sempre em texto.
 
@@ -79,11 +80,11 @@ O código da sala aparece para você achar a partida. Ele também é o convite: 
 
 | Mesas de 4 pessoas | Todas agindo sem parar | Tempo de resposta (mediana) |
 | --- | --- | --- |
-| 10 | 192 ações/s | 51 ms |
-| 50 | 201 ações/s | 246 ms |
-| 150 | 200 ações/s | 739 ms |
+| 10 | 397 ações/s | 23 ms |
+| 50 | 421 ações/s | 107 ms |
+| 150 | 424 ações/s | 343 ms |
 
-O teto fica perto de 200 ações por segundo, limitado pela gravação em disco. Uma mesa de verdade faz cerca de uma ação a cada dois segundos: com 150 mesas nesse ritmo, a resposta mediana foi de 10 ms. Um começo pequeno usa uma fração disso.
+O teto fica perto de 420 ações por segundo, limitado pela gravação em disco. Antes do modo WAL, a mesma medida dava 185. Uma mesa de verdade faz cerca de uma ação a cada dois segundos: com 150 mesas nesse ritmo, a resposta mediana foi de 10 ms. Um começo pequeno usa uma fração disso.
 
 Se migrar, os passos estão em [ARCHITECTURE.md](ARCHITECTURE.md#migrar-para-postgresql). Os testes de disputa já rodam com um banco lento, como seria um banco pela rede. Mesmo assim, **o jogo nunca foi executado com PostgreSQL**.
 
@@ -97,7 +98,7 @@ Partidas em andamento atravessam a atualização. **Voltar a uma versão anterio
 
 ## Backup
 
-Funciona com o servidor ligado. Copiar o arquivo com o sistema operacional durante uma gravação pode gerar uma cópia inválida.
+Funciona com o servidor ligado. Não copie `rota.db` pelo sistema operacional: com o jogo ligado, as últimas jogadas estão em `rota.db-wal`, e a cópia sairia sem elas ou inválida.
 
 ```
 npm run db:backup
@@ -108,7 +109,7 @@ Sem caminho, a cópia vai para `data/backups/`, com data e hora no nome. O scrip
 
 **Apague as cópias antigas.** A página promete que apelidos e partidas somem em 30 dias, e o script não apaga nada sozinho. O prazo do banco e o das cópias se somam: com `ROOM_RETENTION_DAYS=23`, apague as de 7 dias. O kit de `deploy/` já faz isso.
 
-Para restaurar: pare o servidor, coloque a cópia no lugar de `rota.db`, apague `rota.db-journal` se existir e inicie. As partidas voltam ao ponto da cópia.
+Para restaurar: pare o servidor, coloque a cópia no lugar de `rota.db`, apague `rota.db-wal`, `rota.db-shm` e `rota.db-journal` se existirem e inicie. Esses três são restos do banco anterior, e um deles ao lado da cópia a estragaria. As partidas voltam ao ponto da cópia.
 
 ## Antes de abrir para desconhecidos
 

@@ -9,7 +9,7 @@ let server: TestServer;
 let db: Database;
 beforeEach(async () => {
   server = await new TestServer().start();
-  db = connectDatabase(server.databaseFile);
+  db = await connectDatabase(server.databaseFile);
 });
 afterEach(async () => {
   await db.$disconnect();
@@ -17,6 +17,12 @@ afterEach(async () => {
 });
 
 const SETTINGS = { maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: null } as const;
+
+it('cada jogada confirmada já está no disco, mesmo se faltar energia', async () => {
+  // 2 é FULL. Com 1 (NORMAL) o jogo ficaria mais rápido e perderia as últimas jogadas em uma queda de luz.
+  expect(await db.$queryRaw`PRAGMA journal_mode`).toEqual([{ journal_mode: 'wal' }]);
+  expect(await db.$queryRaw`PRAGMA synchronous`).toMatchObject([{ synchronous: 2n }]);
+});
 
 it('uma sala desfazendo a própria gravação não desfaz a de outra sala', async () => {
   const repository = new RoomRepository(db);

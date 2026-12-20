@@ -24,6 +24,13 @@ export const ROOM_RETENTION_DAYS = 30;
 // Mensagens do cliente
 // ---------------------------------------------------------------------------
 
+/**
+ * O que é letra para o Unicode, mas não aparece (o preenchimento do alfabeto coreano, por exemplo), e acento
+ * solto ou empilhado. Ninguém saberia quem é na mesa, ou um nome passaria por outro. Dois acentos além dos que
+ * já fazem parte da letra são permitidos, porque há idiomas que precisam deles.
+ */
+const UNREADABLE = /\p{Default_Ignorable_Code_Point}|(^|[^\p{L}\p{N}\p{M}])\p{M}|\p{M}{3}/u;
+
 export const playerNameSchema = z
   .string()
   .transform((value) => value.normalize('NFC').replace(/\s+/g, ' ').trim())
@@ -32,7 +39,9 @@ export const playerNameSchema = z
       .string()
       .min(2, 'Use um apelido com pelo menos 2 letras.')
       .max(NAME_MAX_LENGTH, `Use no máximo ${NAME_MAX_LENGTH} caracteres no apelido.`)
-      .regex(/^[\p{L}\p{N}\p{M} ._'-]+$/u, 'Use só letras, números e espaços no apelido.'),
+      .regex(/^[\p{L}\p{N}\p{M} ._'-]+$/u, 'Use só letras, números e espaços no apelido.')
+      .regex(/[\p{L}\p{N}]/u, 'Use pelo menos uma letra ou número no apelido.')
+      .refine((name) => !UNREADABLE.test(name), 'Esse apelido tem caracteres que não aparecem direito. Digite de novo, só com letras e números.'),
   );
 
 export const roomCodeSchema = z
@@ -86,6 +95,14 @@ export const gameCommandSchema = z.strictObject({
 });
 export type GameCommand = z.infer<typeof gameCommandSchema>;
 export const historySchema = z.strictObject({ beforeSeq: z.number().int().min(1) });
+
+/** Aviso de tela quebrada, por `POST /api/client-error`. Só o erro: nada que identifique a pessoa ou a sala. */
+export const CRASH_LIMITS = { message: 300, stack: 2_000 } as const;
+export const crashReportSchema = z.strictObject({
+  message: z.string().max(CRASH_LIMITS.message),
+  stack: z.string().max(CRASH_LIMITS.stack),
+});
+export type CrashReport = z.infer<typeof crashReportSchema>;
 
 // ---------------------------------------------------------------------------
 // Mensagens do servidor

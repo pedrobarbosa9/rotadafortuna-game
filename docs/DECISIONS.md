@@ -28,7 +28,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 22 | Conexão começa por HTTP e passa a WebSocket | Com a ordem inversa, a biblioteca não tenta o HTTP quando a rede bloqueia WebSocket |
 | 23 | Entrar em outra sala só solta a anterior depois de conseguir | Uma entrada recusada não pode custar o lugar que a pessoa já tinha |
 | 24 | No celular a mesa não rola, e painéis altos cobrem parte do tabuleiro | Rolar escondia os saldos na hora de decidir. Casas cobertas ainda aparecem no percurso e ao ampliar |
-| 25 | Hipotecar, vender e demolir pedem um segundo toque, só em tela de toque | O dedo erra mais que o mouse. Comprar e construir não pedem: a proteção de 350 ms basta, e confirmar tudo cansaria |
+| 25 | Hipotecar, vender e demolir pedem um segundo clique, com o dedo, o mouse ou o teclado | Já foi só no toque. Mas os botões mudam depois de cada jogada, e com o mouse parado o clique seguinte a "Construir" vendia o grupo inteiro. Na escritura, as vendas também ficam só na coluna em que construir nunca está. Comprar e construir não pedem: confirmar tudo cansaria |
 | 26 | Nenhuma orientação é forçada nem sugerida | Em um Galaxy A55 o tabuleiro em pé tem 384 px de largura. Deitado, a altura é de 384 px só em tela cheia; com a barra do navegador, estimamos 300. Deitado nunca fica maior, então é gosto de cada um |
 | 27 | A página pede para não ser repintada no modo escuro (`color-scheme: only light`) | A cor identifica o bairro. O Samsung Internet 31 ignora o pedido, com qualquer variante testada. Medido em um Galaxy A55: o `background` do CSS é o que mais se deforma, o SVG embutido mantém o matiz e o `canvas` sai quase intacto. A página não tem como saber que foi repintada: `prefers-color-scheme: dark` responde falso. Por isso a cor do bairro é pintada também no SVG do motivo, e o lobby mostra um aviso, uma vez, a todos que usam esse navegador |
 | 28 | O teclado do iPhone é medido por `visualViewport` e só muda o layout quando cobre a página | O Safari ignora `interactive-widget`. No Android a página já encolheu, a diferença é zero e nada muda |
@@ -37,6 +37,11 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 31 | `@axe-core/playwright` como dependência de desenvolvimento | Calcular nomes, papéis e contraste em código próprio seria claramente pior. Não vai para o jogo |
 | 32 | Destaques da vitória vêm do servidor, fora do `GameState` | Cada tela escolhia entre os eventos que tinha, e quem recarregava via menos. No estado, engordariam toda atualização e não existiriam nas partidas antigas |
 | 33 | Partida ilegível é recusada, não consertada | Inventar um saldo ou uma posse seria pior do que parar. O banco fica intacto e a partida volta quando o servidor souber lê-la |
+| 34 | Nos limites por IP, uma rede IPv6 `/64` conta como um endereço | Uma casa recebe a rede inteira e poderia trocar de endereço à vontade. Quem tiver várias redes ainda multiplica o limite, mas agrupar mais juntaria vizinhos |
+| 35 | `CF-Connecting-IP` não é lido, nem vindo de loopback | Atrás da Cloudflare, o último item de `X-Forwarded-For` já é o mesmo IP. Atrás do Nginx, que também conecta por loopback, o visitante escolheria o valor |
+| 36 | SQLite em modo WAL, com `synchronous = FULL` | Grava mais que o dobro de jogadas por segundo, e cada uma continua no disco antes de aparecer para alguém. Com `NORMAL` dobraria de novo, mas as últimas jogadas sumiriam em uma queda de luz |
+| 37 | Uma tela que quebra avisa o servidor por uma rota HTTP, e não pelo socket | O aviso precisa sair mesmo se o que quebrou for a conexão. Vai só o erro, com limite por endereço e para o servidor inteiro, porque a rota é pública e escreve no log |
+| 38 | Apelido com caractere invisível ou acento empilhado é recusado, não consertado | Consertar calado daria à pessoa um nome que ela não escreveu. Até dois acentos soltos por letra passam, porque há idiomas que precisam |
 
 ## Vulnerabilidades de dependências
 

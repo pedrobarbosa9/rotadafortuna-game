@@ -48,11 +48,11 @@ export class RoomRepository {
   constructor(private readonly db: Database) {}
 
   /**
-   * Falha se o banco não puder responder. Lê uma tabela de propósito: um `SELECT 1` puro nem abre o
-   * arquivo, e daria certo com o banco travado.
+   * Falha se o banco não puder gravar. Pede a vez de escrever e não altera nada: só ler daria certo com
+   * outro programa travando o arquivo, e o jogo estaria parado.
    */
   async ping(): Promise<void> {
-    await this.db.$queryRaw`SELECT 1 FROM Room LIMIT 1`;
+    await this.db.$transaction((tx) => tx.room.deleteMany({ where: { id: '' } }));
   }
 
   async isCodeTaken(code: string): Promise<boolean> {

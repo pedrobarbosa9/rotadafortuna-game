@@ -150,3 +150,31 @@ test('no celular, a decisão da vez vem para a parte visível da tela', async ({
   // Quem só assiste não tem a rolagem mexida.
   expect(await b.page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test('se a tela quebrar, explica, avisa o servidor e volta ao jogo ao recarregar', async ({ browser }) => {
+  const { seats } = await startTable(browser, ['Ana', 'Bia']);
+  const { page, name } = seats[0]!;
+  // Um defeito qualquer ao desenhar: daqui em diante, escrever um valor em dinheiro falha nesta página.
+  await page.evaluate(() => {
+    Object.defineProperty(Intl.NumberFormat.prototype, 'format', {
+      get: () => () => {
+        throw new Error('defeito simulado');
+      },
+    });
+  });
+  const reported = page.waitForResponse('**/api/client-error');
+  await page.locator('[data-casa="pelourinho"]').click();
+
+  await expect(page.getByRole('heading', { name: 'Esta tela parou de funcionar' })).toBeVisible();
+  const response = await reported;
+  expect(response.status()).toBe(204);
+  const sent = response.request().postData()!;
+  expect(sent).toContain('defeito simulado');
+  // Só o erro: nem quem é a pessoa, nem em que sala está.
+  const code = new URL(page.url()).pathname.split('/').at(-1)!;
+  for (const secret of [name, code]) expect(sent).not.toContain(secret);
+
+  await page.getByRole('button', { name: 'Recarregar a página' }).click();
+  await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  await expect(seats[0]!.button('Lançar dados')).toBeVisible();
+});

@@ -1,0 +1,23 @@
+# O Ubuntu já rotaciona /var/log/nginx/*.log todo dia, guarda 14 e cria os novos com 0640 www-data:adm
+# (/etc/logrotate.d/nginx). Os logs do jogo no Nginx terminam em .log e estão cobertos por ele.
+#
+# Este arquivo NÃO é instalado: duas regras para o mesmo arquivo fazem o logrotate recusar as duas. Ele
+# registra o que precisa valer, e o setup-vps.sh confere. Se um dia você separar os logs em
+# outra pasta, adapte e copie para /etc/logrotate.d/.
+#
+# /var/log/rota-da-fortuna/*.log {
+#     daily
+#     rotate 14
+#     missingok
+#     notifempty
+#     compress
+#     delaycompress
+#     create 0640 www-data adm
+#     sharedscripts
+#     postrotate
+#         systemctl reload nginx
+#     endscript
+# }
+#
+# O log do próprio jogo fica no journal do systemd, limitado a 30 dias por
+# /etc/systemd/journald.conf.d/rota-da-fortuna.conf (criado pelo setup-vps.sh).

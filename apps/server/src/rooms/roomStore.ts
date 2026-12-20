@@ -78,9 +78,11 @@ export class RoomStore {
     }
   }
 
+  /**
+   * Espera o que já está nas filas terminar de gravar e descarta as salas. O descarte entra na fila
+   * como última tarefa: depois dele nenhum prazo volta a ser agendado.
+   */
   async close(): Promise<void> {
-    const rooms = [...this.rooms.values()];
-    await Promise.all(rooms.map((room) => room.queue.run(() => undefined)));
-    for (const room of rooms) room.stopTimers();
+    await Promise.all([...this.rooms.values()].map((room) => room.queue.run(() => this.remove(room))));
   }
 }

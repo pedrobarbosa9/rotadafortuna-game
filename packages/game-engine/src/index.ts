@@ -17,5 +17,6 @@ export { MAX_OPEN_TRADES_PER_PLAYER, checkTradeTerms, tradeFees } from './rules/
 export * from './applyAction';
 export * from './availableActions';
 export * from './createGame';
+export * from './highlights';
 export * from './invariants';
 export * from './publicView';

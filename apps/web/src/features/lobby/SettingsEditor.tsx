@@ -106,7 +106,7 @@ function Option({ active, disabled, onClick, children }: OptionProps) {
       disabled={disabled}
       onClick={onClick}
       className={`min-h-9 rounded-md border-2 px-3 text-sm font-bold toque:min-h-11 toque:min-w-11 ${
-        active ? 'border-tinta bg-tinta text-papel' : 'border-papel-sombra hover:border-tinta disabled:opacity-40'
+        active ? 'border-tinta bg-tinta text-papel' : 'border-papel-sombra hover:border-tinta disabled:border-papel-sombra disabled:text-tinta-media'
       }`}
     >
       {children}

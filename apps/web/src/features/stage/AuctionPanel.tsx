@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMyId } from '../../hooks/useGame';
+import { useIsTouch } from '../../hooks/useMediaQuery';
 import { useServerNow } from '../../hooks/useNow';
 import { PanelShell } from './PanelShell';
 
@@ -103,6 +104,7 @@ interface CustomBidProps {
 
 function CustomBid({ minimum, cash, locked, onBid }: CustomBidProps) {
   const [thousands, setThousands] = useState('');
+  const isTouch = useIsTouch();
   const amount = Math.round(Number(thousands) * 1_000);
   return (
     <form
@@ -111,6 +113,8 @@ function CustomBid({ minimum, cash, locked, onBid }: CustomBidProps) {
         event.preventDefault();
         onBid(amount);
         setThousands('');
+        // No iPhone, tocar em um botão não tira o foco do campo: o teclado ficaria aberto sobre a mesa.
+        if (isTouch && document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }}
     >
       <label htmlFor="lance" className="font-semibold">

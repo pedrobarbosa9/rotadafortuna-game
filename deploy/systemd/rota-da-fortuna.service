@@ -1,0 +1,72 @@
+# Instalado em /etc/systemd/system/ pelo deploy.sh, a cada versão.
+# Uma instância só: filas, salas e relógios vivem na memória (docs/DEPLOYMENT.md).
+
+[Unit]
+Description=Rota da Fortuna (servidor do jogo)
+After=network-online.target
+Wants=network-online.target
+# Cinco falhas em dois minutos: para de insistir e fica como "failed", para alguém olhar.
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=rota
+Group=rota
+WorkingDirectory=/opt/rota-da-fortuna/current
+Environment=NODE_ENV=production
+# O Prisma não consulta a internet atrás de versão nova, e o que escreveria na pasta pessoal vai para
+# um /tmp só deste serviço.
+Environment=CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 HOME=/tmp
+EnvironmentFile=/etc/rota-da-fortuna.env
+# Opcional, em máquina de 512 MB: limita a memória do JavaScript. O servidor usa bem menos que isto.
+#Environment=NODE_OPTIONS=--max-old-space-size=256
+
+# O mesmo que "npm start" faz, em dois passos e sem o npm. Com o npm no meio, o processo principal do
+# serviço seria ele, e não o Node: o SIGTERM do systemd encerraria o npm, que sai com erro, e o
+# desligamento que grava as jogadas ficaria por conta da sorte. Assim o sinal chega direto ao Node.
+ExecStartPre=/usr/bin/node node_modules/prisma/build/index.js migrate deploy
+ExecStart=/usr/bin/node apps/server/dist/index.js
+TimeoutStartSec=90
+
+# O servidor grava e responde o que já chegou e sai em até 9 segundos (apps/server/src/index.ts).
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=3
+
+# O log vai para o journal. Ele traz o código da sala, que também é o convite: quem lê o log pode entrar
+# em uma sala que ainda está no lobby. Só root e o grupo systemd-journal o leem.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=rota-da-fortuna
+
+# --- Confinamento: se algo der errado no jogo, o estrago fica na pasta do banco --------------------
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rota-da-fortuna
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Segunda tranca da porta 3001: mesmo com HOST errado no .env, só a própria máquina conversa com o jogo.
+IPAddressDeny=any
+IPAddressAllow=localhost
+# Não acrescente MemoryDenyWriteExecute: o Node compila JavaScript em memória e não iniciaria.
+
+[Install]
+WantedBy=multi-user.target

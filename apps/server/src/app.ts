@@ -3,13 +3,14 @@ import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import type { Rng } from '@rota/game-engine';
-import { BRAND } from '@rota/shared';
 import express from 'express';
 import { ROOT, type ServerConfig } from './config';
 import { connectDatabase } from './database/client';
 import { RoomRepository } from './database/roomRepository';
+import { healthCheck } from './middleware/health';
 import { plainErrors, securityHeaders } from './middleware/security';
 import { cryptoRng } from './services/identity';
+import { logError } from './services/log';
 import { createGateway } from './sockets/gateway';
 
 const SWEEP_INTERVAL_MS = 10 * 60_000;
@@ -20,6 +21,9 @@ export interface RunningServer {
   http: HttpServer;
   /** Quantos lugares, em todas as salas na memória, constam como conectados. */
   connectedMembers(): number;
+  /** Conexões abertas, inclusive as que ainda não entraram em sala nenhuma. */
+  openConnections(): number;
+  /** Para de aceitar conexões, termina de gravar o que já chegou e solta o banco. Pode ser chamado mais de uma vez. */
   close(): Promise<void>;
 }
 
@@ -50,9 +54,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
-  app.get('/api/health', (_request, response) => {
-    response.json({ ok: true, name: BRAND.name, version: BRAND.version });
-  });
+  app.get('/api/health', healthCheck(() => repository.ping()));
   serveWeb(app);
   app.use(plainErrors);
 
@@ -65,8 +67,9 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     await repository.deleteStaleRooms(config.roomRetentionDays);
   };
   await sweep();
+  let sweeping = Promise.resolve();
   const sweepTimer = setInterval(() => {
-    sweep().catch((error) => console.error('[limpeza]', error));
+    sweeping = sweep().catch((error: unknown) => logError('limpeza', error));
   }, SWEEP_INTERVAL_MS);
 
   await new Promise<void>((done, fail) => {
@@ -74,14 +77,24 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     http.listen({ port: config.port, ...(config.host ? { host: config.host } : {}) }, done);
   });
 
+  let closing: Promise<void> | null = null;
+  const shutDown = async (): Promise<void> => {
+    clearInterval(sweepTimer);
+    // Primeiro a porta: ninguém novo entra enquanto as jogadas que já chegaram são gravadas.
+    const portClosed = new Promise<void>((done) => http.close(() => done()));
+    await gateway.close();
+    // Só restam páginas e figuras sendo baixadas; nada disso se perde.
+    http.closeAllConnections();
+    await portClosed;
+    await sweeping;
+    await db.$disconnect();
+  };
+
   return {
     http,
     connectedMembers: () => gateway.store.connectedMembers(),
+    openConnections: () => gateway.io.engine.clientsCount,
     port: (http.address() as AddressInfo).port,
-    async close() {
-      clearInterval(sweepTimer);
-      await gateway.close();
-      await db.$disconnect();
-    },
+    close: () => (closing ??= shutDown()),
   };
 }

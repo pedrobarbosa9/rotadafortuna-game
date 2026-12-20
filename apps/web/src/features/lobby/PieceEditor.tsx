@@ -51,7 +51,7 @@ export function PieceEditor({ me, others }: { me: RoomPlayerView; others: RoomPl
               onClick={() => run(() => updatePlayer({ pawn }))}
               className={`flex flex-col items-center rounded-lg border-2 px-1 pt-2 pb-1 text-xs leading-tight font-semibold ${
                 isMine ? 'border-tinta bg-ouro/40' : 'border-papel-sombra hover:border-tinta'
-              } disabled:opacity-35`}
+              } disabled:bg-papel-sombra disabled:text-tinta-media [&:disabled>svg]:opacity-35`}
             >
               <PawnIcon pawn={pawn} color={me.color} className="size-12" />
               {PAWN_NAMES[pawn]}

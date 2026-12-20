@@ -1,5 +1,6 @@
-import type { GameEvent, GameUpdate, PublicGameState } from '@rota/shared';
-import { EMPTY_SCENE, getState, setScene, setState } from './store';
+import type { GameEvent, GameUpdate, Highlights, PublicGameState } from '@rota/shared';
+import { announcementFor } from '../features/history/announcement';
+import { EMPTY_SCENE, announce, getState, setScene, setState } from './store';
 
 const TIMING = {
   diceRoll: 900,
@@ -38,7 +39,7 @@ const cashOf = (state: PublicGameState): Record<string, number> =>
   Object.fromEntries(Object.values(state.players).map((player) => [player.id, player.cash]));
 
 /** Mostra um estado imediatamente, sem animação (entrada, reconexão). */
-export function presentNow(state: PublicGameState | null, history: GameEvent[]): void {
+export function presentNow(state: PublicGameState | null, history: GameEvent[], highlights: Highlights = null): void {
   epoch += 1;
   queue = [];
   running = false;
@@ -46,6 +47,8 @@ export function presentNow(state: PublicGameState | null, history: GameEvent[]):
   setState({
     game: state,
     history,
+    highlights,
+    announcements: [],
     scene: state
       ? {
           ...EMPTY_SCENE,
@@ -62,7 +65,7 @@ export function present(update: GameUpdate): void {
   const last = queue.at(-1)?.state ?? getState().game;
   if (last && last.id === update.state.id && update.state.version <= last.version) return;
   if (!last || last.id !== update.state.id) {
-    presentNow(update.state, update.events);
+    presentNow(update.state, update.events, update.highlights);
     return;
   }
   queue.push(update);
@@ -82,20 +85,24 @@ async function run(): Promise<void> {
     const update = queue[0]!;
     if (update.events.length > 0) setScene({ busy: true });
     for (const event of update.events) {
+      // Antes da animação: a carta fica segundos na tela, e quem ouve não pode saber dela só no fim.
+      const spoken = announcementFor(event, update.state.players, getState().session?.playerId ?? '');
+      if (spoken) announce(spoken);
       await play(event, own);
       if (epoch !== own) return;
       setState({ history: [...getState().history, event].slice(-HISTORY_LIMIT) });
     }
     queue.shift();
-    commit(update.state, queue.length > 0);
+    commit(update, queue.length > 0);
   }
   running = false;
 }
 
-function commit(state: PublicGameState, more: boolean): void {
+function commit({ state, highlights }: GameUpdate, more: boolean): void {
   const { scene } = getState();
   setState({
     game: state,
+    highlights,
     scene: {
       ...scene,
       positions: positionsOf(state),

@@ -1,0 +1,38 @@
+# Cópia diária do banco, com o jogo no ar. Disparada pelo rota-backup.timer.
+# À mão: sudo systemctl start rota-backup && journalctl -u rota-backup -n 20
+
+[Unit]
+Description=Rota da Fortuna (cópia de segurança do banco)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=rota
+Group=rota
+Environment=HOME=/tmp
+EnvironmentFile=/etc/rota-da-fortuna.env
+ExecStart=/usr/bin/bash /opt/rota-da-fortuna/current/deploy/scripts/backup.sh
+TimeoutStartSec=15min
+# Não disputa o disco com as jogadas.
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=rota-backup
+
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rota-da-fortuna /var/backups/rota-da-fortuna
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# Rede só para o alerta opcional (webhook).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { logError } from '../services/log';
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -24,6 +25,6 @@ export const securityHeaders: RequestHandler = (_request, response, next) => {
 /** Sem isto o Express devolve a pilha de erro ao navegador fora do modo de produção. */
 export const plainErrors: ErrorRequestHandler = (error: { status?: number }, _request, response, _next) => {
   const status = error.status ?? 500;
-  if (status >= 500) console.error('[http]', error);
+  if (status >= 500) logError('http', error);
   response.status(status).type('text/plain').send(status === 404 ? 'Não encontrado' : 'Erro no servidor');
 };

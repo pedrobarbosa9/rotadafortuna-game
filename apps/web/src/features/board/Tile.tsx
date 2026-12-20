@@ -92,7 +92,8 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
       </span>
       {groupId && (
         <span className="tile-faixa">
-          {property && property.level > 0 ? (
+          <MotifFill groupId={groupId} opacity={property && property.level > 0 ? 0 : undefined} />
+          {property && property.level > 0 && (
             <>
               <span className="tile-casas">
                 <Buildings level={property.level} size={side === 'topo' || side === 'base' ? '1.85cqw' : '1.75cqw'} />
@@ -108,8 +109,6 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
                 )}
               </span>
             </>
-          ) : (
-            <MotifFill groupId={groupId} />
           )}
         </span>
       )}

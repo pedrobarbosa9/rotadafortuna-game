@@ -17,6 +17,8 @@ export const ROOM_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const ROOM_CODE_LENGTH = 6;
 export const TIME_LIMIT_OPTIONS = [20, 30, 45, 60, 90, 120] as const;
 export const NAME_MAX_LENGTH = 16;
+/** Dias sem atividade até a sala ser apagada. É o padrão do servidor e o que o aviso de privacidade promete. */
+export const ROOM_RETENTION_DAYS = 30;
 
 // ---------------------------------------------------------------------------
 // Mensagens do cliente
@@ -131,16 +133,24 @@ export interface NewSession extends Session {
   token: string;
 }
 
+/**
+ * O que marcou a partida, escolhido pelo servidor entre todos os eventos gravados, para todo mundo ver
+ * o mesmo. Nulo enquanto ela não termina, ou se não foi possível ler os eventos.
+ */
+export type Highlights = GameEvent[] | null;
+
 export interface GameSnapshot {
   state: PublicGameState;
   /** Eventos mais recentes, em ordem crescente. */
   recentEvents: GameEvent[];
+  highlights: Highlights;
   serverNow: number;
 }
 
 export interface GameUpdate {
   state: PublicGameState;
   events: GameEvent[];
+  highlights: Highlights;
   serverNow: number;
 }
 
@@ -151,6 +161,7 @@ export type ErrorCode =
   | 'ROOM_FULL'
   | 'ROOM_STARTED'
   | 'NAME_TAKEN'
+  | 'NAME_NOT_ALLOWED'
   | 'CHOICE_TAKEN'
   | 'NOT_IN_ROOM'
   | 'NOT_HOST'
@@ -159,6 +170,7 @@ export type ErrorCode =
   | 'STALE_STEP'
   | 'RULE'
   | 'NOT_ALLOWED'
+  | 'GAME_UNREADABLE'
   | 'INTERNAL';
 
 export interface AckError {

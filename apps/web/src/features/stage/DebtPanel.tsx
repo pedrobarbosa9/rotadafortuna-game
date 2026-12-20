@@ -37,7 +37,7 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
               <ConfirmTap
                 disabled={locked}
                 onConfirm={() => send(action)}
-                className="min-h-10 w-full rounded-sm px-2 text-left text-sm font-semibold hover:bg-papel-sombra disabled:opacity-50 toque:min-h-12"
+                className="min-h-10 w-full rounded-sm px-2 text-left text-sm font-semibold hover:bg-papel-sombra disabled:text-tinta-media toque:min-h-12"
               >
                 <span className="flex w-full items-center justify-between gap-3">
                   <span>{label}</span>

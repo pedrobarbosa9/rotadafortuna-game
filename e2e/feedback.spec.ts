@@ -34,7 +34,7 @@ test('o motivo de uma recusa aparece à frente da janela aberta', async ({ brows
     await expect(a.page.getByRole('dialog', { name: 'Negociar' })).toBeHidden();
   }
   await offer(a, 'Saci', '120');
-  await expect(a.page.getByText('Você já tem 3 propostas abertas')).toBeVisible();
+  await expect(a.page.getByRole('status').getByText('Você já tem 3 propostas abertas')).toBeVisible();
   expect(await isAboveDialog(a.page, 'Você já tem 3 propostas abertas')).toBe(true);
 });
 
@@ -110,7 +110,7 @@ test('quem ainda lê a carta de outra pessoa vê o leilão assim que ele abre', 
   await nextDice(1, 1);
   await a.button('Lançar dados').click();
   await a.button('Entendi').click();
-  await expect(b.page.getByText('Visita técnica')).toBeVisible();
+  await expect(b.page.getByRole('heading', { name: 'Visita técnica' })).toBeVisible();
   await a.button('Mandar a leilão').click();
   await expect(b.button('Sair do leilão')).toBeVisible({ timeout: 1_500 });
 });

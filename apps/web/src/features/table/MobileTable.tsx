@@ -51,7 +51,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
   if (sheet?.kind === 'offers' && offers + sent === 0) setSheet(null);
 
   return (
-    <main className="fixed inset-0 grid grid-rows-[auto_minmax(0,100vw)_minmax(10.75rem,1fr)_auto] overflow-hidden deitado:grid-cols-[min(100dvh,60vw)_minmax(0,1fr)] deitado:grid-rows-[auto_minmax(0,1fr)_auto] teclado:grid-rows-[minmax(0,1fr)]">
+    <main className="mesa-toque grid grid-rows-[auto_minmax(0,100vw)_minmax(10.75rem,1fr)_auto] overflow-hidden deitado:grid-cols-[min(100dvh,60vw)_minmax(0,1fr)] deitado:grid-rows-[auto_minmax(0,1fr)_auto] teclado:grid-cols-1 teclado:grid-rows-[minmax(0,1fr)]">
       <div className="px-1.5 pt-1.5 pb-1 deitado:col-start-2 deitado:pt-2 deitado:pr-2 teclado:hidden">
         <PlayerList onSelect={openPlayer} compact />
       </div>
@@ -82,8 +82,8 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
       </section>
 
       {/* Painéis mais altos que este espaço crescem para cima, sobre o tabuleiro, sem empurrá-lo. */}
-      <section aria-label="Sua decisão" className="relative z-10 min-h-0 deitado:col-start-2">
-        <div className="absolute inset-x-0 bottom-0 flex max-h-[calc(100dvh-8rem)] min-h-full flex-col items-center justify-center gap-2 px-2.5 py-2 deitado:max-h-[calc(100dvh-3.5rem)] teclado:max-h-dvh">
+      <section aria-label="Sua decisão" data-decisao tabIndex={-1} className="relative z-10 min-h-0 deitado:col-start-2 teclado:col-start-1">
+        <div className="absolute inset-x-0 bottom-0 flex max-h-[calc(100dvh-8rem)] min-h-full flex-col items-center justify-center gap-2 px-2.5 py-2 deitado:max-h-[calc(100dvh-3.5rem)] teclado:max-h-[var(--altura-visivel,100dvh)]">
           {offers > 0 && (
             <button type="button" className="botao botao-papel w-full max-w-md" onClick={() => setSheet({ kind: 'offers' })}>
               <Handshake className="size-5" aria-hidden="true" />
@@ -199,7 +199,7 @@ function NavButton({ icon: Icon, label, description, onClick, disabled = false, 
       disabled={disabled}
       onClick={onClick}
       aria-label={description}
-      className={`relative min-h-13 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold active:bg-mesa-linha disabled:opacity-40 ${className}`}
+      className={`relative min-h-13 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold active:bg-mesa-linha disabled:text-nevoa/60 ${className}`}
     >
       <Icon className="size-5" aria-hidden="true" />
       {label}

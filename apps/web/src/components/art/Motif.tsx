@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { GROUP_COLORS } from './palette';
 
 /** Desenho de cada motivo em um ladrilho de 12 x 12, em branco sobre a cor do grupo. */
 const MOTIFS: Record<string, ReactNode> = {
@@ -36,11 +37,23 @@ export function MotifDefs() {
   );
 }
 
-/** Preenche o contêiner (posicionado) com o motivo do grupo. */
-export function MotifFill({ groupId, opacity = 0.42, scale = 1 }: { groupId: string; opacity?: number; scale?: number }) {
+interface MotifFillProps {
+  groupId: string;
+  /** Zero deixa só a cor, para quando há construções por cima. */
+  opacity?: number;
+  scale?: number;
+}
+
+/**
+ * Preenche o contêiner (posicionado) com a cor e o motivo do grupo. O contêiner já tem essa mesma cor
+ * de fundo; ela se repete aqui porque o modo escuro do Samsung Internet deforma o `background` do CSS
+ * (amarelo vira marrom) e mantém o matiz do SVG.
+ */
+export function MotifFill({ groupId, opacity = 0.42, scale = 1 }: MotifFillProps) {
   return (
-    <svg className="absolute inset-0 size-full" style={{ opacity }} aria-hidden="true">
-      <g transform={`scale(${scale})`}>
+    <svg className="absolute inset-0 size-full" aria-hidden="true">
+      <rect width="100%" height="100%" fill={GROUP_COLORS[groupId]} />
+      <g transform={`scale(${scale})`} opacity={opacity}>
         <rect width={`${100 / scale}%`} height={`${100 / scale}%`} fill={`url(#motivo-${groupId})`} />
       </g>
     </svg>

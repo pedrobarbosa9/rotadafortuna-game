@@ -1,0 +1,65 @@
+# Etapa 1: só a porta 80, para o primeiro certificado poder ser emitido.
+# O enable-https.sh troca __DOMAIN__ pelo domínio, usa este arquivo por alguns instantes e o substitui
+# pelo rota-da-fortuna-ssl.conf.template. Não deixe o jogo rodando assim: aqui nada é criptografado.
+
+# Acesso direto pelo IP ou por outro nome: encerra sem responder.
+server {
+    listen 80 default_server;
+    server_name _;
+    server_tokens off;
+    return 444;
+}
+
+server {
+    listen 80;
+    server_name __DOMAIN__;
+    server_tokens off;
+    client_max_body_size 64k;
+
+    access_log /var/log/nginx/rota-da-fortuna.access.log rota;
+    error_log  /var/log/nginx/rota-da-fortuna.error.log error;
+
+    # A Let's Encrypt confere o domínio buscando um arquivo aqui.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    # Arquivos ocultos e de configuração. Eles não são servidos pelo jogo; isto poupa a resposta.
+    location ~ /\. {
+        return 404;
+    }
+
+    location /socket.io/ {
+        limit_req  zone=rota_socket burst=300 nodelay;
+        limit_conn rota_conn 200;
+
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        $connection_upgrade;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_connect_timeout 10s;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    location / {
+        limit_req  zone=rota_pages burst=360 nodelay;
+        limit_conn rota_conn 200;
+
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Connection        "";
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 10s;
+    }
+}

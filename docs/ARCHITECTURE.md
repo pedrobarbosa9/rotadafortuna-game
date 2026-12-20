@@ -55,6 +55,9 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 | `game/gameService.ts` | Aplica ações, relógios, grava e publica |
 | `rooms/roomStore.ts` | Salas em memória, carregadas do banco sob demanda |
 | `database/roomRepository.ts` | Persistência com Prisma |
+| `database/gameState.ts` | Única porta entre o JSON gravado e o jogo: migra, completa e confere |
+
+**Limite por endereço.** As conexões são contadas no transporte, antes do jogo: uma que nunca se apresenta também ocupa o servidor. `middleware/address.ts` decide o endereço de quem conecta, para este e para os limites de tentativa.
 
 **Fila por sala.** Cada sala executa uma tarefa por vez. Não há duas ações lendo o mesmo estado. O acesso é sempre por `RoomStore.run(código, tarefa)`: se a sala for descartada enquanto a tarefa espera, ela recomeça com a versão vigente. Entre duas tarefas o laço de eventos dá uma volta, para a resposta da primeira sair antes dos avisos da segunda.
 
@@ -64,9 +67,29 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Toda escrita em transação.** As salas dividem uma conexão com o SQLite, e o adaptador só isola transações entre si. Um comando avulso cairia na transação aberta por outra sala. Para um comando só, use `$transaction((tx) => ...)`: o Prisma executa uma lista de um item sem abrir transação.
 
+**Destaques da vitória.** São escolhidos uma vez, no fim, entre todos os eventos gravados (`selectHighlights`), e vão na mesma mensagem da vitória. Não ficam no `GameState` porque são derivados: partidas antigas já encerradas também os têm. Se a leitura falhar, a vitória sai sem eles e cada tela usa os eventos que tem.
+
 **Invariantes em produção.** Antes de gravar, o servidor confere a conservação do dinheiro, as peças e as cartas. Um defeito de regra vira erro no log, não uma partida corrompida.
 
 **Relógios.** O estado guarda o tempo restante e desde quando corre. O servidor agenda o próximo prazo e o pausa conforme a presença. Se a gravação de um prazo falhar, ele tenta de novo até conseguir. Após um reinício, o tempo fora do ar não é descontado.
+
+**Desligamento.** A ordem em `Gateway.close` importa: responder o que está na fila, enviar o que falta, fechar as conexões, gravar as ausências e só então descartar as salas. O `close()` do Socket.IO sozinho jogaria fora as últimas respostas. O descarte entra na fila de cada sala como última tarefa, para nenhum prazo voltar a ser agendado.
+
+**Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro.
+
+### Mudar o formato da partida
+
+Partidas em andamento atravessam atualizações do servidor. Todo estado lido do banco passa por `hydrateGameState`, que falha em vez de adivinhar.
+
+| Mudança em `GameState` | O que fazer |
+| --- | --- |
+| Campo novo com valor neutro (contador, lista, nulo) | Incluir no esquema de `database/gameState.ts` com `.default()`. A versão não muda |
+| Parâmetro novo de economia, ou título novo no tabuleiro | Nada além do esquema: entram com o valor atual do modo, ou livres |
+| Campo renomeado, unidade trocada, carta nova, valor que depende de outros | Subir `GAME_STATE_VERSION` em `domain.ts` e escrever `MIGRATIONS[versão anterior]` |
+
+O compilador acusa campo obrigatório esquecido no esquema, e um teste grava e relê centenas de estados para acusar o resto. Se criar uma versão nova, gere também uma partida da versão que está saindo em `apps/server/test/fixtures/`: as que estão lá foram gravadas pelo código antigo e não devem ser refeitas.
+
+**O que não abre:** formato mais novo que o servidor (alguém voltou a versão), JSON incompleto ou dinheiro que não fecha. A sala responde `GAME_UNREADABLE`, o log diz o motivo e nada é apagado nem corrigido. As outras salas seguem.
 
 ## Interface
 
@@ -83,6 +106,8 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 **Leilão tem pressa.** Se um leilão já corre no servidor, o `presenter` abandona a animação em curso: ninguém perde tempo de lance lendo a carta de outra pessoa.
 
 **Camada do topo.** Um `<dialog>` aberto cobre qualquer `z-index`. Avisos, situação da conexão e tela de vitória usam a camada do topo do navegador (`useTopLayer` ou `showModal`), para nunca ficarem atrás de uma janela.
+
+**Leitor de tela e foco.** O `presenter` fala os acontecimentos principais (vez, carta, aluguel, leilão, dívida, falência) por `LiveRegion`. Cada janela tem a sua região: com uma aberta, o navegador silencia todo o resto da página. `useModalDialog` devolve o foco a quem abriu a janela ou, se esse botão não existe mais, ao painel da decisão (`data-decisao`).
 
 **Sem regra em componente.** Componentes perguntam ao mecanismo (`getTurnActions`, `getPropertyActions`, `checkTradeTerms`) e mostram o motivo que ele devolve.
 
@@ -103,6 +128,8 @@ A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`)
 **O tabuleiro decide sozinho quando resumir.** Abaixo de 35rem de largura *dele* (não da tela), uma consulta de contêiner troca nomes por siglas. Por isso o ampliado mostra os nomes no mesmo celular.
 
 **Variantes de tela** ficam em `styles/index.css`: `deitado`, `baixa`, `teclado`, `amplo` e `toque`. O teclado do Android encolhe a página (`interactive-widget=resizes-content`), e `teclado` dá o espaço que sobra para a decisão.
+
+**Teclado do iPhone.** O Safari não encolhe a página: o teclado a cobre. `services/keyboard.ts` compara a altura da página com a do `visualViewport` e, quando há um teclado por cima, põe a classe `teclado-por-cima` e as medidas `--altura-visivel` e `--topo-visivel`. A mesa e as janelas passam a caber nelas, e `teclado` vale também nesse caso. Onde a página já encolheu a diferença é zero, então o Android não passa por aqui. A classe só sai quando o teclado sai: se saísse com o foco, o botão fugiria de baixo do dedo no instante do toque.
 
 **Painel que troca sob o dedo.** Quando a fase muda, um véu invisível ignora toques por 350 ms: o segundo toque em "Lançar dados" não pode virar "Comprar".
 

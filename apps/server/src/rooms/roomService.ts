@@ -13,6 +13,8 @@ import type { RoomRepository } from '../database/roomRepository';
 import type { GameService } from '../game/gameService';
 import { AppError } from '../services/errors';
 import { hashToken, newId, newRoomCode, newToken } from '../services/identity';
+import { logError } from '../services/log';
+import { isOffensiveName } from '../services/nicknames';
 import type { Broadcaster } from './broadcaster';
 import { Room, type Member } from './room';
 import type { RoomStore } from './roomStore';
@@ -39,6 +41,7 @@ export class RoomService {
 
   /** Devolve só o código: a partir daqui, a sala é acessada como qualquer outra, pela fila dela. */
   async create(name: string, socketId: string): Promise<{ code: string; token: string }> {
+    this.assertNameIsPolite(name);
     const token = newToken();
     const member = this.newMember(name, socketId, token, []);
     const room = new Room(newId(), await this.freeCode(), member.id, { ...DEFAULT_SETTINGS });
@@ -58,7 +61,7 @@ export class RoomService {
     if (room.present.length >= room.settings.maxPlayers) {
       throw new AppError('ROOM_FULL', 'Essa sala está cheia.');
     }
-    this.assertNameIsFree(room, name);
+    this.assertNameIsUsable(room, name);
     const token = newToken();
     const member = this.newMember(name, socketId, token, room.members);
     await this.changeRoom(room, () => {
@@ -82,12 +85,12 @@ export class RoomService {
     member.socketId = socketId;
     member.disconnectedAt = null;
     room.lastActivityAt = Date.now();
-    await this.bestEffort('anfitrião', () => this.ensureHost(room));
+    await this.bestEffort('anfitrião', room, () => this.ensureHost(room));
     this.broadcaster.roomChanged(room);
     if (previous === null && room.status === 'PLAYING') {
       this.broadcaster.presence(room, member.id, 'RECONNECTED');
     }
-    await this.bestEffort('relógio', () => this.games.syncTimers(room));
+    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
     return { member, replacedSocketId: previous === socketId ? null : previous };
   }
 
@@ -101,7 +104,7 @@ export class RoomService {
     this.broadcaster.roomChanged(room);
     if (room.status === 'PLAYING') this.broadcaster.presence(room, playerId, 'DISCONNECTED');
     if (room.hostId === playerId) this.scheduleHostCheck(room);
-    await this.bestEffort('relógio', () => this.games.syncTimers(room));
+    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
   }
 
   async leave(room: Room, playerId: PlayerId): Promise<void> {
@@ -129,7 +132,7 @@ export class RoomService {
     }
     this.broadcaster.roomChanged(room);
     this.broadcaster.presence(room, playerId, 'LEFT');
-    await this.bestEffort('relógio', () => this.games.syncTimers(room));
+    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
   }
 
   /**
@@ -153,7 +156,7 @@ export class RoomService {
     this.assertLobby(room);
     const member = this.requireMember(room, playerId);
     const others = room.present.filter((item) => item.id !== playerId);
-    if (changes.name !== undefined) this.assertNameIsFree(room, changes.name, playerId);
+    if (changes.name !== undefined) this.assertNameIsUsable(room, changes.name, playerId);
     if (changes.color && others.some((item) => item.color === changes.color)) {
       throw new AppError('CHOICE_TAKEN', 'Essa cor já foi escolhida por outro jogador.');
     }
@@ -203,6 +206,7 @@ export class RoomService {
       room.status = 'LOBBY';
       room.game = null;
       room.recentEvents = [];
+      room.highlights = null;
       room.processedCommands = new Set();
     });
   }
@@ -227,11 +231,11 @@ export class RoomService {
    * Para o que acompanha uma mudança de presença. Estar conectado é um fato: não pode ser desfeito
    * porque o relógio ou o cargo não foram gravados. A próxima jogada acerta os dois.
    */
-  private async bestEffort(what: string, task: () => Promise<unknown>): Promise<void> {
+  private async bestEffort(what: string, room: Room, task: () => Promise<unknown>): Promise<void> {
     try {
       await task();
     } catch (error) {
-      console.error(`[${what}]`, error);
+      logError(what, error, { room: room.code });
     }
   }
 
@@ -269,7 +273,7 @@ export class RoomService {
         .run(async () => {
           if (await this.ensureHost(room)) this.broadcaster.roomChanged(room);
         })
-        .catch((error) => console.error('[anfitrião]', error));
+        .catch((error: unknown) => logError('anfitrião', error, { room: room.code }));
     }, this.options.hostGraceMs + 10);
   }
 
@@ -305,7 +309,15 @@ export class RoomService {
     if (room.status !== 'LOBBY') throw new AppError('ROOM_STARTED', 'A partida já começou.');
   }
 
-  private assertNameIsFree(room: Room, name: string, exceptId?: PlayerId): void {
+  private assertNameIsPolite(name: string): void {
+    if (isOffensiveName(name)) {
+      throw new AppError('NAME_NOT_ALLOWED', 'Esse apelido pode ofender alguém da mesa. Escolha outro, por favor.');
+    }
+  }
+
+  /** Livre na sala e aceitável para quem vai dividir a mesa. */
+  private assertNameIsUsable(room: Room, name: string, exceptId?: PlayerId): void {
+    this.assertNameIsPolite(name);
     if (room.present.some((member) => member.id !== exceptId && sameName(member.name, name))) {
       throw new AppError('NAME_TAKEN', 'Já há alguém com esse apelido na sala. Escolha outro.');
     }

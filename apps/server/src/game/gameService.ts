@@ -25,6 +25,7 @@ import type { Broadcaster } from '../rooms/broadcaster';
 import { RECENT_EVENTS, type Room } from '../rooms/room';
 import { AppError } from '../services/errors';
 import { newId } from '../services/identity';
+import { logError } from '../services/log';
 
 const MINUTE_MS = 60_000;
 const HISTORY_PAGE = 80;
@@ -63,6 +64,7 @@ export class GameService {
     room.status = 'PLAYING';
     room.processedCommands = new Set();
     room.recentEvents = [];
+    room.highlights = null;
     room.needsReconciliation = false;
     this.publish(room, state, events);
   }
@@ -98,7 +100,8 @@ export class GameService {
 
   snapshot(room: Room): GameSnapshot | null {
     if (!room.game) return null;
-    return { state: toPublicState(room.game), recentEvents: room.recentEvents, serverNow: Date.now() };
+    const { game, recentEvents, highlights } = room;
+    return { state: toPublicState(game), recentEvents, highlights, serverNow: Date.now() };
   }
 
   async history(room: Room, beforeSeq: number): Promise<GameEvent[]> {
@@ -139,7 +142,22 @@ export class GameService {
       throw error;
     }
     if (key) room.processedCommands.add(key);
+    await this.prepareHighlights(room, state);
     this.publish(room, state, events);
+  }
+
+  /**
+   * Com o fim já gravado, escolhe os destaques entre todos os eventos da partida. Quem atualizou a
+   * página perto do fim só tem os últimos, e veria uma lista mais curta que a dos outros. A vitória não
+   * espera por isto: se a leitura falhar, cada tela mostra o que tem.
+   */
+  private async prepareHighlights(room: Room, state: GameState): Promise<void> {
+    if (state.phase !== 'GAME_OVER') return;
+    try {
+      room.highlights = await this.repository.highlights(state.id);
+    } catch (error) {
+      logError('destaques', error, { room: room.code, game: state.id });
+    }
   }
 
   /**
@@ -153,6 +171,7 @@ export class GameService {
     if (state.version !== version) {
       const recent = await this.repository.eventsBefore(id, state.eventSeq + 1, RECENT_EVENTS);
       room.processedCommands = commands;
+      await this.prepareHighlights(room, state);
       this.publish(
         room,
         state,
@@ -204,7 +223,7 @@ export class GameService {
       room.queue
         .run(() => this.onDeadline(room))
         .catch((error: unknown) => {
-          console.error('[prazo]', error);
+          logError('prazo', error, { room: room.code, game: room.game?.id });
           this.arm(room, DEADLINE_RETRY_MS);
         });
     }, delayMs);

@@ -65,7 +65,7 @@ O convite copiado assim aponta para `localhost` e só serve para aparelhos ligad
 | O celular não carrega a página | Está no 4G, em uma rede de convidados, ou o firewall bloqueou |
 | Abre no computador, mas não no celular | O roteador isola os aparelhos ("isolamento de AP" ou "rede de visitantes") |
 | A página abre e fica "Sem conexão com o servidor" | Um proxy ou VPN no aparelho está no caminho |
-| As cores aparecem escuras e trocadas no Samsung Internet | O modo escuro dele repinta a página. Use o Chrome ou desligue o modo escuro do navegador |
+| As cores aparecem escuras e trocadas no Samsung Internet | O modo escuro dele repinta a página. As faixas dos bairros mantêm a cor, em tom mais claro, mas o resto muda. Use o Chrome ou desligue o modo escuro do navegador |
 | "A porta 3001 já está em uso" | Há outra cópia aberta. Feche-a ou defina `PORT` no arquivo `.env` |
 
 Quem estiver desenvolvendo pode usar `npm run dev`: o Vite mostra o endereço de rede, na porta 5173.

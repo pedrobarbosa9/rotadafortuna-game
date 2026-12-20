@@ -16,6 +16,7 @@ npm run test:e2e:partida       uma partida inteira pela interface (dezenas de mi
 npm run simulate -- 150        equilíbrio econômico com bots
 npm run docs:economy           atualiza as tabelas de docs/ECONOMY.md
 npm run db:migrate             nova migração após mudar prisma/schema.prisma
+npm run db:backup              cópia do banco, mesmo com o servidor ligado
 ```
 
 Um teste só: `npx vitest run packages/game-engine/test/jail.test.ts`
@@ -57,7 +58,7 @@ Antes de mexer em regras, leia `docs/RULEBOOK.md` e use a skill `board-game-engi
 
 ## Cuidados
 
-- O estado da partida é salvo em JSON. Mudar `GameState` de forma incompatível quebra partidas em andamento: dê valor padrão ao carregar em `RoomRepository` ou avise que elas serão perdidas.
+- O estado da partida é salvo em JSON e só entra no jogo por `hydrateGameState` (`apps/server/src/database/gameState.ts`). Campo novo em `GameState`: inclua no esquema de lá, com `.default()` se houver valor neutro. Mudança que um padrão não resolve: suba `GAME_STATE_VERSION` e escreva a migração. Passo a passo em `docs/ARCHITECTURE.md`.
 - Mudou valores? Rode a simulação e atualize `docs/ECONOMY.md`.
 - Mudou regra ambígua? Registre em `docs/RULEBOOK.md` como **Decisão**.
 - `prisma` e `@prisma/client` ficam na mesma versão exata.

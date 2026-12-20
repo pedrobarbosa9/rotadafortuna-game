@@ -1,6 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { ROOM_RETENTION_DAYS } from '@rota/shared';
 import { z } from 'zod';
+import type { LogFormat } from './services/log';
 
 /** Raiz do repositório, tanto a partir de src/ (tsx) quanto de dist/ (build). */
 export const ROOT = resolve(import.meta.dirname, '../../..');
@@ -13,8 +15,10 @@ const envSchema = z.object({
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   ABANDON_GRACE_MS: z.coerce.number().int().min(0).default(180_000),
   HOST_GRACE_MS: z.coerce.number().int().min(0).default(20_000),
-  ROOM_RETENTION_DAYS: z.coerce.number().int().min(1).default(30),
+  ROOM_RETENTION_DAYS: z.coerce.number().int().min(1).default(ROOM_RETENTION_DAYS),
   RATE_LIMIT_FACTOR: z.coerce.number().min(1).default(1),
+  MAX_CONNECTIONS_PER_IP: z.coerce.number().int().min(1).default(60),
+  LOG_FORMAT: z.enum(['text', 'json']).default('text'),
 });
 
 export interface ServerConfig {
@@ -29,6 +33,9 @@ export interface ServerConfig {
   roomRetentionDays: number;
   /** Afrouxa os limites de frequência nos testes automatizados. */
   rateLimitFactor: number;
+  /** Abas abertas ao mesmo tempo por endereço. Uma casa ou escola inteira pode dividir um só. */
+  maxConnectionsPerIp: number;
+  logFormat: LogFormat;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
@@ -45,5 +52,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     hostGraceMs: parsed.HOST_GRACE_MS,
     roomRetentionDays: parsed.ROOM_RETENTION_DAYS,
     rateLimitFactor: parsed.RATE_LIMIT_FACTOR,
+    maxConnectionsPerIp: parsed.MAX_CONNECTIONS_PER_IP,
+    logFormat: parsed.LOG_FORMAT,
   };
 }

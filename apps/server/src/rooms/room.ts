@@ -1,6 +1,7 @@
 import type {
   GameEvent,
   GameState,
+  Highlights,
   Pawn,
   PlayerColor,
   PlayerId,
@@ -35,6 +36,8 @@ export class Room {
   members: Member[] = [];
   game: GameState | null = null;
   recentEvents: GameEvent[] = [];
+  /** Escolhidos uma vez, quando a partida termina. */
+  highlights: Highlights = null;
   /** Chaves "jogador:solicitação" já executadas nesta partida. */
   processedCommands = new Set<string>();
   deadlineTimer: NodeJS.Timeout | null = null;
@@ -70,12 +73,12 @@ export class Room {
 
   /** Guarda o estado atual e devolve como voltar a ele, se a gravação de uma mudança falhar. */
   checkpoint(): () => void {
-    const { status, hostId, settings, game, recentEvents, members } = this;
+    const { status, hostId, settings, game, recentEvents, highlights, members } = this;
     const copies = members.map((member) => ({ ...member }));
     const commands = new Set(this.processedCommands);
     return () => {
       members.forEach((member, i) => Object.assign(member, copies[i]));
-      Object.assign(this, { status, hostId, settings, game, recentEvents, members, processedCommands: commands });
+      Object.assign(this, { status, hostId, settings, game, recentEvents, highlights, members, processedCommands: commands });
     };
   }
 

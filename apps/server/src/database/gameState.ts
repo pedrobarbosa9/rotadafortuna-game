@@ -1,0 +1,254 @@
+import { RULESETS, TITLES, findInvariantViolations } from '@rota/game-engine';
+import {
+  DEFAULT_SETTINGS,
+  GAME_STATE_VERSION,
+  PAWNS,
+  PLAYER_COLORS,
+  roomSettingsSchema,
+  type GameState,
+  type RoomSettings,
+} from '@rota/shared';
+import { z } from 'zod';
+
+/** O que está gravado não pode virar uma partida válida. Nada é apagado nem corrigido às cegas. */
+export class UnreadableGameError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = 'UnreadableGameError';
+  }
+}
+
+type StoredState = Record<string, unknown>;
+/** `MIGRATIONS[n]` leva um estado da versão n para a n + 1. */
+type Migrations = Record<number, (state: StoredState) => StoredState>;
+
+/**
+ * Para mudanças que um valor padrão não resolve: campo renomeado, unidade trocada, carta nova no
+ * baralho. Campo novo com valor neutro vai só no esquema abaixo, com `.default()`.
+ */
+const MIGRATIONS: Migrations = {};
+
+const id = z.string().min(1);
+const count = z.number().int().min(0);
+const money = count;
+const instant = z.number();
+const dice = z.tuple([z.number().int(), z.number().int()]);
+
+const timer = z.looseObject({ remainingMs: z.number(), runningSince: instant.nullable() });
+const reason = z.enum([
+  'SALARY', 'PURCHASE', 'AUCTION', 'RENT', 'TAX', 'BONUS', 'CARD', 'BAIL', 'BUILD', 'BUILDING_SALE',
+  'MORTGAGE', 'REDEEM', 'TRADE', 'TRANSFER_FEE', 'BANKRUPTCY',
+]);
+const tradeSide = z.looseObject({ cash: money, propertyIds: z.array(id), cardIds: z.array(id) });
+
+const stats = z.looseObject({
+  rentReceived: money.default(0),
+  rentPaid: money.default(0),
+  laps: count.default(0),
+  purchases: count.default(0),
+  buildings: count.default(0),
+  trades: count.default(0),
+  timesJailed: count.default(0),
+});
+
+const player = z.looseObject({
+  id,
+  name: z.string(),
+  color: z.enum(PLAYER_COLORS),
+  pawn: z.enum(PAWNS),
+  position: count,
+  cash: money,
+  status: z.enum(['ACTIVE', 'BANKRUPT', 'ABANDONED']),
+  jailed: z.boolean(),
+  jailAttempts: count.default(0),
+  heldCards: z.array(id).default([]),
+  eliminationOrder: count.nullable().default(null),
+  stats: stats.prefault({}),
+});
+
+const standing = z.looseObject({
+  playerId: id,
+  place: count,
+  netWorth: z.number().int(),
+  cash: money,
+  lands: count,
+  companies: count,
+  houses: count,
+  hotels: count,
+});
+
+/**
+ * Partida gravada. Tem padrão só o que tem um valor neutro óbvio: um contador que começa em zero,
+ * uma lista vazia. O que decide a partida (saldos, posses, baralhos, vez) é obrigatório: inventar
+ * isso seria pior do que recusar. Objetos guardam o que o esquema não conhece, em vez de apagar.
+ */
+const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
+  schemaVersion: z.literal(GAME_STATE_VERSION),
+  id,
+  ruleset: z.looseObject({
+    id: z.enum(['tradicional', 'leilao']),
+    name: z.string(),
+    description: z.string(),
+    auctionOnDecline: z.boolean(),
+    economy: z.looseObject({
+      startingCash: money,
+      bankReserve: money,
+      salary: money,
+      bail: money,
+      taxAmount: money,
+      bonusAmount: money,
+      mortgagePercent: count,
+      redeemInterestPercent: count,
+      mortgageTransferFeePercent: count,
+      buildingSalePercent: count,
+      monopolyRentMultiplier: count,
+      companyMultipliers: z.array(count),
+      houseStock: count,
+      hotelStock: count,
+      maxJailAttempts: count,
+      doublesToJail: count,
+      auction: z.looseObject({ openingBid: money, minIncrement: money, initialMs: count, extendMs: count }),
+    }),
+  }),
+  phase: z.enum([
+    'WAITING_FOR_ROLL', 'JAIL_DECISION', 'WAITING_FOR_PURCHASE_DECISION', 'AUCTION', 'DEBT_RESOLUTION',
+    'PROPERTY_MANAGEMENT', 'GAME_OVER',
+  ]),
+  turn: count,
+  order: z.array(id).min(1),
+  currentPlayerId: id,
+  players: z.record(id, player),
+  properties: z.record(id, z.looseObject({ ownerId: id.nullable(), mortgaged: z.boolean(), level: count })),
+  bank: z.looseObject({ cash: money, issued: money.default(0), houses: count, hotels: count }),
+  decks: z.looseObject({
+    OPORTUNIDADE: z.looseObject({ draw: z.array(id), discard: z.array(id) }),
+    CONTRATEMPO: z.looseObject({ draw: z.array(id), discard: z.array(id) }),
+  }),
+  dice: dice.nullable().default(null),
+  doublesCount: count.default(0),
+  hasRolled: z.boolean(),
+  extraRoll: z.boolean().default(false),
+  turnEnding: z.boolean().default(false),
+  pendingPurchase: id.nullable().default(null),
+  auction: z
+    .looseObject({
+      propertyId: id,
+      highestBid: z.looseObject({ playerId: id, amount: money }).nullable(),
+      activeBidders: z.array(id),
+      timer,
+    })
+    .nullable()
+    .default(null),
+  debts: z
+    .array(
+      z.looseObject({
+        id,
+        debtorId: id,
+        creditorId: id,
+        amount: money,
+        reason,
+        propertyId: id.optional(),
+        awaitingDebtor: z.boolean(),
+        onPaid: z.literal('RELEASE_FROM_JAIL').optional(),
+      }),
+    )
+    .default([]),
+  trades: z
+    .array(
+      z.looseObject({ id, fromId: id, toId: id, offer: tradeSide, request: tradeSide, mortgagedIds: z.array(id).default([]) }),
+    )
+    .default([]),
+  clock: timer.nullable().default(null),
+  version: count,
+  step: count,
+  eventSeq: count,
+  nextId: count,
+  eliminations: count.default(0),
+  startedAt: instant,
+  endedAt: instant.nullable().default(null),
+  result: z
+    .looseObject({ winnerId: id, reason: z.enum(['LAST_STANDING', 'TIME_UP']), standings: z.array(standing) })
+    .nullable()
+    .default(null),
+});
+
+const isRecord = (value: unknown): value is StoredState => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Aplica as migrações em ordem. Partidas de antes de existir o campo de versão são a versão 1. */
+export function migrateGameState(stored: StoredState, target = GAME_STATE_VERSION, migrations = MIGRATIONS): StoredState {
+  const version = stored.schemaVersion ?? 1;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    throw new UnreadableGameError(`versão do formato inválida: ${String(version)}`);
+  }
+  if (version > target) {
+    throw new UnreadableGameError(`formato ${version}, de um servidor mais novo que este (${target})`);
+  }
+  let state = stored;
+  for (let from = version; from < target; from++) {
+    const migrate = migrations[from];
+    if (!migrate) throw new UnreadableGameError(`falta a migração do formato ${from} para o ${from + 1}`);
+    state = migrate(state);
+  }
+  return { ...state, schemaVersion: target };
+}
+
+/** Valores que dependem dos dados do jogo, e por isso não cabem em um `.default()` fixo. */
+function fillFromGameData(state: StoredState): StoredState {
+  const { ruleset, properties } = state;
+  // Cada partida guarda a própria economia. Um parâmetro que não existia entra com o valor atual do modo.
+  const current = isRecord(ruleset) ? Object.values(RULESETS).find((item) => item.id === ruleset.id) : undefined;
+  const economy = isRecord(ruleset) && isRecord(ruleset.economy) ? ruleset.economy : null;
+  const free = Object.fromEntries(TITLES.map(({ id: title }) => [title, { ownerId: null, mortgaged: false, level: 0 }]));
+  return {
+    ...state,
+    ...(current && economy ? { ruleset: { ...current, ...(ruleset as StoredState), economy: { ...current.economy, ...economy } } } : {}),
+    // Título que entrou no tabuleiro depois: livre, como qualquer outro que ninguém comprou.
+    ...(isRecord(properties) ? { properties: { ...free, ...properties } } : {}),
+  };
+}
+
+/**
+ * Única porta entre o JSON gravado e o jogo: migra, completa, confere o formato e confere as mesmas
+ * verdades que o servidor exige antes de gravar. Lança `UnreadableGameError` se algo não fechar.
+ */
+export function hydrateGameState(json: string): GameState {
+  let stored: unknown;
+  try {
+    stored = JSON.parse(json);
+  } catch {
+    throw new UnreadableGameError('o texto gravado não é um JSON válido');
+  }
+  if (!isRecord(stored)) throw new UnreadableGameError('o texto gravado não é um objeto');
+  const parsed = gameStateSchema.safeParse(fillFromGameData(migrateGameState(stored)));
+  if (!parsed.success) {
+    const issues = parsed.error.issues.slice(0, 5).map(({ path, message }) => `${path.join('.')}: ${message}`);
+    throw new UnreadableGameError(issues.join('; '));
+  }
+  const problems = violations(parsed.data);
+  if (problems.length > 0) throw new UnreadableGameError(problems.slice(0, 5).join('; '));
+  return parsed.data;
+}
+
+/** Um identificador que aponta para ninguém faz a própria conferência lançar erro. */
+function violations(state: GameState): string[] {
+  try {
+    return findInvariantViolations(state);
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+}
+
+const { shape } = roomSettingsSchema;
+const storedSettingsSchema = z.object({
+  maxPlayers: shape.maxPlayers.catch(DEFAULT_SETTINGS.maxPlayers),
+  rulesetId: shape.rulesetId.catch(DEFAULT_SETTINGS.rulesetId),
+  timeLimitMinutes: shape.timeLimitMinutes.catch(DEFAULT_SETTINGS.timeLimitMinutes),
+});
+
+/**
+ * Regras da sala. Diferente da partida, aqui um valor que não existe mais volta ao padrão: ele só
+ * vale para a próxima partida, e o anfitrião pode trocar no lobby.
+ */
+export function hydrateSettings(json: string): RoomSettings {
+  return storedSettingsSchema.parse(JSON.parse(json));
+}

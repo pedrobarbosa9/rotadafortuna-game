@@ -14,6 +14,7 @@ export function ConnectionBanner() {
 
 function OfflineNotice() {
   const hasSession = useClient((state) => state.session !== null);
+  const refusal = useClient((state) => state.refusal);
   const ref = useTopLayer<HTMLDivElement>('offline');
   return (
     <div
@@ -23,7 +24,8 @@ function OfflineNotice() {
       className="fixed inset-x-0 top-auto bottom-0 z-50 m-0 flex w-full max-w-none items-center justify-center gap-3 border-0 bg-ouro px-4 py-3 font-bold text-tinta"
     >
       <WifiOff className="size-5 shrink-0" aria-hidden="true" />
-      {hasSession ? 'Sem conexão. Seu lugar está guardado; tentando voltar…' : 'Sem conexão com o servidor. Tentando de novo…'}
+      {refusal ??
+        (hasSession ? 'Sem conexão. Seu lugar está guardado; tentando voltar…' : 'Sem conexão com o servidor. Tentando de novo…')}
     </div>
   );
 }

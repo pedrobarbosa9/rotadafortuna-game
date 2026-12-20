@@ -38,10 +38,11 @@ O terminal mostra o endereço para os outros aparelhos. O passo a passo, com fir
 | `npm run dev` | Desenvolvimento, com recarga |
 | `npm run build` e `npm start` | Versão final, em um processo só |
 | `npm test` | Testes das regras e do servidor |
-| `npm run test:e2e` | Testes em navegadores reais (antes: `npx playwright install chromium`) |
+| `npm run test:e2e` | Testes em navegadores reais (antes: `npx playwright install chromium webkit`) |
 | `npm run test:e2e:partida` | Uma partida completa pela interface, com quedas e reinícios |
 | `npm run check` | Tipos, lint, testes e build |
 | `npm run simulate -- 150` | Mede o equilíbrio com partidas entre bots |
+| `npm run db:backup` | Copia o banco, mesmo com o servidor ligado |
 
 ## Configuração
 

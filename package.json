@@ -19,15 +19,17 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --project=chromium",
+    "test:e2e": "playwright test --project=chromium --project=iphone",
     "test:e2e:partida": "playwright test --project=partida",
     "docs:economy": "tsx packages/game-engine/scripts/economyTables.ts",
     "simulate": "tsx packages/game-engine/scripts/simulate.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "db:backup": "node scripts/backup.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",

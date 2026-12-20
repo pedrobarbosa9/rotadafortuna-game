@@ -3,6 +3,7 @@ import { BRAND, type BoardSpace, type PlayerId } from '@rota/shared';
 import { Handshake } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Logo } from '../components/art/Logo';
+import { LiveRegion } from '../components/LiveRegion';
 import { ConfirmModal } from '../components/Modal';
 import { EliminationNotice } from '../features/endgame/EliminationNotice';
 import { VictoryScreen } from '../features/endgame/VictoryScreen';
@@ -73,6 +74,7 @@ export function TablePage() {
   return (
     <>
       <h1 className="sr-only">Mesa de jogo</h1>
+      <LiveRegion />
       {isDesk ? <DeskTable {...shared} /> : <MobileTable {...shared} />}
 
       {overlay?.kind === 'space' && (
@@ -123,7 +125,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
 
       <section aria-label="Tabuleiro" className="aspect-square h-[calc(100dvh-2.2rem)] max-w-[calc(100vw-34rem)] self-center">
         <TableBoard onSelect={openSpace}>
-          <div className="relative flex h-full flex-col items-center justify-evenly gap-2 p-4">
+          <div data-decisao tabIndex={-1} className="relative flex h-full flex-col items-center justify-evenly gap-2 p-4">
             <Logo className="absolute top-[2cqw] left-[2cqw] text-[3.6cqw]" />
             <TurnPlate />
             <TableDice size="clamp(2.4rem, 5.5vh, 3.4rem)" />

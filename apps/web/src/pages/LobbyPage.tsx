@@ -3,6 +3,7 @@ import { Check, Copy, Crown, LogOut, WifiOff } from 'lucide-react';
 import { Logo } from '../components/art/Logo';
 import { PawnIcon } from '../components/art/PawnIcon';
 import { PLAYER_HEX } from '../components/art/palette';
+import { ColorNotice } from '../features/lobby/ColorNotice';
 import { PieceEditor } from '../features/lobby/PieceEditor';
 import { SettingsEditor } from '../features/lobby/SettingsEditor';
 import { useAsync } from '../hooks/useAsync';
@@ -40,6 +41,8 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
           Sair da sala
         </button>
       </header>
+
+      <ColorNotice />
 
       {/* Em coluna única, os blocos são irmãos: assim o de iniciar pode ficar preso ao rodapé. */}
       <div className="mt-4 grid items-start gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[1.1fr_1fr]">

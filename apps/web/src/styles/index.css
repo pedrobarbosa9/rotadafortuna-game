@@ -36,8 +36,19 @@
 */
 /* Tela deitada sem largura de computador: tabuleiro de um lado, painéis do outro. */
 @custom-variant deitado (@media (orientation: landscape) and (min-width: 35rem) and (max-width: 1099.98px));
-/* Celular com o teclado aberto: sobra menos de meia tela, e ela precisa ser do campo em uso. */
-@custom-variant teclado (@media (max-width: 35rem) and (max-height: 26rem));
+/*
+  Celular com o teclado aberto: sobra menos de meia tela, e ela precisa ser do campo em uso. O Android
+  encolhe a página. O iPhone a cobre, e quem percebe é services/keyboard.ts; isso só vale na mesa e
+  nas janelas, porque as outras páginas rolam e o Safari já leva o campo até a parte à vista.
+*/
+@custom-variant teclado {
+  @media (max-width: 35rem) and (max-height: 26rem) {
+    @slot;
+  }
+  html.teclado-por-cima &:is(.mesa-toque, .mesa-toque *, .janela *) {
+    @slot;
+  }
+}
 /* Pouca altura (celular deitado): rodapés fixos tomariam a janela inteira. */
 @custom-variant baixa (@media (max-height: 26rem));
 /* Há largura e altura para mostrar a escritura ao lado da decisão de compra. */
@@ -59,6 +70,8 @@
     background: var(--color-mesa);
     color: var(--color-papel);
     -webkit-tap-highlight-color: transparent;
+    /* Dois toques seguidos não ampliam a página no iPhone; a pinça continua valendo. */
+    touch-action: manipulation;
   }
   body {
     min-height: 100dvh;
@@ -68,6 +81,9 @@
   button {
     cursor: pointer;
     touch-action: manipulation;
+    /* Segurar o dedo em um botão não seleciona o rótulo nem abre o menu do sistema. */
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   button:disabled {
     cursor: not-allowed;
@@ -129,8 +145,10 @@
     transform: translateY(3px);
     box-shadow: 0 0 0 var(--botao-base);
   }
+  /* Desbotado pela cor, e não por transparência, que apagaria também o texto: ele diz o que ainda não pode ser feito. */
   .botao:disabled {
-    opacity: 0.45;
+    background: color-mix(in srgb, var(--botao-cor) 40%, var(--color-papel-sombra));
+    color: rgb(20 33 61 / 0.7);
     box-shadow: none;
   }
   .botao-ouro {
@@ -159,6 +177,10 @@
     --botao-base: #0a1934;
     --botao-texto: var(--color-papel);
   }
+  .botao-mesa:disabled {
+    background: color-mix(in srgb, var(--color-mesa-alta) 55%, var(--color-mesa));
+    color: color-mix(in srgb, var(--color-nevoa) 70%, var(--color-mesa));
+  }
   .botao-compacto {
     min-height: 2.25rem;
     padding: 0.3rem 0.7rem;
@@ -181,6 +203,12 @@
     background: var(--color-papel);
     color: var(--color-tinta);
     font-weight: 600;
+  }
+  /* Abaixo de 16 px o Safari do iPhone amplia a página inteira ao focar o campo. */
+  @media (pointer: coarse) {
+    .campo {
+      font-size: max(1rem, 1em);
+    }
   }
   .campo::placeholder {
     color: #7d869b;
@@ -234,6 +262,30 @@
     .janela {
       max-height: 100dvh;
     }
+  }
+
+  /* Mesa de toque: ocupa a tela, longe do recorte da câmera quando deitada. */
+  .mesa-toque {
+    position: fixed;
+    inset: 0;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Em versões antigas do Safari, um campo dentro de área sem seleção não aceita digitação. */
+  .mesa-toque input {
+    user-select: text;
+  }
+
+  /* O teclado do iPhone cobre a página: a mesa e as janelas passam a caber só na parte à vista. */
+  html.teclado-por-cima .mesa-toque {
+    top: var(--topo-visivel);
+    bottom: auto;
+    height: var(--altura-visivel);
+  }
+  html.teclado-por-cima .janela {
+    margin-block: var(--topo-visivel) auto;
+    max-height: var(--altura-visivel);
   }
 }
 

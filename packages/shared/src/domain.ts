@@ -258,7 +258,15 @@ export interface GameResult {
   standings: Standing[];
 }
 
+/**
+ * Formato do `GameState` gravado. Sobe só quando partidas antigas precisam de uma conversão; o passo
+ * a passo está em docs/ARCHITECTURE.md ("Mudar o formato da partida").
+ */
+export const GAME_STATE_VERSION = 1;
+
 export interface GameState {
+  /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */
+  schemaVersion: number;
   id: string;
   ruleset: Ruleset;
   phase: Phase;

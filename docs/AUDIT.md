@@ -58,10 +58,9 @@ A única contradição estava no texto: o livro dizia que o turno "acaba" na ter
 
 ## O que permanece
 
-- **Nunca testado:** Safari e iPhone, jogo pela internet, PostgreSQL. Android físico: conferido depois desta auditoria em um Galaxy A55 (veja [TEST_PLAN.md](TEST_PLAN.md)).
+- **Nunca testado:** um iPhone de verdade, jogo pela internet, PostgreSQL. Depois desta auditoria, o Android foi conferido em um Galaxy A55 e o motor do Safari, no computador (veja [TEST_PLAN.md](TEST_PLAN.md)).
 - **Conluio:** um devedor pode vender barato a alguém antes de falir, e quem abandona com dívida entrega tudo ao credor. É o que o livro permite; mudar é decisão de regra.
 - **Partidas longas:** nas simulações, de 5% a 10% das partidas tradicionais com 5 ou 6 bots não terminam em 3.000 turnos. O modo com tempo resolve.
-- **"O que marcou a partida"**, na vitória, usa só os eventos carregados naquela tela. Quem atualizou a página perto do fim vê menos destaques que os outros. Saldos e classificação são iguais para todos.
 - **Publicação:** pendências em [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Resultado dos testes em 19/12/2026
@@ -74,3 +73,31 @@ A única contradição estava no texto: o livro dizia que o turno "acaba" na ter
 | `npm audit` e `npm audit --omit=dev` | 0 vulnerabilidades |
 
 Navegadores: Chromium do Playwright em todos os testes; Chrome 159, Edge 159 e Firefox 162 instalados, juntos em uma mesa.
+
+# Revisão de 20/12/2026: operação, iPhone e acessibilidade
+
+Regras, valores e o visual aprovado não mudaram. O `GameState` ganhou só o número do formato (`schemaVersion`). Os defeitos abaixo foram reproduzidos antes da correção, menos o 31 e o 33, encontrados lendo o código.
+
+| # | Defeito | Consequência | Teste |
+| --- | --- | --- | --- |
+| 25 | Ao desligar, o servidor descartava as últimas respostas | A jogada valia, mas a pessoa via erro e reenviava | `operation` |
+| 26 | A verificação de saúde respondia "tudo certo" com o banco travado. Um `SELECT 1` puro também: ele nem abre o arquivo | Queda sem alerta | `operation` |
+| 27 | No motor do Safari, o botão do lance ficava atrás do teclado | Lance impossível no iPhone | `iphone` |
+| 28 | Campos do leilão com 14 px | O Safari ampliaria a página ao focar | `iphone` |
+| 29 | Fechar uma janela cujo botão de origem sumiu perdia o foco | Quem usa teclado recomeçava do topo da página | `accessibility` |
+| 30 | Botões desabilitados com contraste de até 2,1 | Texto ilegível, inclusive as regras que o convidado lê no lobby | `accessibility` |
+| 31 | Com uma janela aberta, o leitor de tela não ouvia nada da mesa, e a carta nunca era falada na hora | Vez e carta perdidas | `accessibility` |
+| 32 | Quem atualizava a página perto do fim via menos itens em "O que marcou a partida" | Duas pessoas na mesma mesa com vitórias diferentes na tela | `highlights`, `endgame` |
+| 33 | A partida gravada era lida sem conferência | Um campo a menos, ou um servidor mais antigo que o banco, quebraria a partida no meio de uma jogada | `legacy` |
+| 34 | O Samsung Internet trocava a cor dos bairros no modo escuro | Amarelo virava marrom | Medido no aparelho |
+
+Conferido também no Galaxy A55 físico, com Chrome e toques reais: lance com o teclado do sistema aberto, aviso por cima de uma janela aberta e mesa deitada em tela cheia, que agora se afasta 32 px do recorte da câmera.
+
+Um iPhone **não** foi usado em nenhum momento.
+
+| Verificação em 20/12/2026 | Resultado |
+| --- | --- |
+| `npm run check` | Sem erros, 355 testes |
+| `npm run test:e2e` | 82 de 82: 69 em Chromium, um deles com Chrome, Edge e Firefox na mesma mesa, e 13 em WebKit |
+| Prova dos testes novos | Com as correções do teclado e do tamanho do campo desligadas, 4 dos 5 testes de iPhone envolvidos falham. Com o texto secundário clareado de propósito, o verificador acusa. Com os destaques escolhidos na tela, como antes, o negócio do início some da lista de quem recarregou |
+| `npm run test:e2e:partida` | Não repetido nesta revisão |

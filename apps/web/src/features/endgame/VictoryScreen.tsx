@@ -1,9 +1,11 @@
-import { formatMoney, type GameEvent, type PublicGameState } from '@rota/shared';
-import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { selectHighlights } from '@rota/game-engine';
+import { formatMoney, type PublicGameState } from '@rota/shared';
+import { useMemo, useRef, type CSSProperties } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
+import { useModalDialog } from '../../hooks/useModalDialog';
 import { navigate } from '../../hooks/useRoute';
 import { leaveRoom, rematch } from '../../services/client';
 import { useClient } from '../../services/store';
@@ -31,23 +33,6 @@ function Confetti() {
   );
 }
 
-/** Momentos que contam a partida: falências, hotéis, negócios e os maiores aluguéis. */
-function highlights(history: GameEvent[]): GameEvent[] {
-  const rents = history
-    .filter((event) => event.type === 'MONEY' && event.reason === 'RENT')
-    .sort((a, b) => (b.type === 'MONEY' ? b.amount : 0) - (a.type === 'MONEY' ? a.amount : 0))
-    .slice(0, 2);
-  const moments = history
-    .filter(
-      (event) =>
-        event.type === 'PLAYER_ELIMINATED' ||
-        event.type === 'TRADE_ACCEPTED' ||
-        (event.type === 'BUILT' && event.level === 5),
-    )
-    .slice(-5);
-  return [...rents, ...moments].sort((a, b) => a.seq - b.seq);
-}
-
 function duration(game: PublicGameState): string {
   const minutes = Math.max(1, Math.round(((game.endedAt ?? game.startedAt) - game.startedAt) / 60_000));
   const hours = Math.floor(minutes / 60);
@@ -57,20 +42,18 @@ function duration(game: PublicGameState): string {
 export function VictoryScreen({ onClose }: { onClose: () => void }) {
   const game = useGame();
   const myId = useMyId();
+  const highlights = useClient((state) => state.highlights);
   const history = useClient((state) => state.history);
   const isHost = useClient((state) => state.room?.hostId === state.session?.playerId);
   const { pending, run } = useAsync();
   const ref = useRef<HTMLDialogElement>(null);
   // Janela de verdade: o teclado e o leitor de tela não alcançam o tabuleiro que ficou atrás.
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    if (!dialog.open) dialog.showModal();
-    return () => dialog.close();
-  }, []);
+  useModalDialog(ref);
   const result = game.result!;
   const winner = game.players[result.winnerId]!;
   const best = result.standings[0]!;
-  const moments = highlights(history);
+  // Sem a lista do servidor, vale a desta tela, que pode ser mais curta para quem atualizou a página.
+  const moments = highlights ?? selectHighlights(history);
 
   const facts = [
     ['Patrimônio final', formatMoney(best.netWorth)],
@@ -157,8 +140,10 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
           </div>
           {moments.length > 0 && (
             <div className="border-t-2 border-tinta p-5">
-              <h2 className="font-extrabold">O que marcou a partida</h2>
-              <ul className="mt-1.5 space-y-1 text-sm leading-snug">
+              <h2 id="destaques" className="font-extrabold">
+                O que marcou a partida
+              </h2>
+              <ul aria-labelledby="destaques" className="mt-1.5 space-y-1 text-sm leading-snug">
                 {moments.map((event) => (
                   <li key={event.seq}>{describeEvent(event, game.players)?.text}</li>
                 ))}

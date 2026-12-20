@@ -2,6 +2,7 @@ import { RULESETS } from '@rota/game-engine';
 import { BRAND, NAME_MAX_LENGTH, formatMoney } from '@rota/shared';
 import { useState, type FormEvent } from 'react';
 import { Logo } from '../components/art/Logo';
+import { PrivacyNote } from '../components/PrivacyNote';
 import { PosterBoard } from '../features/home/PosterBoard';
 import { useAsync } from '../hooks/useAsync';
 import { navigate, roomPath } from '../hooks/useRoute';
@@ -108,6 +109,7 @@ export function HomePage() {
                 </button>
               </div>
             </form>
+            <PrivacyNote className="mt-4" />
           </div>
         </div>
       </main>

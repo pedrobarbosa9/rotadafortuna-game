@@ -9,7 +9,8 @@ export class UnreliableDatabase {
   /** Voltas do laço de eventos antes e depois de cada operação. */
   latency = 0;
   private readonly extra = new Map<string, number>();
-  private failures: { method: string; saved: boolean }[] = [];
+  private readonly gates = new Map<string, Promise<void>>();
+  private failures: { method: string; saved: boolean; reason?: string | undefined }[] = [];
 
   /** Demora adicional só para um método, para cruzar operações fora da ordem esperada. */
   delay(method: keyof RoomRepository, count: number): void {
@@ -17,8 +18,18 @@ export class UnreliableDatabase {
   }
 
   /** A próxima chamada a este método lança erro, sem gravar nada. */
-  failNext(method: keyof RoomRepository): void {
-    this.failures.push({ method, saved: false });
+  failNext(method: keyof RoomRepository, reason?: string): void {
+    this.failures.push({ method, saved: false, reason });
+  }
+
+  /** Segura todas as chamadas a este método até que a função devolvida seja chamada. */
+  hold(method: keyof RoomRepository): () => void {
+    let release = (): void => undefined;
+    this.gates.set(method, new Promise<void>((done) => (release = done)));
+    return () => {
+      this.gates.delete(method);
+      release();
+    };
   }
 
   /** A próxima chamada grava de verdade, mas a confirmação se perde: o servidor recebe um erro. */
@@ -34,9 +45,10 @@ export class UnreliableDatabase {
         return async (...args: unknown[]) => {
           const latency = this.latency + (this.extra.get(property) ?? 0);
           await turns(latency);
+          await this.gates.get(property);
           const failure = this.failures[0]?.method === property ? this.failures.shift() : undefined;
           const result: unknown = failure && !failure.saved ? null : await value.apply(target, args);
-          if (failure) throw new Error(`Falha simulada em ${property}`);
+          if (failure) throw new Error(failure.reason ?? `Falha simulada em ${property}`);
           await turns(latency);
           return result;
         };

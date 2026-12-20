@@ -74,7 +74,7 @@ function adopt(session: Session, token: string): void {
   const local: LocalSession = { code: room.code, playerId, name, token };
   saveSession(local);
   setState({ session: local, room, clockOffset: room.serverNow - Date.now(), connection: 'online' });
-  presentNow(game?.state ?? null, game?.recentEvents ?? []);
+  presentNow(game?.state ?? null, game?.recentEvents ?? [], game?.highlights);
 }
 
 function clearSession(): void {
@@ -101,6 +101,9 @@ export async function resumeRoom({ code, token }: Pick<LocalSession, 'code' | 't
     const gone = error instanceof RequestError && (error.code === 'INVALID_TOKEN' || error.code === 'ROOM_NOT_FOUND');
     if (gone) {
       forgetSession(code);
+      clearSession();
+    } else if (error instanceof RequestError && error.code === 'GAME_UNREADABLE') {
+      // Insistir não adianta, mas o lugar continua guardado: o servidor pode voltar a conseguir abrir.
       clearSession();
     }
     throw error;
@@ -216,14 +219,28 @@ function resumeCurrent(): void {
   });
 }
 
-socket.on('connect', resumeCurrent);
+/** O servidor pode recusar explicando o motivo (conexões demais na mesma rede). Queda comum não traz explicação. */
+function refusalOf(error: Error): string | null {
+  const { context } = error as Error & { context?: Partial<XMLHttpRequest> };
+  if (context?.status !== 403) return null;
+  try {
+    return (JSON.parse(context.responseText ?? '') as { message?: string }).message ?? null;
+  } catch {
+    return null;
+  }
+}
+
+socket.on('connect', () => {
+  setState({ refusal: null });
+  resumeCurrent();
+});
 socket.on('disconnect', (reason) => {
   if (getState().connection === 'replaced') return;
   setState({ connection: 'offline' });
   // Desconexão pedida pelo servidor não reconecta sozinha.
   if (reason === 'io server disconnect') setTimeout(() => socket.connect(), 2_000);
 });
-socket.on('connect_error', () => setState({ connection: 'offline' }));
+socket.on('connect_error', (error) => setState({ connection: 'offline', refusal: refusalOf(error) }));
 
 socket.on('room:update', (room) => {
   const { session } = getState();

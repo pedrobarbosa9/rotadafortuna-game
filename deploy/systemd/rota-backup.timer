@@ -1,0 +1,11 @@
+[Unit]
+Description=Rota da Fortuna (cópia de segurança todo dia)
+
+[Timer]
+# De madrugada, no fuso da máquina. Se ela estiver desligada na hora, a cópia é feita ao ligar.
+OnCalendar=*-*-* 04:20:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

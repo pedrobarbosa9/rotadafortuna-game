@@ -1,6 +1,7 @@
-import { devices, expect, test, type BrowserContextOptions, type Page } from '@playwright/test';
+import { devices, expect, test, type BrowserContextOptions } from '@playwright/test';
 import { Robot, expectAllAgree, official, seeded } from './robot';
-import { Player, closeAll, nextDice, startTable, type Table } from './support';
+import { closeAll, nextDice, startTable } from './support';
+import { leaveJail, playFullFlow, seatsOf, sellBuildings, settleDebt, smallTargets, tap } from './touch';
 
 test.afterEach(({ browser }) => closeAll(browser));
 
@@ -20,104 +21,17 @@ const SCREENS: [string, BrowserContextOptions][] = [
   ['tablet', devices['Galaxy Tab S4']],
 ];
 
-/** Toca como um dedo. Falha se algo estiver cobrindo o botão. */
-const tap = (player: Player, name: string | RegExp): Promise<void> => player.button(name).tap();
-
-/** Quem está na vez e a próxima pessoa. */
-const seatsOf = ({ seats }: Table): [Player, Player] => [seats[0]!, seats[1]!];
-
-async function expectFits(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => [
-    document.documentElement.scrollWidth - window.innerWidth,
-    document.documentElement.scrollHeight - window.innerHeight,
-  ]);
-  expect(overflow).toEqual([0, 0]);
-}
-
-/** Botões menores que o recomendado para o dedo. As casas do anel ficam de fora: o percurso as amplia. */
-async function smallTargets(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
-    return [...root.querySelectorAll<HTMLElement>('button, input')]
-      .filter((element) => element.checkVisibility() && !element.closest('.tile, .percurso li[aria-hidden], label, [popover]'))
-      .map((element) => ({ element, box: (element.closest('label') ?? element).getBoundingClientRect() }))
-      .filter(({ element, box }) => !element.matches('.tile') && (box.height < 43.5 || box.width < 40))
-      .map(({ element, box }) => `${element.getAttribute('aria-label') ?? element.textContent} (${Math.round(box.width)}x${Math.round(box.height)})`);
-  });
-}
-
 for (const [name, device] of SCREENS) {
   test(`fluxo completo só com toques: ${name}`, async ({ browser }) => {
     test.setTimeout(150_000);
-    // Anfitrião pelo celular: cria, configura e convida.
-    const host = new Player('Ana', await (await browser.newContext({ ...device, locale: 'pt-BR' })).newPage());
-    await host.page.goto('/');
-    await host.page.getByLabel('Seu apelido').tap();
-    await host.page.keyboard.type('Ana');
-    expect(await smallTargets(host.page)).toEqual([]);
-    await tap(host, 'Criar partida');
-    const code = (await host.page.locator('[data-codigo]').getAttribute('data-codigo'))!;
-
-    // A outra pessoa entra pelo link do convite, também no celular.
-    const guest = new Player('Bia', await (await browser.newContext({ ...device, locale: 'pt-BR' })).newPage());
-    await guest.page.goto(`/sala/${code}`);
-    await guest.page.getByLabel('Seu apelido').tap();
-    await guest.page.keyboard.type('Bia');
-    await tap(guest, 'Entrar em partida');
-
-    await guest.button('Tucano').tap();
-    await expect(guest.button('Tucano')).toHaveAttribute('aria-pressed', 'true');
-    await tap(guest, 'Estou pronto');
-    expect(await smallTargets(guest.page)).toEqual([]);
-    // Iniciar está sempre à vista, sem rolar a página até ele.
-    await expect(host.button('Iniciar partida')).toBeInViewport({ ratio: 1 });
-    await tap(host, 'Iniciar partida');
-    for (const { page } of [host, guest]) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
-
-    const { state } = await official(code);
-    const players = [host, guest];
-    const seats = state.order.map((id) => players.find((player) => player.name === state.players[id]!.name)!);
-    const [first, second] = [seats[0]!, seats[1]!];
-    const table = { code, players, seats } as Table;
-
-    // Comprar.
-    await expectFits(first.page);
-    await nextDice(1, 2);
-    await tap(first, 'Lançar dados');
-    for (const button of ['Comprar', 'Recusar']) await expect(first.button(button)).toBeInViewport({ ratio: 1 });
-    expect(await smallTargets(first.page)).toEqual([]);
-    await tap(first, 'Comprar');
-    await tap(first, 'Encerrar turno');
-
-    // Pagar aluguel: cai na mesma casa.
-    await nextDice(1, 2);
-    await tap(second, 'Lançar dados');
-    await expect(second.button('Encerrar turno')).toBeVisible();
-    for (const player of players) {
-      await player.expectCash(first.name, '1.417.000');
-      await player.expectCash(second.name, '1.493.000');
-    }
-    await expectFits(second.page);
-    await tap(second, 'Encerrar turno');
-
-    // Consultar sem sair da mesa: percurso de perto, escritura, histórico, sala.
-    const near = first.page.locator('[data-percurso="umarizal"]');
-    if (await near.isVisible()) await near.tap();
-    else await first.space('umarizal').tap();
-    await expect(first.page.getByRole('dialog', { name: 'Umarizal' })).toContainText('CR$ 90.000');
-    await tap(first, 'Fechar');
-    for (const [button, title] of [
-      ['Histórico', 'Histórico'],
-      ['Sala', 'Sala'],
-      ['Títulos', 'Meus títulos'],
-    ] as const) {
-      await tap(first, button);
-      await expect(first.page.getByRole('dialog', { name: title })).toBeVisible();
-      expect(await smallTargets(first.page), title).toEqual([]);
-      await tap(first, 'Fechar');
-    }
-    await expectAllAgree(table.code, players);
+    await playFullFlow(browser, device);
   });
+}
+
+for (const [name, device] of SCREENS.filter(([name]) => name !== 'Pixel 7')) {
+  test(`vender construções e o grupo inteiro com hotel: ${name}`, ({ browser }) => sellBuildings(browser, device));
+  test(`sair da detenção com fiança, dupla e carta: ${name}`, ({ browser }) => leaveJail(browser, device));
+  test(`resolver dívida até pagar, e falir: ${name}`, ({ browser }) => settleDebt(browser, device));
 }
 
 test('construir, vender, hipotecar e resgatar pelo celular', async ({ browser }) => {
@@ -202,7 +116,7 @@ test('carta, detenção e dívida cabem no painel do celular', async ({ browser 
   // Da detenção, 2 passos: Contratempo, com a carta que cobra mais do que há em caixa.
   await nextDice(1, 1);
   await tap(a, 'Lançar dados');
-  await expect(a.page.getByText('Boleto vencido')).toBeVisible();
+  await expect(a.page.getByRole('heading', { name: 'Boleto vencido' })).toBeVisible();
   await tap(a, 'Entendi');
   await expect(a.page.getByText('Você deve')).toBeVisible();
   await expect(a.button('Pagar dívida')).toBeInViewport({ ratio: 1 });
@@ -250,7 +164,7 @@ test('com uma janela aberta, avisa que a mesa está esperando', async ({ browser
 
   await b.space('barra').tap();
   await tap(a, 'Encerrar turno');
-  await expect(b.page.getByText('Chegou a sua vez.')).toBeVisible();
+  await expect(b.page.getByRole('status').getByText('Chegou a sua vez.')).toBeVisible();
 });
 
 test('o "voltar" do celular fecha a janela, depois pergunta, e nunca tira da partida sozinho', async ({ browser }) => {

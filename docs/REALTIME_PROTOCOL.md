@@ -47,7 +47,7 @@ Os tipos de ação estão em `packages/shared/src/actions.ts`. A especificação
 | Evento | Conteúdo |
 | --- | --- |
 | `room:update` | Sala, participantes, conexão e prazo de abandono |
-| `game:update` | Estado público, eventos novos e relógio do servidor |
+| `game:update` | Estado público, eventos novos, destaques da partida (só no fim) e relógio do servidor |
 | `player:presence` | Caiu, voltou ou saiu, durante a partida |
 | `session:replaced` | A mesma identidade foi aberta em outro lugar |
 
@@ -64,9 +64,11 @@ A ordem dos baralhos nunca sai do servidor: o cliente recebe só as contagens.
 
 1. O token (256 bits) é entregue uma vez, só ao dono, e fica no aparelho. O servidor guarda apenas o SHA-256.
 2. Na queda, o jogador aparece como desconectado e as decisões dele ficam em espera.
-3. Ao voltar, o cliente envia `room:resume` e recebe o estado atual com os últimos 80 eventos.
+3. Ao voltar, o cliente envia `room:resume` e recebe o estado atual com os últimos 80 eventos e, se a partida acabou, os destaques.
 4. Se a resposta de um comando se perdeu, o cliente o reenvia com o mesmo `requestId`.
 5. Se a conexão cair enquanto o servidor ainda gravava a entrada ou a volta, a pessoa é marcada como ausente ao fim da gravação. Ninguém fica "conectado" sem estar.
+
+6. Um servidor sendo desligado não responde ao que chega depois do pedido. O cliente trata como queda: reconecta e reenvia com o mesmo `requestId`.
 
 O cliente aplica o estado de uma resposta no instante em que ela chega. Esperar a promessa permitiria que um aviso mais novo, no mesmo pacote, fosse sobrescrito por ela.
 
@@ -80,10 +82,11 @@ A conexão começa por HTTP comum e passa para WebSocket quando ele responde. Na
 | --- | --- |
 | Tamanho de mensagem | 16 KB |
 | Mensagens por conexão | rajada de 40, depois 12 por segundo, inclusive malformadas ou sem pedido de confirmação |
+| Conexões abertas por IP | 60 (`MAX_CONNECTIONS_PER_IP`). O excesso recebe HTTP 403 com a explicação, que a página mostra |
 | Criação de salas por IP | rajada de 10, depois 2 por minuto |
 | Códigos consultados por IP | rajada de 30, depois 1 a cada 2 segundos |
 | Origem | a própria página ou `ALLOWED_ORIGINS` |
 
 ## Erros
 
-`INVALID_PAYLOAD`, `RATE_LIMITED`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_STARTED`, `NAME_TAKEN`, `CHOICE_TAKEN`, `NOT_IN_ROOM`, `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `INVALID_TOKEN`, `STALE_STEP`, `RULE` (recusa do mecanismo de regras), `NOT_ALLOWED`, `INTERNAL`.
+`INVALID_PAYLOAD`, `RATE_LIMITED`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `ROOM_STARTED`, `NAME_TAKEN`, `NAME_NOT_ALLOWED` (apelido ofensivo), `CHOICE_TAKEN`, `NOT_IN_ROOM`, `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `INVALID_TOKEN`, `STALE_STEP`, `RULE` (recusa do mecanismo de regras), `NOT_ALLOWED`, `GAME_UNREADABLE` (a partida gravada não pode ser aberta por este servidor; o cliente guarda o lugar e para de insistir), `INTERNAL`.

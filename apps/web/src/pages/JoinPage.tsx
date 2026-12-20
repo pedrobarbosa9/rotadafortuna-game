@@ -2,6 +2,7 @@ import { NAME_MAX_LENGTH, type RoomPreview } from '@rota/shared';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Logo } from '../components/art/Logo';
 import { PawnIcon } from '../components/art/PawnIcon';
+import { PrivacyNote } from '../components/PrivacyNote';
 import { settingsSummary } from '../features/lobby/settingsText';
 import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
@@ -130,6 +131,7 @@ export function JoinPage({ code }: { code: string }) {
           >
             Entrar em partida
           </button>
+          <PrivacyNote className="mt-3" />
         </form>
       ) : (
         !previous && (

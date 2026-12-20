@@ -1,5 +1,6 @@
 import type {
   GameEvent,
+  Highlights,
   PlayerId,
   PropertyId,
   PublicGameState,
@@ -57,27 +58,35 @@ export const EMPTY_SCENE: Scene = {
 
 export interface ClientState {
   connection: Connection;
+  /** Por que o servidor não aceitou a conexão, se ele explicou. */
+  refusal: string | null;
   session: LocalSession | null;
   room: RoomView | null;
   /** Relógio do servidor menos o relógio local, em ms. */
   clockOffset: number;
   game: PublicGameState | null;
   history: GameEvent[];
+  highlights: Highlights;
   scene: Scene;
   toasts: Toast[];
+  /** Últimos acontecimentos, para leitores de tela. */
+  announcements: { id: number; text: string }[];
   /** Pedidos ao servidor ainda sem resposta. */
   requestsInFlight: number;
 }
 
 let state: ClientState = {
   connection: 'connecting',
+  refusal: null,
   session: null,
   room: null,
   clockOffset: 0,
   game: null,
   history: [],
+  highlights: null,
   scene: EMPTY_SCENE,
   toasts: [],
+  announcements: [],
   requestsInFlight: 0,
 };
 const listeners = new Set<() => void>();
@@ -116,4 +125,14 @@ export function toast(text: string, tone: Toast['tone'] = 'info'): void {
 
 export function dismissToast(id: number): void {
   setState({ toasts: state.toasts.filter((item) => item.id !== id) });
+}
+
+// --- Leitores de tela ----------------------------------------------------------
+
+/** Alguns ficam na página: trocar o texto rápido demais faria o leitor pular um deles. */
+const ANNOUNCEMENTS_KEPT = 4;
+let nextAnnouncementId = 1;
+
+export function announce(text: string): void {
+  setState({ announcements: [...state.announcements, { id: nextAnnouncementId++, text }].slice(-ANNOUNCEMENTS_KEPT) });
 }

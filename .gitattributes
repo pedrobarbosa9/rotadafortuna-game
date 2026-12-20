@@ -1,0 +1,6 @@
+# Tudo com fim de linha LF, inclusive no Windows. Um CRLF quebra scripts e unidades no servidor
+# Linux, e muda o resumo (checksum) das migrações que o Prisma confere.
+* text=auto eol=lf
+
+# O PowerShell 5.1 do Windows espera CRLF.
+*.ps1 text eol=crlf

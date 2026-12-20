@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { useModalDialog } from '../hooks/useModalDialog';
+import { LiveRegion } from './LiveRegion';
 
 interface ModalProps {
   title: string;
@@ -16,13 +18,7 @@ interface ModalProps {
 
 export function Modal({ title, onClose, children, width, header, isTable = false, keepOpen = false }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
-  // O close() precisa rodar antes de o elemento sair da página; só assim o navegador
-  // devolve o foco a quem abriu a janela.
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    if (!dialog.open) dialog.showModal();
-    return () => dialog.close();
-  }, []);
+  useModalDialog(ref);
 
   return (
     <dialog
@@ -53,6 +49,7 @@ export function Modal({ title, onClose, children, width, header, isTable = false
         {header ?? <h2 className="px-5 pt-5 pr-16 text-2xl leading-tight font-extrabold">{title}</h2>}
         {children}
       </div>
+      <LiveRegion withToasts />
     </dialog>
   );
 }

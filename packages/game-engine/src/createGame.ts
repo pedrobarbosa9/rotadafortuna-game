@@ -1,4 +1,5 @@
 import {
+  GAME_STATE_VERSION,
   MAX_PLAYERS,
   MIN_PLAYERS,
   type DeckId,
@@ -57,6 +58,7 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
   const { economy } = ruleset;
   const order = shuffle(players.map((player) => player.id), context.rng);
   const initial: GameState = {
+    schemaVersion: GAME_STATE_VERSION,
     id: setup.id,
     ruleset: structuredClone(ruleset),
     phase: 'WAITING_FOR_ROLL',

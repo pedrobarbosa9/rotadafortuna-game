@@ -118,3 +118,16 @@ test('Chrome, Edge e Firefox instalados jogam na mesma mesa', async () => {
     await Promise.all(opened.map((browser) => browser.close()));
   }
 });
+
+test('conexão recusada pelo limite por endereço: a página diz o motivo e volta sozinha quando há vaga', async ({ page }) => {
+  // É a resposta do servidor (apps/server/test/operation.test.ts confere a de verdade, com 403 e mensagem).
+  const message = 'Há conexões demais abertas neste endereço de rede. Feche as abas do jogo que não estiver usando.';
+  await page.route('**/socket.io/**', (route) =>
+    route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 4, message }) }),
+  );
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toHaveText(message);
+  await page.unroute('**/socket.io/**');
+  await expect(page.getByRole('alert')).toBeHidden({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Criar partida' })).toBeEnabled();
+});

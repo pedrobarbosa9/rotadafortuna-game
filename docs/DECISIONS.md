@@ -30,7 +30,13 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 24 | No celular a mesa não rola, e painéis altos cobrem parte do tabuleiro | Rolar escondia os saldos na hora de decidir. Casas cobertas ainda aparecem no percurso e ao ampliar |
 | 25 | Hipotecar, vender e demolir pedem um segundo toque, só em tela de toque | O dedo erra mais que o mouse. Comprar e construir não pedem: a proteção de 350 ms basta, e confirmar tudo cansaria |
 | 26 | Nenhuma orientação é forçada nem sugerida | Em um Galaxy A55 o tabuleiro em pé tem 384 px de largura. Deitado, a altura é de 384 px só em tela cheia; com a barra do navegador, estimamos 300. Deitado nunca fica maior, então é gosto de cada um |
-| 27 | A página pede para não ser repintada no modo escuro (`color-scheme: only light`) | A cor identifica o bairro. O Samsung Internet 31 ignora o pedido, com qualquer variante testada |
+| 27 | A página pede para não ser repintada no modo escuro (`color-scheme: only light`) | A cor identifica o bairro. O Samsung Internet 31 ignora o pedido, com qualquer variante testada. Medido em um Galaxy A55: o `background` do CSS é o que mais se deforma, o SVG embutido mantém o matiz e o `canvas` sai quase intacto. A página não tem como saber que foi repintada: `prefers-color-scheme: dark` responde falso. Por isso a cor do bairro é pintada também no SVG do motivo, e o lobby mostra um aviso, uma vez, a todos que usam esse navegador |
+| 28 | O teclado do iPhone é medido por `visualViewport` e só muda o layout quando cobre a página | O Safari ignora `interactive-widget`. No Android a página já encolheu, a diferença é zero e nada muda |
+| 29 | A lista de apelidos ofensivos fica só no servidor, e é curta | Na página ela seria pública e viraria manual de como burlar. Curta porque recusar o nome de alguém é pior do que deixar passar uma piada |
+| 30 | Botão desabilitado desbota pela cor, não por transparência | A transparência apagava também o texto (contraste de até 2,1), e ele diz o que ainda não pode ser feito |
+| 31 | `@axe-core/playwright` como dependência de desenvolvimento | Calcular nomes, papéis e contraste em código próprio seria claramente pior. Não vai para o jogo |
+| 32 | Destaques da vitória vêm do servidor, fora do `GameState` | Cada tela escolhia entre os eventos que tinha, e quem recarregava via menos. No estado, engordariam toda atualização e não existiriam nas partidas antigas |
+| 33 | Partida ilegível é recusada, não consertada | Inventar um saldo ou uma posse seria pior do que parar. O banco fica intacto e a partida volta quando o servidor souber lê-la |
 
 ## Vulnerabilidades de dependências
 

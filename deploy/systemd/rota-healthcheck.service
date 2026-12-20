@@ -1,0 +1,38 @@
+# Confere o jogo, os erros no log, o certificado e o disco. Disparado pelo rota-healthcheck.timer.
+# Fica como "failed" enquanto houver problema: aparece em "systemctl --failed".
+
+[Unit]
+Description=Rota da Fortuna (verificação de saúde)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=rota
+Group=rota
+# Só para ler o journal. Nada aqui precisa de root.
+SupplementaryGroups=systemd-journal
+Environment=HOME=/tmp
+EnvironmentFile=/etc/rota-da-fortuna.env
+ExecStart=/usr/bin/bash /opt/rota-da-fortuna/current/deploy/scripts/healthcheck.sh
+TimeoutStartSec=90
+# /var/lib/rota-healthcheck: lembra o último resultado, para avisar só quando ele muda.
+StateDirectory=rota-healthcheck
+StateDirectoryMode=0700
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=rota-healthcheck
+
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

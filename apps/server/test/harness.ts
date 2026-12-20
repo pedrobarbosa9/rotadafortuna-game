@@ -8,7 +8,9 @@ import {
   type ClientToServerEvents,
   type GameAction,
   type GameEvent,
+  type GameState,
   type GameUpdate,
+  type Highlights,
   type NewSession,
   type PlayerState,
   type PublicGameState,
@@ -40,7 +42,7 @@ export class LoadedDice {
   };
 }
 
-function migrate(file: string): void {
+export function migrate(file: string): void {
   const db = new Database(file);
   const migrations = resolve(ROOT, 'prisma/migrations');
   for (const entry of readdirSync(migrations, { withFileTypes: true })) {
@@ -78,6 +80,42 @@ export class TestServer {
     return this.server.connectedMembers();
   }
 
+  openConnections(): number {
+    return this.server.openConnections();
+  }
+
+  /** Desliga sem apagar nada; `start` religa com o mesmo banco. */
+  close(): Promise<void> {
+    return this.server.close();
+  }
+
+  /** O texto gravado da partida. Só para testes com uma partida. */
+  savedJson(): string {
+    const db = new Database(this.databaseFile, { readonly: true });
+    const row = db.prepare('SELECT state FROM Game').get() as { state: string };
+    db.close();
+    return row.state;
+  }
+
+  savedGame(): GameState {
+    return JSON.parse(this.savedJson()) as GameState;
+  }
+
+  /** Troca o texto gravado, com o servidor desligado, como se outra versão do jogo o tivesse escrito. */
+  rewriteGame(json: string): void {
+    const db = new Database(this.databaseFile);
+    db.prepare('UPDATE Game SET state = ?').run(json);
+    db.close();
+  }
+
+  /** Todos os eventos gravados, em ordem. Só para testes com uma partida. */
+  savedEvents(): GameEvent[] {
+    const db = new Database(this.databaseFile, { readonly: true });
+    const rows = db.prepare('SELECT seq, at, payload FROM GameEvent ORDER BY seq').all() as { seq: number; at: string; payload: string }[];
+    db.close();
+    return rows.map(({ seq, at, payload }) => ({ ...JSON.parse(payload), seq, at: new Date(at).getTime() }) as GameEvent);
+  }
+
   /** Refaz as contas pelos eventos gravados. Vazio = dinheiro e títulos conferem. */
   audit(): string[] {
     return auditDatabase(this.databaseFile);
@@ -95,7 +133,7 @@ export class TestServer {
 
   /** Derruba o servidor e sobe outro, do zero, com o mesmo banco. */
   async restart(): Promise<void> {
-    await this.server.close();
+    await this.close();
     await this.start();
   }
 
@@ -108,7 +146,7 @@ export class TestServer {
 
   async stop(): Promise<void> {
     for (const client of this.clients) client.socket.disconnect();
-    await this.server.close();
+    await this.close();
     rmSync(this.folder, { recursive: true, force: true });
   }
 }
@@ -121,6 +159,7 @@ export class TestClient {
   room: RoomView | null = null;
   game: PublicGameState | null = null;
   events: GameEvent[] = [];
+  highlights: Highlights = null;
   notices: string[] = [];
   playerId = '';
   token = '';
@@ -139,8 +178,9 @@ export class TestClient {
     this.socket.on('room:update', (room) => {
       this.room = room;
     });
-    this.socket.on('game:update', ({ state, events }: GameUpdate) => {
+    this.socket.on('game:update', ({ state, events, highlights }: GameUpdate) => {
       this.game = state;
+      this.highlights = highlights;
       this.events.push(...events);
     });
     this.socket.on('player:presence', ({ kind }) => this.notices.push(kind));
@@ -186,6 +226,7 @@ export class TestClient {
     this.room = session.room;
     this.playerId = session.playerId;
     this.game = session.game?.state ?? null;
+    this.highlights = session.game?.highlights ?? null;
     this.token = token;
   }
 

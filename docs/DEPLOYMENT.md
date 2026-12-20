@@ -1,6 +1,6 @@
 # Publicar na internet
 
-Avaliação feita em dezembro de 2026. **Nada foi publicado nem contratado.**
+Avaliação feita em dezembro de 2026. **Nada foi publicado nem contratado.** Passo a passo para uma VPS Ubuntu com Nginx e systemd: [DEPLOY_LOCAWEB.md](DEPLOY_LOCAWEB.md).
 
 ## Recomendação
 
@@ -15,12 +15,13 @@ Um único servidor Node com **disco persistente**, SQLite e um proxy com HTTPS n
 | HTTPS | O servidor fala só HTTP, de propósito | Proxy ou hospedagem que forneça o certificado e redirecione `http` para `https` |
 | Configuração | Tudo por variáveis, com padrões seguros (`.env.example`) | Definir `HOST`, `TRUST_PROXY` e `DATABASE_URL` (abaixo) |
 | Persistência | Cada jogada é gravada antes de aparecer para alguém | O arquivo do banco precisa estar em disco que sobreviva a novas versões |
-| Backup | A receita abaixo foi testada com uma partida em andamento | Agendar e guardar a cópia em outro lugar |
+| Backup | `npm run db:backup`, testado com uma partida em andamento | Agendar, guardar a cópia em outro lugar e apagar as antigas (veja [Backup](#backup)) |
 | Recuperação | Reiniciar não perde partidas; testado no meio de compra, leilão e negociação | Um supervisor que religue o processo se ele cair |
-| Logs | Erros vão para a saída padrão. Tokens nunca são registrados | Guardar, rotacionar e avisar alguém quando houver `[erro interno]` |
+| Logs | Vão para a saída padrão, em texto ou em JSON (`LOG_FORMAT=json`). Tokens e hashes são apagados antes de escrever | Guardar, rotacionar e avisar alguém quando houver `[erro interno]` |
+| Desligamento | Com `SIGTERM` ou `SIGINT`, termina de gravar e responder antes de sair (abaixo) | Dar ao processo pelo menos 10 segundos antes de matá-lo |
 | Tratamento de erros | O jogador recebe mensagem pronta; o detalhe fica no log | Nada |
-| Segurança das salas | Código de 6 caracteres (729 milhões de combinações) com limite de tentativas por IP; token de 256 bits guardado só como hash | Limite de **conexões** por IP, que hoje não existe. O proxy costuma resolver |
-| Verificação de saúde | `GET /api/health` diz se o processo responde | Ela não testa o banco |
+| Segurança das salas | Código de 6 caracteres (729 milhões de combinações) com limite de tentativas por IP; token de 256 bits guardado só como hash; 60 conexões simultâneas por IP | Nada. Contra inundação de verdade, o proxy ainda é a primeira barreira |
+| Verificação de saúde | `GET /api/health` lê uma tabela do banco: 200 se responder, 503 se falhar ou demorar mais de 2 segundos | Apontar o monitor para ela |
 | Várias instâncias | **Não suportado** | Ver abaixo |
 
 ## Configuração atrás de um proxy na mesma máquina
@@ -32,6 +33,39 @@ DATABASE_URL=file:/caminho/persistente/rota.db
 ```
 
 `HOST=127.0.0.1` importa: sem isso a porta 3001 continua aberta e alguém pode contornar o proxy, inventando o próprio IP em `X-Forwarded-For` para escapar dos limites. Se o proxy estiver em outra máquina, libere a porta só para ele no firewall.
+
+**Com proxy, `TRUST_PROXY=true` é obrigatório.** Sem ele, todo mundo parece vir do endereço do proxy e divide as mesmas 60 conexões e os mesmos limites de tentativa. Para mudar o teto, use `MAX_CONNECTIONS_PER_IP`. O padrão é folgado porque uma escola, uma empresa ou uma operadora de celular pode pôr muita gente atrás de um endereço só.
+
+## Desligamento
+
+Ao receber `SIGTERM` ou `SIGINT`, o servidor:
+
+1. fecha a porta: ninguém novo entra;
+2. termina de gravar e responder as jogadas que já tinham chegado, e ignora as que chegarem depois;
+3. fecha as conexões, marca todos como ausentes e pausa os relógios no banco;
+4. solta o banco e sai com código 0.
+
+Se passar de 9 segundos, sai à força com código 1. Nada do que foi confirmado se perde: toda jogada é gravada antes de ser respondida. Quem clicou no meio do desligamento tem o comando reenviado se o servidor voltar em até 8 segundos, e ele vale uma vez só. Depois disso a pessoa vê um erro e clica de novo.
+
+No Windows, `Ctrl+C` funciona, mas encerrar pelo Gerenciador de Tarefas mata o processo na hora. Isso também não corrompe o banco.
+
+## Logs
+
+`LOG_FORMAT=json` escreve uma linha JSON por registro:
+
+```json
+{"time":"2026-12-20T10:00:00.000Z","level":"error","area":"erro interno","message":"...","room":"ABC234","event":"game:action","detail":"..."}
+```
+
+| `area` | O que é | Alerta? |
+| --- | --- | --- |
+| `erro interno` | Defeito ao atender alguém. A pessoa viu "Algo falhou no servidor" | Sim |
+| `saúde` | O banco parou de responder. Uma linha por queda, não por consulta | Sim |
+| `partida ilegível` | Uma partida gravada não pôde ser aberta. Costuma ser um servidor mais antigo que o banco. Nada é apagado | Sim |
+| `prazo`, `relógio`, `anfitrião`, `desconexão`, `destaques`, `limpeza` | Tarefa de fundo que falhou. Prazos são tentados de novo sozinhos | Se repetir |
+| `http`, `servidor` | Página ou inicialização | Sim |
+
+O código da sala aparece para você achar a partida. Ele também é o convite: quem lê os logs pode entrar em uma sala ainda no lobby. As linhas do `prisma migrate deploy`, no início do `npm start`, saem sempre em texto.
 
 ## SQLite ou PostgreSQL
 
@@ -59,13 +93,20 @@ Filas, salas e relógios vivem na memória do processo. Duas instâncias no mesm
 
 Por isso, ao atualizar, **desligue a versão antiga antes de ligar a nova**. Muitas hospedagens fazem o contrário por padrão ("rolling" ou "zero downtime"). A pausa é de segundos e as telas reconectam sozinhas.
 
+Partidas em andamento atravessam a atualização. **Voltar a uma versão anterior** pode não funcionar: se o formato da partida tiver mudado, o servidor antigo recusa abri-la, sem estragar nada, até a versão nova voltar.
+
 ## Backup
 
 Funciona com o servidor ligado. Copiar o arquivo com o sistema operacional durante uma gravação pode gerar uma cópia inválida.
 
 ```
-node -e "const D=require('better-sqlite3');new D('data/rota.db',{readonly:true}).backup('backup.db')"
+npm run db:backup
+npm run db:backup -- /outro/lugar/copia.db
 ```
+
+Sem caminho, a cópia vai para `data/backups/`, com data e hora no nome. O script confere a cópia antes de dar o nome final e se recusa a substituir um arquivo que já existe.
+
+**Apague cópias com mais de 30 dias.** A página promete que apelidos e partidas somem depois desse prazo, e o script não apaga nada sozinho.
 
 Para restaurar: pare o servidor, coloque a cópia no lugar de `rota.db`, apague `rota.db-journal` se existir e inicie. As partidas voltam ao ponto da cópia.
 
@@ -73,11 +114,14 @@ Para restaurar: pare o servidor, coloque a cópia no lugar de `rota.db`, apague 
 
 Jogar com amigos exige só o que está acima. Para público aberto, faltam ainda:
 
-1. Limite de conexões por IP e proteção contra inundação, no proxy.
-2. Monitoramento com alerta de queda e de erro interno.
-3. Aviso de privacidade. O banco guarda apelidos e o histórico das partidas por 30 dias após a última atividade.
-4. Uma política para apelidos ofensivos. Hoje só o formato é validado.
-5. Testes com celulares de verdade em redes móveis, em especial iPhone.
+1. Proteção contra inundação, no proxy. O limite por IP do servidor segura exageros, não um ataque.
+2. Monitoramento com alerta de queda e de erro interno. O servidor já entrega os sinais (`/api/health` e logs em JSON); falta quem os observe.
+3. Testes com celulares de verdade em redes móveis, em especial iPhone. O motor do Safari só foi testado no computador.
+
+Já resolvido no código:
+
+- **Aviso de privacidade** na página inicial e no convite, junto do campo de apelido. Se mudar `ROOM_RETENTION_DAYS`, mude também a constante de mesmo nome em `packages/shared/src/protocol.ts`, que é o que a página mostra.
+- **Apelidos ofensivos** são recusados ao criar, entrar e trocar de apelido. É um filtro leve de termos óbvios em português: quem se esforçar passa, e nomes como Pinto são aceitos de propósito. A lista está em `apps/server/src/services/nicknames.ts`.
 
 ## Roteiro quando você autorizar
 

@@ -1,4 +1,5 @@
-import type { Server as HttpServer } from 'node:http';
+import type { IncomingMessage, Server as HttpServer } from 'node:http';
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   createRoomSchema,
   gameCommandSchema,
@@ -20,6 +21,7 @@ import type { ZodType, z } from 'zod';
 import type { ServerConfig } from '../config';
 import type { RoomRepository } from '../database/roomRepository';
 import { GameService } from '../game/gameService';
+import { clientAddress } from '../middleware/address';
 import { isOriginAllowed } from '../middleware/origin';
 import { KeyedRateLimiter, TokenBucket } from '../middleware/rateLimit';
 import type { Broadcaster } from '../rooms/broadcaster';
@@ -27,6 +29,7 @@ import { toRoomPreview, toRoomView, type Member, type Room } from '../rooms/room
 import { RoomService } from '../rooms/roomService';
 import { RoomStore } from '../rooms/roomStore';
 import { AppError, toAckError } from '../services/errors';
+import { logError } from '../services/log';
 
 /** Identidade amarrada à conexão pelo servidor. O cliente nunca a informa em um comando. */
 interface SocketIdentity {
@@ -42,14 +45,28 @@ type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<stri
 type EventName = keyof ClientToServerEvents;
 type RawListener = (...args: unknown[]) => void;
 
+/** Conexão do transporte, abaixo do evento "connection" do jogo. */
+interface Connection {
+  request: IncomingMessage;
+  once(event: 'close', listener: () => void): void;
+  close(): void;
+}
+
 const MAX_MESSAGE_BYTES = 16 * 1024;
 const VIOLATIONS_BEFORE_DISCONNECT = 40;
+const LAST_REPLIES_MS = 1_000;
+const WRONG_ORIGIN = 'Esta página não tem permissão para usar o servidor. Abra o jogo pelo endereço do convite.';
+const TOO_MANY_CONNECTIONS =
+  'Há conexões demais abertas neste endereço de rede. Feche as abas do jogo que não estiver usando.';
 
 export interface Gateway {
   io: GameServer;
   store: RoomStore;
   sweep(): void;
-  /** Encerra as conexões e espera as gravações em andamento. */
+  /**
+   * Desliga sem perder jogada: responde o que já chegou, ignora o que chegar depois, fecha as
+   * conexões e espera a última gravação de cada sala.
+   */
   close(): Promise<void>;
 }
 
@@ -59,6 +76,11 @@ export function createGateway(
   config: ServerConfig,
   rng: Rng,
 ): Gateway {
+  const open = new Set<Connection>();
+  const openByAddress = new Map<string, number>();
+  const addressOf = ({ headers, socket }: IncomingMessage): string =>
+    clientAddress(headers, socket.remoteAddress, config.trustProxy);
+
   const io: GameServer = new Server(httpServer, {
     maxHttpBufferSize: MAX_MESSAGE_BYTES,
     // Detecta queda de conexão em cerca de 20 segundos no pior caso.
@@ -66,16 +88,31 @@ export function createGateway(
     pingTimeout: 10_000,
     cors: { origin: config.allowedOrigins },
     allowRequest: (request, done) => {
-      const allowed = isOriginAllowed(request, config.allowedOrigins);
-      done(allowed ? null : 'Origem não permitida', allowed);
+      if (!isOriginAllowed(request, config.allowedOrigins)) done(WRONG_ORIGIN, false);
+      else if ((openByAddress.get(addressOf(request)) ?? 0) >= config.maxConnectionsPerIp) done(TOO_MANY_CONNECTIONS, false);
+      else done(null, true);
     },
+  });
+  // Conta no transporte, e não no evento "connection" do jogo: uma conexão aberta que nunca se apresenta
+  // também ocupa o servidor.
+  io.engine.on('connection', (connection: Connection) => {
+    const address = addressOf(connection.request);
+    open.add(connection);
+    openByAddress.set(address, (openByAddress.get(address) ?? 0) + 1);
+    connection.once('close', () => {
+      open.delete(connection);
+      const left = openByAddress.get(address)! - 1;
+      if (left > 0) openByAddress.set(address, left);
+      else openByAddress.delete(address);
+    });
   });
 
   const broadcaster: Broadcaster = {
     roomChanged: (room) => void io.to(room.id).emit('room:update', toRoomView(room, config.abandonGraceMs)),
     gameChanged: (room, events) => {
       if (!room.game) return;
-      io.to(room.id).emit('game:update', { state: toPublicState(room.game), events, serverNow: Date.now() });
+      const { game, highlights } = room;
+      io.to(room.id).emit('game:update', { state: toPublicState(game), events, highlights, serverNow: Date.now() });
     },
     presence: (room, playerId, kind) => void io.to(room.id).emit('player:presence', { playerId, kind }),
   };
@@ -89,13 +126,9 @@ export function createGateway(
   const createLimiter = new KeyedRateLimiter(10 * factor, (1 / 30) * factor);
   const codeLimiter = new KeyedRateLimiter(30 * factor, 0.5 * factor);
 
-  const addressOf = (socket: GameSocket): string => {
-    const forwarded = socket.handshake.headers['x-forwarded-for'];
-    if (config.trustProxy && typeof forwarded === 'string') return forwarded.split(',').at(-1)!.trim();
-    return socket.handshake.address;
-  };
   const throttle = (limiter: KeyedRateLimiter, socket: GameSocket): void => {
-    if (!limiter.take(addressOf(socket))) {
+    const { headers, address } = socket.handshake;
+    if (!limiter.take(clientAddress(headers, address, config.trustProxy))) {
       throw new AppError('RATE_LIMITED', 'Muitas tentativas seguidas. Espere um minuto e tente de novo.');
     }
   };
@@ -138,17 +171,25 @@ export function createGateway(
     old.emit('session:replaced');
   }
 
-  const pendingReleases = new Set<Promise<void>>();
+  /** Mensagens em atendimento e saídas de sala ainda sem gravar. O desligamento espera por elas. */
+  const pending = new Set<Promise<unknown>>();
+  let isClosing = false;
+
+  function track(task: Promise<unknown>): void {
+    pending.add(task);
+    void task.finally(() => pending.delete(task));
+  }
+
+  async function drain(): Promise<void> {
+    while (pending.size > 0) await Promise.all(pending);
+  }
 
   /**
    * Solta sem esperar. Quem troca de sala recebe a resposta já: se ela aguardasse a fila da sala
    * antiga, avisos mais novos da sala nova chegariam antes dela.
    */
   function releaseLater(socket: GameSocket, identity: SocketIdentity | undefined): void {
-    const pending = release(socket, identity)
-      .catch((error: unknown) => console.error('[desconexão]', error))
-      .finally(() => pendingReleases.delete(pending));
-    pendingReleases.add(pending);
+    track(release(socket, identity).catch((error: unknown) => logError('desconexão', error, { room: identity?.roomCode })));
   }
 
   io.on('connection', (socket) => {
@@ -158,6 +199,8 @@ export function createGateway(
     /** Toda mensagem passa por aqui: frequência, formato, execução e resposta padronizada. */
     function register(event: EventName, schema: ZodType | null, run: (payload: never) => Promise<unknown>): void {
       const listener: RawListener = (...args) => {
+        // Sem resposta, o navegador reenvia o mesmo comando ao reconectar, e ele vale uma vez só.
+        if (isClosing) return;
         const reply = args.at(-1);
         // Antes de olhar o conteúdo: mensagens malformadas também gastam a cota.
         const allowed = bucket.take();
@@ -171,10 +214,18 @@ export function createGateway(
           respond({ ok: false, error: { code: 'RATE_LIMITED', message: 'Calma! Espere um instante antes de agir de novo.' } });
           return;
         }
-        Promise.resolve()
-          .then(() => run((schema ? schema.parse(args[0]) : undefined) as never))
-          .then((data) => respond({ ok: true, data: data ?? null }))
-          .catch((error: unknown) => respond({ ok: false, error: toAckError(error) }));
+        // Quem está entrando ainda não tem sala própria: vale a do pedido, depois de validada.
+        let room = socket.data.identity?.roomCode;
+        track(
+          Promise.resolve()
+            .then(() => {
+              const payload: unknown = schema ? schema.parse(args[0]) : undefined;
+              room = (payload as { code?: string } | undefined)?.code ?? room;
+              return run(payload as never);
+            })
+            .then((data) => respond({ ok: true, data: data ?? null }))
+            .catch((error: unknown) => respond({ ok: false, error: toAckError(error, { room, event }) })),
+        );
       };
       (socket as unknown as { on(name: string, fn: RawListener): void }).on(event, listener);
     }
@@ -278,6 +329,21 @@ export function createGateway(
     });
   });
 
+  /**
+   * Fecha cada conexão depois de enviar o que falta. O `io.close()` sozinho descartaria as últimas
+   * respostas. Quem não receber a tempo (rede parada) é cortado por ele em seguida.
+   */
+  async function closeConnections(): Promise<void> {
+    const closed = [...open].map(
+      (connection) =>
+        new Promise<void>((done) => {
+          connection.once('close', done);
+          connection.close();
+        }),
+    );
+    await Promise.race([Promise.all(closed), sleep(LAST_REPLIES_MS, undefined, { ref: false })]);
+  }
+
   return {
     io,
     store,
@@ -286,8 +352,12 @@ export function createGateway(
       codeLimiter.sweep();
     },
     async close() {
+      isClosing = true;
+      await drain();
+      await closeConnections();
       await io.close();
-      await Promise.all(pendingReleases);
+      // Cada conexão que fechou ainda marca a pessoa como ausente e pausa o relógio da partida.
+      await drain();
       await store.close();
     },
   };

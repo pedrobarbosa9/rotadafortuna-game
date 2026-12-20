@@ -15,7 +15,7 @@ export function TurnPlate() {
   const player = game.players[playerId]!;
   const text = playerId === myId ? 'Sua vez' : `Vez de ${player.name}`;
   return (
-    <div className="placa flex max-w-[92%] items-center gap-2 py-1 pr-4 pl-2.5 text-[clamp(1rem,5cqw,1.25rem)] font-extrabold mesa:py-1.5 mesa:pr-5 mesa:pl-3" aria-live="polite">
+    <div className="placa flex max-w-[92%] items-center gap-2 py-1 pr-4 pl-2.5 text-[clamp(1rem,5cqw,1.25rem)] font-extrabold mesa:py-1.5 mesa:pr-5 mesa:pl-3">
       {game.phase === 'AUCTION' ? (
         <Gavel className="size-7" aria-hidden="true" />
       ) : (

@@ -1,7 +1,10 @@
-import { pauseTimer } from '@rota/game-engine';
-import type { GameEvent, GameState, Pawn, PlayerColor, PlayerId, RoomSettings, RoomStatus } from '@rota/shared';
+import { HIGHLIGHT_EVENT_TYPES, pauseTimer, selectHighlights } from '@rota/game-engine';
+import type { GameEvent, GameState, Pawn, PlayerColor, PlayerId, RoomStatus } from '@rota/shared';
 import { RECENT_EVENTS, Room, type Member } from '../rooms/room';
+import { AppError } from '../services/errors';
+import { logError } from '../services/log';
 import type { Database } from './client';
+import { UnreadableGameError, hydrateGameState, hydrateSettings } from './gameState';
 
 const DAY_MS = 86_400_000;
 
@@ -43,6 +46,14 @@ export const commandKey = (playerId: PlayerId, requestId: string): string => `${
  */
 export class RoomRepository {
   constructor(private readonly db: Database) {}
+
+  /**
+   * Falha se o banco não puder responder. Lê uma tabela de propósito: um `SELECT 1` puro nem abre o
+   * arquivo, e daria certo com o banco travado.
+   */
+  async ping(): Promise<void> {
+    await this.db.$queryRaw`SELECT 1 FROM Room LIMIT 1`;
+  }
 
   async isCodeTaken(code: string): Promise<boolean> {
     return (await this.db.room.count({ where: { code } })) > 0;
@@ -126,13 +137,22 @@ export class RoomRepository {
     return rows.reverse().map(fromEventRow);
   }
 
+  /** O que marcou a partida, escolhido entre todos os eventos gravados. */
+  async highlights(gameId: string): Promise<GameEvent[]> {
+    const rows = await this.db.gameEvent.findMany({
+      where: { gameId, type: { in: [...HIGHLIGHT_EVENT_TYPES] } },
+      orderBy: { seq: 'asc' },
+    });
+    return selectHighlights(rows.map(fromEventRow));
+  }
+
   /** Reconstrói a sala do banco, com todos desconectados e os relógios parados. */
   async loadRoom(code: string): Promise<Room | null> {
     const row = await this.db.room.findUnique({ where: { code }, include: { players: true } });
     if (!row) return null;
 
     const now = Date.now();
-    const room = new Room(row.id, row.code, row.hostId, JSON.parse(row.settings) as RoomSettings);
+    const room = new Room(row.id, row.code, row.hostId, hydrateSettings(row.settings));
     room.status = row.status as RoomStatus;
     room.members = row.players
       .map((player): Member => ({
@@ -157,20 +177,28 @@ export class RoomRepository {
   async readGame(gameId: string): Promise<{ state: GameState; savedAt: number; commands: Set<string> }> {
     const game = await this.db.game.findUniqueOrThrow({ where: { id: gameId }, include: { commands: true } });
     return {
-      state: JSON.parse(game.state) as GameState,
+      state: hydrateGameState(game.state),
       savedAt: game.updatedAt.getTime(),
       commands: new Set(game.commands.map(({ playerId, requestId }) => commandKey(playerId, requestId))),
     };
   }
 
   private async loadGameInto(room: Room, gameId: string): Promise<void> {
-    const { state, savedAt, commands } = await this.readGame(gameId);
+    const { state, savedAt, commands } = await this.readGame(gameId).catch((error: unknown) => {
+      if (!(error instanceof UnreadableGameError)) throw error;
+      logError('partida ilegível', error, { room: room.code, game: gameId });
+      throw new AppError(
+        'GAME_UNREADABLE',
+        'Esta partida foi salva em um formato que o servidor não consegue abrir. Ela continua guardada. Para jogar agora, crie outra sala.',
+      );
+    });
     // O tempo em que o servidor ficou fora do ar não é descontado de ninguém.
     if (state.clock) state.clock = pauseTimer(state.clock, savedAt);
     if (state.auction) state.auction.timer = pauseTimer(state.auction.timer, savedAt);
     room.game = state;
     room.recentEvents = await this.eventsBefore(gameId, state.eventSeq + 1, RECENT_EVENTS);
     room.processedCommands = commands;
+    if (state.phase === 'GAME_OVER') room.highlights = await this.highlights(gameId);
   }
 
   async deleteStaleRooms(retentionDays: number): Promise<number> {

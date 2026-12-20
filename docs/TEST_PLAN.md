@@ -8,7 +8,7 @@
 | `npm run simulate -- 150` | Equilíbrio econômico com bots |
 | `npm run check` | Tipos, lint, testes e build |
 
-Na primeira vez, o Playwright precisa do navegador: `npx playwright install chromium`.
+Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install chromium webkit`.
 
 ## Camadas
 
@@ -28,6 +28,7 @@ Na primeira vez, o Playwright precisa do navegador: `npx playwright install chro
 | `trade` | Atomicidade, hipotecados, propostas que perdem a validade |
 | `auction` | Lances, tempo, desistência, abandono |
 | `endgame` | Tempo, patrimônio, desempate, abandono |
+| `highlights` | Escolha do que marcou a partida |
 | `simulation` | Partidas inteiras com bots razoáveis e com jogadas aleatórias |
 | `referee` | Um juiz que não usa o código das regras relê os eventos de 360 partidas e compara cada cobrança, movimento e posse com o texto do RULEBOOK |
 
@@ -44,6 +45,10 @@ Sockets reais e um banco temporário por teste.
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios
 - `database`: isolamento entre as gravações de salas diferentes
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
+- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, backup restaurado, logs sem token nem hash
+- `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
+- `highlights`: os mesmos destaques para quem viu tudo, quem voltou perto do fim e depois de reiniciar o servidor
+- `nicknames`: termos recusados e, mais importante, nomes comuns que precisam passar
 
 `unreliableRepository.ts` simula um banco lento ou com defeito. O SQLite local grava sem ceder o laço de eventos e esconde disputas que um banco pela rede mostraria. `audit.ts` refaz saldos e posses só pelos eventos gravados.
 
@@ -60,14 +65,17 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `rooms`: lobby, convite, seis jogadores, queda, reinício, segunda aba
 - `economy`: hotel, negociação, leilão, detenção, falência, nova partida
 - `interface`: celular, teclado, movimento reduzido, console limpo
-- `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, dívida, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Recusa botões com menos de 44 px
+- `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Em quatro formatos: vender construções até o grupo inteiro com hotel, sair da detenção (fiança, dupla e carta) e resolver dívida até pagar e até falir. Recusa botões com menos de 44 px, cobertos ou fora da tela
+- `iphone`: o mesmo no motor do Safari (veja abaixo)
+- `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
-- `network`: entrada pelo IP da rede local, redes sem WebSocket, Chrome, Edge e Firefox instalados na mesma mesa
+- `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
+- `network`: entrada pelo IP da rede local, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, sessão em outra tela
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `full-match` (separado): do lobby à vitória
 
-`robot.ts` joga lendo a tela e clicando, com dados sorteados de verdade.
+`touch.ts` guarda os fluxos que `mobile` e `iphone` compartilham. `robot.ts` joga lendo a tela e clicando, com dados sorteados de verdade.
 
 `e2e/server.ts` sobe o servidor real com banco descartável e uma porta de controle, aberta só na própria máquina, para escolher dados e montar cenários. O servidor normal não tem essa porta nem opção que a ative.
 
@@ -88,8 +96,32 @@ Conferido em 19/12/2026 em um Galaxy A55 (Android 17, Chrome 159), com toques re
 | Em pé, deitado e tela cheia | Passou. O giro foi pedido pela página, não girando o aparelho |
 | Túnel cortado e servidor reiniciado no meio da partida | Passou |
 | Fluidez ao lançar e andar | 16,7 ms por quadro na mediana, nenhum acima de 50 ms |
+| Aviso de vez por cima de uma escritura aberta (20/12/2026) | Passou |
+| Mesa deitada em tela cheia, longe do recorte da câmera (20/12/2026) | Passou: 32 px de afastamento, sem rolagem |
 
-Não conferido no aparelho: outros modelos, partida por Wi-Fi ou rede móvel, e partida no Samsung Internet. Neste último só a página inicial foi aberta: o modo escuro dele repinta o jogo. Vender construções, sair da detenção e resolver dívida pelo celular só têm teste emulado.
+Não conferido no aparelho: outros modelos, partida por Wi-Fi ou rede móvel, e partida no Samsung Internet. Neste último não houve partida: só medimos as cores do tabuleiro com o modo escuro ligado (abaixo). Vender construções, sair da detenção e resolver dívida pelo celular têm teste emulado em quatro formatos, não no aparelho.
+
+**Cores no Samsung Internet 31**, medidas na tela do mesmo aparelho em 20/12/2026, com o tabuleiro aberto. Um aviso do próprio navegador escurecia a página por igual, e a conta desconta esse véu.
+
+| Bairro | Cor certa | Faixa no CSS (antes) | Faixa no SVG (agora) |
+| --- | --- | --- | --- |
+| Recife e Olinda | `#f0b01e`, amarelo | `#4d1706`, marrom | `#d7a339`, amarelo |
+| Salvador | `#e0542b`, laranja | `#6d1109`, vinho | `#ee7b56`, laranja |
+| Maior desvio de matiz entre os oito | | 32° | 8° |
+
+## Safari do iPhone, só no motor
+
+**Nenhum iPhone foi usado.** O projeto `iphone` do Playwright roda o WebKit, o motor do Safari, em tamanhos de iPhone: 390×664 e 750×340 (iPhone 14), 375×667 (iPhone SE) e 320×568 (SE original, ou um atual com zoom de tela).
+
+| Verificado no WebKit | Como |
+| --- | --- |
+| Convite, lobby, turnos, compra, aluguel e janelas, nos quatro tamanhos | Só com toques |
+| Vender construções, detenção, dívida e falência | Só com toques |
+| Lance e negociação com o teclado cobrindo a página | Teclado **imitado**: o teste troca o que o `visualViewport` informa, com as alturas de um iPhone |
+| Janelas inteiras na tela, foco de volta a quem abriu | O Safari não dá foco a botões tocados; a página guarda quem foi |
+| Segurar o dedo não seleciona texto; campos com 16 px ou mais | Estilo calculado. Abaixo de 16 px o iOS amplia a página ao focar |
+
+O que esse motor não mostra, e só um aparelho diria: o teclado de verdade e a barra de atalhos, as barras do Safari que somem ao rolar, o recorte da câmera (a mesa deitada se afasta dele, sem teste), o gesto de voltar pela borda, puxar para recarregar e a aba suspensa em segundo plano. A versão mínima esperada é o iOS 16.4, por causa do CSS.
 
 ## Ao mudar algo
 

@@ -80,7 +80,7 @@ function TitleRow({
       <button
         type="button"
         onClick={() => onSelect(spaceOf(title.id))}
-        className="flex min-h-8 w-full items-center gap-2 px-2.5 py-0.5 text-left leading-tight font-semibold hover:bg-papel-sombra"
+        className="flex min-h-8 w-full items-center toque:min-h-11 gap-2 px-2.5 py-0.5 text-left leading-tight font-semibold hover:bg-papel-sombra"
       >
         {title.kind === 'COMPANY' && <CompanyIcon id={title.id} className="size-4 shrink-0" />}
         <span className={`flex-1 ${mortgaged ? 'opacity-60' : ''}`}>{title.name}</span>

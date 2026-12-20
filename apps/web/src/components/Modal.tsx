@@ -8,9 +8,13 @@ interface ModalProps {
   width?: string;
   /** Substitui o cabeçalho padrão; o título continua disponível para leitores de tela. */
   header?: ReactNode;
+  /** Janela azul, para o que é da mesa e não do jogo (histórico, sala). */
+  isTable?: boolean;
+  /** Tocar fora não fecha: há um rascunho que se perderia. */
+  keepOpen?: boolean;
 }
 
-export function Modal({ title, onClose, children, width, header }: ModalProps) {
+export function Modal({ title, onClose, children, width, header, isTable = false, keepOpen = false }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   // O close() precisa rodar antes de o elemento sair da página; só assim o navegador
   // devolve o foco a quem abriu a janela.
@@ -23,7 +27,7 @@ export function Modal({ title, onClose, children, width, header }: ModalProps) {
   return (
     <dialog
       ref={ref}
-      className="janela sobre-papel"
+      className={`janela ${isTable ? 'janela-mesa' : 'sobre-papel'}`}
       style={width ? ({ '--janela-largura': width } as React.CSSProperties) : undefined}
       aria-label={title}
       onCancel={(event) => {
@@ -31,19 +35,22 @@ export function Modal({ title, onClose, children, width, header }: ModalProps) {
         onClose();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !keepOpen) onClose();
       }}
     >
       <div className="relative">
-        {header ?? <h2 className="px-5 pt-5 pr-14 text-2xl leading-tight font-extrabold">{title}</h2>}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fechar"
-          className="absolute top-3 right-3 grid size-10 place-items-center rounded-lg bg-papel text-tinta hover:bg-papel-sombra"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
+        {/* Altura zero: o botão acompanha a rolagem sem empurrar o conteúdo. */}
+        <div className="sticky top-0 z-20 h-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            className="absolute top-2.5 right-2.5 grid size-11 place-items-center rounded-lg bg-papel text-tinta hover:bg-papel-sombra"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        {header ?? <h2 className="px-5 pt-5 pr-16 text-2xl leading-tight font-extrabold">{title}</h2>}
         {children}
       </div>
     </dialog>

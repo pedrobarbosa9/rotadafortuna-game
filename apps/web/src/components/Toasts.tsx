@@ -7,13 +7,14 @@ const ACCENTS = { info: 'text-cobalto', success: 'text-esmeralda', error: 'text-
 
 export function Toasts() {
   const toasts = useClient((state) => state.toasts);
-  // Sem isto, o motivo de uma recusa ficaria escondido atrás da janela em que a pessoa clicou.
+  // Sem a camada do topo, o motivo de uma recusa ficaria escondido atrás da janela em que a pessoa clicou.
   const ref = useTopLayer<HTMLDivElement>(toasts);
   return (
+    // Em tela pequena aparece só o mais recente, sobre o tabuleiro: nunca em cima de saldo ou botão.
     <div
       ref={ref}
       popover="manual"
-      className="pointer-events-none fixed inset-x-0 top-3 bottom-auto z-50 m-0 flex w-full max-w-none flex-col items-center gap-2 overflow-visible border-0 bg-transparent px-3 py-0 mesa:inset-x-auto mesa:top-auto mesa:bottom-3 mesa:left-0 mesa:w-72 mesa:items-stretch"
+      className="pointer-events-none fixed inset-x-0 top-25 bottom-auto z-50 m-0 flex w-full max-w-none flex-col items-center gap-2 overflow-visible border-0 bg-transparent px-3 py-0 deitado:inset-x-auto deitado:top-3 deitado:left-0 deitado:w-[min(100dvh,60vw)] max-mesa:[&>:not(:last-child)]:hidden mesa:inset-x-auto mesa:top-auto mesa:bottom-3 mesa:left-0 mesa:w-72 mesa:items-stretch"
       role="status"
       aria-live="polite"
     >

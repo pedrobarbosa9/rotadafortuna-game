@@ -17,8 +17,8 @@ test('joga um turno pelo celular, sem rolagem lateral', async ({ browser }) => {
 
   await first.button('Ampliar o tabuleiro').click();
   await expect(first.space('rio-vermelho').getByText('Rio Vermelho')).toBeInViewport();
-  await first.button('Títulos e sala').click();
-  await expect(first.button('Rio Vermelho')).toBeVisible();
+  await first.button('Títulos').click();
+  await expect(first.page.getByRole('dialog', { name: 'Meus títulos' }).getByText('Rio Vermelho')).toBeVisible();
 });
 
 test('abre e fecha um título só com o teclado', async ({ browser }) => {

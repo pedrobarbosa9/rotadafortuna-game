@@ -10,10 +10,12 @@ import { WaitingPanel } from './WaitingPanel';
 interface ActionPanelProps {
   onTrade: () => void;
   onShowResult: () => void;
+  /** Abre a gestão de títulos. Só em telas em que ela não está sempre visível. */
+  onManage?: () => void;
 }
 
 /** A decisão do momento. Aparece uma por vez, e só quando a animação anterior terminou. */
-export function ActionPanel({ onTrade, onShowResult }: ActionPanelProps) {
+export function ActionPanel({ onTrade, onShowResult, onManage }: ActionPanelProps) {
   const game = useGame();
   const myId = useMyId();
   const busy = useClient((state) => state.scene.busy);
@@ -35,12 +37,12 @@ export function ActionPanel({ onTrade, onShowResult }: ActionPanelProps) {
     case 'DEBT_RESOLUTION':
       return <DebtPanel onTrade={onTrade} />;
     case 'WAITING_FOR_PURCHASE_DECISION':
-      return <PurchasePanel />;
+      return <PurchasePanel onManage={onManage} />;
     case 'JAIL_DECISION':
-      return <JailPanel />;
+      return <JailPanel onManage={onManage} />;
     case 'PROPERTY_MANAGEMENT':
-      return <EndTurnPanel />;
+      return <EndTurnPanel onManage={onManage} />;
     default:
-      return <RollPanel />;
+      return <RollPanel onManage={onManage} />;
   }
 }

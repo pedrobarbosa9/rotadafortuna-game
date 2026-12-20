@@ -115,14 +115,14 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
             ))}
           </dl>
           <div className="overflow-x-auto border-t-2 border-tinta">
-            <table className="w-full min-w-[34rem] text-sm">
+            <table className="w-full text-sm sm:min-w-[34rem]">
               <thead>
                 <tr className="text-left text-tinta-media">
                   <th className="px-5 py-2 font-semibold">Classificação</th>
-                  <th className="px-2 text-right font-semibold">Patrimônio</th>
-                  <th className="px-2 text-right font-semibold">Aluguéis recebidos</th>
-                  <th className="px-2 text-right font-semibold">Aluguéis pagos</th>
-                  <th className="px-5 text-right font-semibold">Voltas</th>
+                  <th className="px-5 text-right font-semibold sm:px-2">Patrimônio</th>
+                  <th className="hidden px-2 text-right font-semibold sm:table-cell">Aluguéis recebidos</th>
+                  <th className="hidden px-2 text-right font-semibold sm:table-cell">Aluguéis pagos</th>
+                  <th className="hidden px-5 text-right font-semibold sm:table-cell">Voltas</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,13 +136,19 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
                           <PawnIcon pawn={player.pawn} color={player.color} className="size-8" />
                           {player.name}
                         </span>
+                        {/* Em tela estreita as outras colunas viram uma linha: nada fica escondido para o lado. */}
+                        <span className="block pb-1 text-xs leading-snug font-normal text-tinta-media sm:hidden">
+                          Aluguéis: recebeu <span className="dinheiro">{formatMoney(player.stats.rentReceived)}</span>, pagou{' '}
+                          <span className="dinheiro">{formatMoney(player.stats.rentPaid)}</span>.{' '}
+                          {player.stats.laps === 1 ? '1 volta' : `${player.stats.laps} voltas`}.
+                        </span>
                       </td>
-                      <td className="dinheiro px-2 text-right">
+                      <td className="dinheiro px-5 text-right align-top leading-[2.75rem] whitespace-nowrap sm:px-2">
                         {player.status === 'ACTIVE' ? formatMoney(netWorth) : player.status === 'BANKRUPT' ? 'Faliu' : 'Saiu'}
                       </td>
-                      <td className="dinheiro px-2 text-right">{formatMoney(player.stats.rentReceived)}</td>
-                      <td className="dinheiro px-2 text-right">{formatMoney(player.stats.rentPaid)}</td>
-                      <td className="dinheiro px-5 text-right">{player.stats.laps}</td>
+                      <td className="dinheiro hidden px-2 text-right sm:table-cell">{formatMoney(player.stats.rentReceived)}</td>
+                      <td className="dinheiro hidden px-2 text-right sm:table-cell">{formatMoney(player.stats.rentPaid)}</td>
+                      <td className="dinheiro hidden px-5 text-right sm:table-cell">{player.stats.laps}</td>
                     </tr>
                   );
                 })}

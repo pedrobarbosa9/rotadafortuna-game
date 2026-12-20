@@ -60,7 +60,7 @@ export function PieceEditor({ me, others }: { me: RoomPlayerView; others: RoomPl
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2.5" role="group" aria-label="Cor">
+      <div className="mt-4 flex flex-wrap justify-between gap-2.5 sm:justify-start" role="group" aria-label="Cor">
         {PLAYER_COLORS.map((color) => {
           const takenBy = others.find((player) => player.color === color);
           const isMine = me.color === color;

@@ -4,8 +4,11 @@ import { closeAll, nextDice, openLobby, startTable } from './support';
 test.afterEach(({ browser }) => closeAll(browser));
 
 const SCREENS = [
-  { name: 'celular pequeno', width: 360, height: 640 },
-  { name: 'celular', width: 390, height: 844 },
+  { name: 'celular pequeno', width: 360, height: 560 },
+  // Galaxy A55 no Chrome, descontada a barra do navegador: medido no aparelho.
+  { name: 'celular', width: 384, height: 673 },
+  { name: 'celular deitado', width: 832, height: 300 },
+  { name: 'janela baixa', width: 960, height: 600 },
   { name: 'tablet', width: 820, height: 1180 },
   { name: 'notebook', width: 1280, height: 640 },
   { name: 'monitor', width: 1920, height: 1080 },
@@ -23,8 +26,12 @@ async function defects(page: Page): Promise<string[]> {
     const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
 
     for (const element of root.querySelectorAll<HTMLElement>('button, .dinheiro, h1, h2, h3, p, dd, dt, label, .placa')) {
-      if (!element.checkVisibility() || element.closest('.sr-only, .tile, nav, [aria-hidden="true"]')) continue;
+      if (!element.checkVisibility() || element.closest('.sr-only, .tile, .percurso, nav, [aria-hidden="true"]')) continue;
       const style = getComputedStyle(element);
+      // Saldo e preço nunca podem terminar em reticências.
+      if (element.matches('.dinheiro') && style.textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth) {
+        found.push(`valor abreviado: ${label(element)}`);
+      }
       const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
       if (clips && style.textOverflow !== 'ellipsis' && element.scrollWidth > element.clientWidth + 1) {
         found.push(`texto cortado: ${label(element)}`);
@@ -33,16 +40,21 @@ async function defects(page: Page): Promise<string[]> {
       const box = element.getBoundingClientRect();
       const container = element.parentElement!.closest('section, article, dialog, aside, li, main') ?? document.body;
       const panel = container.getBoundingClientRect();
-      const scrolls = element.closest('.rolagem, .overflow-x-auto') !== null;
+      const scrolls = element.closest('.rolagem, .percurso, .overflow-x-auto') !== null;
       if (!scrolls && box.width > 0 && (box.right > panel.right + 2 || box.left < panel.left - 2)) {
         found.push(`vaza do painel: ${label(element)}`);
       }
     }
     for (const button of root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')) {
-      if (!button.checkVisibility() || button.closest('.sr-only, nav')) continue;
+      if (!button.checkVisibility() || button.closest('.sr-only, .percurso, nav')) continue;
       button.scrollIntoView({ block: 'center', inline: 'center' });
       const box = button.getBoundingClientRect();
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      // Painéis de decisão altos cobrem casas do tabuleiro de propósito, em vez de empurrá-lo. Com a
+      // tela em pé, os saldos dos jogadores nunca podem ser cobertos.
+      const decision = document.querySelector('[aria-label="Sua decisão"]');
+      const isUnderDecision = decision?.contains(hit) && !decision.contains(button);
+      if (isUnderDecision && (button.matches('.tile') || window.innerWidth > window.innerHeight)) continue;
       if (!hit || !(button.contains(hit) || hit.closest('button') === button)) {
         found.push(`botão coberto por ${hit ? label(hit) : 'nada'}: ${label(button)}`);
       }
@@ -65,7 +77,8 @@ async function sweep(page: Page, what: string): Promise<string[]> {
   await dismissNotices(page);
   for (const { name, width, height } of SCREENS) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(250);
+    // Passa da proteção contra toque duplo, que cobre o painel por um instante.
+    await page.waitForTimeout(450);
     problems.push(...(await defects(page)).map((defect) => `${what}, ${name}: ${defect}`));
     if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${what}-${width}.png` });
   }
@@ -173,9 +186,10 @@ test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }
   await first.button('Dar lance').click();
   await expect(second.page.getByText(/Maior lance/)).toBeVisible();
   await dismissNotices(second.page);
-  // O leilão acaba sozinho em segundos: só o menor celular e o notebook baixo.
-  for (const { width, height } of [SCREENS[0]!, SCREENS[3]!]) {
+  // O leilão acaba sozinho em segundos: só o menor celular e o celular deitado.
+  for (const { width, height } of [SCREENS[0]!, SCREENS[2]!]) {
     await second.page.setViewportSize({ width, height });
+    await second.page.waitForTimeout(450);
     problems.push(...(await defects(second.page)).map((defect) => `leilão, ${width}: ${defect}`));
   }
 

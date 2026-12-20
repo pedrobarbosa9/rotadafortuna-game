@@ -57,15 +57,16 @@ export function HomePage() {
         <div className="absolute top-[4%] left-[58%] hidden w-[min(74vw,66rem)] lg:block xl:left-[46%]">
           <PosterBoard />
         </div>
-        <div className="relative mx-auto flex min-h-[min(100dvh,52rem)] max-w-7xl flex-col justify-center px-5 py-10 sm:px-10">
-          <h1>
-            <Logo className="text-[clamp(3.6rem,min(11vw,12vh),7.5rem)]" />
+        <div className="relative mx-auto flex min-h-[min(100dvh,52rem)] max-w-7xl flex-col justify-center px-5 py-6 teclado:py-0 sm:px-10 sm:py-10">
+          {/* Com o teclado aberto, o formulário ocupa o lugar da apresentação. */}
+          <h1 className="teclado:sr-only">
+            <Logo className="text-[clamp(2.6rem,min(11vw,12vh),7.5rem)]" />
           </h1>
-          <p className="mt-6 max-w-md text-xl leading-snug font-semibold">
+          <p className="teclado:hidden mt-4 max-w-md text-lg leading-snug font-semibold sm:mt-6 sm:text-xl">
             {BRAND.tagline} De 2 a 6 pessoas, cada uma no seu aparelho.
           </p>
 
-          <div className="sobre-papel mt-7 w-full max-w-md rounded-xl border-2 border-tinta bg-papel p-5">
+          <div className="sobre-papel mt-5 w-full sm:mt-7 max-w-md rounded-xl border-2 border-tinta bg-papel p-5">
             <label htmlFor="apelido" className="font-bold">
               Seu apelido
             </label>

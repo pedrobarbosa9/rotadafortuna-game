@@ -58,7 +58,7 @@ A única contradição estava no texto: o livro dizia que o turno "acaba" na ter
 
 ## O que permanece
 
-- **Nunca testado:** aparelhos físicos, Safari e iPhone, jogo pela internet, PostgreSQL.
+- **Nunca testado:** Safari e iPhone, jogo pela internet, PostgreSQL. Android físico: conferido depois desta auditoria em um Galaxy A55 (veja [TEST_PLAN.md](TEST_PLAN.md)).
 - **Conluio:** um devedor pode vender barato a alguém antes de falir, e quem abandona com dívida entrega tudo ao credor. É o que o livro permite; mudar é decisão de regra.
 - **Partidas longas:** nas simulações, de 5% a 10% das partidas tradicionais com 5 ou 6 bots não terminam em 3.000 turnos. O modo com tempo resolve.
 - **"O que marcou a partida"**, na vitória, usa só os eventos carregados naquela tela. Quem atualizou a página perto do fim vê menos destaques que os outros. Saldos e classificação são iguais para todos.

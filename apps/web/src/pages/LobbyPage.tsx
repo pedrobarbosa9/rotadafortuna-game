@@ -22,9 +22,9 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
   const vacancies = Math.max(0, room.settings.maxPlayers - room.players.length);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <Logo className="text-5xl" />
+    <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-8 sm:py-6">
+      <header className="flex items-center justify-between gap-4">
+        <Logo className="text-[1.7rem] sm:text-5xl" />
         <button
           type="button"
           className="botao botao-mesa botao-compacto"
@@ -41,12 +41,13 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
         </button>
       </header>
 
-      <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1.1fr_1fr]">
-        <div className="space-y-5">
-          <section className="rounded-xl bg-ouro p-5 text-tinta">
+      {/* Em coluna única, os blocos são irmãos: assim o de iniciar pode ficar preso ao rodapé. */}
+      <div className="mt-4 grid items-start gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[1.1fr_1fr]">
+        <div className="contents lg:block lg:space-y-5">
+          <section className="rounded-xl bg-ouro p-4 text-tinta sm:p-5">
             <h1 className="font-bold">Código para convidar</h1>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-5xl font-extrabold tracking-[0.12em]" data-codigo={room.code}>
+              <p className="text-4xl font-extrabold tracking-[0.1em] sm:text-5xl sm:tracking-[0.12em]" data-codigo={room.code}>
                 {room.code}
               </p>
               <button type="button" className="botao botao-papel" onClick={() => void copyInvite(room.code)}>
@@ -83,7 +84,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
             </ul>
           </section>
 
-          <section className="rounded-xl bg-mesa-alta p-5">
+          <section className="sticky bottom-0 z-10 order-last -mx-4 border-t-2 border-mesa-linha bg-mesa-alta px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:rounded-xl sm:border-0 sm:p-5 lg:static">
             {isHost ? (
               <>
                 <button
@@ -94,7 +95,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                 >
                   Iniciar partida
                 </button>
-                <p className="mt-3 text-center text-sm leading-snug text-nevoa" role="status">
+                <p className="mt-2 text-center text-sm leading-snug text-nevoa sm:mt-3" role="status">
                   {missing > 0
                     ? 'Convide pelo menos mais uma pessoa para começar.'
                     : waitingFor.length > 0
@@ -114,7 +115,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                   {me.ready && <Check className="size-5" aria-hidden="true" />}
                   {me.ready ? 'Pronto para jogar' : 'Estou pronto'}
                 </button>
-                <p className="mt-3 text-center text-sm text-nevoa" role="status">
+                <p className="mt-2 text-center text-sm text-nevoa sm:mt-3" role="status">
                   {me.ready ? 'Aguardando o anfitrião iniciar.' : 'Confira as regras da mesa antes de confirmar.'}
                 </p>
               </>
@@ -122,7 +123,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
           </section>
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           <PieceEditor key={me.name} me={me} others={others} />
           <SettingsEditor settings={room.settings} isHost={isHost} playerCount={room.players.length} />
         </div>

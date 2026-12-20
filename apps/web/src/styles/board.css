@@ -6,7 +6,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  container-type: inline-size;
+  container: tabuleiro / inline-size;
   user-select: none;
 }
 
@@ -100,14 +100,14 @@
   font-weight: 750;
   text-wrap: balance;
 }
-/* Sigla do estado: só no tabuleiro reduzido do celular, onde o nome não cabe. */
-.tile-uf {
+/* Só no tabuleiro reduzido, onde nome e casinhas desenhadas não cabem. */
+.tile-uf,
+.tile-casas-mini,
+.tile-selo-mini {
   display: none;
-  font-size: 3.1cqw;
-  font-weight: 750;
 }
-.tabuleiro-mini .tile-uf {
-  display: block;
+.tile-casas {
+  position: relative;
 }
 .tile-preco {
   font-weight: 550;
@@ -265,9 +265,9 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: calc(var(--tamanho) * 1cqw);
-  height: calc(var(--tamanho) * 1cqw);
-  margin: calc(var(--tamanho) * -0.5cqw) 0 0 calc(var(--tamanho) * -0.5cqw);
+  width: calc(var(--tamanho) * var(--aumento, 1) * 1cqw);
+  height: calc(var(--tamanho) * var(--aumento, 1) * 1cqw);
+  margin: calc(var(--tamanho) * var(--aumento, 1) * -0.5cqw) 0 0 calc(var(--tamanho) * var(--aumento, 1) * -0.5cqw);
   transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1cqw));
   transition:
     transform var(--passo, 170ms) ease-in-out,
@@ -287,30 +287,199 @@
   }
 }
 
-/* --- Celular: tabuleiro inteiro na largura da tela -------------------------- */
+/* --- Tabuleiro reduzido ------------------------------------------------------ */
 
-/* Nomes ficariam ilegíveis, então cada casa mostra cor, motivo, sigla ou ícone, dono e construções. */
-.tabuleiro-mini .tile:not(.tile-canto) .tile-nome,
-.tabuleiro-mini .tile-preco,
-.tabuleiro-mini .tile-selo,
-.tabuleiro-mini .tile-canto .tile-nome,
-.tabuleiro-mini .visita-nome,
-.tabuleiro-mini .cela-nome {
+/*
+  Depende do tamanho do próprio tabuleiro, não da tela: vale para o celular em pé, deitado ou uma
+  janela estreita, e deixa de valer quando ele é ampliado. Abaixo disto os nomes teriam menos de
+  9 px. Cada casa vira um ponto do mapa: cor, motivo, sigla ou ícone, dono e construções. Os nomes
+  ficam no percurso visto de perto, no centro.
+*/
+.percurso,
+.so-reduzido {
   display: none;
 }
-.tabuleiro-mini .tile-icone {
-  width: 4.4cqw;
-  height: 4.4cqw;
+
+@container tabuleiro (max-width: 35rem) {
+  .tile:not(.tile-canto) .tile-nome,
+  .tile-preco,
+  .tile-selo,
+  .tile-casas,
+  .tile-canto .tile-nome,
+  .visita-nome,
+  .cela-nome,
+  .so-inteiro {
+    display: none;
+  }
+  .tile-uf {
+    display: block;
+    font-size: 3.1cqw;
+    font-weight: 750;
+  }
+  .tile-casas-mini {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 0.6cqw;
+    border-radius: 0.8cqw;
+    background: var(--color-papel);
+    font-size: 3.4cqw;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .tile-casas-mini svg {
+    height: 3.6cqw;
+  }
+  .tile-direita .tile-casas-mini,
+  .tile-esquerda .tile-casas-mini {
+    flex-direction: column;
+    padding: 0.4cqw 0;
+  }
+  .tile-selo-mini {
+    display: block;
+    padding: 0 0.8cqw;
+    background: var(--color-tinta);
+    color: var(--color-papel);
+    font-size: 2.8cqw;
+    font-weight: 800;
+  }
+  .tile-hipoteca .tile-uf {
+    display: none;
+  }
+  .tile-icone {
+    width: 4.4cqw;
+    height: 4.4cqw;
+  }
+  .tile-canto svg {
+    width: 9cqw;
+    height: 9cqw;
+  }
+  .tile-topo .tile-faixa,
+  .tile-base .tile-faixa {
+    height: 4.8cqw;
+  }
+  .tile-direita .tile-faixa,
+  .tile-esquerda .tile-faixa {
+    width: 4.8cqw;
+  }
+  .tile-topo .tile-dono,
+  .tile-base .tile-dono {
+    height: 3cqw;
+  }
+  .tile-direita .tile-dono,
+  .tile-esquerda .tile-dono {
+    width: 3cqw;
+  }
+  .tile-dono svg {
+    width: 2.9cqw;
+    height: 2.9cqw;
+  }
+  .peao {
+    --aumento: 1.35;
+  }
+  .so-reduzido {
+    display: contents;
+  }
+
+  /* O percurso de perto: cinco casas à vista, a do meio em destaque. */
+  .percurso {
+    position: relative;
+    display: flex;
+    gap: 0.8cqw;
+    width: 100%;
+    padding: 1.6cqw 40%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: rgb(15 35 70 / 0.55);
+  }
+  .percurso::-webkit-scrollbar {
+    display: none;
+  }
 }
-.tabuleiro-mini .tile-canto svg {
-  width: 9cqw;
-  height: 9cqw;
+
+.percurso > li {
+  flex: none;
 }
-.tabuleiro-mini .tile-topo .tile-faixa,
-.tabuleiro-mini .tile-base .tile-faixa {
+/* Tabuleiro muito pequeno (celular baixo com seis jogadores): o resumo cede o lugar ao percurso. */
+@container tabuleiro (max-width: 17.5rem) {
+  .so-com-espaco {
+    display: none;
+  }
+}
+
+.percurso-casa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: max(17cqw, 3.5rem);
+  height: max(29cqw, 5rem);
+  overflow: hidden;
+  border-radius: 1.2cqw;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-cond);
+  text-align: center;
+  box-shadow: inset 0 -1.5cqw 0 var(--dono);
+}
+.percurso-foco {
+  outline: 0.9cqw solid var(--color-ouro);
+}
+.percurso-faixa {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 5cqw;
+  background: var(--grupo);
+}
+.percurso-corpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.8cqw 0.4cqw 0;
+  line-height: 1.05;
+}
+.percurso-nome {
+  font-size: max(0.66rem, 3.3cqw);
+  font-weight: 750;
+  text-wrap: balance;
+}
+.percurso-preco {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: max(0.6rem, 2.9cqw);
+  font-weight: 600;
+  color: var(--color-tinta-media);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.percurso-icone {
+  width: 4.6cqw;
   height: 4.6cqw;
 }
-.tabuleiro-mini .tile-direita .tile-faixa,
-.tabuleiro-mini .tile-esquerda .tile-faixa {
-  width: 4.6cqw;
+.percurso-selo {
+  padding: 0 0.8cqw;
+  background: var(--color-coral);
+  color: #fff;
+  font-size: max(0.58rem, 2.7cqw);
+  font-weight: 700;
+}
+.percurso-hipoteca .percurso-corpo {
+  background: repeating-linear-gradient(-45deg, rgb(20 33 61 / 0.14) 0 0.8cqw, transparent 0.8cqw 2.4cqw);
+}
+.percurso-peoes {
+  position: absolute;
+  inset: auto 0 0.4cqw;
+  display: flex;
+  justify-content: center;
+}
+.percurso-peoes svg {
+  width: 7.6cqw;
+  height: 7.6cqw;
+  filter: drop-shadow(0 0.4cqw 0.3cqw rgb(6 15 34 / 0.45));
+}
+.percurso-peoes svg:not(:first-child) {
+  margin-left: -4.2cqw;
 }

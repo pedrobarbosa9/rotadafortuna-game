@@ -68,10 +68,10 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
           : `Pelo preço de tabela, ${formatMoney(Math.abs(difference))} ${difference > 0 ? 'a seu favor' : `a favor de ${from.name}`}.`}
       </p>
       {needsAck && (
-        <label className="mt-2 flex items-start gap-2 font-semibold">
+        <label className="mt-2 flex items-start gap-2 font-semibold toque:min-h-11">
           <input
             type="checkbox"
-            className="mt-0.5 size-4 accent-cobalto"
+            className="mt-0.5 size-4 accent-cobalto toque:size-5"
             checked={aware}
             onChange={(event) => setAware(event.target.checked)}
           />
@@ -81,7 +81,7 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
           </span>
         </label>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2 toque:gap-3">
         <button
           type="button"
           className="botao botao-esmeralda botao-compacto"

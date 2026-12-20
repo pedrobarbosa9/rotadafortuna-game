@@ -88,6 +88,24 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Medidas do tabuleiro** são proporcionais à largura dele (`cqw`), então o mesmo componente serve ao desktop, ao celular, à versão ampliada e à vitrine da página inicial.
 
+### Duas mesas
+
+A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`). Abaixo disso vale `features/table/MobileTable.tsx`, que ocupa a tela exata e nunca rola: saldos, tabuleiro, decisão e barra de navegação estão sempre à vista. Os painéis são os mesmos nas duas.
+
+| Peça | Papel |
+| --- | --- |
+| `BoardViewport` | Tabuleiro inteiro ou ampliado, com arrasto e pinça |
+| `RouteStrip` | No tabuleiro pequeno, as casas ao redor do peão em tamanho legível |
+| `ManageSheet` | Construir, vender, hipotecar e resgatar, uma aba por tarefa |
+| `ConfirmTap` | Segundo toque para o que custa caro desfazer, só em tela de toque |
+| `useBackGuard` | O "voltar" do Android fecha a janela e depois pergunta, em vez de sair da partida |
+
+**O tabuleiro decide sozinho quando resumir.** Abaixo de 35rem de largura *dele* (não da tela), uma consulta de contêiner troca nomes por siglas. Por isso o ampliado mostra os nomes no mesmo celular.
+
+**Variantes de tela** ficam em `styles/index.css`: `deitado`, `baixa`, `teclado`, `amplo` e `toque`. O teclado do Android encolhe a página (`interactive-widget=resizes-content`), e `teclado` dá o espaço que sobra para a decisão.
+
+**Painel que troca sob o dedo.** Quando a fase muda, um véu invisível ignora toques por 350 ms: o segundo toque em "Lançar dados" não pode virar "Comprar".
+
 ## Migrar para PostgreSQL
 
 1. `prisma/schema.prisma`: `provider = "postgresql"`.

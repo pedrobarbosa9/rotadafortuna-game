@@ -1,7 +1,7 @@
 import { getTitle } from '@rota/game-engine';
 import { formatMoneyShort, type BoardSpace, type Money, type PlayerState, type PropertyState } from '@rota/shared';
 import { memo, type CSSProperties } from 'react';
-import { Buildings, buildingLabel } from '../../components/art/Buildings';
+import { Buildings, HotelIcon, HouseIcon, buildingLabel } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS, PLAYER_HEX } from '../../components/art/palette';
@@ -82,7 +82,10 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
         <span className="tile-nome">{space.name}</span>
         {title?.kind === 'LAND' && <span className="tile-uf">{title.state}</span>}
         {property?.mortgaged ? (
-          <span className="tile-selo">hipoteca</span>
+          <>
+            <span className="tile-selo">hipoteca</span>
+            <span className="tile-selo-mini">H</span>
+          </>
         ) : (
           !owner && <span className="tile-preco">{caption(space, amount)}</span>
         )}
@@ -90,7 +93,21 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
       {groupId && (
         <span className="tile-faixa">
           {property && property.level > 0 ? (
-            <Buildings level={property.level} size={side === 'topo' || side === 'base' ? '1.85cqw' : '1.75cqw'} />
+            <>
+              <span className="tile-casas">
+                <Buildings level={property.level} size={side === 'topo' || side === 'base' ? '1.85cqw' : '1.75cqw'} />
+              </span>
+              <span className="tile-casas-mini">
+                {property.level === 5 ? (
+                  <HotelIcon />
+                ) : (
+                  <>
+                    <HouseIcon />
+                    {property.level}
+                  </>
+                )}
+              </span>
+            </>
           ) : (
             <MotifFill groupId={groupId} />
           )}

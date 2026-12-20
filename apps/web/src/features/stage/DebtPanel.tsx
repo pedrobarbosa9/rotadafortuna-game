@@ -1,6 +1,7 @@
 import { getTitle, getTurnActions, unpayableAmount } from '@rota/game-engine';
 import { formatMoney } from '@rota/shared';
 import { useState } from 'react';
+import { ConfirmTap } from '../../components/ConfirmTap';
 import { ConfirmModal } from '../../components/Modal';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
@@ -30,18 +31,19 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
         )}
       </p>
       {missing > 0 && options.length > 0 && (
-        <ul className="rolagem mt-3 max-h-36 divide-y divide-papel-sombra overflow-y-auto border-y-2 border-tinta">
+        <ul className="rolagem mt-3 max-h-36 deitado:mt-2 deitado:max-h-24 divide-y divide-papel-sombra overflow-y-auto border-y-2 border-tinta">
           {options.map(({ key, label, amount, action }) => (
             <li key={key}>
-              <button
-                type="button"
+              <ConfirmTap
                 disabled={locked}
-                onClick={() => send(action)}
-                className="flex min-h-10 w-full items-center justify-between gap-3 px-2 text-left text-sm font-semibold hover:bg-papel-sombra disabled:opacity-50"
+                onConfirm={() => send(action)}
+                className="min-h-10 w-full rounded-sm px-2 text-left text-sm font-semibold hover:bg-papel-sombra disabled:opacity-50 toque:min-h-12"
               >
-                <span>{label}</span>
-                <span className="dinheiro text-esmeralda">+ {formatMoney(amount)}</span>
-              </button>
+                <span className="flex w-full items-center justify-between gap-3">
+                  <span>{label}</span>
+                  <span className="dinheiro text-esmeralda">+ {formatMoney(amount)}</span>
+                </span>
+              </ConfirmTap>
             </li>
           ))}
         </ul>
@@ -52,7 +54,7 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
           falência.
         </p>
       )}
-      <div className="mt-3 flex flex-wrap justify-center gap-2.5">
+      <div className="sticky bottom-0 mt-3 flex flex-wrap justify-center gap-2.5 bg-papel deitado:mt-2">
         <button
           type="button"
           className="botao botao-esmeralda"

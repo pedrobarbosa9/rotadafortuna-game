@@ -10,6 +10,7 @@ import {
   type Availability,
 } from '@rota/game-engine';
 import { formatMoney, type GameAction, type PropertyId } from '@rota/shared';
+import { ConfirmTap } from '../../components/ConfirmTap';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMyId } from '../../hooks/useGame';
 
@@ -19,6 +20,8 @@ interface Option {
   action: GameAction;
   availability: Availability;
   tone: string;
+  /** Desfazer custa dinheiro: no toque, pede confirmação. */
+  isCostly?: boolean;
 }
 
 /** Gestão de um título próprio. As ações e os motivos de recusa vêm do mecanismo de regras. */
@@ -51,6 +54,7 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
         action: { type: 'SELL_BUILDING', propertyId },
         availability: actions.sellBuilding,
         tone: 'botao-papel',
+        isCostly: true,
       });
       options.push({
         label: 'Vender tudo do grupo',
@@ -58,6 +62,7 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
         action: { type: 'LIQUIDATE_GROUP', groupId: title.groupId },
         availability: canLiquidateGroup(game, myId, title.groupId),
         tone: 'botao-papel',
+        isCostly: true,
       });
     }
   }
@@ -76,28 +81,37 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
       action: { type: 'MORTGAGE', propertyId },
       availability: actions.mortgage,
       tone: 'botao-papel',
+      isCostly: true,
     });
   }
 
   const reasons = [...new Set(options.flatMap(({ availability }) => availability.reason ?? []))];
   return (
-    <div className="border-t-2 border-papel-sombra px-5 py-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {options.map(({ label, value, action, availability, tone }) => (
-          <button
-            key={label}
-            type="button"
-            className={`botao ${tone} flex-col gap-0`}
-            disabled={!availability.allowed || locked}
-            onClick={() => send(action)}
-          >
-            <span>{label}</span>
-            <span className="dinheiro text-sm font-semibold opacity-85">{value}</span>
-          </button>
-        ))}
+    // Presas ao rodapé: a escritura rola por trás e as ações continuam ao alcance.
+    <div className="sticky bottom-0 border-t-2 border-papel-sombra bg-papel px-5 py-3 baixa:static mesa:py-4">
+      <div className="grid grid-cols-2 gap-3">
+        {options.map(({ label, value, action, availability, tone, isCostly }) => {
+          const className = `botao ${tone} flex-col gap-0 px-2`;
+          const disabled = !availability.allowed || locked;
+          const content = (
+            <>
+              <span>{label}</span>
+              <span className="dinheiro text-sm font-semibold opacity-85">{value}</span>
+            </>
+          );
+          return isCostly ? (
+            <ConfirmTap key={label} className={className} disabled={disabled} onConfirm={() => send(action)}>
+              {content}
+            </ConfirmTap>
+          ) : (
+            <button key={label} type="button" className={className} disabled={disabled} onClick={() => send(action)}>
+              {content}
+            </button>
+          );
+        })}
       </div>
       {reasons.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm leading-snug text-tinta-media">
+        <ul className="mt-2 space-y-0.5 text-xs leading-snug text-tinta-media mesa:text-sm">
           {reasons.map((reason) => (
             <li key={reason}>{reason}</li>
           ))}

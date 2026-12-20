@@ -38,7 +38,7 @@ export function RoomInfo() {
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          className="flex items-center gap-1.5 rounded text-[0.95rem] font-bold whitespace-nowrap text-papel hover:text-ouro"
+          className="flex items-center gap-1.5 rounded text-[0.95rem] toque:min-h-11 font-bold whitespace-nowrap text-papel hover:text-ouro"
           onClick={() => void copyInvite(code)}
           aria-label={`Sala ${code}. Copiar link`}
         >

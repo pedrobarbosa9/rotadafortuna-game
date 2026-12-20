@@ -37,7 +37,7 @@ export function SpaceModal({ space, onClose, onTrade }: SpaceModalProps) {
     >
       {ownerId === myId && <TitleActions propertyId={propertyId} />}
       {canOffer && (
-        <div className="border-t-2 border-papel-sombra px-5 py-4">
+        <div className="sticky bottom-0 border-t-2 border-papel-sombra bg-papel px-5 py-3 mesa:py-4">
           <button type="button" className="botao botao-ouro w-full" onClick={() => onTrade(ownerId, propertyId)}>
             Negociar com {game.players[ownerId]!.name}
           </button>

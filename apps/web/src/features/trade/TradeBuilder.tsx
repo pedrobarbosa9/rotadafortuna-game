@@ -26,6 +26,8 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const [offer, setOffer] = useState(draft.offer ?? EMPTY_SIDE);
   const [request, setRequest] = useState(draft.request ?? EMPTY_SIDE);
   const [aware, setAware] = useState(false);
+  /** Em tela estreita, um lado por vez. Quem chega querendo um título começa pelo que vai oferecer. */
+  const [visibleSide, setVisibleSide] = useState<'offer' | 'request'>('offer');
   const { pending, run } = useAsync();
   // A ciência vale para o que a pessoa viu: mudou o que ela recebe, precisa confirmar de novo.
   const changeRequest = (side: TradeSide): void => {
@@ -62,8 +64,14 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
     });
 
   return (
-    <Modal title={draft.replyTo ? 'Contraproposta' : 'Negociar'} onClose={onClose} width="46rem">
-      <div className="px-5 pt-3 pb-5">
+    <Modal
+      title={draft.replyTo ? 'Contraproposta' : 'Negociar'}
+      onClose={onClose}
+      width="46rem"
+      // Um toque fora da janela não pode jogar fora uma proposta pela metade.
+      keepOpen={!untouched}
+    >
+      <div className="px-5 pt-3 pb-4">
         {draft.replyTo && (
           <p className="mb-4 text-sm leading-snug text-tinta-media">
             Ajuste os termos e envie. A proposta original só é recusada quando você enviar esta.
@@ -80,7 +88,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
                   setToId(player.id);
                   changeRequest(EMPTY_SIDE);
                 }}
-                className={`flex items-center gap-2 rounded-lg border-2 py-1 pr-3 pl-1.5 font-bold ${
+                className={`flex items-center gap-2 rounded-lg border-2 py-1 pr-3 pl-1.5 font-bold toque:min-h-12 ${
                   player.id === toId ? 'border-tinta bg-ouro' : 'border-papel-sombra hover:border-tinta'
                 }`}
               >
@@ -90,50 +98,78 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
             ))}
           </div>
         )}
-        <div className="grid gap-6 sm:grid-cols-2">
-          <TradeSideEditor game={game} ownerId={myId} heading="Você entrega" side={offer} onChange={setOffer} />
-          <TradeSideEditor
-            game={game}
-            ownerId={toId}
-            heading={`${recipient.name} entrega`}
-            side={request}
-            onChange={changeRequest}
-          />
+        <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-papel-sombra p-1 sm:hidden" role="group" aria-label="Lado da proposta">
+          {(
+            [
+              ['offer', 'Você entrega', given],
+              ['request', `${recipient.name} entrega`, received],
+            ] as const
+          ).map(([side, label, value]) => (
+            <button
+              key={side}
+              type="button"
+              aria-pressed={visibleSide === side}
+              onClick={() => setVisibleSide(side)}
+              className={`min-h-13 min-w-0 rounded-lg px-2 leading-tight ${visibleSide === side ? 'bg-papel shadow-sm' : ''}`}
+            >
+              <span className="block truncate text-sm font-bold">{label}</span>
+              <span className="dinheiro block text-tinta-media">{formatMoney(value)}</span>
+            </button>
+          ))}
         </div>
-        <div className="mt-4 border-t-2 border-tinta pt-3 text-sm leading-snug">
+        {/* A altura mínima evita que a janela encolha sob o dedo ao trocar de lado. */}
+        <div className="grid min-h-[48dvh] content-start gap-6 sm:min-h-0 sm:grid-cols-2">
+          <div className={visibleSide === 'offer' ? '' : 'hidden sm:block'}>
+            <TradeSideEditor game={game} ownerId={myId} heading="Você entrega" side={offer} onChange={setOffer} />
+          </div>
+          <div className={visibleSide === 'request' ? '' : 'hidden sm:block'}>
+            <TradeSideEditor
+              game={game}
+              ownerId={toId}
+              heading={`${recipient.name} entrega`}
+              side={request}
+              onChange={changeRequest}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="sticky bottom-0 border-t-2 border-tinta bg-papel px-5 pt-3 pb-4 text-sm leading-snug sm:flex sm:items-center sm:justify-between sm:gap-5">
+        <div>
           {untouched ? (
             <p>Marque o que cada lado entrega. Dinheiro sozinho não vale: inclua um título ou uma carta.</p>
           ) : (
-          <p>
-            Pelo preço de tabela, você entrega <strong className="dinheiro">{formatMoney(given)}</strong> e recebe{' '}
-            <strong className="dinheiro">{formatMoney(received)}</strong>. Diferença de{' '}
-            <strong className="dinheiro">{formatMoney(Math.abs(received - given))}</strong>
-            {received === given ? '.' : received > given ? ' a seu favor.' : ` a favor de ${recipient.name}.`}
-          </p>
+            <p>
+              <span className="hidden sm:inline">
+                Pelo preço de tabela, você entrega <strong className="dinheiro">{formatMoney(given)}</strong> e recebe{' '}
+                <strong className="dinheiro">{formatMoney(received)}</strong>.{' '}
+              </span>
+              Diferença de <strong className="dinheiro">{formatMoney(Math.abs(received - given))}</strong>
+              {received === given ? '.' : received > given ? ' a seu favor.' : ` a favor de ${recipient.name}.`}
+            </p>
           )}
           {needsAck && (
-            <label className="mt-3 flex items-start gap-2.5 font-semibold">
+            <label className="mt-2 flex items-start gap-2.5 font-semibold toque:min-h-11">
               <input
                 type="checkbox"
-                className="mt-0.5 size-4 accent-cobalto"
+                className="mt-0.5 size-4 accent-cobalto toque:size-5"
                 checked={aware}
                 onChange={(event) => setAware(event.target.checked)}
               />
               <span>
-                Sei que vou receber título hipotecado: pago {formatMoney(fee)} de taxa de cartório agora e só cobro
-                aluguel depois de resgatar.
+                Sei que vou receber título hipotecado: pago {formatMoney(fee)} de taxa de cartório agora e só cobro aluguel
+                depois de resgatar.
               </span>
             </label>
           )}
-          {problem && !untouched && <p className="mt-2 font-semibold text-coral">{problem.message}</p>}
+          {problem && !untouched && <p className="mt-1.5 font-semibold text-coral">{problem.message}</p>}
         </div>
-        <div className="mt-4 flex flex-wrap justify-end gap-3">
+        <div className="mt-3 flex shrink-0 justify-end gap-3 sm:mt-0">
           <button type="button" className="botao botao-papel" onClick={onClose}>
             Voltar
           </button>
           <button
             type="button"
-            className="botao botao-ouro"
+            className="botao botao-ouro flex-1 sm:flex-none"
             disabled={pending || problem !== null || (needsAck && !aware)}
             onClick={submit}
           >

@@ -134,11 +134,22 @@ export class Robot {
       this.actions.falência = 1;
       return true;
     }
+    if (has('Confirmar?')) {
+      await page.waitForTimeout(400);
+      return this.click('Confirmar?', 'confirmação');
+    }
+    if (find(/^Ver (proposta|\d+ propostas) recebida/)) return this.click(/^Ver (proposta|\d+ propostas) recebida/, 'abrir proposta');
     if (has('Aceitar')) return this.random() < 0.6 ? this.click('Aceitar', 'aceite') : this.click('Recusar', 'recusa');
 
     if (find(/^Construir (casa|hotel)/) && this.builtThisTurn < 3) {
       this.builtThisTurn += 1;
       return this.click(/^Construir (casa|hotel)/, 'construção');
+    }
+    if (has('Resgatar') && has('Todos') && this.builtThisTurn < 3) {
+      // Gestão móvel: uma aba por tarefa, e um botão por título.
+      this.builtThisTurn += 1;
+      if (find(/^(Casa|Hotel) − CR\$/)) return this.click(/^(Casa|Hotel) − CR\$/, 'construção');
+      return this.click('Construir', 'aba de construir');
     }
     if (has('Fechar')) return this.click('Fechar', 'fechar');
 
@@ -184,6 +195,12 @@ export class Robot {
     const { page, name } = this.player;
     const cash = digits(await page.locator(`[data-saldo="${name}"]`).innerText());
     if (cash < 350_000) return false;
+    const manage = this.player.button('Administrar');
+    if (await manage.isVisible()) {
+      await manage.click({ timeout: 4_000 });
+      this.actions['abrir gestão'] = (this.actions['abrir gestão'] ?? 0) + 1;
+      return true;
+    }
     const group = page.locator('li').filter({ has: page.getByText('Grupo completo', { exact: true }) }).last();
     if (!(await group.isVisible())) return false;
     const rows = group.locator('ul button');
@@ -224,10 +241,13 @@ export class Robot {
     const own = dialog.getByRole('group', { name: 'Você entrega' });
     const option = own.getByRole('checkbox', { disabled: false }).first();
     const send = dialog.getByRole('button', { name: 'Enviar proposta' });
+    const sides = dialog.getByRole('group', { name: 'Lado da proposta' }).getByRole('button');
     const isBidding = await this.bidForMissingLand(dialog);
     if (isBidding || (await option.isVisible())) {
       if (!isBidding) {
         await option.check();
+        // Em tela estreita aparece um lado por vez.
+        if (await sides.first().isVisible()) await sides.last().click();
         await dialog.getByRole('spinbutton').last().pressSequentially('120');
       }
       if (await send.isEnabled()) {

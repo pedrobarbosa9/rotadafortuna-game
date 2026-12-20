@@ -12,7 +12,10 @@ function subscribe(notify: () => void): () => void {
 }
 
 export function navigate(path: string): void {
-  if (path !== window.location.pathname) window.history.pushState(null, '', path);
+  if (path !== window.location.pathname) {
+    window.history.pushState(null, '', path);
+    window.scrollTo(0, 0);
+  }
   window.dispatchEvent(new Event(NAVIGATION));
 }
 

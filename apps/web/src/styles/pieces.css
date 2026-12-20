@@ -68,6 +68,22 @@
   }
 }
 
+/*
+  Cobre o painel de decisão por um instante quando ele muda. Um segundo toque apressado em
+  "Lançar dados" cairia no "Comprar" que acabou de surgir no mesmo lugar.
+*/
+.guarda-toque {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  animation: liberar-toque 350ms both;
+}
+@keyframes liberar-toque {
+  to {
+    visibility: hidden;
+  }
+}
+
 /* Indicação de espera: só surge se a resposta passar do que se percebe como imediato. */
 .surgir-se-demorar {
   animation: surgir 200ms 700ms both;

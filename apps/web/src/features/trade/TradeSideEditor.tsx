@@ -12,6 +12,9 @@ interface TradeSideEditorProps {
   onChange: (side: TradeSide) => void;
 }
 
+/** Somas rápidas, para montar a oferta sem abrir o teclado. */
+const QUICK_AMOUNTS = [10_000, 50_000, 100_000];
+
 const toggle = (list: string[], id: string): string[] =>
   list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
 
@@ -25,7 +28,8 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
   const inputId = `dinheiro-${ownerId}`;
   return (
     <fieldset className="min-w-0">
-      <legend className="text-lg font-extrabold">{heading}</legend>
+      {/* Em tela estreita o seletor de lado já diz de quem é; o título fica para leitores de tela. */}
+      <legend className="sr-only text-lg font-extrabold sm:not-sr-only">{heading}</legend>
       <label htmlFor={inputId} className="mt-2 block text-sm text-tinta-media">
         Dinheiro, em mil (até {formatMoney(owner.cash)})
       </label>
@@ -43,7 +47,31 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
         }}
         className="campo mt-1"
       />
-      <ul className="rolagem mt-3 max-h-60 space-y-1 overflow-y-auto pr-1">
+      <div className="mt-2 grid grid-cols-4 gap-1.5">
+        {QUICK_AMOUNTS.map((amount) => (
+          <button
+            key={amount}
+            type="button"
+            className="botao botao-papel botao-compacto px-1"
+            disabled={side.cash + amount > owner.cash}
+            onClick={() => onChange({ ...side, cash: side.cash + amount })}
+            aria-label={`Somar ${formatMoney(amount)}`}
+          >
+            +{amount / 1_000} mil
+          </button>
+        ))}
+        <button
+          type="button"
+          className="botao botao-papel botao-compacto px-1"
+          disabled={side.cash === 0}
+          onClick={() => onChange({ ...side, cash: 0 })}
+          aria-label="Zerar o dinheiro"
+        >
+          Zerar
+        </button>
+      </div>
+      {/* Em tela estreita rola a janela inteira: uma lista rolando dentro de outra prende o dedo. */}
+      <ul className="rolagem mt-3 space-y-1 sm:max-h-60 sm:overflow-y-auto sm:pr-1">
         {ids.map((id) => {
           const title = getTitle(id);
           const blocked = isBlockedByBuildings(game, id);
@@ -51,13 +79,13 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
           return (
             <li key={id}>
               <label
-                className={`flex min-h-10 items-center gap-2.5 rounded-md border-2 px-2 leading-tight font-semibold ${
+                className={`flex min-h-10 items-center gap-2.5 rounded-md border-2 px-2 leading-tight toque:min-h-12 font-semibold ${
                   side.propertyIds.includes(id) ? 'border-tinta bg-ouro/35' : 'border-papel-sombra'
                 } ${blocked ? 'opacity-55' : 'cursor-pointer'}`}
               >
                 <input
                   type="checkbox"
-                  className="size-4 accent-cobalto"
+                  className="size-4 accent-cobalto toque:size-5"
                   checked={side.propertyIds.includes(id)}
                   disabled={blocked}
                   onChange={() => onChange({ ...side, propertyIds: toggle(side.propertyIds, id) })}
@@ -80,13 +108,13 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
         {owner.heldCards.map((id) => (
           <li key={id}>
             <label
-              className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md border-2 px-2 font-semibold ${
+              className={`flex min-h-10 cursor-pointer items-center toque:min-h-12 gap-2.5 rounded-md border-2 px-2 font-semibold ${
                 side.cardIds.includes(id) ? 'border-tinta bg-ouro/35' : 'border-papel-sombra'
               }`}
             >
               <input
                 type="checkbox"
-                className="size-4 accent-cobalto"
+                className="size-4 accent-cobalto toque:size-5"
                 checked={side.cardIds.includes(id)}
                 onChange={() => onChange({ ...side, cardIds: toggle(side.cardIds, id) })}
               />

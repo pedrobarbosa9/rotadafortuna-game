@@ -18,7 +18,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 12 | Sem biblioteca de estado, rotas ou animação | São duas rotas, um estado e transições CSS. O código próprio é menor que a integração |
 | 13 | Percurso começa no canto superior esquerdo | Segue a ordem de leitura e se afasta da composição de tabuleiros comerciais |
 | 14 | Textos das casas sempre na horizontal | A faixa de cor muda de lado para apontar ao centro, mas ninguém precisa inclinar a cabeça |
-| 15 | No celular, o tabuleiro inteiro mostra siglas e ícones, com opção de ampliar | Reduzir os nomes os tornaria ilegíveis |
+| 15 | No celular, o tabuleiro inteiro mostra siglas e ícones; um percurso legível no centro acompanha o peão, e dá para ampliar | Reduzir os nomes os tornaria ilegíveis, e o centro ficava vazio |
 | 16 | TypeScript 6.0, não 7 | O typescript-eslint ainda não aceita a versão 7 |
 | 17 | Prisma 7.10.1 fixado | A etiqueta `latest` do pacote `prisma` aponta para um candidato da versão 8, enquanto o cliente está na 7 |
 | 18 | Zod sem compilação dinâmica (`jitless`) | A política de segurança da página proíbe `eval` |
@@ -27,6 +27,10 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 21 | `effect` fixado em 3.22.1 por `overrides` | O Prisma 7.10.1 exige a 3.20.0, com falha alta (CVE-2026-121707). A 3.22.1 é a menor versão corrigida. Remover quando o Prisma 7 atualizar a dependência dele |
 | 22 | Conexão começa por HTTP e passa a WebSocket | Com a ordem inversa, a biblioteca não tenta o HTTP quando a rede bloqueia WebSocket |
 | 23 | Entrar em outra sala só solta a anterior depois de conseguir | Uma entrada recusada não pode custar o lugar que a pessoa já tinha |
+| 24 | No celular a mesa não rola, e painéis altos cobrem parte do tabuleiro | Rolar escondia os saldos na hora de decidir. Casas cobertas ainda aparecem no percurso e ao ampliar |
+| 25 | Hipotecar, vender e demolir pedem um segundo toque, só em tela de toque | O dedo erra mais que o mouse. Comprar e construir não pedem: a proteção de 350 ms basta, e confirmar tudo cansaria |
+| 26 | Nenhuma orientação é forçada nem sugerida | Em um Galaxy A55 o tabuleiro em pé tem 384 px de largura. Deitado, a altura é de 384 px só em tela cheia; com a barra do navegador, estimamos 300. Deitado nunca fica maior, então é gosto de cada um |
+| 27 | A página pede para não ser repintada no modo escuro (`color-scheme: only light`) | A cor identifica o bairro. O Samsung Internet 31 ignora o pedido, com qualquer variante testada |
 
 ## Vulnerabilidades de dependências
 

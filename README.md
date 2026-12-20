@@ -16,6 +16,8 @@ Abra http://localhost:5173, crie uma partida e mande o código para quem vai jog
 
 Para testar sozinho, abra o convite em uma janela anônima ou em outro navegador.
 
+Funciona no computador e no celular Android, em pé ou deitado. Sem instalar nada: é só abrir o link.
+
 ## Jogar com outras pessoas
 
 **Na mesma rede (Wi-Fi de casa).** Gere a versão final e inicie:

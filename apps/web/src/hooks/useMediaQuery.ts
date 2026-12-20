@@ -11,8 +11,12 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** Tela em que os nomes das casas ficariam ilegíveis com o tabuleiro inteiro. */
-export const useIsPhone = (): boolean => useMediaQuery('(max-width: 639px)');
-
 /** Largura suficiente para tabuleiro e painéis lado a lado. */
 export const useIsDesk = (): boolean => useMediaQuery('(min-width: 1100px)');
+
+/** O apontador principal é o dedo: erra mais e não tem como "passar por cima" antes. */
+export const useIsTouch = (): boolean => useMediaQuery('(pointer: coarse)');
+
+/** Rolagem animada, a menos que a pessoa tenha pedido menos movimento. */
+export const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';

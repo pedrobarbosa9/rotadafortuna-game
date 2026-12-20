@@ -1,0 +1,28 @@
+import type { BoardSpace } from '@rota/shared';
+import type { ReactNode } from 'react';
+import { useGame } from '../../hooks/useGame';
+import { useClient } from '../../services/store';
+import { Board } from '../board/Board';
+
+/** O tabuleiro ligado à partida em tela e às animações em curso. */
+export function TableBoard({ onSelect, children }: { onSelect: (space: BoardSpace) => void; children: ReactNode }) {
+  const game = useGame();
+  const positions = useClient((state) => state.scene.positions);
+  const highlight = useClient((state) => state.scene.highlight);
+  const gliding = useClient((state) => state.scene.gliding);
+  const players = game.order.map((id) => game.players[id]!).filter((player) => player.status === 'ACTIVE');
+  return (
+    <Board
+      players={players}
+      positions={positions}
+      properties={game.properties}
+      economy={game.ruleset.economy}
+      currentPlayerId={game.phase === 'GAME_OVER' ? null : game.currentPlayerId}
+      highlight={highlight}
+      gliding={gliding}
+      onSelect={onSelect}
+    >
+      {children}
+    </Board>
+  );
+}

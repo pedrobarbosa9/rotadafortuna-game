@@ -86,7 +86,7 @@ function Choice({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="mt-4" role="group" aria-label={label}>
       <p className="mb-1.5 text-sm font-bold">{label}</p>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
+      <div className="flex flex-wrap gap-1.5 toque:gap-2">{children}</div>
     </div>
   );
 }
@@ -105,7 +105,7 @@ function Option({ active, disabled, onClick, children }: OptionProps) {
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-9 rounded-md border-2 px-3 text-sm font-bold ${
+      className={`min-h-9 rounded-md border-2 px-3 text-sm font-bold toque:min-h-11 toque:min-w-11 ${
         active ? 'border-tinta bg-tinta text-papel' : 'border-papel-sombra hover:border-tinta disabled:opacity-40'
       }`}
     >

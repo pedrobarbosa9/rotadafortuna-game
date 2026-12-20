@@ -31,8 +31,31 @@
   --breakpoint-mesa: 1100px;
 }
 
+/*
+  Formatos de tela além dos tamanhos padrão. Cada um descreve uma situação, não um aparelho.
+*/
+/* Tela deitada sem largura de computador: tabuleiro de um lado, painéis do outro. */
+@custom-variant deitado (@media (orientation: landscape) and (min-width: 35rem) and (max-width: 1099.98px));
+/* Celular com o teclado aberto: sobra menos de meia tela, e ela precisa ser do campo em uso. */
+@custom-variant teclado (@media (max-width: 35rem) and (max-height: 26rem));
+/* Pouca altura (celular deitado): rodapés fixos tomariam a janela inteira. */
+@custom-variant baixa (@media (max-height: 26rem));
+/* Há largura e altura para mostrar a escritura ao lado da decisão de compra. */
+@custom-variant amplo {
+  /* Em bloco: na forma curta, a vírgula separaria seletores e quebraria a segunda condição. */
+  @media (min-width: 1100px), (min-width: 40rem) and (min-height: 44rem) {
+    @slot;
+  }
+}
+@custom-variant toque (@media (pointer: coarse));
+
 @layer base {
   html {
+    /* Puxar a tela para baixo no celular recarregaria a página no meio da partida. */
+    color-scheme: only light;
+    overscroll-behavior-y: none;
+    /* O que recebe foco para acima da barra fixa do lobby, e não atrás dela. */
+    scroll-padding-bottom: 8rem;
     background: var(--color-mesa);
     color: var(--color-papel);
     -webkit-tap-highlight-color: transparent;
@@ -44,6 +67,7 @@
   }
   button {
     cursor: pointer;
+    touch-action: manipulation;
   }
   button:disabled {
     cursor: not-allowed;
@@ -141,6 +165,13 @@
     font-size: 0.875rem;
   }
 
+  /* Com o dedo, nada que se toque fica menor que 44 px. */
+  @media (pointer: coarse) {
+    .botao-compacto {
+      min-height: 2.75rem;
+    }
+  }
+
   .campo {
     width: 100%;
     min-height: 3rem;
@@ -169,6 +200,11 @@
     overflow: auto;
     overscroll-behavior: contain;
   }
+  /* Conteúdo que pertence à mesa, e não ao jogo: histórico e dados da sala. */
+  .janela-mesa {
+    background: var(--color-mesa);
+    color: var(--color-papel);
+  }
   .janela::backdrop {
     background: rgb(6 15 34 / 0.72);
   }
@@ -186,8 +222,17 @@
       margin: auto 0 0;
       width: 100vw;
       max-width: none;
-      max-height: 92dvh;
+      /* O topo da tela continua visível: os saldos não somem durante a consulta. */
+      max-height: calc(100dvh - 4.5rem);
       border-radius: 16px 16px 0 0;
+    }
+    .janela::backdrop {
+      background: rgb(6 15 34 / 0.5);
+    }
+  }
+  @media (max-height: 26rem) {
+    .janela {
+      max-height: 100dvh;
     }
   }
 }

@@ -36,7 +36,7 @@ export function AuctionPanel() {
 
   return (
     <PanelShell title={`Leilão: ${title.name}`}>
-      <div className="flex items-center justify-between gap-3 border-y-2 border-tinta py-2 text-left">
+      <div className="flex items-center justify-between gap-3 border-y-2 border-tinta py-2 text-left deitado:py-1">
         <div className="flex items-center gap-2">
           {leader && <PawnIcon pawn={leader.pawn} color={leader.color} className="size-9" />}
           <div>
@@ -48,18 +48,24 @@ export function AuctionPanel() {
             </p>
           </div>
         </div>
-        <Countdown auction={auction} />
+        <div className="shrink-0 text-right leading-tight">
+          <Countdown auction={auction} />
+          {/* O painel pode cobrir a lista de jogadores: o que se tem para gastar precisa estar nele. */}
+          <p className="text-xs text-tinta-media">
+            Você tem <span className="dinheiro">{formatMoney(cash)}</span>
+          </p>
+        </div>
       </div>
       {passBid.allowed ? (
         <>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <div className="mt-3 grid grid-cols-3 gap-2 deitado:mt-2 deitado:grid-cols-4 mesa:flex mesa:flex-wrap mesa:justify-center">
             {QUICK_RAISES.map((raise) => minimum + raise)
               .filter((amount) => amount <= cash)
               .map((amount) => (
                 <button
                   key={amount}
                   type="button"
-                  className="botao botao-ouro botao-compacto"
+                  className="botao botao-ouro botao-compacto toque:min-h-12 toque:text-base"
                   disabled={locked}
                   onClick={() => send({ type: 'BID', amount })}
                 >
@@ -68,7 +74,7 @@ export function AuctionPanel() {
               ))}
             <button
               type="button"
-              className="botao botao-papel botao-compacto"
+              className="botao botao-papel botao-compacto col-span-full deitado:col-span-1"
               disabled={locked}
               onClick={() => send({ type: 'PASS_BID' })}
             >
@@ -100,7 +106,7 @@ function CustomBid({ minimum, cash, locked, onBid }: CustomBidProps) {
   const amount = Math.round(Number(thousands) * 1_000);
   return (
     <form
-      className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm"
+      className="mt-2.5 flex items-center justify-center gap-2 text-sm deitado:mt-2"
       onSubmit={(event) => {
         event.preventDefault();
         onBid(amount);
@@ -118,7 +124,7 @@ function CustomBid({ minimum, cash, locked, onBid }: CustomBidProps) {
         max={Math.floor(cash / 1_000)}
         value={thousands}
         onChange={(event) => setThousands(event.target.value)}
-        className="campo min-h-9 w-24 py-1"
+        className="campo min-h-9 w-20 py-1 toque:min-h-11 mesa:w-24"
       />
       <button
         type="submit"

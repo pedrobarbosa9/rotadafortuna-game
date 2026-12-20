@@ -15,13 +15,13 @@ export function TurnPlate() {
   const player = game.players[playerId]!;
   const text = playerId === myId ? 'Sua vez' : `Vez de ${player.name}`;
   return (
-    <div className="placa flex items-center gap-2 py-1.5 pr-5 pl-3 text-xl font-extrabold" aria-live="polite">
+    <div className="placa flex max-w-[92%] items-center gap-2 py-1 pr-4 pl-2.5 text-[clamp(1rem,5cqw,1.25rem)] font-extrabold mesa:py-1.5 mesa:pr-5 mesa:pl-3" aria-live="polite">
       {game.phase === 'AUCTION' ? (
         <Gavel className="size-7" aria-hidden="true" />
       ) : (
-        <PawnIcon pawn={player.pawn} color={player.color} className="size-9" />
+        <PawnIcon pawn={player.pawn} color={player.color} className="size-7 mesa:size-9" />
       )}
-      {game.phase === 'AUCTION' ? 'Leilão aberto' : text}
+      <span className="truncate">{game.phase === 'AUCTION' ? 'Leilão' : text}</span>
     </div>
   );
 }
@@ -75,9 +75,9 @@ export function RecentSummary({ count }: { count: number }) {
     })
     .slice(-count);
   return (
-    <ul className="space-y-0.5 text-center text-sm leading-snug text-white/90" aria-label="Resumo da rodada">
+    <ul className="so-com-espaco space-y-0.5 px-2 text-center text-xs leading-snug text-white/90 sm:text-sm" aria-label="Resumo da rodada">
       {lines.map(({ seq, text }, index) => (
-        <li key={seq} className={index === lines.length - 1 ? 'font-semibold text-white' : 'opacity-75'}>
+        <li key={seq} className={`line-clamp-2 mesa:line-clamp-none ${index === lines.length - 1 ? 'font-semibold text-white' : 'opacity-75'}`}>
           {text}
         </li>
       ))}

@@ -60,15 +60,36 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `rooms`: lobby, convite, seis jogadores, queda, reinício, segunda aba
 - `economy`: hotel, negociação, leilão, detenção, falência, nova partida
 - `interface`: celular, teclado, movimento reduzido, console limpo
+- `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, dívida, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Recusa botões com menos de 44 px
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `network`: entrada pelo IP da rede local, redes sem WebSocket, Chrome, Edge e Firefox instalados na mesma mesa
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, sessão em outra tela
-- `layout`: texto cortado, botão coberto e rolagem lateral em cinco tamanhos de tela, com seis jogadores e nomes longos
+- `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `full-match` (separado): do lobby à vitória
 
 `robot.ts` joga lendo a tela e clicando, com dados sorteados de verdade.
 
 `e2e/server.ts` sobe o servidor real com banco descartável e uma porta de controle, aberta só na própria máquina, para escolher dados e montar cenários. O servidor normal não tem essa porta nem opção que a ative.
+
+## Celular Android de verdade
+
+A emulação do Playwright usa o motor do computador. Ela não mostra a barra do navegador, o teclado do sistema, o gesto de voltar nem o modo escuro forçado. Para conferir em um aparelho, veja [LOCAL_NETWORK.md](LOCAL_NETWORK.md#android-pelo-cabo).
+
+Conferido em 19/12/2026 em um Galaxy A55 (Android 17, Chrome 159), com toques reais enviados pelo ADB:
+
+| O quê | Resultado |
+| --- | --- |
+| Criar sala, iniciar, lançar, comprar, encerrar, pagar aluguel, dispensar carta, vencer | Passou |
+| Construir, hipotecar com confirmação, resgatar | Passou |
+| Leilão com o teclado aberto, negociação enviada e aceita | Passou |
+| Percurso com o dedo, tabuleiro ampliado e arrastado | Passou |
+| Pinça | Passou, com dois dedos simulados no Chrome do aparelho |
+| Gesto de voltar, puxar para recarregar | Passou |
+| Em pé, deitado e tela cheia | Passou. O giro foi pedido pela página, não girando o aparelho |
+| Túnel cortado e servidor reiniciado no meio da partida | Passou |
+| Fluidez ao lançar e andar | 16,7 ms por quadro na mediana, nenhum acima de 50 ms |
+
+Não conferido no aparelho: outros modelos, partida por Wi-Fi ou rede móvel, e partida no Samsung Internet. Neste último só a página inicial foi aberta: o modo escuro dele repinta o jogo. Vender construções, sair da detenção e resolver dívida pelo celular só têm teste emulado.
 
 ## Ao mudar algo
 

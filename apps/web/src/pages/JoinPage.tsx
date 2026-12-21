@@ -1,4 +1,4 @@
-import { NAME_MAX_LENGTH, type RoomPreview } from '@rota/shared';
+import { NAME_MAX_LENGTH, type RemovalReason, type RoomPreview } from '@rota/shared';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Logo } from '../components/art/Logo';
 import { PawnIcon } from '../components/art/PawnIcon';
@@ -8,6 +8,12 @@ import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
 import { RequestError, joinRoom, peekRoom, resumeRoom } from '../services/client';
 import { lastName, savedSession } from '../services/sessionStorage';
+import { useClient } from '../services/store';
+
+const REMOVALS: Record<RemovalReason, string> = {
+  KICKED: 'O anfitrião tirou você desta sala.',
+  IDLE: 'A mesa seguiu sem você, depois de esperar uma jogada por tempo demais.',
+};
 
 type Lookup = { status: 'loading' } | { status: 'found'; preview: RoomPreview } | { status: 'error'; message: string };
 
@@ -37,6 +43,7 @@ export function JoinPage({ code }: { code: string }) {
   const [name, setName] = useState(lastName);
   const { pending, run } = useAsync();
   const previous = savedSession(code);
+  const removal = useClient((state) => (state.removal?.code === code ? state.removal.reason : null));
 
   // `attempt` muda a cada entrada recusada: a mesa pode ter enchido ou começado desde a última olhada.
   const [attempt, setAttempt] = useState(0);
@@ -83,6 +90,11 @@ export function JoinPage({ code }: { code: string }) {
 
   return (
     <Shell>
+      {removal && (
+        <p role="alert" className="mb-4 border-2 border-coral px-3 py-2 leading-snug font-bold text-coral">
+          {REMOVALS[removal]}
+        </p>
+      )}
       <h1 className="text-2xl leading-tight font-extrabold">Mesa de {preview.hostName}</h1>
       <p className="mt-1 text-sm font-semibold text-tinta-media">
         {settingsSummary(preview.settings)}.{' '}

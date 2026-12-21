@@ -57,6 +57,27 @@ export function AbsentNotice({ playerId, name }: { playerId: string; name: strin
   );
 }
 
+/** Conectado, mas sem agir. Só aparece quando a mesa já pode decidir. */
+function IdleNotice({ playerId, name }: { playerId: string; name: string }) {
+  const { pending, run } = useAsync();
+  return (
+    <div className="sobre-papel w-full max-w-sm rounded-xl border-2 border-tinta bg-papel p-4 text-center text-tinta">
+      <p className="font-bold">{name} está sem agir</p>
+      <p className="mt-1 text-sm leading-snug text-tinta-media">
+        Vocês podem continuar esperando ou seguir em frente. Os bens voltam ao banco.
+      </p>
+      <button
+        type="button"
+        className="botao botao-coral botao-compacto mt-3"
+        disabled={pending}
+        onClick={() => run(() => removeAbsent(playerId))}
+      >
+        Seguir sem {name}
+      </button>
+    </div>
+  );
+}
+
 export function WaitingPanel() {
   const game = useGame();
   const myId = useMyId();
@@ -65,8 +86,11 @@ export function WaitingPanel() {
   const isAbsent = useClient(
     (state) => state.room?.players.find((player) => player.id === actingId)?.connected === false,
   );
+  const idleAt = useClient((state) => state.idleAt);
+  const now = useServerNow(1_000);
   if (!acting) return null;
   if (isAbsent) return <AbsentNotice playerId={acting.id} name={acting.name} />;
+  if (idleAt !== null && now >= idleAt) return <IdleNotice playerId={acting.id} name={acting.name} />;
   return (
     <div className="text-center">
       <p className="text-lg font-semibold">{activity(game, acting.name)}</p>

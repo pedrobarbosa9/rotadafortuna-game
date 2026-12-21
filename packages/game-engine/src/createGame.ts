@@ -18,6 +18,7 @@ import { createTimer } from './core/timer';
 import { START_POSITION } from './data/board';
 import { cardIdsOfDeck } from './data/cards';
 import { TITLES } from './data/titles';
+import { renewTurnTimer } from './rules/timeout';
 import { settle, startTurn } from './rules/turn';
 
 export interface GameSetup {
@@ -91,6 +92,7 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
     debts: [],
     trades: [],
     clock: setup.timeLimitMs === null ? null : createTimer(setup.timeLimitMs, context.now),
+    turnTimer: null,
     version: 0,
     step: 0,
     eventSeq: 0,
@@ -105,5 +107,6 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
   draft.emit({ type: 'GAME_STARTED', order, startingCash: economy.startingCash });
   startTurn(draft, order[0]!);
   settle(draft);
+  renewTurnTimer(draft);
   return draft.finish();
 }

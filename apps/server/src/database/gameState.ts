@@ -107,7 +107,15 @@ const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
       hotelStock: count,
       maxJailAttempts: count,
       doublesToJail: count,
-      auction: z.looseObject({ openingBid: money, minIncrement: money, initialMs: count, extendMs: count }),
+      decisionMs: count,
+      auction: z.looseObject({
+        openingBid: money,
+        minIncrement: money,
+        initialMs: count,
+        extendMs: count,
+        fullExtendBids: count,
+        lateExtendMs: count,
+      }),
     }),
   }),
   phase: z.enum([
@@ -135,6 +143,7 @@ const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
       propertyId: id,
       highestBid: z.looseObject({ playerId: id, amount: money }).nullable(),
       activeBidders: z.array(id),
+      bids: count.default(0),
       timer,
     })
     .nullable()
@@ -159,6 +168,7 @@ const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     )
     .default([]),
   clock: timer.nullable().default(null),
+  turnTimer: timer.nullable().default(null),
   version: count,
   step: count,
   eventSeq: count,
@@ -198,10 +208,13 @@ function fillFromGameData(state: StoredState): StoredState {
   // Cada partida guarda a própria economia. Um parâmetro que não existia entra com o valor atual do modo.
   const current = isRecord(ruleset) ? Object.values(RULESETS).find((item) => item.id === ruleset.id) : undefined;
   const economy = isRecord(ruleset) && isRecord(ruleset.economy) ? ruleset.economy : null;
+  const completed = current && economy
+    ? { ...current.economy, ...economy, auction: { ...current.economy.auction, ...(isRecord(economy.auction) ? economy.auction : {}) } }
+    : null;
   const free = Object.fromEntries(TITLES.map(({ id: title }) => [title, { ownerId: null, mortgaged: false, level: 0 }]));
   return {
     ...state,
-    ...(current && economy ? { ruleset: { ...current, ...(ruleset as StoredState), economy: { ...current.economy, ...economy } } } : {}),
+    ...(completed ? { ruleset: { ...current, ...(ruleset as StoredState), economy: completed } } : {}),
     // Título que entrou no tabuleiro depois: livre, como qualquer outro que ninguém comprou.
     ...(isRecord(properties) ? { properties: { ...free, ...properties } } : {}),
   };

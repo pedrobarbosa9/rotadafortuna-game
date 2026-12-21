@@ -1,8 +1,8 @@
-import type { GameAction, GameView, Money, PlayerId, PropertyId, Trade, TradeId, TradeSide } from '@rota/shared';
+import type { GameAction, GameView, GroupId, Money, PlayerId, PropertyId, Trade, TradeId, TradeSide } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { RuleError, assertAllowed, type Violation } from '../core/errors';
-import { getPlayer, getProperty, isActive, isBlockedByBuildings, transferFee } from '../core/selectors';
-import { findTitle } from '../data/titles';
+import { getPlayer, getProperty, isActive, isBlockedByBuildings, ownsGroup, transferFee } from '../core/selectors';
+import { GROUPS, findTitle, landsOfGroup } from '../data/titles';
 
 export const MAX_OPEN_TRADES_PER_PLAYER = 3;
 
@@ -19,6 +19,23 @@ function mortgagedAmong(state: GameView, ids: PropertyId[]): PropertyId[] {
 /** Taxa de cartório devida por quem recebe os títulos hipotecados de um lado da troca. */
 export function tradeFees(state: GameView, received: TradeSide): Money {
   return mortgagedAmong(state, received.propertyIds).reduce((sum, id) => sum + transferFee(state, id), 0);
+}
+
+/**
+ * Grupos que a troca completa, e para quem. Só avisa: as regras não proíbem. Com hipoteca no grupo, o aluguel só
+ * dobra depois do resgate, mas o que muda a mesa é ele ter ficado inteiro com uma pessoa.
+ */
+export function groupsCompletedByTrade(state: GameView, terms: TradeTerms): { playerId: PlayerId; groupId: GroupId }[] {
+  const { fromId, toId, offer, request } = terms;
+  const ownerAfter = (id: PropertyId): PlayerId | null => {
+    if (offer.propertyIds.includes(id)) return toId;
+    return request.propertyIds.includes(id) ? fromId : getProperty(state, id).ownerId;
+  };
+  return [fromId, toId].flatMap((playerId) =>
+    GROUPS.filter(
+      ({ id }) => !ownsGroup(state, playerId, id) && landsOfGroup(id).every((land) => ownerAfter(land.id) === playerId),
+    ).map(({ id }) => ({ playerId, groupId: id })),
+  );
 }
 
 function checkSide(state: GameView, ownerId: PlayerId, side: TradeSide): Violation {

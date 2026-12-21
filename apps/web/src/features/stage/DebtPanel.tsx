@@ -1,4 +1,4 @@
-import { getTitle, getTurnActions, unpayableAmount } from '@rota/game-engine';
+import { getTitle, getTurnActions, liquidationValue, unpayableAmount } from '@rota/game-engine';
 import { formatMoney } from '@rota/shared';
 import { useState } from 'react';
 import { ConfirmTap } from '../../components/ConfirmTap';
@@ -47,6 +47,12 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
             </li>
           ))}
         </ul>
+      )}
+      {missing > 0 && !declareBankruptcy.allowed && (
+        <p className="mt-2 text-sm leading-snug text-tinta-media">
+          Vendendo e hipotecando tudo, você chega a {formatMoney(me.cash + liquidationValue(game, me.id))}. Dá para pagar, por
+          isso ainda não é possível declarar falência.
+        </p>
       )}
       {declareBankruptcy.allowed && (
         <p className="mt-3 text-sm leading-snug">

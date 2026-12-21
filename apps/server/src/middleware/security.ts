@@ -16,8 +16,8 @@ export const securityHeaders: RequestHandler = (_request, response, next) => {
   response.set({
     'Content-Security-Policy': CONTENT_SECURITY_POLICY,
     'X-Content-Type-Options': 'nosniff',
-    // O código da sala está na URL: não vazar para outros sites.
-    'Referrer-Policy': 'same-origin',
+    // O código da sala está na URL: não vai em pedido nenhum, nem para o próprio servidor ou o proxy registrarem.
+    'Referrer-Policy': 'no-referrer',
   });
   next();
 };

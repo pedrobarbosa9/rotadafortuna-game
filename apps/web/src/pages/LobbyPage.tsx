@@ -1,5 +1,6 @@
 import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
 import { Check, Copy, Crown, LogOut, WifiOff } from 'lucide-react';
+import { ConfirmTap } from '../components/ConfirmTap';
 import { Logo } from '../components/art/Logo';
 import { PawnIcon } from '../components/art/PawnIcon';
 import { PLAYER_HEX } from '../components/art/palette';
@@ -8,7 +9,7 @@ import { PieceEditor } from '../features/lobby/PieceEditor';
 import { SettingsEditor } from '../features/lobby/SettingsEditor';
 import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
-import { leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
+import { kickPlayer, leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
 import { copyInvite } from '../services/share';
 
 export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
@@ -45,7 +46,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
       <ColorNotice />
 
       {/* Em coluna única, os blocos são irmãos: assim o de iniciar pode ficar preso ao rodapé. */}
-      <div className="mt-4 grid items-start gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[1.1fr_1fr]">
+      <div className="mt-4 grid grid-cols-1 items-start gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[1.1fr_1fr]">
         <div className="contents lg:block lg:space-y-5">
           <section className="rounded-xl bg-ouro p-4 text-tinta sm:p-5">
             <h1 className="font-bold">Código para convidar</h1>
@@ -61,14 +62,14 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
           </section>
 
           <section aria-label="Participantes">
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {room.players.map((player) => (
                 <Seat
                   key={player.id}
                   player={player}
                   isHost={player.id === room.hostId}
                   isMe={player.id === myId}
-                  canFree={isHost && !player.connected}
+                  canRemove={isHost && player.id !== myId}
                 />
               ))}
               {Array.from({ length: vacancies }, (_, i) => (
@@ -139,10 +140,10 @@ interface SeatProps {
   player: RoomPlayerView;
   isHost: boolean;
   isMe: boolean;
-  canFree: boolean;
+  canRemove: boolean;
 }
 
-function Seat({ player, isHost, isMe, canFree }: SeatProps) {
+function Seat({ player, isHost, isMe, canRemove }: SeatProps) {
   const { pending, run } = useAsync();
   const status = !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
   return (
@@ -164,7 +165,14 @@ function Seat({ player, isHost, isMe, canFree }: SeatProps) {
           {status}
         </p>
       </div>
-      {canFree && (
+      {canRemove && player.connected && (
+        <ConfirmTap className="botao botao-papel botao-compacto" disabled={pending} onConfirm={() => run(() => kickPlayer(player.id))}>
+          <span>
+            Remover<span className="sr-only"> {player.name}</span>
+          </span>
+        </ConfirmTap>
+      )}
+      {canRemove && !player.connected && (
         <button
           type="button"
           className="botao botao-papel botao-compacto"

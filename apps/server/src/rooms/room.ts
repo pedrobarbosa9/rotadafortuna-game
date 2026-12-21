@@ -25,6 +25,8 @@ export interface Member {
   /** Conexão atual. A identidade é o id + token; o socket é descartável. */
   socketId: string | null;
   disconnectedAt: number | null;
+  /** Quanto a mesa já esperou por esta pessoa desde a última ação dela, somando turnos. Não vai para o banco. */
+  waitedMs: number;
 }
 
 /** Quantos eventos recentes vão junto com o estado em uma (re)conexão. */
@@ -45,6 +47,8 @@ export class Room {
   lastActivityAt = Date.now();
   /** Saiu da memória. Quem ainda tiver esta referência precisa buscar a sala de novo. */
   isDiscarded = false;
+  /** Quem a mesa espera agora, e desde quando. */
+  waiting: { playerId: PlayerId; since: number } | null = null;
   /** Uma gravação falhou sem dizer se valeu. O banco precisa ser consultado antes da próxima jogada. */
   needsReconciliation = false;
 

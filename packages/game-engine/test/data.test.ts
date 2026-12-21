@@ -1,6 +1,6 @@
 import { formatMoney, type CardEffect } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
-import { BOARD, CARDS, COMPANIES, GROUPS, LANDS, getTitle, landsOfGroup } from '../src';
+import { BOARD, CARDS, COMPANIES, GROUPS, LANDS, getTitle, landsOfGroup, nextCompanyPosition } from '../src';
 
 const countKind = (kind: string): number => BOARD.filter((space) => space.kind === kind).length;
 
@@ -80,6 +80,21 @@ describe('cartas', () => {
     for (const card of CARDS) {
       for (const value of valuesOf(card.effect)) expect(card.text).toContain(value.replace('\u00a0', ' '));
       expect(card.keepable).toBe(card.effect.type === 'JAIL_PASS');
+    }
+  });
+
+  it('avisam do salário sempre que o caminho pode passar pelo Início, e só então', () => {
+    const destinationOf = (effect: CardEffect, from: number): number | null => {
+      if (effect.type === 'ADVANCE_TO') return effect.position;
+      return effect.type === 'ADVANCE_TO_NEAREST_COMPANY' ? nextCompanyPosition(from) : null;
+    };
+    for (const card of CARDS) {
+      const origins = BOARD.filter((space) => space.kind === 'EVENT' && space.deck === card.deck).map(({ position }) => position);
+      const canPassStart = origins.some((from) => {
+        const to = destinationOf(card.effect, from);
+        return to !== null && to <= from;
+      });
+      expect(/receba o salário/i.test(card.text), card.name).toBe(canPassStart);
     }
   });
 });

@@ -1,4 +1,4 @@
-import { actingPlayerId, getTitle, hasManagementOptions } from '@rota/game-engine';
+import { actingPlayerId, contenders, getTitle, hasManagementOptions } from '@rota/game-engine';
 import type { BoardSpace, PlayerId } from '@rota/shared';
 import { Expand, Handshake, History, ScrollText, Store, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -10,6 +10,7 @@ import { RouteStrip } from '../board/RouteStrip';
 import { HistoryPanel } from '../history/HistoryPanel';
 import { PlayerList } from '../players/PlayerList';
 import { ActionPanel } from '../stage/ActionPanel';
+import { DeadlineNotice } from '../stage/DeadlineNotice';
 import { RecentSummary, TableDice, TurnPlate } from '../stage/TurnHeader';
 import { ManageSheet, type Task } from '../titles/ManageSheet';
 import type { TradeDraft } from '../trade/TradeBuilder';
@@ -90,7 +91,9 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
               {offers === 1 ? 'Ver proposta recebida' : `Ver ${offers} propostas recebidas`}
             </button>
           )}
-          <div className="relative flex min-h-0 w-full items-end justify-center">
+          <DeadlineNotice />
+          {/* Em coluna, para o painel que não couber encolher e rolar por dentro, em vez de sair pelo topo da tela. */}
+          <div className="relative flex min-h-0 w-full flex-col items-center justify-end">
             <ActionPanel
               onTrade={() => openTrade()}
               onShowResult={showResult}
@@ -170,7 +173,7 @@ function useDecisionNotice(): void {
   const game = useGame();
   const myId = useMyId();
   const { auction } = game;
-  const auctionId = auction?.activeBidders.includes(myId) ? auction.propertyId : null;
+  const auctionId = auction && contenders(game).includes(myId) ? auction.propertyId : null;
   const isMine = actingPlayerId(game) === myId;
   useEffect(() => {
     // Só quando a situação muda; abrir uma janela durante a própria vez não é novidade.

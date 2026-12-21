@@ -29,7 +29,9 @@ npm start
 
 O terminal mostra o endereço para os outros aparelhos. O passo a passo, com firewall, roteiro de teste e solução de problemas, está em [docs/LOCAL_NETWORK.md](docs/LOCAL_NETWORK.md).
 
-**Pela internet.** Ainda não está publicado. O que falta, o que escolher e os riscos estão em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Não abra a porta do seu roteador para isso.
+**Com quem está em outra casa.** Um túnel da Cloudflare leva o jogo até lá sem abrir a porta do roteador. Leia antes [o que acontece se ele cair](docs/LOCAL_NETWORK.md#pela-internet-com-túnel-da-cloudflare).
+
+**Publicado na internet.** Ainda não está. O que falta, o que escolher e os riscos estão em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Não abra a porta do seu roteador para isso.
 
 ## Comandos
 
@@ -42,13 +44,17 @@ O terminal mostra o endereço para os outros aparelhos. O passo a passo, com fir
 | `npm run test:e2e:partida` | Uma partida completa pela interface, com quedas e reinícios |
 | `npm run check` | Tipos, lint, testes e build |
 | `npm run simulate -- 150` | Mede o equilíbrio com partidas entre bots |
+| `npm run start:log` | O mesmo que `npm start`, guardando em `data/logs` o que o servidor escreve e por que ele parou |
 | `npm run db:backup` | Copia o banco, mesmo com o servidor ligado |
+| `npm run db:restore -- copia.db` | Volta o banco para uma cópia, com o jogo desligado |
 
 ## Configuração
 
 Tudo tem valor padrão. Para mudar, copie `.env.example` para `.env`.
 
-As partidas ficam em `data/rota.db`. Salas paradas por 30 dias são apagadas.
+As partidas ficam em `data/rota.db`. Salas paradas por 30 dias são apagadas, e lobbies em que nada começou, em 24 horas.
+
+Cada envio à `main` e cada pull request rodam `npm run check` e `npm audit` no GitHub (`.github/workflows/ci.yml`).
 
 ## Documentação
 

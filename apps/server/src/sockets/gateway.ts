@@ -6,12 +6,13 @@ import {
   historySchema,
   joinRoomSchema,
   peekRoomSchema,
-  removeAbsentSchema,
   resumeRoomSchema,
   roomSettingsSchema,
+  targetPlayerSchema,
   updatePlayerSchema,
   type Ack,
   type ClientToServerEvents,
+  type RemovalReason,
   type ServerToClientEvents,
   type Session,
 } from '@rota/shared';
@@ -112,13 +113,14 @@ export function createGateway(
     gameChanged: (room, events) => {
       if (!room.game) return;
       const { game, highlights } = room;
-      io.to(room.id).emit('game:update', { state: toPublicState(game), events, highlights, serverNow: Date.now() });
+      const idleAt = games.idleAt(room);
+      io.to(room.id).emit('game:update', { state: toPublicState(game), events, highlights, idleAt, serverNow: Date.now() });
     },
     presence: (room, playerId, kind) => void io.to(room.id).emit('player:presence', { playerId, kind }),
   };
 
   const store = new RoomStore(repository);
-  const games = new GameService(repository, broadcaster, rng);
+  const games = new GameService(repository, broadcaster, rng, config.idleGraceMs);
   const rooms = new RoomService(store, repository, games, broadcaster, config);
 
   const factor = config.rateLimitFactor;
@@ -163,12 +165,18 @@ export function createGateway(
     await socket.join(room.id);
   }
 
-  function dropReplacedSocket(socketId: string | null, room: Room): void {
+  /** A página continua aberta, mas não representa mais ninguém: `farewell` diz a ela por quê. */
+  function dropSocket(socketId: string | null, room: Room, farewell: (socket: GameSocket) => void): void {
     const old = socketId ? io.sockets.sockets.get(socketId) : undefined;
     if (!old) return;
     old.data.identity = undefined;
     void old.leave(room.id);
-    old.emit('session:replaced');
+    farewell(old);
+  }
+
+  /** `remove` devolve o socket de quem perdeu o lugar com a página aberta. */
+  async function removeFrom(room: Room, reason: RemovalReason, remove: () => Promise<string | null>): Promise<void> {
+    dropSocket(await remove(), room, (removed) => removed.emit('session:removed', { reason }));
   }
 
   /** Mensagens em atendimento e saídas de sala ainda sem gravar. O desligamento espera por elas. */
@@ -287,7 +295,7 @@ export function createGateway(
       const previous = socket.data.identity;
       const session = await store.run(code, async (room) => {
         const { member, replacedSocketId } = await rooms.resume(room, token, socket.id);
-        dropReplacedSocket(replacedSocketId, room);
+        dropSocket(replacedSocketId, room, (old) => old.emit('session:replaced'));
         await bind(socket, room, member);
         return toSession(room, member);
       });
@@ -309,8 +317,11 @@ export function createGateway(
     on('player:update', updatePlayerSchema, (changes) =>
       inRoom((room, playerId) => rooms.updatePlayer(room, playerId, changes)),
     );
-    on('player:remove-absent', removeAbsentSchema, ({ playerId: targetId }) =>
-      inRoom((room, playerId) => rooms.removeAbsent(room, playerId, targetId)),
+    on('player:remove-absent', targetPlayerSchema, ({ playerId: targetId }) =>
+      inRoom((room, playerId) => removeFrom(room, 'IDLE', () => rooms.removeAbsent(room, playerId, targetId))),
+    );
+    on('player:kick', targetPlayerSchema, ({ playerId: targetId }) =>
+      inRoom((room, playerId) => removeFrom(room, 'KICKED', () => rooms.kick(room, playerId, targetId))),
     );
     register('room:rematch', null, () => inRoom((room, playerId) => rooms.rematch(room, playerId)));
     register('game:start', null, () => inRoom((room, playerId) => rooms.start(room, playerId)));

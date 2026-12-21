@@ -57,7 +57,9 @@ export function AuctionPanel() {
           </p>
         </div>
       </div>
-      {passBid.allowed ? (
+      {passBid.allowed && !bid.allowed ? (
+        <p className="mt-2 text-sm text-tinta-media">Seu saldo não cobre o próximo lance. A disputa segue sem você.</p>
+      ) : passBid.allowed ? (
         <>
           <div className="mt-3 grid grid-cols-3 gap-2 deitado:mt-2 deitado:grid-cols-4 mesa:flex mesa:flex-wrap mesa:justify-center">
             {QUICK_RAISES.map((raise) => minimum + raise)
@@ -82,11 +84,7 @@ export function AuctionPanel() {
               Sair do leilão
             </button>
           </div>
-          {bid.allowed ? (
-            <CustomBid minimum={minimum} cash={cash} locked={locked} onBid={(amount) => send({ type: 'BID', amount })} />
-          ) : (
-            <p className="mt-2 text-sm text-tinta-media">{bid.reason}</p>
-          )}
+          <CustomBid minimum={minimum} cash={cash} locked={locked} onBid={(amount) => send({ type: 'BID', amount })} />
         </>
       ) : (
         <p className="mt-2 text-sm text-tinta-media">{passBid.reason} Aguarde o fim da disputa.</p>

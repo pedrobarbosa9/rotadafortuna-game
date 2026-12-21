@@ -28,6 +28,36 @@ export default tseslint.config(
     },
   },
   {
+    // As salas dividem uma conexão com o SQLite, e o adaptador só isola transações entre si: uma escrita avulsa
+    // cairia na transação de outra sala e poderia ser desfeita junto com ela.
+    files: ['apps/server/src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: [
+            "CallExpression[callee.property.name=/^(create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany)$/]",
+            ":matches([callee.object.object.name='db'], [callee.object.object.property.name='db'])",
+            ":not(CallExpression[callee.property.name='$transaction'] *)",
+          ].join(''),
+          message: 'Escrita no banco só dentro de $transaction. Veja docs/ARCHITECTURE.md, "Toda escrita em transação".',
+        },
+        {
+          selector: "CallExpression[callee.property.name=/^\\$executeRaw/]:not(CallExpression[callee.property.name='$transaction'] *)",
+          message: 'Escrita no banco só dentro de $transaction. Veja docs/ARCHITECTURE.md, "Toda escrita em transação".',
+        },
+        {
+          selector: "TaggedTemplateExpression[tag.property.name=/^\\$executeRaw/]:not(CallExpression[callee.property.name='$transaction'] *)",
+          message: 'Escrita no banco só dentro de $transaction. Veja docs/ARCHITECTURE.md, "Toda escrita em transação".',
+        },
+        {
+          selector: "CallExpression[callee.property.name='$transaction'] > ArrayExpression[elements.length=1]",
+          message: 'O Prisma executa uma lista de um item sem abrir transação. Use a forma com função.',
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },

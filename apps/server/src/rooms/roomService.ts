@@ -14,7 +14,7 @@ import type { GameService } from '../game/gameService';
 import { AppError } from '../services/errors';
 import { hashToken, newId, newRoomCode, newToken } from '../services/identity';
 import { logError } from '../services/log';
-import { isOffensiveName } from '../services/nicknames';
+import { isOffensiveName, looksLike } from '../services/nicknames';
 import type { Broadcaster } from './broadcaster';
 import { Room, type Member } from './room';
 import type { RoomStore } from './roomStore';
@@ -25,9 +25,6 @@ export interface RoomServiceOptions {
   abandonGraceMs: number;
   hostGraceMs: number;
 }
-
-const sameName = (a: string, b: string): boolean =>
-  a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }) === 0;
 
 /** Ciclo de vida da sala: quem entra, quem sai, quem manda e quando a partida começa. */
 export class RoomService {
@@ -87,6 +84,8 @@ export class RoomService {
     room.lastActivityAt = Date.now();
     await this.bestEffort('anfitrião', room, () => this.ensureHost(room));
     this.broadcaster.roomChanged(room);
+    // Os outros tinham um prazo de espera que não vale mais.
+    if (this.games.restartWaiting(room, member.id)) this.broadcaster.gameChanged(room, []);
     if (previous === null && room.status === 'PLAYING') {
       this.broadcaster.presence(room, member.id, 'RECONNECTED');
     }
@@ -136,20 +135,36 @@ export class RoomService {
   }
 
   /**
-   * Política de abandono. No lobby, o anfitrião libera a vaga de quem caiu. Na partida,
-   * qualquer participante pode fazê-lo depois do prazo de espera. Nunca é automático.
+   * Política de abandono. No lobby, o anfitrião libera a vaga de quem caiu. Na partida, qualquer participante
+   * pode fazê-lo depois do prazo de espera, seja de quem caiu, seja de quem está conectado e não age. Nunca é
+   * automático. Devolve o socket de quem ainda estava com a página aberta.
    */
-  async removeAbsent(room: Room, requesterId: PlayerId, targetId: PlayerId): Promise<void> {
+  async removeAbsent(room: Room, requesterId: PlayerId, targetId: PlayerId): Promise<string | null> {
     const target = room.findMember(targetId);
-    if (!target || target.disconnectedAt === null || target.socketId !== null) {
-      throw new AppError('NOT_ALLOWED', 'Esse jogador está conectado.');
-    }
-    if (room.status === 'LOBBY') {
+    if (!target) throw new AppError('NOT_ALLOWED', 'Esse jogador já saiu.');
+    const { socketId } = target;
+    if (socketId !== null || target.disconnectedAt === null) {
+      const idleAt = room.waiting?.playerId === targetId ? this.games.idleAt(room) : null;
+      if (idleAt === null || Date.now() < idleAt) {
+        throw new AppError('NOT_ALLOWED', 'Esse jogador está conectado e ainda tem tempo para agir.');
+      }
+    } else if (room.status === 'LOBBY') {
       this.assertHost(room, requesterId);
     } else if (Date.now() < target.disconnectedAt + this.options.abandonGraceMs) {
       throw new AppError('NOT_ALLOWED', 'Espere o prazo de reconexão terminar antes de remover esse jogador.');
     }
     await this.leave(room, targetId);
+    return socketId;
+  }
+
+  /** O anfitrião tira alguém do lobby. Nada impede a pessoa de entrar de novo com o código: não há contas. */
+  async kick(room: Room, requesterId: PlayerId, targetId: PlayerId): Promise<string | null> {
+    this.assertLobby(room);
+    this.assertHost(room, requesterId);
+    if (targetId === requesterId) throw new AppError('NOT_ALLOWED', 'Para sair, use "Sair da sala".');
+    const { socketId } = this.requireMember(room, targetId, 'Esse jogador já saiu.');
+    await this.leave(room, targetId);
+    return socketId;
   }
 
   async updatePlayer(room: Room, playerId: PlayerId, changes: PlayerChanges): Promise<void> {
@@ -252,6 +267,7 @@ export class RoomService {
       hasLeft: false,
       socketId,
       disconnectedAt: null,
+      waitedMs: 0,
     };
   }
 
@@ -295,10 +311,10 @@ export class RoomService {
     return true;
   }
 
-  private requireMember(room: Room, playerId: PlayerId): Member {
+  private requireMember(room: Room, playerId: PlayerId, otherwise?: string): Member {
     const member = room.findMember(playerId);
-    if (!member) throw new AppError('NOT_IN_ROOM', 'Você não está nesta sala.');
-    return member;
+    if (member) return member;
+    throw otherwise ? new AppError('NOT_ALLOWED', otherwise) : new AppError('NOT_IN_ROOM', 'Você não está nesta sala.');
   }
 
   private assertHost(room: Room, playerId: PlayerId): void {
@@ -318,7 +334,7 @@ export class RoomService {
   /** Livre na sala e aceitável para quem vai dividir a mesa. */
   private assertNameIsUsable(room: Room, name: string, exceptId?: PlayerId): void {
     this.assertNameIsPolite(name);
-    if (room.present.some((member) => member.id !== exceptId && sameName(member.name, name))) {
+    if (room.present.some((member) => member.id !== exceptId && looksLike(member.name, name))) {
       throw new AppError('NAME_TAKEN', 'Já há alguém com esse apelido na sala. Escolha outro.');
     }
   }

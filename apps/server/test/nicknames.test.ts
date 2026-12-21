@@ -1,6 +1,6 @@
 import { playerNameSchema } from '@rota/shared';
 import { afterEach, describe, expect, it } from 'vitest';
-import { isOffensiveName } from '../src/services/nicknames';
+import { isOffensiveName, looksLike } from '../src/services/nicknames';
 import { TestServer } from './harness';
 
 describe('filtro de apelidos', () => {
@@ -27,6 +27,8 @@ describe('apelido que se lê na mesa', () => {
     ['nome com seletor de variação', 'João\uFE0F'],
     ['nome com espaço de largura zero', 'Jo\u200Bão'],
     ['nome com inversão da direção do texto', '\u202EJoão'],
+    ['nome com qualquer outro controle de direção', 'Jo\u2066ã\u2069o'],
+    ['nome com espaço estreito que não quebra, que vira espaço comum', '\u202F\u202F'],
     ['acentos empilhados', `Jo${PILE}`],
     ['três acentos além do que a letra já tem', 'a\u0336\u0315\u0321na'],
     ['só acentos', '\u0301\u0301\u0301'],
@@ -39,6 +41,42 @@ describe('apelido que se lê na mesa', () => {
     'Ana', 'João', 'Jo\u0061\u0303o', 'Zé 10', 'J.', '10', 'Mª Clara', 'Zé 2º', "D'Ávila", 'Maria-Clara', 'Nguyễn', 'Ệ Ễ',
     '李小龙', '홍길동', 'Иван', 'محمد', 'हूँ मैं', 'ที่นี่',
   ])('aceita %s', (name) => expect(playerNameSchema.parse(name)).toBe(name.normalize('NFC')));
+});
+
+describe('apelido que passaria por outro', () => {
+  // As letras trocadas vão por código: na tela, o par parece repetido.
+  it.each([
+    ['caixa', 'Ana', 'ANA'],
+    ['acento', 'João', 'Joao'],
+    ['acento em duas partes', 'João', 'Jo\u0061\u0303o'],
+    ['largura dupla', 'Ana', '\uFF21\uFF4E\uFF41'],
+    ['letra matemática', 'Ana', '\u{1D400}na'],
+    ['cirílico no lugar do latino', 'Ana', '\u0410n\u0430'],
+    ['grego no lugar do latino', 'Beto', '\u0392et\u03BF'],
+    ['i maiúsculo no lugar do L', 'lara', 'Iara'],
+    ['um no lugar do L', 'lara', '1ara'],
+    ['zero no lugar do O maiúsculo', 'OTTO', '0TT0'],
+  ])('confunde por %s', (_what, a, b) => {
+    expect(looksLike(a, b)).toBe(true);
+    expect(looksLike(b, a)).toBe(true);
+  });
+
+  it.each([
+    ['Lara', 'Iara'], ['Ana', 'Anna'], ['Bia', 'Bio'], ['Carla', 'Cariá'], ['Zé 1', 'Zé 2'], ['Иван', 'Иво'], ['Lia', 'Lea'], ['Eli', 'Ela'],
+  ])('não confunde %s com %s', (a, b) => expect(looksLike(a, b)).toBe(false));
+
+  it('é recusado na sala, ao entrar e ao trocar de apelido', async () => {
+    const server = await new TestServer().start();
+    try {
+      const [ana, bia] = [await server.client(), await server.client()];
+      const code = await ana.create('Ana');
+      expect(await bia.refused('room:join', { code, name: '\u0410n\u0430' })).toBe('NAME_TAKEN');
+      await bia.join(code, 'Bia');
+      expect(await bia.refused('player:update', { name: 'An\u0430' })).toBe('NAME_TAKEN');
+    } finally {
+      await server.stop();
+    }
+  });
 });
 
 describe('apelido ofensivo no servidor', () => {

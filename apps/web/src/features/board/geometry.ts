@@ -1,9 +1,11 @@
 import { BOARD_SIZE, JAIL_POSITION } from '@rota/game-engine';
 
-/** Medidas em cqw (1% da largura do tabuleiro). Espelham os valores de board.css. */
-const PADDING = 0.7;
-const GAP = 0.22;
-const CORNER_FR = 1.55;
+/**
+ * Medidas da grade de board.css, em cqw (1% da largura do tabuleiro). Os cantos são frações de uma casa, e a cela,
+ * do canto. Um teste lê o CSS e acusa se os dois se separarem: os peões flutuariam fora das casas.
+ */
+export const GRID = { padding: 0.7, gap: 0.22, corner: 1.55, cell: 0.7 } as const;
+const { padding: PADDING, gap: GAP, corner: CORNER_FR } = GRID;
 const UNIT = (100 - PADDING * 2 - GAP * 10) / (CORNER_FR * 2 + 9);
 const CORNER = UNIT * CORNER_FR;
 
@@ -88,7 +90,9 @@ export function pawnSpot(position: number, index: number, count: number, jailed:
   if (position === JAIL_POSITION && !jailed) return visitorSpot(index, rect);
 
   // Nos cantos há espaço para uma grade; detidos ocupam só a área da cela.
-  const area = jailed ? { ...rect, y: rect.y + rect.height * 0.3, width: rect.width * 0.7, height: rect.height * 0.6 } : rect;
+  // Os últimos 10% da altura são o letreiro.
+  const cell = { ...rect, y: rect.y + rect.height * (1 - GRID.cell), width: rect.width * GRID.cell, height: rect.height * (GRID.cell - 0.1) };
+  const area = jailed ? cell : rect;
   const columns = Math.min(count, count > 4 ? 3 : 2);
   const rows = Math.ceil(count / columns);
   return {

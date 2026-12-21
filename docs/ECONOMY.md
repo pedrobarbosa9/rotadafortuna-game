@@ -25,19 +25,38 @@ Cada partida guarda uma cópia dos parâmetros gerais no próprio estado. Mudar 
 
 ## Equilíbrio medido
 
-`npm run simulate -- 150` roda partidas completas entre bots. Resultado registrado em 19/12/2026, modo tradicional:
+`npm run simulate -- 150` roda partidas completas entre bots. Com 150 por linha, diferenças de até uns 8 pontos entre assentos são ruído. As tabelas abaixo têm 2.000 partidas por linha, de 21/12/2026, e nelas o ruído é de uns 2 pontos.
+
+**Com leilão, até restar um:**
 
 | Jogadores | Partidas que terminam | Turnos (mediana) | Vitórias por assento |
 | --- | --- | --- | --- |
-| 2 | 100% | 207 | 57% 43% |
-| 3 | 100% | 234 | 37% 39% 25% |
-| 4 | 97% | 245 | 30% 22% 25% 23% |
-| 5 | 95% | 260 | 22% 20% 13% 23% 22% |
-| 6 | 90% | 284 | 18% 22% 16% 13% 16% 15% |
+| 2 | 100% | 167 | 50% 50% |
+| 3 | 100% | 222 | 36% 33% 31% |
+| 4 | 99% | 240 | 26% 26% 26% 22% |
+| 5 | 97% | 264 | 21% 22% 19% 20% 17% |
+| 6 | 92% | 286 | 18% 18% 16% 16% 16% 16% |
 
-Leitura e limites:
+Começar ajuda pouco, e quase nada a partir de quatro. Os 57% a 43% que esta página já mostrou para dois jogadores eram ruído de uma amostra pequena.
 
-- Com 150 partidas por linha, diferenças de poucos pontos entre assentos são ruído. Não há evidência forte de vantagem por posição, mas a de quem começa a dois merece acompanhamento com pessoas.
+**Com relógio, a ordem pesa.** Seis jogadores, modo tradicional:
+
+| Duração | Vitórias por assento, do 1º ao 6º | Títulos no fim, do 1º ao 6º |
+| --- | --- | --- |
+| 20 min | 25% 21% 18% 13% 12% 11% | 4,1 a 3,1 |
+| 30 min | 23% 20% 18% 15% 13% 12% | 4,7 a 3,6 |
+| 60 min | 22% 19% 18% 15% 15% 12% | 5,2 a 4,0 |
+| 120 min | 18% 19% 17% 16% 17% 15% | 5,0 a 4,0 |
+
+- **A causa são os títulos livres.** Quem joga antes chega primeiro a eles. Todos têm o mesmo número de turnos, e terminar a rodada antes de encerrar não muda nada: o resultado é idêntico.
+- **Partida mais longa dilui a vantagem**, porque negócios e aluguéis passam a pesar mais. Sem relógio ela quase some.
+- Com 4 jogadores em 30 minutos é 31% 27% 24% 18%; com 3, 39% 33% 28%. O modo com leilão não muda o quadro.
+- **Não foi corrigida:** é uma mudança de valores. Na simulação, começar com CR$ 20.000 a mais por posição (o 6º com CR$ 1.600.000) leva os seis a 18% 17% 18% 15% 17% 15% em 30 minutos.
+
+**Leilão.** Com bots que recusam metade das compras, uma partida de 60 minutos tem uns 15 leilões, com 20 lances na mediana e 42 no máximo. Eles disputam até o preço de tabela, então isto mede a duração, e não quanto as pessoas pagariam.
+
+Limites:
+
 - As partidas que não terminam em 3.000 turnos são impasses em que ninguém completa grupos: os bots negociam mal. Pessoas tendem a destravar isso conversando, e a opção com tempo existe para quem quer garantia de fim.
 - Os bots são razoáveis, não bons. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
 
@@ -139,7 +158,7 @@ Leitura e limites:
 | Contratempo | Rodada por sua conta | Você perdeu a aposta do truco. Pague CR$ 15.000 a cada jogador. |
 | Contratempo | Churrasco de última hora | Convidou todo mundo e esqueceu de cobrar. Pague CR$ 25.000 a cada jogador. |
 | Contratempo | Temporal de verão | Repare seus imóveis: CR$ 25.000 por casa e CR$ 100.000 por hotel. |
-| Contratempo | Vistoria da fachada | Pinte e reboque: CR$ 15.000 por casa e CR$ 60.000 por hotel. |
+| Contratempo | Vistoria da fachada | Pinte e faça o reboco: CR$ 15.000 por casa e CR$ 60.000 por hotel. |
 | Contratempo | Rua interditada | Um bloco de carnaval tomou a avenida. Recue 3 casas. |
 | Contratempo | Chave esquecida | Você trancou o portão com a chave dentro. Recue 2 casas. |
 | Contratempo | Bagagem extraviada | Sua mala foi parar na Cidade Velha. Vá buscá-la e receba o salário ao passar pelo Início. |

@@ -1,6 +1,6 @@
 import { networkInterfaces } from 'node:os';
 import { chromium, expect, firefox, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { GAME_PORT } from './ports';
+import { CONTROL_PORT, GAME_PORT } from './ports';
 import { Robot, expectAllAgree, official, seeded } from './robot';
 import { Player, closeAll } from './support';
 
@@ -117,6 +117,102 @@ test('Chrome, Edge e Firefox instalados jogam na mesma mesa', async () => {
   } finally {
     await Promise.all(opened.map((browser) => browser.close()));
   }
+});
+
+/** Uma mesa em que a rede do primeiro jogador pode ser "congelada", como a de um celular bloqueado no bolso. */
+async function tableWithFreezer(browser: Browser): Promise<{ frozen: Player; other: Player; freeze(how: 'ouvido' | 'tudo' | null): void }> {
+  const contexts = [await browser.newContext(), await browser.newContext()];
+  let state: 'ouvido' | 'tudo' | null = null;
+  /** Conexões abertas antes de congelar. As novas funcionam. */
+  let generation = 0;
+  const players: Player[] = [];
+  let code = '';
+  for (const [index, name] of ['Ana', 'Bia'].entries()) {
+    const page = await contexts[index]!.newPage();
+    if (index === 0) {
+      await page.routeWebSocket(/socket\.io/, (socket) => {
+        const own = generation;
+        const server = socket.connectToServer();
+        const isCut = (direction: 'ouvido' | 'tudo'): boolean => own < generation && (state === 'tudo' || state === direction);
+        socket.onMessage((message) => void (isCut('tudo') || server.send(message)));
+        server.onMessage((message) => void (isCut('ouvido') || socket.send(message)));
+      });
+    }
+    code = await enter(page, name, code || undefined);
+    players.push(new Player(name, page));
+  }
+  await players[0]!.button('Iniciar partida').click();
+  for (const { page } of players) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  await fetch(`http://127.0.0.1:${CONTROL_PORT}/cenario`, {
+    method: 'POST',
+    body: JSON.stringify({ code, properties: { barra: { owner: 'Bia' } } }),
+  });
+  for (const { page } of players) await expect(page.locator('[data-casa="barra"]')).toHaveAccessibleName(/pertence a Bia/, { timeout: 15_000 });
+  // Dá tempo de sair do HTTP inicial para o WebSocket, que é o que o teste corta.
+  await players[0]!.page.waitForTimeout(800);
+  return {
+    frozen: players[0]!,
+    other: players[1]!,
+    freeze(how) {
+      if (how) generation += 1;
+      state = how;
+    },
+  };
+}
+
+/** O que o navegador avisa ao desbloquear o aparelho ou voltar para a aba. */
+const wake = (page: Page, event: 'visibilitychange' | 'pageshow'): Promise<void> =>
+  page.evaluate((name) => {
+    if (name === 'pageshow') window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    else document.dispatchEvent(new Event('visibilitychange'));
+  }, event);
+
+/** O outro faz algo que o congelado não fica sabendo: propõe um negócio, que não depende da vez. */
+async function missAnUpdate({ frozen, other }: { frozen: Player; other: Player }): Promise<void> {
+  await other.page.getByRole('button', { name: 'Negociar' }).first().click();
+  const dialog = other.page.getByRole('dialog', { name: 'Negociar' });
+  await dialog.getByRole('checkbox', { name: /Barra/ }).check();
+  await dialog.getByRole('spinbutton').last().fill('150');
+  await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
+  await expect(dialog).toBeHidden();
+  await frozen.page.waitForTimeout(300);
+  await expect(frozen.page.getByText(`${other.name} quer negociar`)).toBeHidden();
+}
+
+for (const event of ['visibilitychange', 'pageshow'] as const) {
+  test(`ao voltar à página (${event}), a mesa se atualiza na hora, sem esperar a próxima jogada`, async ({ browser }) => {
+    const table = await tableWithFreezer(browser);
+    table.freeze('ouvido');
+    await missAnUpdate(table);
+    table.freeze(null);
+    await wake(table.frozen.page, event);
+    await expect(table.frozen.page.getByText('Bia quer negociar')).toBeVisible({ timeout: 1_500 });
+  });
+}
+
+test('se a conexão morreu com o aparelho bloqueado, a página troca de conexão em segundos', async ({ browser }) => {
+  const table = await tableWithFreezer(browser);
+  table.freeze('tudo');
+  await missAnUpdate(table);
+  await wake(table.frozen.page, 'visibilitychange');
+  // Sozinha, a queda só seria percebida depois de 20 segundos.
+  await expect(table.frozen.page.getByText('Bia quer negociar')).toBeVisible({ timeout: 6_000 });
+  await expect(table.frozen.page.getByRole('alert')).toBeHidden();
+});
+
+test('quando a internet volta, a página reconecta já, e não na próxima tentativa', async ({ browser }) => {
+  // Em `localhost` a biblioteca ignora, de propósito, o aviso de que a rede caiu.
+  test.skip(!lanAddress, 'Este computador não está em uma rede.');
+  const context = await browser.newContext({ baseURL: `http://${lanAddress}:${GAME_PORT}` });
+  const page = await context.newPage();
+  await enter(page, 'Ana');
+  await context.setOffline(true);
+  await expect(page.getByRole('alert')).toContainText('Sem conexão');
+  // Tempo de as tentativas automáticas ficarem espaçadas.
+  await page.waitForTimeout(6_000);
+  await context.setOffline(false);
+  await expect(page.getByRole('alert')).toBeHidden({ timeout: 1_000 });
+  await expect(page.locator('[data-participante="Ana"]')).not.toContainText('Sem conexão');
 });
 
 test('conexão recusada pelo limite por endereço: a página diz o motivo e volta sozinha quando há vaga', async ({ page }) => {

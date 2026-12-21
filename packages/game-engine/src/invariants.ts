@@ -3,6 +3,7 @@ import { HOTEL_LEVEL, getPlayer, getProperty, hotelsOf, housesOf, isActive } fro
 import { BOARD_SIZE, JAIL_POSITION } from './data/board';
 import { CARDS } from './data/cards';
 import { GROUPS, LANDS, TITLES, landsOfGroup } from './data/titles';
+import { actingPlayerId } from './rules/permissions';
 
 /**
  * Verdades que nenhuma jogada pode quebrar. Devolve a lista de violações (vazia = íntegro).
@@ -66,6 +67,8 @@ export function findInvariantViolations(state: GameState): string[] {
     expect(isActive(state, state.currentPlayerId) || state.auction !== null || state.debts.length > 0, 'vez de eliminado');
     expect((state.phase === 'AUCTION') === (state.auction !== null), 'fase de leilão incoerente');
     expect((state.phase === 'DEBT_RESOLUTION') === state.debts.length > 0, 'fase de dívida incoerente');
+    const hasDecision = actingPlayerId(state) !== null;
+    expect(state.turnTimer === null || (state.clock !== null && hasDecision), 'prazo de decisão sem decisão ou sem relógio');
     expect(
       (state.phase === 'WAITING_FOR_PURCHASE_DECISION') === (state.pendingPurchase !== null),
       'fase de compra incoerente',

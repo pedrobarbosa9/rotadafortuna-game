@@ -197,6 +197,49 @@ describe('reconexão', () => {
     expect(await (await server.client()).refused('room:resume', { code, token: first.token })).toBe('INVALID_TOKEN');
   });
 
+  it('quem está conectado e parado só pode ser deixado para trás depois do prazo, contado da última ação', async () => {
+    await server.stop();
+    server = await new TestServer({ idleGraceMs: 400 }).start();
+    const { code, seats } = await startTable(server, ['Ana', 'Bia', 'Caio']);
+    const [first, second, third] = [seats[0]!, seats[1]!, seats[2]!];
+    const target = { playerId: first.playerId };
+    expect(await second.refused('player:remove-absent', target)).toBe('NOT_ALLOWED');
+    await pause(250);
+    // Agir zera a conta, mesmo que a vez continue sendo da mesma pessoa.
+    server.dice.next(3, 4);
+    await first.act({ type: 'ROLL' });
+    await inSync(first, second);
+    const { idleAt } = second;
+    expect(idleAt).toBeGreaterThan(Date.now() + 200);
+    await pause(250);
+    expect(await second.refused('player:remove-absent', target)).toBe('NOT_ALLOWED');
+    // Quem não é esperado não pode ser removido, por mais que passe o tempo.
+    await pause(300);
+    expect(await second.refused('player:remove-absent', { playerId: third.playerId })).toBe('NOT_ALLOWED');
+    await second.ok('player:remove-absent', target);
+    await until(() => first.notices.includes('IDLE'));
+    await inSync(second, third);
+    expect(third.game!.players[first.playerId]!.status).toBe('ABANDONED');
+    expect(third.game!.currentPlayerId).toBe(second.playerId);
+    expect(await first.refused('game:action', first.command({ type: 'BUY' }))).toBe('NOT_IN_ROOM');
+    expect(await first.refused('room:resume', { code, token: first.token })).toBe('INVALID_TOKEN');
+    expect(server.audit()).toEqual([]);
+  });
+
+  it('voltar à sala recomeça a espera, e os outros ficam sabendo do novo prazo', async () => {
+    await server.stop();
+    server = await new TestServer({ idleGraceMs: 300 }).start();
+    const { code, first, second } = await duel();
+    await pause(320);
+    const before = second.idleAt!;
+    expect(before).toBeLessThanOrEqual(Date.now());
+    const back = await server.client();
+    await back.resume(code, first.token);
+    await until(() => second.idleAt! > before, 'novo prazo de espera');
+    expect(await second.refused('player:remove-absent', { playerId: first.playerId })).toBe('NOT_ALLOWED');
+    expect(back.idleAt).toBeGreaterThan(Date.now());
+  });
+
   it('sair da partida com dois jogadores dá a vitória a quem ficou', async () => {
     const { first, second } = await duel();
     await first.ok('room:leave');
@@ -218,6 +261,71 @@ describe('reconexão', () => {
     await third.ok('game:start');
     await until(() => duda.game !== null);
     expect(duda.game!.order).toHaveLength(2);
+  });
+});
+
+describe('prazo da decisão, no modo com tempo', () => {
+  const timed = { maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: 20 };
+
+  /** Religa o servidor com pouco tempo sobrando para quem decide. */
+  async function almostOut(seats: TestClient[], code: string, ms: number): Promise<TestClient[]> {
+    await server.close();
+    const saved = JSON.parse(server.savedJson());
+    server.rewriteGame(JSON.stringify({ ...saved, turnTimer: { remainingMs: ms, runningSince: null } }));
+    await server.start();
+    const back: TestClient[] = [];
+    for (const { token } of seats) {
+      const client = await server.client();
+      await client.resume(code, token);
+      back.push(client);
+    }
+    return back;
+  }
+
+  it('o jogo conclui o turno de quem não decide, e a espera soma até a mesa poder seguir', async () => {
+    await server.stop();
+    server = await new TestServer({ idleGraceMs: 250 }).start();
+    const { code, first, second } = await duel(timed);
+    expect(first.game!.turnTimer).toMatchObject({ remainingMs: 90_000 });
+    const [ana, bia] = await almostOut([first, second], code, 150);
+    server.dice.next(3, 4);
+    await until(() => bia!.game!.currentPlayerId === bia!.playerId, 'vez de quem estava esperando');
+    expect(bia!.events.map(({ type }) => type)).toContain('TURN_TIMED_OUT');
+    expect(bia!.game!.properties['rio-vermelho']!.ownerId).toBeNull();
+    expect(bia!.game!.turnTimer!.remainingMs).toBe(90_000);
+    // Um clique que já estava a caminho não vale para o turno seguinte.
+    expect(await ana!.refused('game:action', { ...ana!.command({ type: 'ROLL' }), expectedStep: 0 })).toBe('STALE_STEP');
+
+    server.dice.next(4, 6);
+    await bia!.act({ type: 'ROLL' });
+    await bia!.act({ type: 'END_TURN' });
+    await inSync(ana!, bia!);
+    // Os 150 ms do turno perdido já contam: faltam só os outros 100.
+    expect(bia!.idleAt! - Date.now()).toBeLessThan(130);
+    await pause(130);
+    await bia!.ok('player:remove-absent', { playerId: ana!.playerId });
+    expect(server.audit()).toEqual([]);
+  });
+
+  it('não corre enquanto quem decide está fora', async () => {
+    const { first, second } = await duel(timed);
+    first.socket.disconnect();
+    await until(() => second.game!.turnTimer!.runningSince === null, 'prazo pausado');
+    expect(second.game!.clock!.runningSince).toBeNull();
+  });
+
+  it('partida gravada antes de existir o prazo ganha um quando a mesa volta', async () => {
+    const { code, first, second } = await duel(timed);
+    await server.close();
+    const { turnTimer: _none, ...old } = JSON.parse(server.savedJson());
+    delete old.ruleset.economy.decisionMs;
+    server.rewriteGame(JSON.stringify(old));
+    await server.start();
+    const [ana, bia] = [await server.client(), await server.client()];
+    await ana.resume(code, first.token);
+    await bia.resume(code, second.token);
+    await until(() => ana.game!.turnTimer !== null && ana.game!.turnTimer.runningSince !== null, 'prazo da decisão');
+    expect(ana.game!.turnTimer!.remainingMs).toBe(90_000);
   });
 });
 

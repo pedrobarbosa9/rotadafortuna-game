@@ -54,6 +54,7 @@ const IMPORTANT: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
   'PURCHASE_DECLINED',
   'RENT_SKIPPED',
   'CARD_DRAWN',
+  'TURN_TIMED_OUT',
   'JAILED',
   'JAIL_ROLL_FAILED',
   'RELEASED',

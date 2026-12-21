@@ -72,13 +72,22 @@ async function dismissNotices(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Dispensar aviso' })).toHaveCount(0, { timeout: 8_000 });
 }
 
+/** Passa da proteção contra toque duplo, que cobre o painel por um instante. Com o computador ocupado, ela demora mais. */
+async function settle(page: Page): Promise<void> {
+  await page.waitForTimeout(450);
+  await page.evaluate(() =>
+    Promise.all(
+      [...document.querySelectorAll('.guarda-toque')].flatMap((veil) => veil.getAnimations()).map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 async function sweep(page: Page, what: string): Promise<string[]> {
   const problems: string[] = [];
   await dismissNotices(page);
   for (const { name, width, height } of SCREENS) {
     await page.setViewportSize({ width, height });
-    // Passa da proteção contra toque duplo, que cobre o painel por um instante.
-    await page.waitForTimeout(450);
+    await settle(page);
     problems.push(...(await defects(page)).map((defect) => `${what}, ${name}: ${defect}`));
     if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${what}-${width}.png` });
   }
@@ -166,6 +175,29 @@ test('nenhuma tela corta texto, cobre botão ou rola para o lado, do celular ao 
   expect(problems).toEqual([]);
 });
 
+test('com relógio, o prazo da decisão e o patrimônio cabem em qualquer tela', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const problems: string[] = [];
+  const table = await startTable(browser, NAMES, [], (host) => host.page.getByText('30 min', { exact: true }).click());
+  const [first, second] = [table.seats[0]!, table.seats[1]!];
+  // O aviso só existe nos últimos 30 segundos, e cada varredura leva alguns.
+  await table.arrange({ turnMs: 32_000 });
+  await expect(first.page.getByRole('timer')).toBeVisible({ timeout: 10_000 });
+  const [mine, theirs] = await Promise.all([sweep(first.page, 'prazo próprio'), sweep(second.page, 'prazo de outro')]);
+  problems.push(...mine, ...theirs);
+  await expect(second.page.getByRole('timer')).toBeVisible();
+  // No computador o patrimônio está sempre à vista, e já foi conferido. No celular fica na janela da sala.
+  for (const { name, width, height } of SCREENS.slice(0, 3)) {
+    await second.page.setViewportSize({ width, height });
+    const room = second.page.getByRole('dialog', { name: 'Sala' });
+    if (!(await room.isVisible())) await second.page.getByRole('button', { name: 'Sala', exact: true }).click();
+    await expect(room.getByText('Seu patrimônio')).toBeVisible();
+    await settle(second.page);
+    problems.push(...(await defects(second.page)).map((defect) => `sala com relógio, ${name}: ${defect}`));
+  }
+  expect(problems).toEqual([]);
+});
+
 test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }) => {
   test.setTimeout(240_000);
   const problems: string[] = [];
@@ -177,7 +209,9 @@ test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }
   await expect(first.page.getByText('Você está na detenção')).toBeVisible();
   problems.push(...(await sweep(first.page, 'detenção')));
 
-  await table.arrange({ players: { [first.name]: { cash: 12_345_000, position: 0, jailed: false } } });
+  // Os dois ricos: com o lance fora do alcance do outro, o leilão acabaria na hora.
+  const rich = { cash: 12_345_000 };
+  await table.arrange({ players: { [first.name]: { ...rich, position: 0, jailed: false }, [second.name]: rich } });
   await first.page.setViewportSize({ width: 1440, height: 900 });
   await nextDice(3, 4);
   await first.button('Lançar dados').click();
@@ -189,7 +223,7 @@ test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }
   // O leilão acaba sozinho em segundos: só o menor celular e o celular deitado.
   for (const { width, height } of [SCREENS[0]!, SCREENS[2]!]) {
     await second.page.setViewportSize({ width, height });
-    await second.page.waitForTimeout(450);
+    await settle(second.page);
     problems.push(...(await defects(second.page)).map((defect) => `leilão, ${width}: ${defect}`));
   }
 

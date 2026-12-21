@@ -12,11 +12,13 @@ import {
   type Session,
 } from '@rota/shared';
 import { io, type Socket } from 'socket.io-client';
-import { present, presentNow } from './presenter';
+import { isKnown, present, presentNow } from './presenter';
 import { forgetSession, saveSession } from './sessionStorage';
 import { getState, setState, toast, type LocalSession } from './store';
 
 const REPLY_TIMEOUT_MS = 8_000;
+/** Ao voltar para a página. A conexão pode ter morrido com o aparelho bloqueado, e aí cada segundo é de espera à toa. */
+const WAKE_TIMEOUT_MS = 3_000;
 
 /**
  * Começa por HTTP comum e passa para WebSocket assim que ele responde (a ordem padrão da
@@ -44,6 +46,7 @@ function request<T = null>(
   event: keyof ClientToServerEvents,
   payload?: unknown,
   apply?: (data: T) => void,
+  timeoutMs = REPLY_TIMEOUT_MS,
 ): Promise<T> {
   if (!socket.connected) {
     return Promise.reject(new RequestError('TIMEOUT', 'Sem conexão com o servidor. Estamos tentando voltar.'));
@@ -60,7 +63,7 @@ function request<T = null>(
       }
       else reject(new RequestError(ack.error.code, ack.error.message));
     };
-    const target = socket.timeout(REPLY_TIMEOUT_MS) as unknown as RawEmit;
+    const target = socket.timeout(timeoutMs) as unknown as RawEmit;
     if (payload === undefined) target.emit(event, done);
     else target.emit(event, payload, done);
   });
@@ -73,12 +76,19 @@ function adopt(session: Session, token: string): void {
   const name = room.players.find((player) => player.id === playerId)?.name ?? '';
   const local: LocalSession = { code: room.code, playerId, name, token };
   saveSession(local);
-  setState({ session: local, room, clockOffset: room.serverNow - Date.now(), connection: 'online' });
+  setState({
+    session: local,
+    room,
+    clockOffset: room.serverNow - Date.now(),
+    connection: 'online',
+    idleAt: game?.idleAt ?? null,
+    removal: null,
+  });
   presentNow(game?.state ?? null, game?.recentEvents ?? [], game?.highlights);
 }
 
 function clearSession(): void {
-  setState({ session: null, room: null });
+  setState({ session: null, room: null, idleAt: null });
   presentNow(null, []);
 }
 
@@ -133,7 +143,9 @@ export const updatePlayer = (
 export const updateSettings = (settings: RoomSettings): Promise<null> => request('room:settings', settings);
 export const startGame = (): Promise<null> => request('game:start');
 export const rematch = (): Promise<null> => request('room:rematch');
+/** Segue sem quem caiu ou parou de agir. */
 export const removeAbsent = (playerId: string): Promise<null> => request('player:remove-absent', { playerId });
+export const kickPlayer = (playerId: string): Promise<null> => request('player:kick', { playerId });
 
 // --- Partida -------------------------------------------------------------------
 
@@ -250,7 +262,7 @@ socket.on('room:update', (room) => {
 });
 socket.on('game:update', (update) => {
   if (!getState().session) return;
-  setState({ clockOffset: update.serverNow - Date.now() });
+  setState({ clockOffset: update.serverNow - Date.now(), idleAt: update.idleAt });
   present(update);
 });
 socket.on('player:presence', ({ playerId, kind }) => {
@@ -262,3 +274,52 @@ socket.on('player:presence', ({ playerId, kind }) => {
   if (kind === 'LEFT') toast(`${name} saiu da sala.`);
 });
 socket.on('session:replaced', () => setState({ connection: 'replaced' }));
+socket.on('session:removed', ({ reason }) => {
+  const { session } = getState();
+  if (!session) return;
+  forgetSession(session.code);
+  clearSession();
+  setState({ removal: { code: session.code, reason } });
+});
+
+// --- Volta ao primeiro plano -----------------------------------------------------
+
+/** Abre outra conexão já, sem esperar a próxima tentativa automática. Ao conectar, a sessão é retomada. */
+const reconnectNow = (): void => void socket.disconnect().connect();
+
+/** Aplica o retrato do servidor só se ele trouxer novidade: recomeçar a cena cortaria animações e o histórico já lido. */
+function catchUp(fresh: Session): void {
+  const { session } = getState();
+  if (!session) return;
+  if (fresh.game && !isKnown(fresh.game.state)) adopt(fresh, session.token);
+  else setState({ room: fresh.room, clockOffset: fresh.room.serverNow - Date.now(), idleAt: fresh.game?.idleAt ?? null });
+}
+
+let isChecking = false;
+
+/**
+ * Com o celular bloqueado, a página congela e a conexão pode morrer sem avisar: a tela mostraria uma mesa parada
+ * até alguém clicar ou o tempo de queda passar. Ao voltar, pergunta ao servidor na hora, e troca de conexão se ele
+ * não responder logo.
+ */
+async function checkConnection(): Promise<void> {
+  const { connection, session } = getState();
+  if (document.hidden || connection === 'replaced' || isChecking) return;
+  if (!socket.connected) return reconnectNow();
+  if (!session) return;
+  isChecking = true;
+  try {
+    await request<Session>('game:sync', undefined, catchUp, WAKE_TIMEOUT_MS);
+  } catch (error) {
+    if (error instanceof RequestError && error.code === 'TIMEOUT' && getState().session) reconnectNow();
+  } finally {
+    isChecking = false;
+  }
+}
+
+document.addEventListener('visibilitychange', () => void checkConnection());
+window.addEventListener('online', () => void checkConnection());
+// O navegador guardou a página inteira e a devolveu, com a conexão já encerrada.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) void checkConnection();
+});

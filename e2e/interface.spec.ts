@@ -34,6 +34,24 @@ test('abre e fecha um título só com o teclado', async ({ browser }) => {
   await expect(tile).toBeFocused();
 });
 
+test('com movimento reduzido, "Confirmar?" troca de lugar com o texto do botão sem os dois se sobreporem', async ({ browser }) => {
+  const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [{ reducedMotion: 'reduce' }, { reducedMotion: 'reduce' }]);
+  const debtor = seats[0]!;
+  await arrange({
+    players: { [debtor.name]: { cash: 20_000, position: 35 } },
+    properties: { barra: { owner: debtor.name }, 'asa-sul': { owner: debtor.name } },
+  });
+  await debtor.roll(1, 2);
+  const option = debtor.button(/^Hipotecar Barra/);
+  await expect(option).toBeEnabled();
+  const seen = await option.evaluate(async (button: HTMLButtonElement) => {
+    button.click();
+    await new Promise(requestAnimationFrame);
+    return { text: button.innerText.trim(), transitions: button.getAnimations({ subtree: true }).length };
+  });
+  expect(seen).toEqual({ text: 'Confirmar?', transitions: 0 });
+});
+
 test('com movimento reduzido, o peão chega sem passar casa a casa', async ({ browser }) => {
   const { seats } = await startTable(browser, ['Ana', 'Bia'], [{ reducedMotion: 'reduce' }, { reducedMotion: 'reduce' }]);
   const first = seats[0]!;

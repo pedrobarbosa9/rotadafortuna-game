@@ -10,15 +10,28 @@ export function startAuction(draft: Draft, propertyId: PropertyId): void {
     propertyId,
     highestBid: null,
     activeBidders: activePlayers(state).map((player) => player.id),
+    bids: 0,
     timer: createTimer(state.ruleset.economy.auction.initialMs, draft.now),
   };
   draft.emit({ type: 'AUCTION_STARTED', propertyId });
+  closeIfDecided(draft);
 }
 
 export function minimumBid(state: GameView): Money {
   const { openingBid, minIncrement } = state.ruleset.economy.auction;
   const highest = state.auction?.highestBid;
   return highest ? highest.amount + minIncrement : openingBid;
+}
+
+/**
+ * Quem ainda pode mudar o resultado: não saiu e tem saldo para o próximo lance, ou é dono do maior. O saldo não
+ * muda durante o leilão, então quem ficou para trás não volta, a menos que a disputa recomece do zero.
+ */
+export function contenders(state: GameView): PlayerId[] {
+  if (!state.auction) return [];
+  const { activeBidders, highestBid } = state.auction;
+  const minimum = minimumBid(state);
+  return activeBidders.filter((id) => id === highestBid?.playerId || getPlayer(state, id).cash >= minimum);
 }
 
 export function checkPassBid(state: GameView, playerId: PlayerId): Violation {
@@ -47,9 +60,11 @@ export function checkBid(state: GameView, playerId: PlayerId, amount: Money): Vi
 export function placeBid(draft: Draft, playerId: PlayerId, amount: Money): void {
   assertAllowed(checkBid(draft.state, playerId, amount));
   const auction = draft.state.auction!;
-  const { extendMs } = draft.state.ruleset.economy.auction;
+  const { extendMs, fullExtendBids, lateExtendMs } = draft.state.ruleset.economy.auction;
   auction.highestBid = { playerId, amount };
-  auction.timer = createTimer(Math.max(extendMs, timeLeft(auction.timer, draft.now)), draft.now);
+  auction.bids += 1;
+  const guaranteed = auction.bids > fullExtendBids ? lateExtendMs : extendMs;
+  auction.timer = createTimer(Math.max(guaranteed, timeLeft(auction.timer, draft.now)), draft.now);
   draft.emit({ type: 'BID_PLACED', playerId, propertyId: auction.propertyId, amount });
   closeIfDecided(draft);
 }
@@ -62,10 +77,10 @@ export function passBid(draft: Draft, playerId: PlayerId): void {
   closeIfDecided(draft);
 }
 
+/** Acaba quando ninguém além do dono do maior lance pode dar outro. */
 function closeIfDecided(draft: Draft): void {
-  const { activeBidders, highestBid } = draft.state.auction!;
-  const onlyWinnerLeft = activeBidders.length === 1 && highestBid?.playerId === activeBidders[0];
-  if (activeBidders.length === 0 || onlyWinnerLeft) closeAuction(draft);
+  const leaderId = draft.state.auction!.highestBid?.playerId;
+  if (contenders(draft.state).every((id) => id === leaderId)) closeAuction(draft);
 }
 
 export function closeAuction(draft: Draft): void {
@@ -91,6 +106,7 @@ export function removeBidder(draft: Draft, playerId: PlayerId): void {
   auction.activeBidders = auction.activeBidders.filter((id) => id !== playerId);
   if (auction.highestBid?.playerId === playerId) {
     auction.highestBid = null;
+    auction.bids = 0;
     auction.timer = createTimer(draft.state.ruleset.economy.auction.initialMs, draft.now);
   }
   closeIfDecided(draft);

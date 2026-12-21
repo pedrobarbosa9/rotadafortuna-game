@@ -65,8 +65,14 @@ export class TestGame {
     return this.commit(result);
   }
 
-  system(action: SystemAction): this {
-    return this.commit(applySystemAction(this.state, action, { rng: diceRng(), now: this.now }));
+  system(action: SystemAction, ...dice: number[]): this {
+    return this.commit(applySystemAction(this.state, action, { rng: diceRng(...dice), now: this.now }));
+  }
+
+  /** Deixa o prazo da decisão vencer. Os dados são os que o jogo vai precisar lançar para concluir o turno. */
+  runOut(...dice: number[]): this {
+    this.now += this.state.ruleset.economy.decisionMs;
+    return this.system({ type: 'TURN_TIMEOUT' }, ...dice);
   }
 
   roll(playerId: PlayerId, first: number, second: number): this {

@@ -60,7 +60,8 @@ A única contradição estava no texto: o livro dizia que o turno "acaba" na ter
 
 - **Nunca testado:** um iPhone de verdade, jogo pela internet, PostgreSQL. Depois desta auditoria, o Android foi conferido em um Galaxy A55 e o motor do Safari, no computador (veja [TEST_PLAN.md](TEST_PLAN.md)).
 - **Conluio:** um devedor pode vender barato a alguém antes de falir, e quem abandona com dívida entrega tudo ao credor. É o que o livro permite; mudar é decisão de regra.
-- **Partidas longas:** nas simulações, de 5% a 10% das partidas tradicionais com 5 ou 6 bots não terminam em 3.000 turnos. O modo com tempo resolve.
+- **Partidas longas:** nas simulações, de 3% a 10% das partidas com 5 ou 6 bots não terminam em 3.000 turnos. O modo com tempo resolve.
+- **Vantagem de quem começa, no modo com tempo:** medida e explicada em [ECONOMY.md](ECONOMY.md#equilíbrio-medido). Corrigir é decisão sobre valores.
 - **Publicação:** pendências em [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Resultado dos testes em 19/12/2026
@@ -119,3 +120,64 @@ Regras e valores não mudaram. Na escritura de um terreno com construções, "Hi
 | `npm run test:e2e` | 90 de 90 |
 | `npm run test:e2e:partida` | Feita **antes** destas quatro correções: vitória em 572 turnos e 2.995 eventos, com 16 páginas atualizadas, 16 navegadores reabertos, 15 reinícios do servidor e 47 conferências sem divergência |
 | Banco gravado pela versão anterior | Aberto pela nova, com o programa morto à força duas vezes. Auditoria contábil sem divergência |
+
+# Revisão de 21/12/2026: pendências fechadas
+
+Aqui houve mudança de regras, pedida e registrada no [RULEBOOK](RULEBOOK.md): prazo por decisão no modo com tempo, seguir sem quem está parado, leilão que não espera quem não tem saldo e fica mais rápido depois de dez lances, e anfitrião que tira alguém do lobby. Preços, aluguéis e valores das cartas não mudaram.
+
+## O que faltava
+
+| # | Defeito ou lacuna | Consequência | Teste |
+| --- | --- | --- | --- |
+| 39 | Lobby em que nada começou ficava 30 dias no banco | Apelidos guardados sem motivo, e códigos ocupados | `rooms` |
+| 40 | Apelidos com letras de outro alfabeto passavam por outros na mesma sala | Alguém podia propor negócios fingindo ser outra pessoa | `nicknames` |
+| 41 | Erros em cliques e promessas não eram avisados ao servidor | Um botão que não faz nada, e ninguém ficava sabendo | `feedback` |
+| 42 | O texto de um erro podia levar o código da sala ao log | O código é o convite | `operation`, `feedback` |
+| 43 | Ao desbloquear o celular, a mesa ficava parada até a próxima jogada. Com a conexão morta, até 20 segundos | A pessoa olhava uma situação vencida | `network` |
+| 44 | Um defeito que derrubasse o servidor saía em texto puro, sem passar pelo apagador de tokens | Log ilegível para quem lê JSON, e risco de vazar um segredo | `operation` |
+| 45 | Nada impedia escrita no banco fora de transação, só o costume | Uma sala podia desfazer a gravação de outra (defeito 5) | `lint` |
+| 46 | `geometry.ts` e `board.css` podiam se separar sem aviso | Peões flutuando fora das casas | `geometry` |
+| 47 | No percurso do celular, o título hipotecado só mostrava o dono pela cor | Quem não distingue as cores não sabia de quem era | `rules` |
+| 48 | O painel mais alto que o celular deitado saía pelo topo da tela | O título "Você deve" cortado | Conferido por captura |
+| 49 | Quem está na frente podia segurar a vez até o tempo da partida acabar | Vitória por demora | `timeout`, `game`, `rules` |
+| 50 | Com "reduzir movimento" ligado no aparelho, "Confirmar?" aparecia por cima do texto antigo do botão por uns 50 ms | Um borrão rápido ao vender ou hipotecar. O segundo toque funcionava | `interface` |
+
+## O que já estava certo
+
+- Apelidos com controles de direção do texto (U+202E, U+2066 a U+2069 e os demais) já eram recusados. Agora há teste para mais deles.
+- `.env` do túnel com `HOST=127.0.0.1` e `TRUST_PROXY=true`, e leitura do último item de `X-Forwarded-For`.
+- `GAME_STATE_VERSION` é a constante e `schemaVersion` é o campo gravado. São o mesmo número, e o esquema recusa qualquer outro.
+- No tabuleiro, o dono sempre teve o desenho do peão além da cor.
+- A carta "Visita técnica" não precisa falar em salário: neste tabuleiro ela nunca passa pelo Início. Uma análise anterior dizia o contrário.
+
+## O juiz de regras
+
+`referee.ts` já cobria o modo com leilão, mas não conferia **por que** um leilão acabava, e nunca tinha visto uma partida com relógio: o parâmetro existia e nenhum teste o usava. Agora cobre os dois. Das situações raras, a falência fora da vez aparecia 8 vezes em 376 partidas sorteadas, e grupo com hotel vendido sem casas no banco e fim do tempo com dívida, nenhuma. Foram montadas à mão. Não houve divergência entre o código e o livro.
+
+## O que a partida completa mostrou
+
+A primeira partida completa depois da confirmação em dois toques passou, mas o resumo dela trazia 4.769 cliques em "levantar dinheiro" para seis dívidas. Nas anteriores eram dezenas. Uma dívida tinha ficado cinco minutos parada.
+
+A causa era o defeito 50: o robô lia a tela no meio da sobreposição, não reconhecia "Confirmar?" e clicava no botão vizinho, o que desarmava o primeiro. Uma pessoa insiste no mesmo botão, e aí funciona. O defeito foi corrigido no CSS, e não no robô. E o teste, que esperaria para sempre, agora falha se a mesa passar 30 segundos sem uma jogada.
+
+## Provas de que os testes enxergam
+
+| O que foi estragado de propósito | Resultado |
+| --- | --- |
+| Restaurar só copiando por cima do banco, com o `-wal` antigo ao lado | O jogo sobe com as jogadas do WAL antigo, e o teste acusa |
+| Página sem os avisos de volta ao primeiro plano | Os quatro testes falham; o da internet que volta, em 5 de 5 vezes |
+| `gap` do tabuleiro mudado só no CSS | O teste de medidas acusa |
+| Escrita avulsa e lista de um item em transação | O lint recusa |
+| Transição de 1 ms de volta no movimento reduzido | O teste de `interface` falha, e o robô gasta de 3 a 37 cliques onde bastam 2 |
+
+## Resultado dos testes em 21/12/2026
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run check`, em uma pasta limpa depois de `npm ci` | Sem erros, 481 testes |
+| `npm run test:e2e` | 105 de 105: 92 em Chromium e 13 em WebKit |
+| `npm run test:e2e:partida`, depois de todas as correções | Vitória em 241 turnos e 1.476 eventos, com 7 páginas atualizadas, 7 navegadores reabertos, 6 reinícios do servidor e 20 conferências sem divergência. 15 dívidas, com 33 vendas e hipotecas em 33 confirmações |
+| `npm audit` e `npm audit --omit=dev` | 0 vulnerabilidades |
+| Partidas já gravadas no banco | Abrem na versão nova. Auditoria contábil sem divergência |
+
+Não testado: túnel real da Cloudflare, aparelho Android físico com estas mudanças, workflow rodando no GitHub e tarefa registrada no Agendador do Windows.

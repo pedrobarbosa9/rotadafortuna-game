@@ -19,7 +19,7 @@ Valores vêm de [ECONOMY.md](ECONOMY.md); o código de cada regra está em `pack
 
 **Duplas.** A jogada extra só vem depois de a casa estar totalmente resolvida. Na terceira dupla seguida o peão não anda: vai direto para a detenção, sem salário. Não é possível encerrar o turno devendo a jogada extra.
 
-**Encerramento.** O turno termina quando o jogador encerra, ou sozinho quando ele é detido.
+**Encerramento.** O turno termina quando o jogador encerra, ou sozinho quando ele é detido. No modo com tempo, também quando o prazo da decisão acaba (seção 14).
 
 ## 3. Casas
 
@@ -99,9 +99,13 @@ São até três tentativas de dupla, uma por turno. Depois da terceira falha nã
 
 - Participam todos os ativos, inclusive quem recusou a compra.
 - Lance inicial de CR$ 10.000 e incrementos de pelo menos CR$ 10.000, sempre dentro do saldo.
-- Dura 20 segundos. Cada lance garante ao menos mais 10.
-- Termina pelo tempo ou quando só resta quem deu o maior lance. Sem lances, o título continua livre.
+- Dura 20 segundos. Cada um dos dez primeiros lances garante ao menos mais 10; os seguintes, mais 5.
+- Termina pelo tempo ou quando ninguém além do dono do maior lance pode dar outro. Sem lances, o título continua livre.
 - Quem sai do leilão não volta. Quem tem o maior lance não pode sair.
+- **Decisão:** o leilão não espera por quem não tem saldo para o próximo lance. A pessoa não precisa clicar em nada. Se ninguém alcança nem o lance inicial, o leilão nem abre.
+- **Decisão:** a redução do tempo não tem teto. Um limite fixo daria o título a quem clicasse no último instante, e isso premiaria a conexão mais rápida.
+- **Queda durante o leilão:** o relógio continua enquanto houver alguém conectado, porque não dar lance não custa nada a ninguém. O maior lance de quem caiu continua valendo e pode vencer. Quem volta a tempo disputa normalmente. Se todos caem, o relógio para até alguém voltar.
+- **Abandono durante o leilão:** se era o dono do maior lance, a disputa recomeça do zero, com 20 segundos. Quem tinha ficado para trás por falta de saldo volta; quem saiu por vontade, não.
 - **Decisão:** durante o leilão não há negociação nem gestão de bens, para o saldo de cada um ser confiável.
 
 ## 11. Negociação
@@ -130,19 +134,38 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 **Decisão:** se outra pessoa quebra fora da própria vez (por carta de cobrança coletiva), o turno de quem está jogando continua.
 
-## 13. Ausência e abandono
+## 13. Ausência, demora e abandono
+
+**Quem caiu**
 
 - Quem cai mantém tudo. Ninguém decide por essa pessoa e nada é comprado, pago ou vendido em seu nome.
-- No modo com tempo, o relógio para enquanto quem deve decidir estiver ausente.
+- No modo com tempo, o relógio da partida e o prazo da decisão param enquanto quem deve decidir estiver ausente.
 - Um lance dado antes de cair continua valendo, porque foi decisão da própria pessoa.
 - Depois de 3 minutos de ausência (configurável), qualquer participante pode seguir sem ela. Nunca é automático.
-- Abandono, voluntário ou não, equivale a falência com o banco. Se houver dívida com um jogador, ele é o credor.
+
+**Quem está conectado e não age**
+
+- **Decisão:** depois de 3 minutos de espera (configurável), qualquer participante pode seguir sem a pessoa, como se ela tivesse caído. Também nunca é automático, e no último minuto ela é avisada.
+- A espera conta só enquanto a mesa depende dela, e soma de um turno para o outro. Qualquer ação dela, inclusive propor um negócio, recomeça a conta. Voltar à sala também.
+- No leilão ninguém é esperado: ele tem o próprio relógio.
+
+**Abandono**, voluntário ou não, equivale a falência com o banco. Se houver dívida com um jogador, ele é o credor.
+
+**No lobby**, o anfitrião pode tirar qualquer pessoa, conectada ou não. Não há contas: quem saiu pode entrar de novo com o código.
 
 ## 14. Fim de partida
 
 **Tradicional:** vence quem restar.
 
-**Com tempo:** ao fim do prazo a partida para na hora. Dívidas em aberto são pagas até onde o saldo alcança, compra ou leilão pendentes são ignorados e os ativos são ordenados pelo patrimônio:
+**Com tempo: prazo de cada decisão.** Lançar os dados, comprar ou recusar, sair da detenção, pagar e encerrar têm 90 segundos cada. Sem isso, quem está na frente seguraria a vez até o relógio acabar.
+
+- **Decisão:** construir, vender, hipotecar, resgatar e negociar não renovam o prazo. Do contrário bastaria hipotecar um título por vez.
+- **Decisão:** acabado o prazo, o jogo conclui o turno pelo caminho obrigatório, sem gastar nada por vontade da pessoa: lança os dados que faltam, recusa a compra e encerra. Na detenção tenta a dupla; esgotadas as tentativas, usa a carta de saída ou paga a fiança.
+- **Decisão:** com dívida, paga se houver saldo. Se não, hipoteca e só depois vende construções, sempre o mais barato que cubra o que falta ou, se nenhum cobre sozinho, o mais caro. Se nem tudo bastaria, declara a falência.
+- Recusar no modo com leilão abre o leilão normalmente. Quando ele acaba, a pessoa tem um prazo novo.
+- No modo sem relógio não há prazo. Vale a espera da seção 13.
+
+**Com tempo: fim.** Ao fim do prazo da partida ela para na hora. Dívidas em aberto são pagas até onde o saldo alcança, compra ou leilão pendentes são ignorados (o maior lance não vale) e os ativos são ordenados pelo patrimônio:
 
 - dinheiro em caixa
 - \+ preço de compra de cada título livre

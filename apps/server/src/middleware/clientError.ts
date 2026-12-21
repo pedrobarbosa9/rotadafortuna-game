@@ -1,4 +1,4 @@
-import { CRASH_LIMITS, crashReportSchema } from '@rota/shared';
+import { CRASH_LIMITS, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH, crashReportSchema } from '@rota/shared';
 import express, { type RequestHandler } from 'express';
 import type { ServerConfig } from '../config';
 import { logError } from '../services/log';
@@ -11,6 +11,19 @@ const MAX_BODY_BYTES = 6 * (CRASH_LIMITS.message + CRASH_LIMITS.stack) + 100;
 
 /** Quem escreve isto é o navegador: em uma linha só, e sem comandos de terminal, não dá para forjar outro registro. */
 const inOneLine = (text: string): string => text.replace(/\s*\p{Cc}+\s*/gu, ' | ').trim();
+
+const ROOM_CODE = new RegExp(`\\b[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}\\b`, 'g');
+
+/**
+ * O texto de um erro pode citar o endereço da página, e o código que está nele é o convite. Apaga o que vem depois
+ * de "/sala/", as consultas dos endereços e qualquer palavra com cara de código: apagar uma a mais não faz falta.
+ * Tokens e hashes o próprio log já apaga.
+ */
+const withoutRoom = (text: string): string =>
+  text
+    .replace(/(\/sala\/)[\w-]+/gi, '$1[oculto]')
+    .replace(/(https?:\/\/[^\s?#)]*)[?#][^\s)]*/gi, '$1')
+    .replace(ROOM_CODE, '[oculto]');
 
 /**
  * Registra no log que uma tela quebrou. A rota é pública e só escreve no log, então o cuidado é para ninguém
@@ -32,7 +45,7 @@ export function clientErrors(config: ServerConfig): { handlers: RequestHandler[]
     if (!report.success) return void response.sendStatus(400);
     const { message, stack } = report.data;
     // O Chrome repete a mensagem no começo da pilha; o Safari, não.
-    logError('tela', inOneLine(stack.includes(message) ? stack : `${message}\n${stack}`));
+    logError('tela', withoutRoom(inOneLine(stack.includes(message) ? stack : `${message}\n${stack}`)));
     response.sendStatus(204);
   };
   return { handlers: [guard, express.json({ limit: MAX_BODY_BYTES }), record], sweep: () => byAddress.sweep() };

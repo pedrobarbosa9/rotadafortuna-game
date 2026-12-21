@@ -53,7 +53,7 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 | `sockets/gateway.ts` | Conexões, identidade e padronização das respostas |
 | `rooms/roomService.ts` | Entrar, sair, anfitrião, início, abandono |
 | `game/gameService.ts` | Aplica ações, relógios, grava e publica |
-| `middleware/clientError.ts` | `POST /api/client-error`: registra no log que uma tela quebrou |
+| `middleware/clientError.ts` | `POST /api/client-error`: registra no log um erro da página, sem o código da sala |
 | `rooms/roomStore.ts` | Salas em memória, carregadas do banco sob demanda |
 | `database/roomRepository.ts` | Persistência com Prisma |
 | `database/gameState.ts` | Única porta entre o JSON gravado e o jogo: migra, completa e confere |
@@ -68,17 +68,21 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Gravação incerta.** Um erro não prova que nada foi gravado: a confirmação pode ter se perdido. Por isso, depois de qualquer falha o servidor relê a partida do banco antes da próxima jogada. Se o banco estiver à frente, a memória adota o que está lá e todos recebem.
 
-**Toda escrita em transação.** As salas dividem uma conexão com o SQLite, e o adaptador só isola transações entre si. Um comando avulso cairia na transação aberta por outra sala. Para um comando só, use `$transaction((tx) => ...)`: o Prisma executa uma lista de um item sem abrir transação.
+**Toda escrita em transação.** As salas dividem uma conexão com o SQLite, e o adaptador só isola transações entre si. Um comando avulso cairia na transação aberta por outra sala. Para um comando só, use `$transaction((tx) => ...)`: o Prisma executa uma lista de um item sem abrir transação. O lint recusa as duas formas erradas, e um teste confere que ele continua recusando.
 
 **Destaques da vitória.** São escolhidos uma vez, no fim, entre todos os eventos gravados (`selectHighlights`), e vão na mesma mensagem da vitória. Não ficam no `GameState` porque são derivados: partidas antigas já encerradas também os têm. Se a leitura falhar, a vitória sai sem eles e cada tela usa os eventos que tem.
 
 **Invariantes em produção.** Antes de gravar, o servidor confere a conservação do dinheiro, as peças e as cartas. Um defeito de regra vira erro no log, não uma partida corrompida.
 
-**Relógios.** O estado guarda o tempo restante e desde quando corre. O servidor agenda o próximo prazo e o pausa conforme a presença. Se a gravação de um prazo falhar, ele tenta de novo até conseguir. Após um reinício, o tempo fora do ar não é descontado.
+**Relógios.** O estado guarda o tempo restante e desde quando corre. O servidor agenda o próximo prazo e o pausa conforme a presença. São três: a partida, a decisão em curso (`turnTimer`, só no modo com tempo) e o leilão. Se a gravação de um prazo falhar, ele tenta de novo até conseguir. Após um reinício, o tempo fora do ar não é descontado.
+
+**Quem é esperado.** `GameService` anota em `room.waiting` quem precisa agir e desde quando, e soma a espera em `member.waitedMs` até a pessoa agir. Fica na memória, como a presença: não é regra do jogo, e um reinício só recomeça a conta.
+
+**Limpeza.** A cada dez minutos saem as salas paradas há mais de `ROOM_RETENTION_DAYS` e, bem antes, os lobbies em que nenhuma partida começou, depois de 24 horas. Uma sala com gente dentro nunca é apagada.
 
 **Desligamento.** A ordem em `Gateway.close` importa: responder o que está na fila, enviar o que falta, fechar as conexões, gravar as ausências e só então descartar as salas. O `close()` do Socket.IO sozinho jogaria fora as últimas respostas. O descarte entra na fila de cada sala como última tarefa, para nenhum prazo voltar a ser agendado.
 
-**Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro.
+**Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash. Um erro que ninguém tratou também: `index.ts` o registra no mesmo formato e só então deixa o programa cair. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro.
 
 ### Mudar o formato da partida
 
@@ -87,7 +91,7 @@ Partidas em andamento atravessam atualizações do servidor. Todo estado lido do
 | Mudança em `GameState` | O que fazer |
 | --- | --- |
 | Campo novo com valor neutro (contador, lista, nulo) | Incluir no esquema de `database/gameState.ts` com `.default()`. A versão não muda |
-| Parâmetro novo de economia, ou título novo no tabuleiro | Nada além do esquema: entram com o valor atual do modo, ou livres |
+| Parâmetro novo de economia (inclusive dentro de `auction`), ou título novo no tabuleiro | Nada além do esquema: entram com o valor atual do modo, ou livres |
 | Campo renomeado, unidade trocada, carta nova, valor que depende de outros | Subir `GAME_STATE_VERSION` em `domain.ts` e escrever `MIGRATIONS[versão anterior]` |
 
 O compilador acusa campo obrigatório esquecido no esquema, e um teste grava e relê centenas de estados para acusar o resto. Se criar uma versão nova, gere também uma partida da versão que está saindo em `apps/server/test/fixtures/`: as que estão lá foram gravadas pelo código antigo e não devem ser refeitas.
@@ -114,7 +118,7 @@ O compilador acusa campo obrigatório esquecido no esquema, e um teste grava e r
 
 **Sem regra em componente.** Componentes perguntam ao mecanismo (`getTurnActions`, `getPropertyActions`, `checkTradeTerms`) e mostram o motivo que ele devolve.
 
-**Medidas do tabuleiro** são proporcionais à largura dele (`cqw`), então o mesmo componente serve ao desktop, ao celular, à versão ampliada e à vitrine da página inicial.
+**Medidas do tabuleiro** são proporcionais à largura dele (`cqw`). `geometry.ts` repete as medidas da grade de `board.css` para pôr os peões no lugar, e um teste lê o CSS e compara. Assim o mesmo componente serve ao desktop, ao celular, à versão ampliada e à vitrine da página inicial.
 
 ### Duas mesas
 
@@ -126,7 +130,8 @@ A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`)
 | `RouteStrip` | No tabuleiro pequeno, as casas ao redor do peão em tamanho legível |
 | `ManageSheet` | Construir, vender, hipotecar e resgatar, uma aba por tarefa |
 | `ConfirmTap` | Segundo clique ou toque para o que custa caro desfazer |
-| `CrashScreen` | Troca a página em branco de um erro de tela por uma explicação e um botão de recarregar, e avisa o servidor |
+| `CrashScreen` | Troca a página em branco de um erro de tela por uma explicação e um botão de recarregar, e avisa o servidor. `services/crashReport.ts` avisa também dos erros que não apagam a tela |
+| `DeadlineNotice` | Últimos 30 segundos da decisão, ou último minuto antes de a mesa poder seguir sem a pessoa |
 | `useBackGuard` | O "voltar" do Android fecha a janela e depois pergunta, em vez de sair da partida |
 
 **O tabuleiro decide sozinho quando resumir.** Abaixo de 35rem de largura *dele* (não da tela), uma consulta de contêiner troca nomes por siglas. Por isso o ampliado mostra os nomes no mesmo celular.

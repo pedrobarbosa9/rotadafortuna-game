@@ -42,6 +42,7 @@ interface Owed {
   amount: number;
   reason: string;
 }
+export type Deadline = 'TURN' | 'AUCTION' | 'GAME';
 type Expected = Partial<Record<string, unknown>> & { type: GameEvent['type'] };
 
 const titleOf = (id: PropertyId) => TITLES.find((title) => title.id === id)!;
@@ -71,8 +72,82 @@ export class Referee {
   /** O que o livro manda acontecer já, nesta ordem. */
   private next: Expected[] = [];
   private finished = false;
+  /** Prazo que acabou nesta transição. Os eventos não dizem; sem ele, uma disputa aberta não pode terminar. */
+  private expired: Deadline | null = null;
+  /** Quem perdeu o prazo nesta transição: daqui até o fim dela, nada pode ser gasto por vontade. */
+  private forced: PlayerId | null = null;
+  private turns = 0;
+  private turnsBefore = 0;
+  /** Situações raras que apareceram, para o teste saber se passou por elas. */
+  readonly rarities: string[] = [];
 
   constructor(private readonly rulesetId: RulesetId) {}
+
+  /** Começa de uma mesa montada pelo teste, no início de um turno. Copia a situação, sem consultar regra nenhuma. */
+  static at(state: GameState): Referee {
+    const judge = new Referee(state.ruleset.id);
+    judge.order = [...state.order];
+    for (const id of state.order) {
+      const { cash, position, status, jailed, jailAttempts, heldCards } = state.players[id]!;
+      judge.seats.set(id, { cash, position, active: status === 'ACTIVE', jailed, attempts: jailAttempts, cards: [...heldCards] });
+    }
+    for (const [id, { ownerId, level, mortgaged }] of Object.entries(state.properties)) {
+      judge.deeds.set(id, { owner: ownerId, level, mortgaged });
+    }
+    judge.houses = state.bank.houses;
+    judge.hotels = state.bank.hotels;
+    judge.current = state.currentPlayerId;
+    judge.mustRoll = true;
+    return judge;
+  }
+
+  /** O relógio do servidor venceu um prazo. Os próximos eventos são a consequência. */
+  expire(deadline: Deadline): void {
+    this.expired = deadline;
+    if (deadline !== 'GAME') return;
+    // Seção 14: a partida para na hora. Só as dívidas abertas ainda são pagas, até onde o saldo alcança.
+    const cash = new Map([...this.seats].map(([id, seat]) => [id, seat.cash]));
+    for (const { from, to, amount, reason } of this.owed) {
+      const paid = Math.min(cash.get(from)!, amount);
+      if (paid < amount) this.rarities.push('tempo acabou com dívida maior que o saldo');
+      cash.set(from, cash.get(from)! - paid);
+      if (to !== 'BANK') cash.set(to, cash.get(to)! + paid);
+      this.expectMoney(from, to, paid, reason);
+    }
+    if (this.auction) this.rarities.push('tempo acabou durante um leilão');
+    Object.assign(this, { owed: [], isPending: false, offer: null, auction: null });
+    this.next.push({ type: 'GAME_OVER' });
+  }
+
+  private get acting(): PlayerId | null {
+    if (this.auction || this.finished) return null;
+    return this.isPending ? this.owed[0]!.from : this.current;
+  }
+
+  private get floor(): number {
+    const best = this.auction!.best;
+    return best ? best.amount + BOOK.minIncrement : BOOK.openingBid;
+  }
+
+  /** Seção 10: quem ainda pode cobrir o maior lance. */
+  private rivals(): PlayerId[] {
+    const { best, out } = this.auction!;
+    return this.order.filter(
+      (id) => this.seat(id).active && !out.has(id) && best?.by !== id && this.seat(id).cash >= this.floor,
+    );
+  }
+
+  private assertAuctionMayEnd(event: GameEvent): void {
+    if (!this.auction) this.fail(event, 'não havia leilão');
+    if (this.expired !== 'AUCTION' && this.rivals().length > 0) this.fail(event, 'leilão acabou com gente disputando');
+    if (this.expired !== 'AUCTION' && this.auction.out.size + 1 < this.order.filter((id) => this.seat(id).active).length) {
+      this.rarities.push('leilão acabou porque faltou saldo aos demais');
+    }
+  }
+
+  private assertChoseIt(event: GameEvent): void {
+    if (this.forced) this.fail(event, 'o jogo gastou em nome de quem perdeu o prazo');
+  }
 
   private fail(event: GameEvent, why: string): never {
     throw new Error(`Evento ${event.seq} (${event.type}): ${why}`);
@@ -267,6 +342,7 @@ export class Referee {
     const debt = this.owed.find((item) => item.from === playerId);
     const owned = this.titles(playerId);
     const buildings = this.salePrice(playerId);
+    if (status === 'BANKRUPT' && playerId !== this.current) this.rarities.push('faliu fora da vez');
     if (status === 'BANKRUPT') {
       if (!this.isPending || this.owed[0]!.from !== playerId) this.fail(event, 'falência sem dívida pendente');
       const reach = seat.cash + buildings + owned.filter((id) => !this.deed(id).mortgaged).reduce((sum, id) => sum + mortgageOf(id), 0);
@@ -355,8 +431,15 @@ export class Referee {
         const following = this.current ? this.opponents(this.current)[0] : this.order[0];
         if (event.playerId !== following) this.fail(event, `a vez era de ${following}`);
         Object.assign(this, { current: event.playerId, mustRoll: true, mustLeave: false, doubles: 0, dice: 0 });
+        this.turns += 1;
         return;
       }
+
+      case 'TURN_TIMED_OUT':
+        if (this.expired !== 'TURN') this.fail(event, 'concluiu o turno antes do prazo');
+        if (event.playerId !== this.acting) this.fail(event, `quem decidia era ${this.acting}`);
+        this.forced = event.playerId;
+        return;
 
       case 'DICE_ROLLED': {
         const { playerId, dice } = event;
@@ -422,6 +505,7 @@ export class Referee {
         if (!this.owed[0] && event.debt.reason === 'BAIL') {
           this.demandBail(event, event.debt.debtorId);
           if (this.seat(event.debt.debtorId).attempts < 3) this.fail(event, 'fiança voluntária não pode virar dívida');
+          this.rarities.push('fiança obrigatória sem saldo');
         }
         const due = this.owed[0];
         if (!due || due.from !== event.debt.debtorId || due.amount !== event.debt.amount || due.to !== event.debt.creditorId) {
@@ -442,6 +526,7 @@ export class Referee {
 
       case 'PROPERTY_BOUGHT': {
         const { price } = titleOf(event.propertyId);
+        this.assertChoseIt(event);
         if (event.playerId !== this.current || this.offer !== event.propertyId) this.fail(event, 'compra indevida');
         if (event.price !== price) this.fail(event, 'preço adulterado');
         this.offer = null;
@@ -464,8 +549,7 @@ export class Referee {
         const { playerId, amount } = event;
         const { auction } = this;
         if (!auction || auction.out.has(playerId) || !this.seat(playerId).active) this.fail(event, 'lance de quem não participa');
-        const floor = auction.best ? auction.best.amount + BOOK.minIncrement : BOOK.openingBid;
-        if (amount < floor || amount > this.seat(playerId).cash || auction.best?.by === playerId) this.fail(event, 'lance inválido');
+        if (amount < this.floor || amount > this.seat(playerId).cash || auction.best?.by === playerId) this.fail(event, 'lance inválido');
         auction.best = { by: playerId, amount };
         return;
       }
@@ -477,6 +561,7 @@ export class Referee {
 
       case 'AUCTION_WON': {
         const best = this.auction?.best;
+        this.assertAuctionMayEnd(event);
         if (!best || best.by !== event.playerId || best.amount !== event.amount) this.fail(event, 'vencedor errado');
         this.deed(event.propertyId).owner = event.playerId;
         this.auction = null;
@@ -485,11 +570,13 @@ export class Referee {
 
       case 'AUCTION_UNSOLD':
         if (this.auction?.best) this.fail(event, 'havia lance');
+        this.assertAuctionMayEnd(event);
         this.auction = null;
         return;
 
       case 'BUILT': {
         const { playerId, propertyId, level } = event;
+        this.assertChoseIt(event);
         this.assertMayInvest(event, playerId);
         const land = titleOf(propertyId);
         if (land.kind !== 'LAND' || !this.hasWholeGroup(land, playerId)) this.fail(event, 'grupo incompleto');
@@ -514,6 +601,8 @@ export class Referee {
       case 'GROUP_LIQUIDATED': {
         this.assertMayRaise(event, event.playerId);
         const value = this.salePrice(event.playerId, event.groupId);
+        const hasHotel = LANDS.some((land) => land.groupId === event.groupId && this.deed(land.id).level === 5);
+        if (hasHotel && this.houses < 4) this.rarities.push('grupo com hotel vendido sem casas no banco');
         if (value !== event.amount || value === 0) this.fail(event, `grupo valia ${value}`);
         for (const land of LANDS) if (land.groupId === event.groupId) this.moveBuildings(event, land.id, 0);
         return this.expectMoney('BANK', event.playerId, value, 'BUILDING_SALE');
@@ -530,6 +619,7 @@ export class Referee {
 
       case 'REDEEMED': {
         const { playerId, propertyId } = event;
+        this.assertChoseIt(event);
         this.assertMayInvest(event, playerId);
         const deed = this.deed(propertyId);
         if (deed.owner !== playerId || !deed.mortgaged) this.fail(event, 'resgate indevido');
@@ -555,6 +645,7 @@ export class Referee {
             this.seat(id).cash + this.salePrice(id),
           );
         const { reason, standings, winnerId } = event.result;
+        if ((reason === 'TIME_UP') !== (this.expired === 'GAME')) this.fail(event, 'motivo do fim errado');
         if (reason === 'LAST_STANDING' && (alive.length !== 1 || alive[0] !== winnerId)) this.fail(event, 'vencedor errado');
         if (standings.length !== this.order.length) this.fail(event, 'classificação incompleta');
         for (const { playerId, netWorth } of standings) {
@@ -563,6 +654,7 @@ export class Referee {
         const richest = Math.max(...alive.map(worth));
         if (worth(winnerId) !== richest || !alive.includes(winnerId)) this.fail(event, 'venceu quem não tinha mais');
         this.finished = true;
+        this.auction = null;
       }
     }
   }
@@ -590,6 +682,10 @@ export class Referee {
     same('estoque', [this.houses, this.hotels], [state.bank.houses, state.bank.hotels]);
     if (state.phase !== 'GAME_OVER') same('vez', this.current, state.currentPlayerId);
     if (this.next.length > 0) problems.push(`faltou acontecer: ${JSON.stringify(this.next)}`);
+    same('leilão aberto', this.auction !== null, state.auction !== null);
+    if (this.auction && this.rivals().length === 0) problems.push('leilão aberto sem ninguém para disputar');
+    if (this.forced && this.acting === this.forced && this.turns === this.turnsBefore) problems.push('o prazo acabou e a mesa não andou');
+    Object.assign(this, { expired: null, forced: null, turnsBefore: this.turns });
     return problems;
   }
 }

@@ -11,6 +11,7 @@ import { HistoryPanel } from '../features/history/HistoryPanel';
 import { PlayerList } from '../features/players/PlayerList';
 import { PlayerSheet } from '../features/players/PlayerSheet';
 import { ActionPanel } from '../features/stage/ActionPanel';
+import { DeadlineNotice } from '../features/stage/DeadlineNotice';
 import { RecentSummary, TableDice, TurnPlate } from '../features/stage/TurnHeader';
 import { MobileTable, type TableProps } from '../features/table/MobileTable';
 import { RoomInfo } from '../features/table/RoomInfo';
@@ -129,6 +130,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
             <Logo className="absolute top-[2cqw] left-[2cqw] text-[3.6cqw]" />
             <TurnPlate />
             <TableDice size="clamp(2.4rem, 5.5vh, 3.4rem)" />
+            <DeadlineNotice />
             <ActionPanel onTrade={() => openTrade()} onShowResult={showResult} />
             <RecentSummary count={3} />
           </div>

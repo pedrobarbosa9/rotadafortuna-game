@@ -9,6 +9,7 @@ Nome provisório: trocar só em `packages/shared/src/brand.ts`.
 npm install && npm run setup   primeira vez (gera o Prisma e cria o banco)
 npm run dev                    servidor (3001) e interface (5173)
 npm run build && npm start     tudo em um processo só, na porta 3001
+npm run start:log              o mesmo, gravando em data/logs por que o servidor parou
 npm run check                  tipos, lint, testes e build
 npm test                       Vitest (regras, servidor e lógica da interface)
 npm run test:e2e               Playwright (navegadores reais)
@@ -17,6 +18,7 @@ npm run simulate -- 150        equilíbrio econômico com bots
 npm run docs:economy           atualiza as tabelas de docs/ECONOMY.md
 npm run db:migrate             nova migração após mudar prisma/schema.prisma
 npm run db:backup              cópia do banco, mesmo com o servidor ligado
+npm run db:restore -- x.db     volta para uma cópia, com o servidor desligado
 ```
 
 Um teste só: `npx vitest run packages/game-engine/test/jail.test.ts`
@@ -41,7 +43,7 @@ Antes de mexer em regras, leia `docs/RULEBOOK.md` e use a skill `board-game-engi
 3. **O mecanismo é puro.** Sem `Date`, rede, disco ou `Math.random`. Tempo e sorteio chegam por parâmetro.
 4. **Dinheiro é inteiro** e só muda de mãos por `Draft.transfer`.
 5. **Só `settle()` e `finishGame()` escrevem `phase`.**
-6. **Gravar antes de publicar.** Toda transição passa por `GameService.commit`. Toda escrita usa `$transaction`, e toda tarefa de sala passa por `RoomStore.run`.
+6. **Gravar antes de publicar.** Toda transição passa por `GameService.commit`. Toda escrita usa `$transaction` (o lint confere), e toda tarefa de sala passa por `RoomStore.run`.
 7. **Segredos não saem:** ordem dos baralhos (`toPublicState`), tokens e seus hashes.
 8. **Testes podem escolher os dados por código.** Nunca crie variável de ambiente ou rota que faça isso no servidor real.
 
@@ -53,7 +55,7 @@ Antes de mexer em regras, leia `docs/RULEBOOK.md` e use a skill `board-game-engi
 - Mensagens de erro dizem o que houve e o que fazer, prontas para o jogador.
 - Componentes recebem dados e avisam eventos. Estado compartilhado em `services/store.ts`.
 - Cor nunca é a única pista: acompanhe com motivo, ícone ou texto.
-- Medidas do tabuleiro em `cqw`. `features/board/geometry.ts` espelha `styles/board.css`: mude os dois juntos.
+- Medidas do tabuleiro em `cqw`. `features/board/geometry.ts` espelha `styles/board.css`: mude os dois juntos (um teste compara).
 - Nova dependência só se o código próprio for claramente pior.
 
 ## Cuidados

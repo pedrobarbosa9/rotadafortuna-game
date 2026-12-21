@@ -166,6 +166,7 @@ export class RoomRepository {
         hasLeft: player.hasLeft,
         socketId: null,
         disconnectedAt: now,
+        waitedMs: 0,
       }))
       .sort((a, b) => a.seat - b.seat);
 
@@ -194,11 +195,21 @@ export class RoomRepository {
     });
     // O tempo em que o servidor ficou fora do ar não é descontado de ninguém.
     if (state.clock) state.clock = pauseTimer(state.clock, savedAt);
+    if (state.turnTimer) state.turnTimer = pauseTimer(state.turnTimer, savedAt);
     if (state.auction) state.auction.timer = pauseTimer(state.auction.timer, savedAt);
     room.game = state;
     room.recentEvents = await this.eventsBefore(gameId, state.eventSeq + 1, RECENT_EVENTS);
     room.processedCommands = commands;
     if (state.phase === 'GAME_OVER') room.highlights = await this.highlights(gameId);
+  }
+
+  /** Códigos das salas em que nenhuma partida começou, sem mudança desde então. */
+  async lobbiesUntouchedSince(cutoff: Date): Promise<string[]> {
+    const rows = await this.db.room.findMany({
+      where: { status: 'LOBBY', updatedAt: { lt: cutoff }, games: { none: {} } },
+      select: { code: true },
+    });
+    return rows.map(({ code }) => code);
   }
 
   async deleteStaleRooms(retentionDays: number): Promise<number> {

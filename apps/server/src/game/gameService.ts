@@ -19,6 +19,7 @@ import {
   type GameSnapshot,
   type GameState,
   type PlayerId,
+  type Timer,
 } from '@rota/shared';
 import { commandKey, type RoomRepository } from '../database/roomRepository';
 import type { Broadcaster } from '../rooms/broadcaster';
@@ -43,6 +44,7 @@ export class GameService {
     private readonly repository: RoomRepository,
     private readonly broadcaster: Broadcaster,
     private readonly rng: Rng,
+    private readonly idleGraceMs: number,
   ) {}
 
   private context(): EngineContext {
@@ -66,6 +68,7 @@ export class GameService {
     room.recentEvents = [];
     room.highlights = null;
     room.needsReconciliation = false;
+    for (const member of room.members) member.waitedMs = 0;
     this.publish(room, state, events);
   }
 
@@ -101,7 +104,37 @@ export class GameService {
   snapshot(room: Room): GameSnapshot | null {
     if (!room.game) return null;
     const { game, recentEvents, highlights } = room;
-    return { state: toPublicState(game), recentEvents, highlights, serverNow: Date.now() };
+    return { state: toPublicState(game), recentEvents, highlights, idleAt: this.idleAt(room), serverNow: Date.now() };
+  }
+
+  /**
+   * A partir de quando a mesa pode seguir sem a pessoa conectada que precisa agir. Só o que ela mesma faz zera a
+   * conta, e a espera soma de um turno para o outro: no modo com tempo o jogo conclui o turno sozinho, e quem
+   * deixou o aparelho ligado e saiu custaria um prazo inteiro por rodada até o fim.
+   */
+  idleAt(room: Room): number | null {
+    const { waiting } = room;
+    if (!waiting || !room.isConnected(waiting.playerId)) return null;
+    return waiting.since + Math.max(0, this.idleGraceMs - room.findMember(waiting.playerId)!.waitedMs);
+  }
+
+  /** Quem volta à sala está presente de novo. Devolve true se a mesa esperava por essa pessoa. */
+  restartWaiting(room: Room, playerId: PlayerId): boolean {
+    room.findMember(playerId)!.waitedMs = 0;
+    if (!room.game || actingPlayerId(room.game) !== playerId) return false;
+    room.waiting = { playerId, since: Date.now() };
+    return true;
+  }
+
+  private trackWaiting(room: Room, actorId: PlayerId | null): void {
+    const now = Date.now();
+    const { waiting } = room;
+    const awaited = waiting && room.findMember(waiting.playerId);
+    if (awaited) awaited.waitedMs += now - waiting.since;
+    const actor = actorId && room.findMember(actorId);
+    if (actor) actor.waitedMs = 0;
+    const next = room.game && actingPlayerId(room.game);
+    room.waiting = next ? { playerId: next, since: now } : null;
   }
 
   async history(room: Room, beforeSeq: number): Promise<GameEvent[]> {
@@ -143,7 +176,7 @@ export class GameService {
     }
     if (key) room.processedCommands.add(key);
     await this.prepareHighlights(room, state);
-    this.publish(room, state, events);
+    this.publish(room, state, events, command?.playerId);
   }
 
   /**
@@ -181,11 +214,12 @@ export class GameService {
     room.needsReconciliation = false;
   }
 
-  private publish(room: Room, state: GameState, events: GameEvent[]): void {
+  private publish(room: Room, state: GameState, events: GameEvent[], actorId: PlayerId | null = null): void {
     const finished = state.phase === 'GAME_OVER' && room.status !== 'FINISHED';
     room.game = state;
     room.recentEvents = [...room.recentEvents, ...events].slice(-RECENT_EVENTS);
     room.lastActivityAt = Date.now();
+    this.trackWaiting(room, actorId);
     if (finished) room.status = 'FINISHED';
     this.broadcaster.gameChanged(room, events);
     if (finished) this.broadcaster.roomChanged(room);
@@ -193,7 +227,7 @@ export class GameService {
   }
 
   /**
-   * O relógio da partida só corre enquanto quem precisa decidir está presente. O do leilão
+   * O relógio da partida e o prazo da decisão só correm enquanto quem precisa decidir está presente. O do leilão
    * corre enquanto houver alguém conectado, porque não dar lance nunca prejudica o ausente.
    */
   private withTimers(room: Room, result: EngineResult): EngineResult {
@@ -201,9 +235,11 @@ export class GameService {
     const anyone = room.connected.length > 0;
     const acting = actingPlayerId(state);
     const clockRunning = anyone && (acting === null || room.isConnected(acting));
-    const clockMismatch = state.clock !== null && (state.clock.runningSince !== null) !== clockRunning;
-    const auctionMismatch = state.auction !== null && (state.auction.timer.runningSince !== null) !== anyone;
-    if (!clockMismatch && !auctionMismatch) return result;
+    const isOff = (timer: Timer | undefined | null, running: boolean): boolean =>
+      Boolean(timer) && (timer!.runningSince !== null) !== running;
+    if (!isOff(state.clock, clockRunning) && !isOff(state.turnTimer, clockRunning) && !isOff(state.auction?.timer, anyone)) {
+      return result;
+    }
 
     const synced = applySystemAction(state, { type: 'SET_TIMERS', clockRunning, auctionRunning: anyone }, this.context());
     return { state: synced.state, events: [...events, ...synced.events] };
@@ -232,7 +268,7 @@ export class GameService {
   private nextDeadline(room: Room): number | null {
     const { game } = room;
     if (!game || game.phase === 'GAME_OVER') return null;
-    const deadlines = [game.clock, game.auction?.timer]
+    const deadlines = [game.clock, game.turnTimer, game.auction?.timer]
       .map((timer) => (timer ? deadlineOf(timer) : null))
       .filter((value): value is number => value !== null);
     return deadlines.length > 0 ? Math.min(...deadlines) : null;
@@ -247,6 +283,7 @@ export class GameService {
     };
     if (isDue(room.game?.clock)) return this.applySystem(room, { type: 'TIME_UP' });
     if (isDue(room.game?.auction?.timer)) return this.applySystem(room, { type: 'AUCTION_TIMEOUT' });
+    if (isDue(room.game?.turnTimer)) return this.applySystem(room, { type: 'TURN_TIMEOUT' });
     this.schedule(room);
   }
 }

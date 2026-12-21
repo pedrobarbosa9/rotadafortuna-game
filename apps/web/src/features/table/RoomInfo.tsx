@@ -1,10 +1,10 @@
-import { timeLeft } from '@rota/game-engine';
-import type { Timer } from '@rota/shared';
+import { rankPlayers, timeLeft } from '@rota/game-engine';
+import { formatMoney, type Timer } from '@rota/shared';
 import { Copy, Hotel, House, LogOut, Timer as TimerIcon } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmModal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
-import { useGame, useMe } from '../../hooks/useGame';
+import { useGame, useMe, useMyId } from '../../hooks/useGame';
 import { useServerNow } from '../../hooks/useNow';
 import { navigate } from '../../hooks/useRoute';
 import { leaveRoom } from '../../services/client';
@@ -25,6 +25,27 @@ function GameClock({ timer }: { timer: Timer }) {
       </span>
       {timer.runningSince === null && 'em pausa'}
     </span>
+  );
+}
+
+/** O que decide a partida quando o tempo acaba, com a mesma conta que o servidor fará. */
+function MyStanding() {
+  const game = useGame();
+  const myId = useMyId();
+  if (game.players[myId]?.status !== 'ACTIVE') return null;
+  const standings = rankPlayers(game);
+  const { place, netWorth } = standings.find(({ playerId }) => playerId === myId)!;
+  return (
+    <div className="rounded-lg bg-mesa-alta px-3 py-2">
+      <p className="flex items-center justify-between gap-3">
+        <span>Seu patrimônio</span>
+        <span className="dinheiro text-base text-papel">{formatMoney(netWorth)}</span>
+      </p>
+      <p className="mt-0.5 text-xs leading-snug font-normal">
+        {place}º de {standings.length} se o tempo acabasse agora. Construções contam por{' '}
+        {game.ruleset.economy.buildingSalePercent}% do que custaram.
+      </p>
+    </div>
   );
 }
 
@@ -51,6 +72,7 @@ export function RoomInfo() {
         <span>Modo {ruleset.name.toLowerCase()}</span>
         {clock && <GameClock timer={clock} />}
       </div>
+      {clock && <MyStanding />}
       <div className="flex items-center justify-between gap-3 rounded-lg bg-mesa-alta px-3 py-2">
         <span>Estoque do banco</span>
         <span className="flex gap-4 text-papel">

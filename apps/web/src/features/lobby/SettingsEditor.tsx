@@ -54,7 +54,7 @@ export function SettingsEditor({ settings, isHost, playerCount }: SettingsEditor
       <p className="mt-1.5 text-sm leading-snug text-tinta-media">
         {settings.timeLimitMinutes === null
           ? 'Vence a última pessoa que não falir.'
-          : 'Quando o tempo acabar, vence o maior patrimônio.'}
+          : `Quando o tempo acabar, vence o maior patrimônio. Construções contam por ${economy.buildingSalePercent}% do que custaram, e cada decisão tem ${economy.decisionMs / 1000} segundos.`}
       </p>
 
       <Choice label="Máximo de jogadores">

@@ -79,6 +79,22 @@ export class RoomStore {
   }
 
   /**
+   * Apaga salas em que nenhuma partida começou e em que ninguém mexe há tempo demais. As que estão na memória
+   * ficam: há alguém nelas, ou houve há pouco. Vazias, `evictIdle` as solta e a próxima limpeza as apaga.
+   */
+  async expireLobbies(olderThanMs: number): Promise<void> {
+    for (const code of await this.repository.lobbiesUntouchedSince(new Date(Date.now() - olderThanMs))) {
+      if (this.rooms.has(code)) continue;
+      await this.run(code, async (room) => {
+        // Alguém pode ter voltado entre a consulta e a vez na fila.
+        if (room.status !== 'LOBBY' || room.connected.length > 0) return;
+        await this.repository.deleteRoom(room.id);
+        this.remove(room);
+      });
+    }
+  }
+
+  /**
    * Espera o que já está nas filas terminar de gravar e descarta as salas. O descarte entra na fila
    * como última tarefa: depois dele nenhum prazo volta a ser agendado.
    */

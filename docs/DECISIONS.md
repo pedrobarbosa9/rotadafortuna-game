@@ -42,6 +42,16 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 36 | SQLite em modo WAL, com `synchronous = FULL` | Grava mais que o dobro de jogadas por segundo, e cada uma continua no disco antes de aparecer para alguém. Com `NORMAL` dobraria de novo, mas as últimas jogadas sumiriam em uma queda de luz |
 | 37 | Uma tela que quebra avisa o servidor por uma rota HTTP, e não pelo socket | O aviso precisa sair mesmo se o que quebrou for a conexão. Vai só o erro, com limite por endereço e para o servidor inteiro, porque a rota é pública e escreve no log |
 | 38 | Apelido com caractere invisível ou acento empilhado é recusado, não consertado | Consertar calado daria à pessoa um nome que ela não escreveu. Até dois acentos soltos por letra passam, porque há idiomas que precisam |
+| 39 | Acabado o prazo da decisão, o jogo conclui o turno em vez de pular a vez | Pular seria um prêmio: quem lidera deixaria o tempo correr para não cair em um aluguel. Lançar os dados é obrigatório de qualquer forma |
+| 40 | A espera por quem está conectado e parado fica na sala, em memória, e soma de um turno para o outro | É presença, não regra. Somar importa no modo com tempo: o jogo conclui cada turno em 90 segundos, e quem saiu deixando o aparelho ligado nunca chegaria a três minutos seguidos |
+| 41 | Quem foi tirado do lobby pode entrar de novo | Sem contas não há a quem proibir. Bloquear o endereço tiraria a casa inteira; bloquear o navegador, uma janela anônima resolve. Para se livrar de alguém insistente, crie outra sala |
+| 42 | A carta "Visita técnica" não fala em salário | Neste tabuleiro ela nunca passa pelo Início: a próxima empresa fica sempre à frente das três casas de Oportunidade. Um teste confere isso para todas as cartas, e acusa se o tabuleiro mudar |
+| 43 | Leilão: o tempo por lance cai de 10 para 5 segundos, sem limite total | Uma disputa típica tem de 20 a 40 lances. Com um limite fixo, venceria quem clicasse por último, e não quem paga mais |
+| 44 | Apelidos que se desenham igual contam como repetidos na sala, mas "Lara" e "Iara" são diferentes | São dois nomes comuns. Só se confundem quando o "l" é minúsculo, e só aí são recusados |
+| 45 | `Referrer-Policy: no-referrer`, e não mais `same-origin` | Outros sites já não recebiam o endereço. Agora nem o próprio servidor ou um proxy, que poderiam registrar o código da sala a cada figura pedida |
+| 46 | `npm start` continua aplicando as migrações, mas elas viraram um passo próprio (`db:deploy`) | Quem inicia à mão não pode esquecer delas. Quem usa supervisor roda uma vez por versão e reinicia só o servidor (`serve`) |
+| 47 | `start:log` não religa o servidor que caiu | Religar esconderia o defeito, e no Windows não há quem olhe. As partidas estão no banco e voltam no próximo início |
+| 48 | Ao fechar a janela do terminal no Windows, o servidor se desliga direito. No Linux esse sinal fica com o comportamento padrão | Tratá-lo lá desligaria o jogo de quem o deixou rodando com `nohup` |
 
 ## Vulnerabilidades de dependências
 

@@ -42,6 +42,7 @@ export function finishGame(draft: Draft, reason: GameOverReason): void {
   state.trades = [];
   state.debts = [];
   state.clock = null;
+  state.turnTimer = null;
   state.endedAt = draft.now;
   state.phase = 'GAME_OVER';
   const standings = rankPlayers(state);

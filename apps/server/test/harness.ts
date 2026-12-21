@@ -1,3 +1,4 @@
+import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,6 +52,18 @@ export function migrate(file: string): void {
   db.close();
 }
 
+/**
+ * O programa como roda de verdade, em outro processo. `preload` é código a mais, só do teste. O Windows não entrega
+ * sinais a um processo filho: aqui eles chegam por mensagem, e viram o sinal lá dentro.
+ */
+export function spawnServer(databaseFile: string, preload = "process.on('message',(signal)=>process.emit(signal))"): ChildProcess {
+  return spawn(process.execPath, ['--import', 'tsx', '--import', `data:text/javascript,${preload}`, 'src/index.ts'], {
+    cwd: resolve(ROOT, 'apps/server'),
+    env: { ...process.env, PORT: '0', DATABASE_URL: `file:${databaseFile}`, LOG_FORMAT: 'json' },
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+  });
+}
+
 export class TestServer {
   readonly dice = new LoadedDice();
   readonly database = new UnreliableDatabase();
@@ -82,6 +95,17 @@ export class TestServer {
 
   openConnections(): number {
     return this.server.openConnections();
+  }
+
+  sweep(): Promise<void> {
+    return this.server.sweep();
+  }
+
+  /** Faz a sala parecer parada desde então. */
+  ageRoom(code: string, hours: number): void {
+    const db = new Database(this.databaseFile);
+    db.prepare('UPDATE Room SET updatedAt = ? WHERE code = ?').run(new Date(Date.now() - hours * 3_600_000).toISOString(), code);
+    db.close();
   }
 
   /** Desliga sem apagar nada; `start` religa com o mesmo banco. */
@@ -160,6 +184,7 @@ export class TestClient {
   game: PublicGameState | null = null;
   events: GameEvent[] = [];
   highlights: Highlights = null;
+  idleAt: number | null = null;
   notices: string[] = [];
   playerId = '';
   token = '';
@@ -178,13 +203,15 @@ export class TestClient {
     this.socket.on('room:update', (room) => {
       this.room = room;
     });
-    this.socket.on('game:update', ({ state, events, highlights }: GameUpdate) => {
+    this.socket.on('game:update', ({ state, events, highlights, idleAt }: GameUpdate) => {
       this.game = state;
+      this.idleAt = idleAt;
       this.highlights = highlights;
       this.events.push(...events);
     });
     this.socket.on('player:presence', ({ kind }) => this.notices.push(kind));
     this.socket.on('session:replaced', () => this.notices.push('REPLACED'));
+    this.socket.on('session:removed', ({ reason }) => this.notices.push(reason));
   }
 
   /** Envia e devolve a resposta crua, inclusive recusas. */
@@ -227,6 +254,7 @@ export class TestClient {
     this.playerId = session.playerId;
     this.game = session.game?.state ?? null;
     this.highlights = session.game?.highlights ?? null;
+    this.idleAt = session.game?.idleAt ?? null;
     this.token = token;
   }
 

@@ -14,6 +14,7 @@ const envSchema = z.object({
   ALLOWED_ORIGINS: z.string().default(''),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   ABANDON_GRACE_MS: z.coerce.number().int().min(0).default(180_000),
+  IDLE_GRACE_MS: z.coerce.number().int().min(0).default(180_000),
   HOST_GRACE_MS: z.coerce.number().int().min(0).default(20_000),
   ROOM_RETENTION_DAYS: z.coerce.number().int().min(1).default(ROOM_RETENTION_DAYS),
   RATE_LIMIT_FACTOR: z.coerce.number().min(1).default(1),
@@ -29,6 +30,8 @@ export interface ServerConfig {
   allowedOrigins: string[];
   trustProxy: boolean;
   abandonGraceMs: number;
+  /** Quanto a mesa espera por alguém conectado que não age, até poder seguir sem a pessoa. */
+  idleGraceMs: number;
   hostGraceMs: number;
   roomRetentionDays: number;
   /** Afrouxa os limites de frequência nos testes automatizados. */
@@ -49,6 +52,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): ServerConfig {
     allowedOrigins: parsed.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
     trustProxy: parsed.TRUST_PROXY === 'true',
     abandonGraceMs: parsed.ABANDON_GRACE_MS,
+    idleGraceMs: parsed.IDLE_GRACE_MS,
     hostGraceMs: parsed.HOST_GRACE_MS,
     roomRetentionDays: parsed.ROOM_RETENTION_DAYS,
     rateLimitFactor: parsed.RATE_LIMIT_FACTOR,

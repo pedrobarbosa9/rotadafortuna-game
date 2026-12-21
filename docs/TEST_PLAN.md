@@ -4,7 +4,7 @@
 | --- | --- |
 | `npm test` | Regras, servidor e lógica da interface (Vitest) |
 | `npm run test:e2e` | Navegadores reais (Playwright) |
-| `npm run test:e2e:partida` | Uma partida inteira pela interface, com quedas e reinícios. Leva dezenas de minutos |
+| `npm run test:e2e:partida` | Uma partida inteira pela interface, com quedas e reinícios. Leva dezenas de minutos, e falha se a mesa passar 30 segundos sem uma jogada |
 | `npm run simulate -- 150` | Equilíbrio econômico com bots |
 | `npm run check` | Tipos, lint, testes e build |
 
@@ -18,26 +18,30 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 
 | Arquivo | Cobre |
 | --- | --- |
-| `data` | 40 casas, curva econômica, 32 cartas, texto igual ao efeito |
+| `data` | 40 casas, curva econômica, 32 cartas, texto igual ao efeito, salário citado só nas cartas que podem passar pelo Início |
 | `movement` | Passo exato, volta, Início, duplas, três duplas, ordem de turno |
 | `property` | Compra, recusa, aluguel básico, dobrado, construído e de empresas |
 | `finance` | Imposto, bônus, hipoteca, resgate, dívida, falência |
 | `building` | Uniformidade, estoque, hotel, venda pela metade |
 | `jail` | Visita, fiança, dupla, carta, três tentativas |
 | `cards` | Cada tipo de efeito, descarte e reembaralhamento |
-| `trade` | Atomicidade, hipotecados, propostas que perdem a validade |
-| `auction` | Lances, tempo, desistência, abandono |
+| `trade` | Atomicidade, hipotecados, propostas que perdem a validade, aviso de grupo completo |
+| `auction` | Lances, tempo que diminui, quem não tem saldo, desistência, abandono |
+| `timeout` | Prazo da decisão: o que renova, o que pausa e como o jogo conclui o turno em cada fase |
 | `endgame` | Tempo, patrimônio, desempate, abandono |
 | `highlights` | Escolha do que marcou a partida |
 | `simulation` | Partidas inteiras com bots razoáveis e com jogadas aleatórias |
-| `referee` | Um juiz que não usa o código das regras relê os eventos de 360 partidas e compara cada cobrança, movimento e posse com o texto do RULEBOOK |
+| `referee`, `refereeAuction` | Um juiz que não usa o código das regras relê os eventos de 360 partidas, um arquivo por modo, e compara cada cobrança, movimento, posse e fim de leilão com o texto do RULEBOOK |
+| `refereeTimers` | O mesmo juiz em 120 partidas com relógio e gente que perde o prazo, e em sete situações raras montadas à mão: falência coletiva fora da vez, grupo com hotel sem casas no banco, terceira falha na detenção sem saldo, fim do tempo com dívida e com leilão |
 
 ### Servidor: `apps/server/test`
 
 Sockets reais e um banco temporário por teste.
 
-- `rooms`: criar, entrar, sala cheia, cor repetida, anfitrião, origem, limites de frequência
-- `game`: compra e aluguel sincronizados, fora do turno, comando repetido, clique duplo, reconexão, troca de aba, abandono, reinício do servidor
+- `rooms`: criar, entrar, sala cheia, cor repetida, anfitrião, tirar alguém do lobby, lobby esquecido que some em 24 horas (e o que não some), origem, limites de frequência
+- `game`: compra e aluguel sincronizados, fora do turno, comando repetido, clique duplo, reconexão, troca de aba, abandono, pessoa conectada e parada, prazo da decisão, reinício do servidor
+- `restore`: backup e restauração com o programa de verdade, sobre `-wal` e `-shm` mais novos deixados por um processo morto à força; desfazer a restauração; jogo ligado, cópia inválida e banco danificado
+- `lint`: a regra que proíbe escrita no banco fora de transação continua acusando
 - `fullGame`: partidas completas pela rede, com todos os clientes e o banco idênticos no final
 - `races`: disputas por vaga, apelido, título e dinheiro; quedas em cada instante de uma entrada. Roda com o banco local e com um banco lento
 - `recovery`: gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
@@ -46,16 +50,16 @@ Sockets reais e um banco temporário por teste.
 - `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
-- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, programa morto de repente, backup restaurado, aviso de tela quebrada e seus limites, logs sem token nem hash
+- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, aviso de erro na página (sem o código da sala) e seus limites, logs sem token nem hash
 - `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
 - `highlights`: os mesmos destaques para quem viu tudo, quem voltou perto do fim e depois de reiniciar o servidor
-- `nicknames`: termos recusados, caracteres invisíveis e acentos empilhados e, mais importante, nomes comuns que precisam passar
+- `nicknames`: apelidos que passariam por outro (caixa, acento, largura, letras de outros alfabetos), termos recusados, caracteres invisíveis e acentos empilhados e, mais importante, nomes comuns que precisam passar
 
 `unreliableRepository.ts` simula um banco lento ou com defeito. O SQLite local grava sem ceder o laço de eventos e esconde disputas que um banco pela rede mostraria. `audit.ts` refaz saldos e posses só pelos eventos gravados.
 
 ### Interface: `apps/web/test`
 
-- `geometry`: percurso no perímetro, sentido horário, peões sem sobreposição
+- `geometry`: percurso no perímetro, sentido horário, peões sem sobreposição, medidas iguais às de `board.css`
 - `describeEvent`: toda frase do histórico completa, conferida contra partidas simuladas
 
 ### Navegador: `e2e`
@@ -65,14 +69,15 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `acceptance`: os 20 passos da seção 26 da especificação
 - `rooms`: lobby, convite, seis jogadores, queda, reinício, segunda aba
 - `economy`: hotel, insistir no clique depois de construir, confirmação de venda e hipoteca, negociação, leilão, detenção, falência, nova partida
-- `interface`: celular, teclado, movimento reduzido, console limpo
+- `interface`: celular, teclado, movimento reduzido (peão e botões que pedem confirmação), console limpo
 - `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Em quatro formatos: vender construções até o grupo inteiro com hotel, sair da detenção (fiança, dupla e carta) e resolver dívida até pagar e até falir. Recusa botões com menos de 44 px, cobertos ou fora da tela
 - `iphone`: o mesmo no motor do Safari (veja abaixo)
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
-- `network`: entrada pelo IP da rede local, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
-- `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, sessão em outra tela, página que quebra e volta
+- `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
+- `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
+- `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `full-match` (separado): do lobby à vitória
 

@@ -146,7 +146,7 @@ function NearTile({ space, property, players, here, isFocus, isCopy, onSelect }:
         ) : (
           title && !owner && <span className="percurso-preco">{formatMoneyShort(title.price)}</span>
         )}
-        {owner && !property?.mortgaged && <span className="percurso-preco">{owner.name}</span>}
+        {owner && <span className="percurso-preco">{owner.name}</span>}
       </span>
       {here.length > 0 && (
         <span className="percurso-peoes">

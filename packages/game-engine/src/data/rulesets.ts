@@ -18,11 +18,14 @@ const baseEconomy: EconomyConfig = {
   hotelStock: 12,
   maxJailAttempts: 3,
   doublesToJail: 3,
+  decisionMs: 90_000,
   auction: {
     openingBid: 10_000,
     minIncrement: 10_000,
     initialMs: 20_000,
     extendMs: 10_000,
+    fullExtendBids: 10,
+    lateExtendMs: 5_000,
   },
 };
 

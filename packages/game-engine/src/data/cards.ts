@@ -33,7 +33,7 @@ const SETBACKS: CardRow[] = [
   ['co-rodada', 'Rodada por sua conta', 'Você perdeu a aposta do truco. Pague CR$ 15.000 a cada jogador.', { type: 'PAY_EACH', amount: 15_000 }],
   ['co-churrasco', 'Churrasco de última hora', 'Convidou todo mundo e esqueceu de cobrar. Pague CR$ 25.000 a cada jogador.', { type: 'PAY_EACH', amount: 25_000 }],
   ['co-enchente', 'Temporal de verão', 'Repare seus imóveis: CR$ 25.000 por casa e CR$ 100.000 por hotel.', { type: 'REPAIRS', perHouse: 25_000, perHotel: 100_000 }],
-  ['co-fachada', 'Vistoria da fachada', 'Pinte e reboque: CR$ 15.000 por casa e CR$ 60.000 por hotel.', { type: 'REPAIRS', perHouse: 15_000, perHotel: 60_000 }],
+  ['co-fachada', 'Vistoria da fachada', 'Pinte e faça o reboco: CR$ 15.000 por casa e CR$ 60.000 por hotel.', { type: 'REPAIRS', perHouse: 15_000, perHotel: 60_000 }],
   ['co-desvio', 'Rua interditada', 'Um bloco de carnaval tomou a avenida. Recue 3 casas.', { type: 'MOVE_BACK', steps: 3 }],
   ['co-chave', 'Chave esquecida', 'Você trancou o portão com a chave dentro. Recue 2 casas.', { type: 'MOVE_BACK', steps: 2 }],
   ['co-conexao', 'Bagagem extraviada', 'Sua mala foi parar na Cidade Velha. Vá buscá-la e receba o salário ao passar pelo Início.', { type: 'ADVANCE_TO', position: positionOf('cidade-velha') }],

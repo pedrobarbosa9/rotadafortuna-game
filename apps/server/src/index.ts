@@ -16,6 +16,12 @@ const SHUTDOWN_LIMIT_MS = 9_000;
 
 const config = loadConfig(process.env);
 setLogFormat(config.logFormat);
+// Um defeito que ninguém tratou derruba o programa de qualquer jeito. Aqui ele ao menos deixa o motivo no log, no
+// mesmo formato dos outros e sem token, em vez de o Node escrever o que quiser na saída.
+process.on('uncaughtException', (error) => {
+  logError('servidor', error);
+  process.exit(1);
+});
 const server = await startServer(config).catch((error: NodeJS.ErrnoException) => {
   if (error.code !== 'EADDRINUSE') throw error;
   logError('servidor', `A porta ${config.port} já está em uso. Feche o outro programa ou defina PORT no arquivo .env.`);
@@ -30,12 +36,16 @@ if (servesPage && !config.host) {
   }
 }
 
+/** Fechar a janela do terminal no Windows. No Linux quem hospeda é um supervisor, e o `nohup` conta com o padrão. */
+const signals: NodeJS.Signals[] = process.platform === 'win32' ? ['SIGINT', 'SIGTERM', 'SIGHUP'] : ['SIGINT', 'SIGTERM'];
+
 let closing = false;
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+for (const signal of signals) {
   process.on(signal, () => {
     if (closing) return;
     closing = true;
-    logInfo('Desligando: terminando de gravar as jogadas em andamento.');
+    const why = signal === 'SIGHUP' ? 'a janela foi fechada' : `pedido de parada (${signal})`;
+    logInfo(`Desligando, ${why}: terminando de gravar as jogadas em andamento.`);
     const limit = setTimeout(() => {
       logError('servidor', 'O desligamento passou do tempo e foi forçado.');
       process.exit(1);

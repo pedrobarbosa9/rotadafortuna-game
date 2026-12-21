@@ -1,9 +1,27 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cellOf, pawnSpot } from '../src/features/board/geometry';
+import { GRID, cellOf, pawnSpot } from '../src/features/board/geometry';
 
 const POSITIONS = [...Array(40).keys()];
 
 describe('geometria do tabuleiro', () => {
+  it('usa as mesmas medidas que o CSS desenha', () => {
+    const css = readFileSync(join(import.meta.dirname, '../src/styles/board.css'), 'utf8');
+    /** O valor de uma propriedade na regra do seletor, fora de qualquer consulta de tamanho. */
+    const read = (selector: string, property: string): string => {
+      const rule = new RegExp(`^\\.${selector} \\{([^}]*)\\}`, 'm').exec(css)![1]!;
+      return new RegExp(`^\\s*${property}: ([^;]+);`, 'm').exec(rule)![1]!;
+    };
+    const tracks = `${GRID.corner}fr repeat(9, 1fr) ${GRID.corner}fr`;
+    expect(read('tabuleiro-grade', 'grid-template-columns')).toBe(tracks);
+    expect(read('tabuleiro-grade', 'grid-template-rows')).toBe(tracks);
+    expect(read('tabuleiro-grade', 'gap')).toBe(`${GRID.gap}cqw`);
+    expect(read('tabuleiro-grade', 'padding')).toBe(`${GRID.padding}cqw`);
+    expect(read('cela', 'width')).toBe(`${GRID.cell * 100}%`);
+    expect(read('cela', 'height')).toBe(`${GRID.cell * 100}%`);
+  });
+
   it('distribui as 40 casas no perímetro, sem repetir', () => {
     const cells = POSITIONS.map(cellOf);
     expect(new Set(cells.map(({ row, column }) => `${row}:${column}`)).size).toBe(40);

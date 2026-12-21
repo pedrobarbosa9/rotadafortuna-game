@@ -29,8 +29,28 @@ function playToTheEnd(start: GameState): GameState {
 
 const NEUTRAL = new Set([
   'schemaVersion', 'doublesCount', 'extraRoll', 'turnEnding', 'eliminations', 'clock', 'endedAt', 'result',
-  'trades', 'debts', 'auction', 'pendingPurchase',
+  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer',
 ]);
+
+/** O que o código de hoje acrescenta às partidas gravadas antes: o valor atual do modo, sem tocar no resto. */
+function withNewFields(old: Stored): Stored {
+  const { decisionMs, auction } = RULESETS.tradicional.economy;
+  const { fullExtendBids, lateExtendMs } = auction;
+  return {
+    ...old,
+    schemaVersion: GAME_STATE_VERSION,
+    turnTimer: null,
+    auction: old.auction && { ...old.auction, bids: 0 },
+    ruleset: {
+      ...old.ruleset,
+      economy: {
+        ...old.ruleset.economy,
+        decisionMs,
+        auction: { ...old.ruleset.economy.auction, fullExtendBids, lateExtendMs },
+      },
+    },
+  };
+}
 
 /** Campos que têm valor neutro: somem daqui como se ainda não existissem quando a partida foi gravada. */
 function stripNeutral(state: Stored): Stored {
@@ -46,9 +66,9 @@ function stripNeutral(state: Stored): Stored {
 }
 
 describe('partidas de antes do campo de versão', () => {
-  it.each(Object.keys(OLD))('"%s" abre idêntica ao que estava gravado, só com a versão a mais', (name) => {
+  it.each(Object.keys(OLD))('"%s" abre idêntica ao que estava gravado, só com os campos que não existiam', (name) => {
     const state = hydrateGameState(JSON.stringify(OLD[name]));
-    expect(state).toEqual({ ...OLD[name], schemaVersion: GAME_STATE_VERSION });
+    expect(state).toEqual(withNewFields(OLD[name]!));
     expect(findInvariantViolations(state)).toEqual([]);
   });
 

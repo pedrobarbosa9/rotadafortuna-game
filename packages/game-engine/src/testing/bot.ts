@@ -10,7 +10,7 @@ import {
   redeemCost,
 } from '../core/selectors';
 import { GROUPS, getTitle, landsOfGroup } from '../data/titles';
-import { minimumBid } from '../rules/auction';
+import { contenders, minimumBid } from '../rules/auction';
 import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
 import { checkTradeTerms } from '../rules/trade';
@@ -127,7 +127,7 @@ function answerTrade(state: GameState): BotMove | null {
 
 function bidOrPass(state: GameState, rng: Rng): BotMove {
   const auction = state.auction!;
-  const candidates = auction.activeBidders.filter((id) => id !== auction.highestBid?.playerId);
+  const candidates = contenders(state).filter((id) => id !== auction.highestBid?.playerId);
   const playerId = candidates[rng.int(candidates.length)]!;
   const bid = minimumBid(state);
   const limit = Math.min(getTitle(auction.propertyId).price, getPlayer(state, playerId).cash - 80_000);

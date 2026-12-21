@@ -23,7 +23,8 @@ Toda mensagem recebe resposta `{ ok: true, data }` ou `{ ok: false, error: { cod
 | `room:settings` | Anfitrião muda as regras; todos precisam confirmar de novo |
 | `room:rematch` | Anfitrião volta ao lobby depois do fim |
 | `player:update` | Apelido, cor, peão e confirmação |
-| `player:remove-absent` `{ playerId }` | Segue sem quem caiu |
+| `player:remove-absent` `{ playerId }` | Segue sem quem caiu ou, com a partida esperando, sem quem está conectado e não age |
+| `player:kick` `{ playerId }` | Anfitrião tira alguém do lobby, mesmo conectado |
 | `game:start` | Anfitrião inicia |
 | `game:action` | Qualquer ação de jogo (abaixo) |
 | `game:sync` | Pede a sessão completa |
@@ -47,9 +48,12 @@ Os tipos de ação estão em `packages/shared/src/actions.ts`. A especificação
 | Evento | Conteúdo |
 | --- | --- |
 | `room:update` | Sala, participantes, conexão e prazo de abandono |
-| `game:update` | Estado público, eventos novos, destaques da partida (só no fim) e relógio do servidor |
+| `game:update` | Estado público, eventos novos, destaques da partida (só no fim), `idleAt` e relógio do servidor |
 | `player:presence` | Caiu, voltou ou saiu, durante a partida |
 | `session:replaced` | A mesma identidade foi aberta em outro lugar |
+| `session:removed` `{ reason }` | Só para quem perdeu o lugar com a página aberta: `KICKED` (tirado do lobby) ou `IDLE` (a mesa seguiu sem a pessoa) |
+
+`idleAt` é o instante a partir do qual a mesa pode seguir sem a pessoa conectada que precisa agir. É nulo quando ninguém é esperado. Um `game:update` sem eventos e com a mesma versão serve só para atualizá-lo: acontece quando essa pessoa volta à sala.
 
 A ordem dos baralhos nunca sai do servidor: o cliente recebe só as contagens.
 
@@ -70,6 +74,8 @@ A ordem dos baralhos nunca sai do servidor: o cliente recebe só as contagens.
 
 6. Um servidor sendo desligado não responde ao que chega depois do pedido. O cliente trata como queda: reconecta e reenvia com o mesmo `requestId`.
 
+**De volta ao primeiro plano.** Com o celular bloqueado, a página congela e a conexão pode morrer sem avisar. Ao voltar (`visibilitychange`), ao sair do cache de páginas (`pageshow` com `persisted`) e quando a internet volta (`online`), o cliente envia `game:sync` na hora. Sem resposta em 3 segundos, abre outra conexão e retoma a sessão. O retrato só substitui a cena se for mais novo que ela: trocar de aba não corta animações nem o histórico já carregado.
+
 O cliente aplica o estado de uma resposta no instante em que ela chega. Esperar a promessa permitiria que um aviso mais novo, no mesmo pacote, fosse sobrescrito por ela.
 
 ## Transporte
@@ -85,7 +91,7 @@ A conexão começa por HTTP comum e passa para WebSocket quando ele responde. Na
 | Conexões abertas por IP | 60 (`MAX_CONNECTIONS_PER_IP`). Em todos os limites por IP, uma rede IPv6 `/64` conta como um endereço só. O excesso recebe HTTP 403 com a explicação, que a página mostra |
 | Criação de salas por IP | rajada de 10, depois 2 por minuto |
 | Códigos consultados por IP | rajada de 30, depois 1 a cada 2 segundos |
-| Avisos de tela quebrada (`POST /api/client-error`) | 3 por IP e 30 no servidor inteiro, depois 1 por minuto cada. Mensagem de até 300 caracteres e pilha de até 2.000 |
+| Avisos de erro na página (`POST /api/client-error`) | 3 por IP e 30 no servidor inteiro, depois 1 por minuto cada; cada página envia no máximo 3. Mensagem de até 300 caracteres e pilha de até 2.000 |
 | Origem | a própria página ou `ALLOWED_ORIGINS` |
 
 ## Erros

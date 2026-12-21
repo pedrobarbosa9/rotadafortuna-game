@@ -47,13 +47,99 @@ Abra `http://localhost:3001` no Chrome do aparelho. Para ver erros da página, a
 
 O convite copiado assim aponta para `localhost` e só serve para aparelhos ligados do mesmo jeito.
 
+## Pela internet, com túnel da Cloudflare
+
+Para jogar com quem está em outra casa sem abrir a porta do roteador. O `cloudflared` sai do seu computador e a Cloudflare entrega um endereço `https`. Qualquer pessoa com o endereço abre a página; para entrar em uma sala é preciso o código.
+
+No arquivo `.env`:
+
+```
+HOST=127.0.0.1
+TRUST_PROXY=true
+```
+
+Depois, em duas janelas:
+
+```
+npm run start:log
+cloudflared tunnel --url http://127.0.0.1:3001
+```
+
+**As duas linhas do `.env` andam juntas.** O túnel entrega todo mundo pelo endereço deste computador. Quem é quem vem no cabeçalho `X-Forwarded-For`: segundo a [documentação da Cloudflare](https://developers.cloudflare.com/fundamentals/reference/http-headers/), ela acrescenta o endereço do visitante **no fim** da lista, mesmo que ele mande uma lista inventada. O servidor lê só o último item.
+
+| Sem | O que acontece |
+| --- | --- |
+| `TRUST_PROXY=true` | Todos parecem vir de um lugar só e dividem as mesmas 60 conexões e as mesmas tentativas de código |
+| `HOST=127.0.0.1` | Alguém da sua rede pode falar direto com o servidor e inventar o próprio endereço |
+
+### O endereço muda a cada vez
+
+O túnel rápido (`trycloudflare.com`) sorteia um endereço novo sempre que o `cloudflared` inicia. Se ele fechar no meio de uma partida, **não há como voltar por ele**:
+
+- o convite antigo deixa de abrir;
+- o lugar de cada pessoa fica guardado no navegador, ligado ao endereço antigo. No novo, ele não a reconhece, e a partida em andamento não aceita novas entradas;
+- a partida continua no banco, mas ninguém consegue retomá-la, nem se o jogo nunca tiver parado.
+
+Reiniciar só o jogo não tem esse problema: com o túnel aberto, todos voltam sozinhos. Então **não feche a janela do `cloudflared`** até a partida acabar, e não deixe o computador suspender. Para um endereço que não muda é preciso um domínio próprio e um [túnel nomeado](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
+
+A Cloudflare diz que o túnel rápido é para testes: não garante que fique no ar e recusa o que passar de [200 pedidos ao mesmo tempo](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Uma mesa usa uma conexão por pessoa.
+
+## Saber por que o jogo parou
+
+`npm start` só escreve na janela, e a mensagem some com ela. `npm run start:log` faz o mesmo e grava em `data/logs/rota.log`:
+
+| No fim do log | O que houve |
+| --- | --- |
+| `Fim da execução: desligamento normal` | Ctrl+C ou a janela foi fechada. A linha anterior diz qual |
+| `Fim da execução: o servidor caiu` | Um defeito, com o motivo nas linhas acima, ou alguém o encerrou à força |
+| Nada. A vez seguinte começa com `A execução anterior não registrou o fim` | O computador apagou, reiniciou ou encerrou tudo de uma vez |
+
+O arquivo é trocado a cada 5 MB, e ficam três antigos. O log cita códigos de sala, que são convites: não o publique.
+
+## Backup diário no Windows
+
+`npm run db:backup` copia o banco com o jogo ligado. `scripts\daily-backup.ps1` faz isso e apaga as cópias com mais de 7 dias, mas só depois que a nova deu certo. O resultado de cada vez fica em `data\backups\backup.log`.
+
+Primeiro, uma vez à mão:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\daily-backup.ps1
+```
+
+Para rodar todo dia às 4h, cole em um PowerShell aberto na pasta do projeto. Não precisa ser administrador:
+
+```powershell
+$script = (Resolve-Path scripts\daily-backup.ps1).Path
+$action = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
+$trigger = New-ScheduledTaskTrigger -Daily -At 4am
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName "Rota da Fortuna - backup" -Action $action -Trigger $trigger -Settings $settings
+```
+
+`-StartWhenAvailable` faz a cópia assim que o computador ligar, se ele estava desligado às 4h. Assim agendada, ela só roda com você conectado ao Windows. Para conferir ou apagar: Agendador de Tarefas > Biblioteca.
+
+**Com backup, ponha `ROOM_RETENTION_DAYS=23` no `.env`.** A página promete apagar tudo em 30 dias. Uma sala sai do banco no dia 23 e da última cópia no dia 30. Com o padrão de 30, ela ainda estaria em uma cópia no dia 37.
+
+As cópias ficam no mesmo disco. Para sobreviver a um defeito nele, copie `data\backups` para outro lugar de vez em quando, e apague lá também.
+
+### Restaurar
+
+Desligue o jogo e diga qual cópia:
+
+```
+npm run db:restore -- data/backups/rota-2026-12-21_04-00-00.db
+npm start
+```
+
+O script confere a cópia, recusa se o jogo estiver ligado e guarda o banco atual em `data/backups` antes de trocar. Não copie o arquivo por cima à mão: os `rota.db-wal` e `rota.db-shm` que ficam ao lado são do banco antigo, e o jogo voltaria com as jogadas dele, não com as da cópia.
+
 ## Roteiro de teste
 
 1. Crie a sala no computador e entre pelo celular com o link.
 2. Troque peão e cor nos dois e veja a mudança aparecer do outro lado.
 3. Inicie e jogue duas rodadas. Compare saldos e posições nas telas.
 4. Durante a vez de alguém, atualize a página dessa pessoa. Ela deve voltar ao mesmo lugar.
-5. Bloqueie o celular por um minuto e desbloqueie. A conexão volta sozinha.
+5. Bloqueie o celular por um minuto, jogue pelo computador e desbloqueie. A mesa se atualiza em até uns 3 segundos, sem tocar em nada.
 6. Desligue o Wi-Fi do celular no meio de uma compra e ligue de novo. A compra vale uma vez só.
 7. Proponha uma troca fora da sua vez e faça uma contraproposta.
 8. Pare o servidor (Ctrl+C), rode `npm start` de novo e veja todos voltarem à partida.
@@ -74,4 +160,4 @@ Quem estiver desenvolvendo pode usar `npm run dev`: o Vite mostra o endereço de
 
 Isto é para redes em que você confia. A conexão é `http`, sem criptografia, e qualquer pessoa na mesma rede pode abrir o endereço. Entrar em uma sala exige o código.
 
-**Não redirecione a porta do roteador para jogar pela internet.** Veja [DEPLOYMENT.md](DEPLOYMENT.md).
+**Não redirecione a porta do roteador para jogar pela internet.** Use o [túnel](#pela-internet-com-túnel-da-cloudflare) ou veja [DEPLOYMENT.md](DEPLOYMENT.md).

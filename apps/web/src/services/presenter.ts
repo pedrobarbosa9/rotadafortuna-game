@@ -60,11 +60,16 @@ export function presentNow(state: PublicGameState | null, history: GameEvent[], 
   });
 }
 
+/** Esta tela já tem este estado, encenado ou na fila para isso. */
+export function isKnown({ id, version }: PublicGameState): boolean {
+  const last = queue.at(-1)?.state ?? getState().game;
+  return last !== null && last.id === id && version <= last.version;
+}
+
 /** Recebe uma jogada oficial e a encena depois das que já estão na fila. */
 export function present(update: GameUpdate): void {
-  const last = queue.at(-1)?.state ?? getState().game;
-  if (last && last.id === update.state.id && update.state.version <= last.version) return;
-  if (!last || last.id !== update.state.id) {
+  if (isKnown(update.state)) return;
+  if ((queue.at(-1)?.state ?? getState().game)?.id !== update.state.id) {
     presentNow(update.state, update.events, update.highlights);
     return;
   }

@@ -1,4 +1,4 @@
-import { STEP_BOUND_ACTIONS, type GameAction, type GameState, type PlayerId } from '@rota/shared';
+import { STEP_BOUND_ACTIONS, type GameAction, type GameState, type PlayerId, type Timer } from '@rota/shared';
 import { Draft, type EngineContext, type EngineResult } from './core/draft';
 import { RuleError } from './core/errors';
 import { getPlayer } from './core/selectors';
@@ -11,6 +11,7 @@ import { finishByTime } from './rules/endgame';
 import { spendJailPass } from './rules/jail';
 import { mortgage, redeem } from './rules/mortgage';
 import { acceptTrade, cancelTrade, declineTrade, proposeTrade, pruneTrades } from './rules/trade';
+import { concludeTurn, syncTurnTimer } from './rules/timeout';
 import { buy, declinePurchase, endTurn, roll, settle } from './rules/turn';
 
 function dispatch(draft: Draft, playerId: PlayerId, action: GameAction): void {
@@ -74,6 +75,7 @@ export function applyAction(
   dispatch(draft, playerId, action);
   settle(draft);
   pruneTrades(draft);
+  syncTurnTimer(draft, state, action.type);
   if (STEP_BOUND_ACTIONS.has(action.type)) draft.state.step += 1;
   return draft.finish();
 }
@@ -82,7 +84,9 @@ export function applyAction(
 export type SystemAction =
   | { type: 'ABANDON'; playerId: PlayerId }
   | { type: 'AUCTION_TIMEOUT' }
+  | { type: 'TURN_TIMEOUT' }
   | { type: 'TIME_UP' }
+  /** O prazo da decisão acompanha o relógio da partida: os dois esperam quem precisa agir voltar. */
   | { type: 'SET_TIMERS'; clockRunning: boolean; auctionRunning: boolean };
 
 function dispatchSystem(draft: Draft, action: SystemAction): void {
@@ -96,20 +100,23 @@ function dispatchSystem(draft: Draft, action: SystemAction): void {
       if (deadline !== null && draft.now >= deadline) closeAuction(draft);
       return;
     }
+    case 'TURN_TIMEOUT': {
+      const deadline = state.turnTimer && deadlineOf(state.turnTimer);
+      if (deadline !== null && draft.now >= deadline) concludeTurn(draft);
+      return;
+    }
     case 'TIME_UP': {
       const deadline = state.clock && deadlineOf(state.clock);
       if (deadline !== null && draft.now >= deadline) finishByTime(draft);
       return;
     }
-    case 'SET_TIMERS':
-      if (state.clock) {
-        state.clock = action.clockRunning ? resumeTimer(state.clock, draft.now) : pauseTimer(state.clock, draft.now);
-      }
-      if (state.auction) {
-        const { timer } = state.auction;
-        state.auction.timer = action.auctionRunning ? resumeTimer(timer, draft.now) : pauseTimer(timer, draft.now);
-      }
+    case 'SET_TIMERS': {
+      const set = (timer: Timer, running: boolean): Timer => (running ? resumeTimer : pauseTimer)(timer, draft.now);
+      if (state.clock) state.clock = set(state.clock, action.clockRunning);
+      if (state.turnTimer) state.turnTimer = set(state.turnTimer, action.clockRunning);
+      if (state.auction) state.auction.timer = set(state.auction.timer, action.auctionRunning);
       return;
+    }
   }
 }
 
@@ -119,6 +126,7 @@ export function applySystemAction(state: GameState, action: SystemAction, contex
   dispatchSystem(draft, action);
   settle(draft);
   pruneTrades(draft);
+  syncTurnTimer(draft, state);
   if (draft.events.length > 0) draft.state.step += 1;
   return draft.finish();
 }

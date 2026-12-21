@@ -12,10 +12,16 @@ export async function restartServer(): Promise<void> {
   await fetch(`${control}/reiniciar`);
 }
 
+/** Muda quanto a mesa espera por quem está parado. O servidor religa, como em `restartServer`. */
+export async function setIdleGrace(ms: number): Promise<void> {
+  await fetch(`${control}/espera?ms=${ms}`);
+}
+
 interface Scenario {
   players?: Record<string, { cash?: number; position?: number; jailed?: boolean }>;
   properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
   nextCard?: string;
+  turnMs?: number;
 }
 
 /** Um jogador e sua janela, em um contexto isolado como se fosse outro aparelho. */

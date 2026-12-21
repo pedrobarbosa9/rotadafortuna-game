@@ -16,6 +16,8 @@ import { createGateway } from './sockets/gateway';
 
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 const IDLE_ROOM_MS = 30 * 60_000;
+/** Lobby em que nada começou não tem o que guardar: some bem antes das partidas. */
+const LOBBY_RETENTION_MS = 24 * 3_600_000;
 
 export interface RunningServer {
   port: number;
@@ -24,6 +26,8 @@ export interface RunningServer {
   connectedMembers(): number;
   /** Conexões abertas, inclusive as que ainda não entraram em sala nenhuma. */
   openConnections(): number;
+  /** A limpeza que roda sozinha de tempos em tempos. */
+  sweep(): Promise<void>;
   /** Para de aceitar conexões, termina de gravar o que já chegou e solta o banco. Pode ser chamado mais de uma vez. */
   close(): Promise<void>;
 }
@@ -68,6 +72,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     gateway.sweep();
     crashes.sweep();
     gateway.store.evictIdle(IDLE_ROOM_MS);
+    await gateway.store.expireLobbies(LOBBY_RETENTION_MS);
     await repository.deleteStaleRooms(config.roomRetentionDays);
   };
   await sweep();
@@ -98,6 +103,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     http,
     connectedMembers: () => gateway.store.connectedMembers(),
     openConnections: () => gateway.io.engine.clientsCount,
+    sweep,
     port: (http.address() as AddressInfo).port,
     close: () => (closing ??= shutDown()),
   };

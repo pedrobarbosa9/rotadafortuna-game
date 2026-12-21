@@ -7,6 +7,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
 import { getState, toast } from '../../services/store';
+import { GroupNotice } from './GroupNotice';
 import { TradeSideEditor } from './TradeSideEditor';
 import { EMPTY_SIDE, hasMortgaged, referenceValue } from './tradeValue';
 
@@ -147,6 +148,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
               {received === given ? '.' : received > given ? ' a seu favor.' : ` a favor de ${recipient.name}.`}
             </p>
           )}
+          {!untouched && <GroupNotice game={game} terms={{ fromId: myId, toId, offer, request }} myId={myId} />}
           {needsAck && (
             <label className="mt-2 flex items-start gap-2.5 font-semibold toque:min-h-11">
               <input

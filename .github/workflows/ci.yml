@@ -1,0 +1,43 @@
+# Confere cada envio à main e cada pull request. Não publica nada e não usa segredos.
+name: Verificação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Um envio novo dispensa a conferência do anterior, que ainda gastaria minutos da conta.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Tipos, lint, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # O cliente do banco é gerado, e não fica no Git. Os tipos dependem dele.
+      - run: npm run db:generate
+      - run: npm run check
+
+  # Separado: uma falha recém-publicada em um pacote não pode esconder se o código está bom.
+  audit:
+    name: Falhas conhecidas nas dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm audit

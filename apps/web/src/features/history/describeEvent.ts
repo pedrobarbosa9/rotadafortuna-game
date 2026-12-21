@@ -83,6 +83,8 @@ export function describeEvent(event: GameEvent, players: Players): EventLine | n
       return line(null, `A partida começou. Cada jogador recebeu ${formatMoney(event.startingCash)}.`);
     case 'TURN_STARTED':
       return line(event.playerId, `Turno ${event.turn}: vez de ${name(event.playerId)}.`);
+    case 'TURN_TIMED_OUT':
+      return line(event.playerId, `O prazo de ${name(event.playerId)} acabou, e o jogo concluiu o turno.`, 'bad');
     case 'DICE_ROLLED': {
       const [a, b] = event.dice;
       const double = event.purpose === 'MOVE' && event.doublesCount > 0 ? ' Dupla!' : '';

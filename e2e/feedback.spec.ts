@@ -151,6 +151,37 @@ test('no celular, a decisão da vez vem para a parte visível da tela', async ({
   expect(await b.page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+test('um erro que não apaga a tela também chega ao servidor, sem o código da sala e uma vez só', async ({ browser }) => {
+  const { code, seats } = await startTable(browser, ['Ana', 'Bia']);
+  const { page } = seats[0]!;
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/client-error')) sent.push(request.postData()!);
+  });
+  await page.evaluate((room) => {
+    // O que este teste escreve não vem de um arquivo da página. O erro de verdade traz o endereço dele na pilha.
+    const ours = (message: string): Error =>
+      Object.assign(new Error(message), { stack: `Error: ${message}\n at x (${location.origin}/assets/index.js:1:1)` });
+    for (let i = 0; i < 3; i++) {
+      setTimeout(() => {
+        throw ours(`falhou em ${location.href}`);
+      });
+    }
+    void Promise.reject(ours(`promessa da sala ${room}`));
+    // De uma extensão, ou de quem for: não é nosso.
+    void Promise.reject(Object.assign(new Error('alheio'), { stack: 'Error: alheio\n at chrome-extension://abc/x.js:1:1' }));
+    void Promise.reject('texto solto');
+  }, code);
+  await expect(() => expect(sent).toHaveLength(2)).toPass();
+  await page.waitForTimeout(300);
+  expect(sent).toHaveLength(2);
+  expect(sent.join()).toContain('falhou em');
+  expect(sent.join()).toContain('promessa da sala');
+  expect(sent.join()).not.toContain(code);
+  // A tela segue funcionando.
+  await expect(seats[0]!.button('Lançar dados')).toBeVisible();
+});
+
 test('se a tela quebrar, explica, avisa o servidor e volta ao jogo ao recarregar', async ({ browser }) => {
   const { seats } = await startTable(browser, ['Ana', 'Bia']);
   const { page, name } = seats[0]!;

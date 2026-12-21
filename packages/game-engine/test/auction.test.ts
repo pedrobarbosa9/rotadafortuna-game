@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTurnActions, minimumBid } from '../src';
+import { contenders, getTurnActions, minimumBid, timeLeft } from '../src';
 import { TestGame } from '../src/testing';
 import { CASH, expectRule } from './helpers';
 
@@ -69,6 +69,58 @@ describe('leilão', () => {
     const game = new TestGame({ ruleset: 'leilao' }).roll('a', 2, 2).act('a', { type: 'DECLINE_PURCHASE' });
     game.act('a', { type: 'PASS_BID' }).act('b', { type: 'PASS_BID' });
     expect(game.state).toMatchObject({ phase: 'WAITING_FOR_ROLL', currentPlayerId: 'a' });
+  });
+
+  it('a partir do décimo primeiro lance, cada um garante só 5 segundos', () => {
+    const game = open();
+    for (let i = 1; i <= 10; i++) {
+      game.now += 9_000;
+      bid(game, i % 2 ? 'b' : 'c', i * 10_000);
+    }
+    expect(timeLeft(game.state.auction!.timer, game.now)).toBe(10_000);
+    game.now += 9_000;
+    bid(game, 'b', 110_000);
+    expect(timeLeft(game.state.auction!.timer, game.now)).toBe(5_000);
+    // Um lance rápido não encurta o que ainda resta.
+    game.now += 1_000;
+    bid(game, 'c', 120_000);
+    expect(timeLeft(game.state.auction!.timer, game.now)).toBe(5_000);
+  });
+
+  it('não espera por quem não tem saldo para o próximo lance', () => {
+    const game = open().setCash('a', 40_000).setCash('c', 90_000);
+    bid(game, 'b', 40_000);
+    expect(contenders(game.state)).toEqual(['b', 'c']);
+    expect(game.state.phase).toBe('AUCTION');
+    bid(game, 'c', 90_000);
+    // "b" tem saldo e ainda pode cobrir; "a" ficou para trás sem precisar clicar em nada.
+    expect(contenders(game.state)).toEqual(['b', 'c']);
+    bid(game, 'b', 100_000);
+    expect(game.state.auction).toBeNull();
+    expect(game.property('umarizal').ownerId).toBe('b');
+  });
+
+  it('se ninguém tem saldo para o lance inicial, o leilão nem abre', () => {
+    const game = new TestGame({ players: 2, ruleset: 'leilao' }).setCash('a', 9_999).setCash('b', 0).roll('a', 1, 2);
+    game.act('a', { type: 'DECLINE_PURCHASE' });
+    expect(game.has('AUCTION_UNSOLD')).toBe(true);
+    expect(game.state).toMatchObject({ phase: 'PROPERTY_MANAGEMENT', auction: null });
+  });
+
+  it('se só uma pessoa tem saldo, ela ainda decide', () => {
+    const game = new TestGame({ players: 2, ruleset: 'leilao' }).setCash('a', 0).roll('a', 1, 2);
+    game.act('a', { type: 'DECLINE_PURCHASE' });
+    expect(game.state.phase).toBe('AUCTION');
+    expect(bid(game, 'b', 10_000).property('umarizal').ownerId).toBe('b');
+  });
+
+  it('quando a disputa recomeça, quem tinha ficado para trás volta', () => {
+    const game = open().setCash('a', 40_000);
+    bid(game, 'b', 60_000);
+    expect(contenders(game.state)).toEqual(['b', 'c']);
+    game.system({ type: 'ABANDON', playerId: 'b' });
+    expect(contenders(game.state)).toEqual(['a', 'c']);
+    expect(game.state.auction).toMatchObject({ bids: 0, highestBid: null });
   });
 
   it('abandono do dono do maior lance recomeça a disputa', () => {

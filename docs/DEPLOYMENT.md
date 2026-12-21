@@ -47,7 +47,7 @@ Ao receber `SIGTERM` ou `SIGINT`, o servidor:
 
 Se passar de 9 segundos, sai à força com código 1. Nada do que foi confirmado se perde: toda jogada é gravada antes de ser respondida. Quem clicou no meio do desligamento tem o comando reenviado se o servidor voltar em até 8 segundos, e ele vale uma vez só. Depois disso a pessoa vê um erro e clica de novo.
 
-No Windows, `Ctrl+C` funciona, mas encerrar pelo Gerenciador de Tarefas mata o processo na hora. Isso também não corrompe o banco, e nenhuma jogada confirmada se perde: as últimas ficam em `rota.db-wal` e voltam no próximo início. **Não apague esse arquivo.**
+No Windows, `Ctrl+C` funciona e fechar a janela do terminal também, mas encerrar pelo Gerenciador de Tarefas mata o processo na hora. Isso também não corrompe o banco, e nenhuma jogada confirmada se perde: as últimas ficam em `rota.db-wal` e voltam no próximo início. **Não apague esse arquivo.**
 
 ## Logs
 
@@ -63,10 +63,25 @@ No Windows, `Ctrl+C` funciona, mas encerrar pelo Gerenciador de Tarefas mata o p
 | `saúde` | O banco parou de responder. Uma linha por queda, não por consulta | Sim |
 | `partida ilegível` | Uma partida gravada não pôde ser aberta. Costuma ser um servidor mais antigo que o banco. Nada é apagado | Sim |
 | `prazo`, `relógio`, `anfitrião`, `desconexão`, `destaques`, `limpeza` | Tarefa de fundo que falhou. Prazos são tentados de novo sozinhos | Se repetir |
-| `http`, `servidor` | Página ou inicialização | Sim |
-| `tela` | A página de alguém quebrou. A pessoa viu "Esta tela parou de funcionar" e pôde recarregar. Quem escreve é o navegador, então não confie no texto | Se repetir |
+| `http`, `servidor` | Página, inicialização ou um defeito que derrubou o programa | Sim |
+| `operação` | Scripts do próprio jogo. Com erro, o banco não pôde ser preparado e o servidor nem iniciou | Sim |
+| `tela` | Um erro na página de alguém: a tela quebrou e a pessoa pôde recarregar, ou um botão não fez o que devia. Quem escreve é o navegador, então não confie no texto. O código da sala é apagado | Se repetir |
 
-O código da sala aparece para você achar a partida. Ele também é o convite: quem lê os logs pode entrar em uma sala ainda no lobby. As linhas do `prisma migrate deploy`, no início do `npm start`, saem sempre em texto.
+O código da sala aparece para você achar a partida. Ele também é o convite: quem lê os logs pode entrar em uma sala ainda no lobby.
+
+### Migrações e reinício automático
+
+Preparar o banco e servir o jogo são passos separados:
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run db:deploy` | Aplica as migrações pendentes. Sem nada a fazer, não escreve nada; o resto sai no formato de `LOG_FORMAT` |
+| `npm run serve` | Só o servidor |
+| `npm start` | Os dois, em ordem. É o certo para quem inicia à mão |
+
+Um supervisor deve rodar `db:deploy` uma vez por versão, antes, e reiniciar só o `serve`. Uma migração que falha falha de novo a cada tentativa, e reiniciar os dois juntos ficaria nisso para sempre. O kit de `deploy/` já faz assim, com limite de tentativas.
+
+O `npm` escreve algumas linhas em texto ao começar. Para um log só de JSON, use `npm run --silent` ou chame `node apps/server/dist/index.js` direto.
 
 ## SQLite ou PostgreSQL
 
@@ -107,9 +122,11 @@ npm run db:backup -- /outro/lugar/copia.db
 
 Sem caminho, a cópia vai para `data/backups/`, com data e hora no nome. O script confere a cópia antes de dar o nome final e se recusa a substituir um arquivo que já existe.
 
-**Apague as cópias antigas.** A página promete que apelidos e partidas somem em 30 dias, e o script não apaga nada sozinho. O prazo do banco e o das cópias se somam: com `ROOM_RETENTION_DAYS=23`, apague as de 7 dias. O kit de `deploy/` já faz isso.
+**Apague as cópias antigas.** A página promete que apelidos e partidas somem em 30 dias, e o `db:backup` não apaga nada sozinho. O prazo do banco e o das cópias se somam: com `ROOM_RETENTION_DAYS=23`, apague as de 7 dias. O kit de `deploy/` e o `scripts/daily-backup.ps1` já fazem isso.
 
-Para restaurar: pare o servidor, coloque a cópia no lugar de `rota.db`, apague `rota.db-wal`, `rota.db-shm` e `rota.db-journal` se existirem e inicie. Esses três são restos do banco anterior, e um deles ao lado da cópia a estragaria. As partidas voltam ao ponto da cópia.
+Para restaurar, pare o servidor e rode `npm run db:restore -- caminho/da/copia.db`. O banco atual fica guardado em `data/backups`, e as partidas voltam ao ponto da cópia. Um teste restaura sobre um banco com `-wal` e `-shm` mais novos, deixados por um processo morto à força, e confere que o jogo sobe com os dados da cópia. No Linux com o kit, use `deploy/scripts/restore-backup.sh`, que faz o mesmo e cuida do serviço.
+
+No Windows, o agendamento diário está em [LOCAL_NETWORK.md](LOCAL_NETWORK.md#backup-diário-no-windows).
 
 ## Antes de abrir para desconhecidos
 
@@ -127,7 +144,7 @@ Já resolvido no código:
 ## Roteiro quando você autorizar
 
 1. Escolher hospedagem com processo contínuo e disco persistente.
-2. `npm ci && npm run build`, e `npm start` como comando de início (ele aplica as migrações).
+2. `npm ci && npm run build`, `npm run db:deploy` a cada versão e `npm run serve` como comando de início.
 3. Configurar domínio, HTTPS e as variáveis acima.
 4. Testar com duas pessoas em redes diferentes, incluindo uma em 4G.
 5. Agendar o backup e restaurar uma cópia uma vez, para provar que funciona.

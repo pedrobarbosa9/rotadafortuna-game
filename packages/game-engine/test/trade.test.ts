@@ -1,5 +1,6 @@
 import type { GameAction, TradeSide } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
+import { groupsCompletedByTrade } from '../src';
 import { TestGame } from '../src/testing';
 import { CASH, expectRule } from './helpers';
 
@@ -17,6 +18,30 @@ const accept = (aware = false, tradeId = 't1'): GameAction => ({
   type: 'ACCEPT_TRADE',
   tradeId,
   acknowledgeMortgages: aware,
+});
+
+describe('aviso de grupo completo', () => {
+  const terms = (offer: Side, request: Side) => ({ fromId: 'a', toId: 'b', offer: side(offer), request: side(request) });
+  const game = new TestGame({ players: 3 }).give('a', 'cidade-velha', 'urca').give('b', 'umarizal', 'vila-madalena', 'saci').give('c', 'barra');
+
+  it('diz quem completa o quê, dos dois lados', () => {
+    expect(groupsCompletedByTrade(game.state, terms({ cash: 1 }, { propertyIds: ['umarizal'] }))).toEqual([{ playerId: 'a', groupId: 'belem' }]);
+    expect(groupsCompletedByTrade(game.state, terms({ propertyIds: ['urca'] }, { propertyIds: ['umarizal'] }))).toEqual([
+      { playerId: 'a', groupId: 'belem' },
+      { playerId: 'b', groupId: 'rio-sp' },
+    ]);
+  });
+
+  it('não avisa quando a mesma troca desfaz o par, quando nada se completa nem do que já estava completo', () => {
+    expect(groupsCompletedByTrade(game.state, terms({ propertyIds: ['cidade-velha'] }, { propertyIds: ['vila-madalena'] }))).toEqual([
+      { playerId: 'a', groupId: 'rio-sp' },
+      { playerId: 'b', groupId: 'belem' },
+    ]);
+    expect(groupsCompletedByTrade(game.state, terms({ propertyIds: ['cidade-velha', 'urca'] }, { propertyIds: ['umarizal', 'vila-madalena'] }))).toEqual([]);
+    expect(groupsCompletedByTrade(game.state, terms({ cash: 1 }, { propertyIds: ['saci'] }))).toEqual([]);
+    const complete = new TestGame().giveGroup('a', 'belem').give('b', 'saci');
+    expect(groupsCompletedByTrade(complete.state, terms({ cash: 1 }, { propertyIds: ['saci'] }))).toEqual([]);
+  });
 });
 
 describe('negociação', () => {

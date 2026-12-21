@@ -1,9 +1,11 @@
 import type {
   GameEvent,
   Highlights,
+  IdleAt,
   PlayerId,
   PropertyId,
   PublicGameState,
+  RemovalReason,
   RoomView,
 } from '@rota/shared';
 import { useSyncExternalStore } from 'react';
@@ -67,6 +69,10 @@ export interface ClientState {
   game: PublicGameState | null;
   history: GameEvent[];
   highlights: Highlights;
+  /** Quando a mesa poderá seguir sem quem precisa agir, segundo o servidor. */
+  idleAt: IdleAt;
+  /** Sala em que esta pessoa acabou de perder o lugar, e por quê. */
+  removal: { code: string; reason: RemovalReason } | null;
   scene: Scene;
   toasts: Toast[];
   /** Últimos acontecimentos, para leitores de tela. */
@@ -84,6 +90,8 @@ let state: ClientState = {
   game: null,
   history: [],
   highlights: null,
+  idleAt: null,
+  removal: null,
   scene: EMPTY_SCENE,
   toasts: [],
   announcements: [],

@@ -7,6 +7,8 @@ test.afterEach(({ browser }) => closeAll(browser));
 
 const NAMES = ['Ana', 'Bia', 'Caio', 'Duda'];
 const CHECK_EVERY = 12;
+/** Entre uma jogada e outra passam no máximo poucos segundos, mesmo com quatro janelas em um computador só. */
+const STALLED_MS = 30_000;
 
 /**
  * Do lobby à vitória, só com cliques, com dados sorteados pelo servidor. No caminho acontecem os
@@ -43,12 +45,16 @@ test('partida completa com quatro participantes, do início à vitória', async 
   };
 
   let nextCheck = CHECK_EVERY;
+  let lastEvent = { seq: 0, at: Date.now() };
   let trouble = 0;
   for (;;) {
     const acted = await Promise.all(robots.map((robot) => robot.step()));
     if (!acted.some(Boolean)) await players[0]!.page.waitForTimeout(60);
     const { state } = await official(table.code);
     if (state.phase === 'GAME_OVER') break;
+    // Sem isto, uma tela em que os cliques não surtem efeito passaria: um dia o acaso destrava a partida.
+    if (state.eventSeq !== lastEvent.seq) lastEvent = { seq: state.eventSeq, at: Date.now() };
+    expect(Date.now() - lastEvent.at, `mesa parada no turno ${state.turn}, em ${state.phase}`).toBeLessThan(STALLED_MS);
     if (state.turn < nextCheck) continue;
 
     nextCheck = state.turn + CHECK_EVERY;
@@ -66,6 +72,7 @@ test('partida completa com quatro participantes, do início à vitória', async 
       note('reinícios do servidor');
     }
     trouble += 1;
+    lastEvent.at = Date.now();
     for (const { page } of players) {
       await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible({ timeout: 20_000 });
       await expect(page.getByRole('alert')).toBeHidden({ timeout: 20_000 });

@@ -1,6 +1,6 @@
 import { ROOM_CODE_ALPHABET } from '@rota/shared';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TestServer, startTable, until, type TestClient } from './harness';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestServer, startTable, turns, until, type TestClient } from './harness';
 
 let server: TestServer;
 beforeEach(async () => {
@@ -117,9 +117,105 @@ describe('salas', () => {
     expect(ana.room!.players).toHaveLength(1);
   });
 
+  it('o anfitrião tira do lobby alguém conectado, que fica sabendo e perde o token', async () => {
+    const { ana, bia, code } = await lobbyOfTwo();
+    await ana.ok('player:kick', { playerId: bia.playerId });
+    await until(() => bia.notices.includes('KICKED'));
+    expect(ana.room!.players.map(({ name }) => name)).toEqual(['Ana']);
+    expect(await bia.refused('player:update', { ready: true })).toBe('NOT_IN_ROOM');
+    expect(await bia.refused('room:resume', { code, token: bia.token })).toBe('INVALID_TOKEN');
+    // O que acontece na sala não chega mais a quem saiu.
+    const seen = bia.room;
+    await ana.ok('room:settings', settings);
+    expect(bia.room).toBe(seen);
+    // Sem contas não há como proibir a volta: com o código, a pessoa entra como qualquer outra.
+    await bia.join(code, 'Bia');
+    expect(ana.room!.players).toHaveLength(2);
+  });
+
+  it('só o anfitrião tira alguém, só do lobby, e nunca a si mesmo', async () => {
+    const { ana, bia, code } = await lobbyOfTwo();
+    expect(await bia.refused('player:kick', { playerId: ana.playerId })).toBe('NOT_HOST');
+    expect(await ana.refused('player:kick', { playerId: ana.playerId })).toBe('NOT_ALLOWED');
+    expect(await ana.refused('player:kick', { playerId: 'ninguem' })).toBe('NOT_ALLOWED');
+    expect(await ana.refused('player:kick', {})).toBe('INVALID_PAYLOAD');
+    const outsider = await server.client();
+    expect(await outsider.refused('player:kick', { playerId: bia.playerId })).toBe('NOT_IN_ROOM');
+    await ana.ok('game:start');
+    expect(await ana.refused('player:kick', { playerId: bia.playerId })).toBe('ROOM_STARTED');
+    expect(server.roomIsSaved(code)).toBe(true);
+  });
+
+  it('se a gravação falhar, ninguém é tirado nem avisado', async () => {
+    const { ana, bia } = await lobbyOfTwo();
+    server.database.failNext('saveRoom');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await ana.refused('player:kick', { playerId: bia.playerId })).toBe('INTERNAL');
+    log.mockRestore();
+    await bia.ok('player:update', { ready: true });
+    expect(bia.notices).toEqual([]);
+  });
+
   it('não aceita entrada depois do início', async () => {
     const { code } = await startTable(server, ['Ana', 'Bia']);
     expect(await (await server.client()).refused('room:join', { code, name: 'Caio' })).toBe('ROOM_STARTED');
+  });
+});
+
+describe('lobby esquecido', () => {
+  it('some em 24 horas, sem esperar os 30 dias das partidas', async () => {
+    const ana = await server.client();
+    const [recent, old] = [await ana.create('Ana'), await (await server.client()).create('Bia')];
+    ana.socket.disconnect();
+    await server.close();
+    server.ageRoom(recent, 23);
+    server.ageRoom(old, 25);
+    await server.start();
+    expect(server.roomIsSaved(recent)).toBe(true);
+    expect(server.roomIsSaved(old)).toBe(false);
+    expect(await (await server.client()).refused('room:peek', { code: old })).toBe('ROOM_NOT_FOUND');
+  });
+
+  it('fica enquanto houver alguém nele, mesmo sem nada mudar', async () => {
+    const { ana, code } = await lobbyOfTwo();
+    server.ageRoom(code, 100);
+    await server.sweep();
+    expect(server.roomIsSaved(code)).toBe(true);
+    await ana.ok('game:start');
+  });
+
+  it('não leva junto a sala que já teve partida, nem a que voltou ao lobby', async () => {
+    const playing = await startTable(server, ['Ana', 'Bia']);
+    const again = await startTable(server, ['Caio', 'Duda']);
+    await again.seats[0]!.ok('room:leave');
+    await until(() => again.seats[1]!.room!.status === 'FINISHED');
+    await again.seats[1]!.ok('room:rematch');
+    await server.close();
+    for (const { code } of [playing, again]) server.ageRoom(code, 25);
+    await server.start();
+    expect([playing.code, again.code].map((code) => server.roomIsSaved(code))).toEqual([true, true]);
+  });
+
+  it('quem volta no instante da limpeza encontra a sala inteira, ou é avisado de que ela não existe', async () => {
+    for (let delay = 0; delay < 12; delay++) {
+      const ana = await server.client();
+      const code = await ana.create('Ana');
+      const { token } = ana;
+      await server.close();
+      server.ageRoom(code, 25);
+      // Sobe com a sala ainda recente, para a limpeza da partida não a levar antes da disputa.
+      server.ageRoom(code, 1);
+      await server.start();
+      server.ageRoom(code, 25);
+      const back = await server.client();
+      const sweeping = server.sweep();
+      await turns(delay);
+      const ack = await back.send('room:resume', { code, token });
+      await sweeping;
+      expect(server.roomIsSaved(code)).toBe(ack.ok);
+      if (ack.ok) await back.ok('player:update', { ready: true });
+      else expect(ack.error.code).toBe('ROOM_NOT_FOUND');
+    }
   });
 });
 

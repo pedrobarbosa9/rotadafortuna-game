@@ -111,12 +111,17 @@ export interface EconomyConfig {
   hotelStock: number;
   maxJailAttempts: number;
   doublesToJail: number;
+  /** Modo com tempo: quanto cada decisão do turno pode demorar antes de o jogo concluí-lo. */
+  decisionMs: number;
   auction: {
     openingBid: Money;
     minIncrement: Money;
     initialMs: number;
     /** Tempo mínimo garantido depois de cada lance. */
     extendMs: number;
+    /** Quantos lances garantem `extendMs`. Os seguintes garantem só `lateExtendMs`. */
+    fullExtendBids: number;
+    lateExtendMs: number;
   };
 }
 
@@ -205,7 +210,10 @@ export interface Timer {
 export interface AuctionState {
   propertyId: PropertyId;
   highestBid: { playerId: PlayerId; amount: Money } | null;
+  /** Quem não saiu. Quem não tem saldo para o próximo lance continua aqui, mas ninguém espera por essa pessoa. */
   activeBidders: PlayerId[];
+  /** Lances dados até agora. */
+  bids: number;
   timer: Timer;
 }
 
@@ -289,6 +297,8 @@ export interface GameState {
   debts: Debt[];
   trades: Trade[];
   clock: Timer | null;
+  /** Prazo da decisão em curso. Só no modo com tempo, e só quando alguém precisa decidir. */
+  turnTimer: Timer | null;
   /** Incrementa a cada alteração de estado. */
   version: number;
   /** Incrementa só em ações de turno; protege contra clique duplo entre fases iguais. */
@@ -335,6 +345,8 @@ export type ReleaseMethod = 'BAIL' | 'DOUBLES' | 'CARD';
 export type GameEventBody =
   | { type: 'GAME_STARTED'; order: PlayerId[]; startingCash: Money }
   | { type: 'TURN_STARTED'; playerId: PlayerId; turn: number }
+  /** O prazo da decisão acabou. Os eventos seguintes são o que o jogo fez para concluir o turno. */
+  | { type: 'TURN_TIMED_OUT'; playerId: PlayerId }
   | {
       type: 'DICE_ROLLED';
       playerId: PlayerId;

@@ -1,4 +1,4 @@
-import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { execFile, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROOT } from '../src/config';
 import { formatLog, setLogFormat } from '../src/services/log';
 import { hashToken, newToken } from '../src/services/identity';
-import { TestServer, inSync, migrate, pause, startTable, until } from './harness';
+import { TestServer, inSync, migrate, pause, spawnServer, startTable, until } from './harness';
 
 let server: TestServer;
 const errors: string[] = [];
@@ -32,6 +32,8 @@ describe('verificação de saúde', () => {
     const response = await health();
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
+    // O código da sala está no endereço da página: não pode seguir em pedido nenhum.
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     expect(await response.json()).toMatchObject({ ok: true });
   });
 
@@ -186,19 +188,12 @@ describe('desligamento', () => {
     await server.start();
   });
 
-  /** O programa como roda de verdade, em outro processo, com um banco novo. */
+  /** Um banco novo, em uma pasta só dele, e o programa de verdade usando-o. */
   function launch(): { folder: string; file: string; child: ChildProcess } {
     const folder = mkdtempSync(join(tmpdir(), 'rota-sinal-'));
     const file = join(folder, 'teste.db');
     migrate(file);
-    // O Windows não entrega SIGTERM a um processo filho. O aviso chega por mensagem e vira o sinal lá dentro.
-    const relay = "data:text/javascript,process.on('message',(signal)=>process.emit(signal))";
-    const child = spawn(process.execPath, ['--import', 'tsx', '--import', relay, 'src/index.ts'], {
-      cwd: resolve(ROOT, 'apps/server'),
-      env: { ...process.env, PORT: '0', DATABASE_URL: `file:${file}`, LOG_FORMAT: 'json' },
-      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-    });
-    return { folder, file, child };
+    return { folder, file, child: spawnServer(file) };
   }
 
   it('o programa de verdade sai com código 0 ao receber o sinal, com a sala gravada', async () => {
@@ -230,7 +225,50 @@ describe('desligamento', () => {
     }
   }, 40_000);
 
-  // É o que acontece ao fechar a janela do terminal. O que já foi confirmado ainda está no arquivo "-wal".
+  it('fechar a janela do terminal, no Windows, também é um desligamento, e o log diz que foi isso', async () => {
+    const { folder, child } = launch();
+    let output = '';
+    child.stdout!.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    try {
+      await until(() => output.includes('no ar em'), 'servidor no ar', 20_000);
+      const exited = new Promise<number | null>((done) => child.once('exit', done));
+      child.send('SIGHUP');
+      if (process.platform !== 'win32') return;
+      expect(await exited).toBe(0);
+      expect(output).toContain('a janela foi fechada');
+    } finally {
+      child.kill();
+      await pause(100);
+      rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  }, 40_000);
+
+  it('um defeito que ninguém tratou sai no log, em uma linha, sem token, e o programa para com erro', async () => {
+    const token = newToken();
+    const { folder, file, child } = launch();
+    child.kill();
+    const broken = spawnServer(file, `process.once('message',()=>setImmediate(()=>{throw new Error('defeito ${token}')}))`);
+    let output = '';
+    broken.stdout!.on('data', (chunk: Buffer) => (output += chunk.toString()));
+    let failure = '';
+    broken.stderr!.on('data', (chunk: Buffer) => (failure += chunk.toString()));
+    try {
+      await until(() => output.includes('no ar em'), 'servidor no ar', 20_000);
+      const exited = new Promise<number | null>((done) => broken.once('close', done));
+      broken.send('agora');
+      expect(await exited).toBe(1);
+      const records = failure.trim().split('\n');
+      expect(records).toHaveLength(1);
+      expect(JSON.parse(records[0]!)).toMatchObject({ level: 'error', area: 'servidor', message: 'defeito [oculto]' });
+      expect(failure).not.toContain(token);
+    } finally {
+      broken.kill();
+      await pause(100);
+      rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  }, 40_000);
+
+  // É o que acontece quando falta luz. O que já foi confirmado ainda está no arquivo "-wal".
   it('morto de repente, o programa não perde o que já tinha confirmado', async () => {
     const { folder, file, child } = launch();
     let output = '';
@@ -320,6 +358,16 @@ describe('aviso de tela quebrada', () => {
       `[tela] TypeError: ${message} [oculto] | at Board (/assets/index.js:1:2) | [2J | [servidor] falso`,
       `[tela] ${message} | Board@/assets/index.js:1:2`,
     ]);
+  });
+
+  it('não deixa passar o código da sala, que é o convite, nem consultas de endereço', async () => {
+    server = await new TestServer().start();
+    const message = 'Falha em https://jogo.example/sala/abc234?token=segredo#x com ABC234';
+    expect(await report({ message, stack: 'at Board (https://jogo.example/assets/index-Bx3kQ2aZ.js?v=1:10:20) sala=XYZ789' })).toBe(204);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).not.toMatch(/abc234|xyz789|segredo/i);
+    expect(errors[0]).toContain('https://jogo.example/sala/[oculto]');
+    expect(errors[0]).toContain('/assets/index-Bx3kQ2aZ.js');
   });
 
   it('recusa o que não é um aviso, sem registrar nada', async () => {

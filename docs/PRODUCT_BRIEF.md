@@ -35,7 +35,7 @@ Nomes, textos, ilustrações, distribuição das casas e valores são próprios.
 
 Tudo o que a especificação do MVP pede: salas por código, lobby, reconexão, persistência, tabuleiro completo, 32 cartas, detenção, construções, hipotecas, negociação, falência, leilão opcional e partida com tempo.
 
-Fora da especificação, por necessidade de uso: nova partida com a mesma mesa e contraproposta.
+Fora da especificação, por necessidade de uso: nova partida com a mesma mesa, contraproposta, tirar alguém do lobby, seguir sem quem parou de agir e prazo por decisão no modo com tempo.
 
 ## Fora do escopo atual
 

@@ -57,6 +57,8 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 
 ## Vulnerabilidades de dependências
 
-Situação em 19/12/2026: `npm audit` e `npm audit --omit=dev` sem ocorrências.
+Situação em 23/12/2026: `npm audit` e `npm audit --omit=dev` sem ocorrências, com duas versões fixadas em `overrides`, no `package.json`. As duas chegam pelo `prisma`. Ao atualizá-lo, retire cada uma e veja se o `npm audit` continua limpo.
 
-A falha anterior (ReDoS em `Schema.TemplateLiteral`, do pacote `effect`) vinha por `prisma` > `@prisma/config` > `effect`. Uma versão antiga deste documento dizia que ela não fazia parte da produção. Isso estava impreciso: `@prisma/client` declara `prisma` como dependência opcional, então `npm ci --omit=dev` também a instala, e `npm start` executa `prisma migrate deploy`. O processo do servidor não a carrega, o que foi confirmado iniciando-o sem o pacote. O `@prisma/config` não usa a função vulnerável e só lê arquivos do próprio projeto.
+**`mysql2`** (injeção de SQL em servidores MySQL com `NO_BACKSLASH_ESCAPES`, GHSA-f763-mv98-7rv9). O jogo usa SQLite: nem a migração do banco nem o servidor carregam esse pacote, o que foi confirmado observando os dois. Fixá-lo mantém a verificação do GitHub útil. O conserto automático trocaria o Prisma pela versão 8.
+
+**`effect`** (ReDoS em `Schema.TemplateLiteral`). A falha vinha por `prisma` > `@prisma/config` > `effect`. Uma versão antiga deste documento dizia que ela não fazia parte da produção. Isso estava impreciso: `@prisma/client` declara `prisma` como dependência opcional, então `npm ci --omit=dev` também a instala, e `npm start` executa `prisma migrate deploy`. O processo do servidor não a carrega, o que foi confirmado iniciando-o sem o pacote. O `@prisma/config` não usa a função vulnerável e só lê arquivos do próprio projeto.

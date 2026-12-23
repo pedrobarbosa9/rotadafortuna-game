@@ -1,18 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RULESETS, applyAction, createGame, findInvariantViolations } from '@rota/game-engine';
+import { RULESETS, applyAction, applySystemAction, createGame, findInvariantViolations } from '@rota/game-engine';
 import { chooseBotMove, chooseRandomMove, seededRng } from '@rota/game-engine/testing';
 import { DEFAULT_SETTINGS, GAME_STATE_VERSION, PAWNS, PLAYER_COLORS, type GameState } from '@rota/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UnreadableGameError, hydrateGameState, hydrateSettings, migrateGameState } from '../src/database/gameState';
+import { z } from 'zod';
+import { UnreadableGameError, gameStateSchema, hydrateGameState, hydrateSettings, migrateGameState } from '../src/database/gameState';
 import { TestServer, inSync, startTable } from './harness';
 
 /** JSON cru, para estragar de propósito: aqui os tipos só atrapalhariam. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Stored = Record<string, any>;
 
+const fixture = (name: string): Record<string, Stored> =>
+  JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', name), 'utf8')) as Record<string, Stored>;
+
 /** Partidas gravadas pelo código de antes de existir `schemaVersion`. Não regerar: são a prova. */
-const OLD = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/partidas-v1.json'), 'utf8')) as Record<string, Stored>;
+const OLD = fixture('partidas-v1.json');
+/**
+ * Da versão 1, já com o prazo da decisão. Na última, o servidor anterior ao prazo abriu a partida, jogou e devolveu
+ * um prazo de outra situação. Também não regerar.
+ */
+const WITH_DEADLINE = fixture('partidas-v1-com-prazo.json');
 
 /** Joga até o fim com as regras de hoje, conferindo a integridade a cada jogada. */
 function playToTheEnd(start: GameState): GameState {
@@ -74,6 +83,20 @@ describe('partidas de antes do campo de versão', () => {
 
   it.each(Object.keys(OLD).filter((name) => name !== 'encerrada'))('"%s" segue até a vitória', (name) => {
     expect(playToTheEnd(hydrateGameState(JSON.stringify(OLD[name]))).phase).toBe('GAME_OVER');
+  });
+});
+
+describe('partidas da versão 1 que já tinham prazo da decisão', () => {
+  it.each(Object.keys(WITH_DEADLINE))('"%s" abre sem o prazo antigo, e quem volta recebe um inteiro', (name) => {
+    const old = WITH_DEADLINE[name]!;
+    const state = hydrateGameState(JSON.stringify(old));
+    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, turnTimer: null, auction: old.auction && { bids: 0, ...old.auction } });
+
+    const context = { rng: seededRng(1), now: 5_000 };
+    const resumed = applySystemAction(state, { type: 'SET_TIMERS', clockRunning: true, auctionRunning: true }, context).state;
+    const isWaiting = resumed.phase !== 'AUCTION';
+    expect(resumed.turnTimer).toEqual(isWaiting ? { remainingMs: state.ruleset.economy.decisionMs, runningSince: 5_000 } : null);
+    expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });
 
@@ -157,6 +180,18 @@ describe('o que não dá para abrir com segurança é recusado, e nunca adivinha
   ])('%s', (_what, json, reason) => {
     expect(() => hydrateGameState(json)).toThrow(UnreadableGameError);
     expect(() => hydrateGameState(json)).toThrow(reason);
+  });
+});
+
+describe('formato gravado', () => {
+  it('não muda sem subir a versão', async () => {
+    // Uma versão nova cria o arquivo dela sozinha. Não atualize o de uma que já foi publicada: ele é a prova.
+    const format = JSON.stringify(z.toJSONSchema(gameStateSchema, { io: 'input' }), null, 1);
+    await expect(
+      `${format}
+`,
+      'O formato da partida mudou. Suba GAME_STATE_VERSION e escreva a migração: docs/ARCHITECTURE.md, "Mudar o formato da partida"',
+    ).toMatchFileSnapshot(`fixtures/formato-v${GAME_STATE_VERSION}.json`);
   });
 });
 

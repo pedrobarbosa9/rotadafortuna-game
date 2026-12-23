@@ -140,6 +140,7 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 - Quem cai mantém tudo. Ninguém decide por essa pessoa e nada é comprado, pago ou vendido em seu nome.
 - No modo com tempo, o relógio da partida e o prazo da decisão param enquanto quem deve decidir estiver ausente.
+- Se o servidor sair do ar ou o computador dele dormir, esse tempo não conta para ninguém: nem na partida, nem no leilão, nem na espera por quem caiu.
 - Um lance dado antes de cair continua valendo, porque foi decisão da própria pessoa.
 - Depois de 3 minutos de ausência (configurável), qualquer participante pode seguir sem ela. Nunca é automático.
 

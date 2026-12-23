@@ -1,4 +1,4 @@
-import { HIGHLIGHT_EVENT_TYPES, pauseTimer, selectHighlights } from '@rota/game-engine';
+import { HIGHLIGHT_EVENT_TYPES, pauseAllTimers, selectHighlights } from '@rota/game-engine';
 import type { GameEvent, GameState, Pawn, PlayerColor, PlayerId, RoomStatus } from '@rota/shared';
 import { RECENT_EVENTS, Room, type Member } from '../rooms/room';
 import { AppError } from '../services/errors';
@@ -194,10 +194,7 @@ export class RoomRepository {
       );
     });
     // O tempo em que o servidor ficou fora do ar não é descontado de ninguém.
-    if (state.clock) state.clock = pauseTimer(state.clock, savedAt);
-    if (state.turnTimer) state.turnTimer = pauseTimer(state.turnTimer, savedAt);
-    if (state.auction) state.auction.timer = pauseTimer(state.auction.timer, savedAt);
-    room.game = state;
+    room.game = pauseAllTimers(state, savedAt);
     room.recentEvents = await this.eventsBefore(gameId, state.eventSeq + 1, RECENT_EVENTS);
     room.processedCommands = commands;
     if (state.phase === 'GAME_OVER') room.highlights = await this.highlights(gameId);

@@ -267,10 +267,11 @@ export interface GameResult {
 }
 
 /**
- * Formato do `GameState` gravado. Sobe só quando partidas antigas precisam de uma conversão; o passo
- * a passo está em docs/ARCHITECTURE.md ("Mudar o formato da partida").
+ * Formato do `GameState` gravado. Sobe a cada mudança, mesmo a de um campo novo com valor neutro: é o que impede
+ * um servidor mais antigo de abrir a partida e devolvê-la com esse campo desatualizado. O passo a passo está em
+ * docs/ARCHITECTURE.md ("Mudar o formato da partida").
  */
-export const GAME_STATE_VERSION = 1;
+export const GAME_STATE_VERSION = 2;
 
 export interface GameState {
   /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */

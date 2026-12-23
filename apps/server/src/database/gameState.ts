@@ -23,10 +23,14 @@ type StoredState = Record<string, unknown>;
 type Migrations = Record<number, (state: StoredState) => StoredState>;
 
 /**
- * Para mudanças que um valor padrão não resolve: campo renomeado, unidade trocada, carta nova no
- * baralho. Campo novo com valor neutro vai só no esquema abaixo, com `.default()`.
+ * Um passo por versão que já existiu. Campo novo com valor neutro também sobe a versão, mas quem o preenche é o
+ * `.default()` do esquema abaixo: o passo devolve o estado como veio.
  */
-const MIGRATIONS: Migrations = {};
+const MIGRATIONS: Migrations = {
+  // O prazo da decisão nasceu sem subir a versão. O servidor anterior a ele abria a partida, guardava o prazo sem o
+  // atualizar, e ele voltava valendo para outra situação. Sem prazo gravado, quem volta à mesa recebe um inteiro.
+  1: (state) => ({ ...state, turnTimer: null }),
+};
 
 const id = z.string().min(1);
 const count = z.number().int().min(0);
@@ -82,7 +86,7 @@ const standing = z.looseObject({
  * uma lista vazia. O que decide a partida (saldos, posses, baralhos, vez) é obrigatório: inventar
  * isso seria pior do que recusar. Objetos guardam o que o esquema não conhece, em vez de apagar.
  */
-const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
+export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
   schemaVersion: z.literal(GAME_STATE_VERSION),
   id,
   ruleset: z.looseObject({

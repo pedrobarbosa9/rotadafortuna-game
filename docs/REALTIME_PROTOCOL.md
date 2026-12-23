@@ -53,7 +53,7 @@ Os tipos de ação estão em `packages/shared/src/actions.ts`. A especificação
 | `session:replaced` | A mesma identidade foi aberta em outro lugar |
 | `session:removed` `{ reason }` | Só para quem perdeu o lugar com a página aberta: `KICKED` (tirado do lobby) ou `IDLE` (a mesa seguiu sem a pessoa) |
 
-`idleAt` é o instante a partir do qual a mesa pode seguir sem a pessoa conectada que precisa agir. É nulo quando ninguém é esperado. Um `game:update` sem eventos e com a mesma versão serve só para atualizá-lo: acontece quando essa pessoa volta à sala.
+`idleAt` é o instante a partir do qual a mesa pode seguir sem a pessoa conectada que precisa agir. É nulo quando ninguém é esperado. Um `game:update` sem eventos e com a mesma versão serve só para atualizá-lo: acontece quando essa pessoa volta à sala, ou quando o computador do servidor acorda.
 
 A ordem dos baralhos nunca sai do servidor: o cliente recebe só as contagens.
 

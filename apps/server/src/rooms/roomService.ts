@@ -1,4 +1,4 @@
-import { RULESETS } from '@rota/game-engine';
+import { RULESETS, pauseAllTimers } from '@rota/game-engine';
 import {
   DEFAULT_SETTINGS,
   MIN_PLAYERS,
@@ -103,6 +103,25 @@ export class RoomService {
     this.broadcaster.roomChanged(room);
     if (room.status === 'PLAYING') this.broadcaster.presence(room, playerId, 'DISCONNECTED');
     if (room.hostId === playerId) this.scheduleHostCheck(room);
+    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
+  }
+
+  /**
+   * O computador do servidor dormiu, ou teve a hora acertada, de `from` a `to`. Ninguém podia jogar nem voltar
+   * nesse intervalo: ele não conta para prazo nenhum, como quando o servidor é religado.
+   */
+  async skipGap(room: Room, from: number, to: number): Promise<void> {
+    const shift = (instant: number): number => Math.min(to, instant + to - from);
+    for (const member of room.members) {
+      if (member.disconnectedAt !== null) member.disconnectedAt = shift(member.disconnectedAt);
+    }
+    if (room.findMember(room.hostId)?.socketId === null) this.scheduleHostCheck(room);
+    this.broadcaster.roomChanged(room);
+    if (room.waiting) room.waiting.since = shift(room.waiting.since);
+    if (room.status !== 'PLAYING' || !room.game) return;
+    // Só na memória, como ao carregar do banco: se a gravação a seguir falhar, os prazos ficam parados, e não vencidos.
+    room.game = pauseAllTimers(room.game, from);
+    this.broadcaster.gameChanged(room, []);
     await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
   }
 

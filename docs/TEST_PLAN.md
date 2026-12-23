@@ -51,7 +51,9 @@ Sockets reais e um banco temporário por teste.
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
 - `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, aviso de erro na página (sem o código da sala) e seus limites, logs sem token nem hash
-- `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
+- `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória, inclusive uma que passou por um servidor mais velho que ela; formato que muda sem a versão subir; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
+- `sleep`: o computador do servidor dorme com a partida, a decisão ou o leilão correndo, com gente fora da sala e com o banco falhando ao acordar; hora do sistema atrasada; pausa curta que não é sono. O sono aqui é um salto na hora
+- `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia falhar
 - `highlights`: os mesmos destaques para quem viu tudo, quem voltou perto do fim e depois de reiniciar o servidor
 - `nicknames`: apelidos que passariam por outro (caixa, acento, largura, letras de outros alfabetos), termos recusados, caracteres invisíveis e acentos empilhados e, mais importante, nomes comuns que precisam passar
 

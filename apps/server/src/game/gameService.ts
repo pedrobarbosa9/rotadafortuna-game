@@ -24,6 +24,7 @@ import {
 import { commandKey, type RoomRepository } from '../database/roomRepository';
 import type { Broadcaster } from '../rooms/broadcaster';
 import { RECENT_EVENTS, type Room } from '../rooms/room';
+import type { ClockWatch } from '../services/clockWatch';
 import { AppError } from '../services/errors';
 import { newId } from '../services/identity';
 import { logError } from '../services/log';
@@ -45,6 +46,7 @@ export class GameService {
     private readonly broadcaster: Broadcaster,
     private readonly rng: Rng,
     private readonly idleGraceMs: number,
+    private readonly clock: ClockWatch,
   ) {}
 
   private context(): EngineContext {
@@ -256,6 +258,7 @@ export class GameService {
   private arm(room: Room, delayMs: number): void {
     if (room.isDiscarded) return;
     room.deadlineTimer = setTimeout(() => {
+      this.clock.check();
       room.queue
         .run(() => this.onDeadline(room))
         .catch((error: unknown) => {

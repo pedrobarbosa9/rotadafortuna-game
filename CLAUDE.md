@@ -60,7 +60,7 @@ Antes de mexer em regras, leia `docs/RULEBOOK.md` e use a skill `board-game-engi
 
 ## Cuidados
 
-- O estado da partida é salvo em JSON e só entra no jogo por `hydrateGameState` (`apps/server/src/database/gameState.ts`). Campo novo em `GameState`: inclua no esquema de lá, com `.default()` se houver valor neutro. Mudança que um padrão não resolve: suba `GAME_STATE_VERSION` e escreva a migração. Passo a passo em `docs/ARCHITECTURE.md`.
+- O estado da partida é salvo em JSON e só entra no jogo por `hydrateGameState` (`apps/server/src/database/gameState.ts`). Qualquer mudança no formato sobe `GAME_STATE_VERSION` e ganha um passo em `MIGRATIONS`, mesmo um campo novo com `.default()` (um teste confere). Passo a passo em `docs/ARCHITECTURE.md`.
 - Mudou valores? Rode a simulação e atualize `docs/ECONOMY.md`.
 - Mudou regra ambígua? Registre em `docs/RULEBOOK.md` como **Decisão**.
 - `prisma` e `@prisma/client` ficam na mesma versão exata.

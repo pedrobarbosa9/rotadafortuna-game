@@ -52,6 +52,8 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 46 | `npm start` continua aplicando as migrações, mas elas viraram um passo próprio (`db:deploy`) | Quem inicia à mão não pode esquecer delas. Quem usa supervisor roda uma vez por versão e reinicia só o servidor (`serve`) |
 | 47 | `start:log` não religa o servidor que caiu | Religar esconderia o defeito, e no Windows não há quem olhe. As partidas estão no banco e voltam no próximo início |
 | 48 | Ao fechar a janela do terminal no Windows, o servidor se desliga direito. No Linux esse sinal fica com o comportamento padrão | Tratá-lo lá desligaria o jogo de quem o deixou rodando com `nohup` |
+| 49 | Qualquer mudança no formato da partida sobe a versão, mesmo a que um valor padrão resolveria | O servidor antigo passa a recusar a partida nova em vez de estragá-la. O custo é ela só abrir de novo quando a versão nova voltar |
+| 50 | Mais de 5 segundos sem o servidor olhar a hora contam como sono, e o tempo é devolvido | Não dá para distinguir sono de um travamento longo, e nos dois ninguém conseguia jogar. Menos que isso pode ser só o servidor ocupado |
 
 ## Vulnerabilidades de dependências
 

@@ -1,4 +1,4 @@
-import type { Timer } from '@rota/shared';
+import type { GameState, Timer } from '@rota/shared';
 
 export function createTimer(durationMs: number, now: number): Timer {
   return { remainingMs: durationMs, runningSince: now };
@@ -20,4 +20,15 @@ export function resumeTimer(timer: Timer, now: number): Timer {
 /** Instante em que o tempo acaba, ou null se estiver pausado. */
 export function deadlineOf(timer: Timer): number | null {
   return timer.runningSince === null ? null : timer.runningSince + timer.remainingMs;
+}
+
+/** A partida com todos os relógios parados como estavam em `at`: o que passou depois não conta para ninguém. */
+export function pauseAllTimers(state: GameState, at: number): GameState {
+  const { clock, turnTimer, auction } = state;
+  return {
+    ...state,
+    clock: clock && pauseTimer(clock, at),
+    turnTimer: turnTimer && pauseTimer(turnTimer, at),
+    auction: auction && { ...auction, timer: pauseTimer(auction.timer, at) },
+  };
 }

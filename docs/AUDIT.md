@@ -181,3 +181,32 @@ A causa era o defeito 50: o robô lia a tela no meio da sobreposição, não rec
 | Partidas já gravadas no banco | Abrem na versão nova. Auditoria contábil sem divergência |
 
 Não testado: túnel real da Cloudflare, aparelho Android físico com estas mudanças, workflow rodando no GitHub e tarefa registrada no Agendador do Windows.
+
+# Revisão de 23/12/2026: depois de uma análise da arquitetura
+
+A análise foi escrita a partir da documentação, sem olhar o código. Cada ponto foi conferido nele. Três eram defeitos, reproduzidos antes de corrigir. Nenhuma regra, valor ou tela mudou.
+
+| # | Defeito | Consequência | Teste |
+| --- | --- | --- | --- |
+| 51 | O prazo da decisão entrou no formato gravado sem `GAME_STATE_VERSION` subir | Quem voltasse ao servidor anterior e depois avançasse podia encontrar partidas com tempo que não abriam mais: 13 de 200 | `legacy` |
+| 52 | O tempo em que o computador do servidor dormia contava para os prazos | A partida com tempo acabava sozinha ao acordar, com um vencedor declarado | `sleep` |
+| 53 | O `daily-backup.ps1` só apagava a cópia depois de completar 7 dias, e a próxima limpeza era no dia seguinte | Um apelido podia ficar quase 31 dias guardado, e a página promete 30 | `dailyBackup` |
+
+O que a análise pedia e já existia: gravação condicionada à versão anterior, tela que ignora estado antigo, comando repetido que vale uma vez só, releitura do banco depois de uma gravação incerta e tarefa que não roda em sala descartada.
+
+O que ficou como está, por decisão: várias instâncias, métricas de latência, código da sala no log do servidor e uma nova tentativa a cada 1,5 segundo quando o banco falha no fim de um prazo.
+
+## Provas
+
+| Verificação | Resultado |
+| --- | --- |
+| Servidor congelado de verdade por 15 a 45 segundos, com o prazo da partida, da decisão ou do leilão vencendo nesse meio | Nas 6 situações, tudo seguiu com o tempo que restava |
+| 600 partidas começadas na versão publicada, jogadas na anterior a ela e abertas nesta | Todas abrem. As com tempo vão até o fim |
+| As versões `eec7368` e `751f856` diante de uma partida gravada nesta | Recusam, sem alterar nada |
+| Páginas abertas na versão anterior com o servidor trocado no meio da partida, e o contrário | A partida segue e os saldos conferem. Feito antes destas correções |
+| Cada proteção retirada de propósito | Os testes acusam as quatro |
+| Tipos, lint, `npm test` e build, em uma cópia | Sem erros, 496 testes |
+| `npm run test:e2e`, em uma cópia | 105 de 105: 92 em Chromium e 13 em WebKit |
+| `npm run test:e2e:partida` | Vitória em 246 turnos e 1.447 eventos, com 7 páginas atualizadas, 7 navegadores reabertos, 6 reinícios do servidor e 20 conferências sem divergência |
+
+Não testado: o computador suspenso pelo próprio Windows (o que foi congelado foi o processo) e a tarefa registrada no Agendador.

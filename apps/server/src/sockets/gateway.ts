@@ -29,6 +29,7 @@ import type { Broadcaster } from '../rooms/broadcaster';
 import { toRoomPreview, toRoomView, type Member, type Room } from '../rooms/room';
 import { RoomService } from '../rooms/roomService';
 import { RoomStore } from '../rooms/roomStore';
+import { ClockWatch } from '../services/clockWatch';
 import { AppError, toAckError } from '../services/errors';
 import { logError } from '../services/log';
 
@@ -119,8 +120,9 @@ export function createGateway(
     presence: (room, playerId, kind) => void io.to(room.id).emit('player:presence', { playerId, kind }),
   };
 
-  const store = new RoomStore(repository);
-  const games = new GameService(repository, broadcaster, rng, config.idleGraceMs);
+  const clock = new ClockWatch((from, to) => store.inEveryRoom((room) => rooms.skipGap(room, from, to)));
+  const store = new RoomStore(repository, clock);
+  const games = new GameService(repository, broadcaster, rng, config.idleGraceMs, clock);
   const rooms = new RoomService(store, repository, games, broadcaster, config);
 
   const factor = config.rateLimitFactor;
@@ -364,6 +366,7 @@ export function createGateway(
     },
     async close() {
       isClosing = true;
+      clock.stop();
       await drain();
       await closeConnections();
       await io.close();

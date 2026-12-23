@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Copia o banco do jogo e apaga as cópias com mais de 7 dias. Feito para o Agendador de Tarefas.
+Copia o banco do jogo e apaga as cópias antes que completem 7 dias. Feito para o Agendador de Tarefas.
 
 .DESCRIPTION
 Usa "npm run db:backup", que funciona com o jogo ligado e confere cada cópia. As antigas só são apagadas depois que
@@ -15,13 +15,13 @@ ROOM_RETENTION_DAYS=23 no arquivo .env.
 Como agendar: docs/LOCAL_NETWORK.md, "Backup diário no Windows".
 
 .PARAMETER KeepDays
-Quantos dias guardar cada cópia.
+Quantos dias, no máximo, guardar cada cópia. Pelo menos 2.
 
 .EXAMPLE
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\daily-backup.ps1
 #>
 [CmdletBinding()]
-param([ValidateRange(1, 30)][int]$KeepDays = 7)
+param([ValidateRange(2, 30)][int]$KeepDays = 7)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -53,7 +53,9 @@ try {
 
     # A pasta das cópias fica ao lado do banco, que o .env pode ter mudado de lugar. O script diz onde gravou.
     $target = & node -e "import('./scripts/common.mjs').then(({ DATABASE }) => console.log(require('node:path').join(require('node:path').dirname(DATABASE), 'backups')))"
-    $limit = (Get-Date).AddDays(-$KeepDays)
+    # Isto roda uma vez por dia, com algum atraso possível. Sai agora a cópia que passaria do prazo antes da próxima vez:
+    # por isso um dia e meia hora a menos, como no deploy/scripts/backup.sh.
+    $limit = (Get-Date).AddMinutes(1470 - $KeepDays * 1440)
     $old = @(Get-ChildItem -LiteralPath $target -File |
         Where-Object { $_.Name -match '^rota-(antes-da-restauracao-)?\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.db(-wal)?$' -and $_.LastWriteTime -lt $limit })
     $old | Remove-Item -Force -Confirm:$false

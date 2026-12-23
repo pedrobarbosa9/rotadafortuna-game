@@ -1,7 +1,7 @@
 export * from './core/errors';
 export type { EngineContext, EngineResult } from './core/draft';
 export type { Rng } from './core/rng';
-export { deadlineOf, pauseTimer, timeLeft } from './core/timer';
+export { deadlineOf, pauseAllTimers, timeLeft } from './core/timer';
 export * from './core/selectors';
 export * from './data/board';
 export * from './data/cards';

@@ -57,6 +57,7 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 | `rooms/roomStore.ts` | Salas em memória, carregadas do banco sob demanda |
 | `database/roomRepository.ts` | Persistência com Prisma |
 | `database/gameState.ts` | Única porta entre o JSON gravado e o jogo: migra, completa e confere |
+| `services/clockWatch.ts` | Percebe que o computador dormiu ou teve a hora acertada |
 
 **Limite por endereço.** As conexões são contadas no transporte, antes do jogo: uma que nunca se apresenta também ocupa o servidor. `middleware/address.ts` decide o endereço de quem conecta, para este e para os limites de tentativa.
 
@@ -76,6 +77,8 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Relógios.** O estado guarda o tempo restante e desde quando corre. O servidor agenda o próximo prazo e o pausa conforme a presença. São três: a partida, a decisão em curso (`turnTimer`, só no modo com tempo) e o leilão. Se a gravação de um prazo falhar, ele tenta de novo até conseguir. Após um reinício, o tempo fora do ar não é descontado.
 
+**Computador que dorme.** Os prazos guardam instantes, então 45 minutos de sono venceriam todos de uma vez. `ClockWatch` olha a hora a cada segundo, e também antes de cada tarefa de sala e de cada prazo, porque ao acordar uma queda de conexão pode chegar primeiro. Se entre duas olhadas passarem mais de 5 segundos, ou se a hora voltar mais que isso, `RoomService.skipGap` para os relógios na última hora conferida e os retoma na de agora. A espera por quem caiu ou não age anda junto. Vale também para um processo congelado e para a hora do sistema acertada à mão.
+
 **Quem é esperado.** `GameService` anota em `room.waiting` quem precisa agir e desde quando, e soma a espera em `member.waitedMs` até a pessoa agir. Fica na memória, como a presença: não é regra do jogo, e um reinício só recomeça a conta.
 
 **Limpeza.** A cada dez minutos saem as salas paradas há mais de `ROOM_RETENTION_DAYS` e, bem antes, os lobbies em que nenhuma partida começou, depois de 24 horas. Uma sala com gente dentro nunca é apagada.
@@ -88,13 +91,19 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 Partidas em andamento atravessam atualizações do servidor. Todo estado lido do banco passa por `hydrateGameState`, que falha em vez de adivinhar.
 
-| Mudança em `GameState` | O que fazer |
-| --- | --- |
-| Campo novo com valor neutro (contador, lista, nulo) | Incluir no esquema de `database/gameState.ts` com `.default()`. A versão não muda |
-| Parâmetro novo de economia (inclusive dentro de `auction`), ou título novo no tabuleiro | Nada além do esquema: entram com o valor atual do modo, ou livres |
-| Campo renomeado, unidade trocada, carta nova, valor que depende de outros | Subir `GAME_STATE_VERSION` em `domain.ts` e escrever `MIGRATIONS[versão anterior]` |
+**Toda mudança de formato sobe `GAME_STATE_VERSION`**, em `domain.ts`, e ganha um passo em `MIGRATIONS[versão anterior]`. Mesmo um campo novo e opcional: sem isso, um servidor mais antigo abriria a partida, guardaria o campo sem o atualizar e a devolveria incoerente. Aconteceu com o prazo da decisão (defeito 51 em [AUDIT.md](AUDIT.md)).
 
-O compilador acusa campo obrigatório esquecido no esquema, e um teste grava e relê centenas de estados para acusar o resto. Se criar uma versão nova, gere também uma partida da versão que está saindo em `apps/server/test/fixtures/`: as que estão lá foram gravadas pelo código antigo e não devem ser refeitas.
+| Mudança em `GameState` | Além de subir a versão |
+| --- | --- |
+| Campo novo com valor neutro (contador, lista, nulo) | Incluir no esquema de `database/gameState.ts` com `.default()`. O passo da migração devolve o estado como veio |
+| Parâmetro novo de economia (inclusive dentro de `auction`), ou título novo no tabuleiro | Incluir o parâmetro no esquema. Entram com o valor atual do modo, ou livres |
+| Campo renomeado, unidade trocada, carta nova, valor que depende de outros | Converter no passo da migração |
+
+O compilador acusa campo obrigatório esquecido no esquema, e um teste grava e relê centenas de estados para acusar o resto. Outro compara o esquema com `apps/server/test/fixtures/formato-vN.json` e falha se ele mudar sem a versão subir. Ao subir, o arquivo da versão nova se cria sozinho na primeira vez que os testes rodarem. Não atualize o de uma versão já publicada, nem com `vitest -u`: ele é a prova.
+
+Mudança que o esquema não mostra (uma unidade trocada, uma carta nova) nenhum teste acusa: lembre-se da versão.
+
+Gere também uma partida da versão que está saindo em `apps/server/test/fixtures/`. As que estão lá foram gravadas pelo código antigo e não devem ser refeitas.
 
 **O que não abre:** formato mais novo que o servidor (alguém voltou a versão), JSON incompleto ou dinheiro que não fecha. A sala responde `GAME_UNREADABLE`, o log diz o motivo e nada é apagado nem corrigido. As outras salas seguem.
 

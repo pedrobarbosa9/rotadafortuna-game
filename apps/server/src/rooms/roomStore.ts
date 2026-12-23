@@ -1,5 +1,7 @@
 import type { RoomRepository } from '../database/roomRepository';
+import type { ClockWatch } from '../services/clockWatch';
 import { AppError } from '../services/errors';
+import { logError } from '../services/log';
 import type { Room } from './room';
 
 const DISCARDED = Symbol('sala descartada');
@@ -9,7 +11,10 @@ export class RoomStore {
   private readonly rooms = new Map<string, Room>();
   private readonly loading = new Map<string, Promise<Room | null>>();
 
-  constructor(private readonly repository: RoomRepository) {}
+  constructor(
+    private readonly repository: RoomRepository,
+    private readonly clock: ClockWatch,
+  ) {}
 
   /**
    * Executa uma tarefa na fila da sala. É o único caminho para ler ou mudar uma sala: se ela for
@@ -17,12 +22,22 @@ export class RoomStore {
    * trabalha em uma cópia que mais ninguém vê.
    */
   async run<T>(code: string, task: (room: Room) => Promise<T> | T): Promise<T> {
+    this.clock.check();
     for (;;) {
       const room = await this.get(code);
       const outcome = await room.queue.run(async () =>
         room.isDiscarded ? DISCARDED : { value: await task(room) },
       );
       if (outcome !== DISCARDED) return outcome.value;
+    }
+  }
+
+  /** Uma tarefa em cada sala da memória, na fila dela. As que estão só no banco já têm os relógios parados. */
+  inEveryRoom(task: (room: Room) => Promise<void>): void {
+    for (const room of this.rooms.values()) {
+      room.queue
+        .run(() => (room.isDiscarded ? undefined : task(room)))
+        .catch((error: unknown) => logError('relógio', error, { room: room.code }));
     }
   }
 

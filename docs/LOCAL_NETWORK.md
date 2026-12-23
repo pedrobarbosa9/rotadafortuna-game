@@ -80,7 +80,7 @@ O túnel rápido (`trycloudflare.com`) sorteia um endereço novo sempre que o `c
 - o lugar de cada pessoa fica guardado no navegador, ligado ao endereço antigo. No novo, ele não a reconhece, e a partida em andamento não aceita novas entradas;
 - a partida continua no banco, mas ninguém consegue retomá-la, nem se o jogo nunca tiver parado.
 
-Reiniciar só o jogo não tem esse problema: com o túnel aberto, todos voltam sozinhos. Então **não feche a janela do `cloudflared`** até a partida acabar, e não deixe o computador suspender. Para um endereço que não muda é preciso um domínio próprio e um [túnel nomeado](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
+Reiniciar só o jogo não tem esse problema: com o túnel aberto, todos voltam sozinhos. Então **não feche a janela do `cloudflared`** até a partida acabar, e não deixe o computador suspender: a partida continua de onde parou quando ele acordar, mas até lá ninguém joga. Para um endereço que não muda é preciso um domínio próprio e um [túnel nomeado](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/).
 
 A Cloudflare diz que o túnel rápido é para testes: não garante que fique no ar e recusa o que passar de [200 pedidos ao mesmo tempo](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/). Uma mesa usa uma conexão por pessoa.
 
@@ -98,7 +98,7 @@ O arquivo é trocado a cada 5 MB, e ficam três antigos. O log cita códigos de 
 
 ## Backup diário no Windows
 
-`npm run db:backup` copia o banco com o jogo ligado. `scripts\daily-backup.ps1` faz isso e apaga as cópias com mais de 7 dias, mas só depois que a nova deu certo. O resultado de cada vez fica em `data\backups\backup.log`.
+`npm run db:backup` copia o banco com o jogo ligado. `scripts\daily-backup.ps1` faz isso e apaga cada cópia antes que ela complete 7 dias, mas só depois que a nova deu certo. O resultado de cada vez fica em `data\backups\backup.log`.
 
 Primeiro, uma vez à mão:
 
@@ -119,6 +119,8 @@ Register-ScheduledTask -TaskName "Rota da Fortuna - backup" -Action $action -Tri
 `-StartWhenAvailable` faz a cópia assim que o computador ligar, se ele estava desligado às 4h. Assim agendada, ela só roda com você conectado ao Windows. Para conferir ou apagar: Agendador de Tarefas > Biblioteca.
 
 **Com backup, ponha `ROOM_RETENTION_DAYS=23` no `.env`.** A página promete apagar tudo em 30 dias. Uma sala sai do banco no dia 23 e da última cópia no dia 30. Com o padrão de 30, ela ainda estaria em uma cópia no dia 37.
+
+**A limpeza do banco só acontece com o jogo ligado**: ao iniciar e a cada dez minutos. Se ele ficar semanas desligado, as salas antigas continuam no banco e nas cópias novas até você ligá-lo de novo.
 
 As cópias ficam no mesmo disco. Para sobreviver a um defeito nele, copie `data\backups` para outro lugar de vez em quando, e apague lá também.
 

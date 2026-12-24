@@ -23,6 +23,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - `GET /metrics` no formato do Prometheus, com `METRICS_TOKEN` opcional.
 - `MAX_LOADED_ROOMS`: salas vazias saem da memória. Conexões que não dão conta de receber são fechadas.
 - Avisos fora da tela, desligados até preencher `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT`.
+- Endereços que não existem respondem pelo jogo, em português e com a mesma política de segurança.
 - `/.well-known/security.txt`, se `SECURITY_CONTACT` estiver preenchida, e `/licencas.txt`.
 - O log troca apelidos e nunca mostra o código da sala.
 - O código da sala passa a ir depois do `#` no convite. Links antigos continuam abrindo.

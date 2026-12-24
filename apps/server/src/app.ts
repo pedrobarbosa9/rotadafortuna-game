@@ -10,7 +10,7 @@ import { RoomRepository } from './database/roomRepository';
 import { clientErrors } from './middleware/clientError';
 import { healthCheck } from './middleware/health';
 import { metricsRoute } from './middleware/metrics';
-import { plainErrors, robots, securityContact, securityHeaders } from './middleware/security';
+import { plainErrors, robots, securityContact, securityHeaders, unknownAddress } from './middleware/security';
 import { cryptoRng } from './services/identity';
 import { logError } from './services/log';
 import { Metrics } from './services/metrics';
@@ -77,6 +77,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
   app.get('/robots.txt', robots);
   app.get('/.well-known/security.txt', securityContact(config.securityContact));
   serveWeb(app);
+  app.use(unknownAddress);
   app.use(plainErrors);
 
   const http = createServer(app);

@@ -49,6 +49,9 @@ export const securityContact =
     response.send(`Contact: ${contact}\nExpires: ${expires}\nPreferred-Languages: pt, en\n`);
   };
 
+/** Sem isto o Express responde em inglês e troca a política de segurança pela dele. */
+export const unknownAddress: RequestHandler = (_request, response) => void response.status(404).type('text/plain').send('Não encontrado');
+
 /** Sem isto o Express devolve a pilha de erro ao navegador fora do modo de produção. */
 export const plainErrors: ErrorRequestHandler = (error: { status?: number }, _request, response, _next) => {
   const status = error.status ?? 500;

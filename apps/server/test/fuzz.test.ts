@@ -57,12 +57,12 @@ function pathsIn(value: Json, path: Path = []): { path: Path; value: Json }[] {
   return [{ path, value }, ...children.flatMap(([key, child]) => pathsIn(child as Json, [...path, Array.isArray(value) ? Number(key) : key]))];
 }
 
-function withValue(root: Json, path: Path, value: unknown): unknown {
-  if (path.length === 0) return value;
-  const copy = structuredClone(root) as Record<string | number, unknown>;
-  const parent = path.slice(0, -1).reduce<Record<string | number, unknown>>((at, key) => at[key] as Record<string | number, unknown>, copy);
-  parent[path.at(-1)!] = value;
-  return copy;
+/** Uma cópia com um valor trocado. Escrever `x['__proto__'] = y` mudaria o tipo do objeto, e o campo não seria enviado. */
+function withValue(root: unknown, [key, ...rest]: Path, value: unknown): unknown {
+  if (key === undefined) return value;
+  const copy: object = Array.isArray(root) ? [...(root as unknown[])] : Object.defineProperties({}, Object.getOwnPropertyDescriptors(root as object));
+  const old: unknown = Object.getOwnPropertyDescriptor(copy, key)?.value;
+  return Object.defineProperty(copy, key, { value: withValue(old, rest, value), enumerable: true, configurable: true, writable: true });
 }
 
 let server: TestServer;
@@ -154,7 +154,8 @@ describe('mensagens estragadas', () => {
         for (const { pick, value, key } of changes) {
           const places = pathsIn(payload as Json);
           const { path, value: old } = places[pick % places.length]!;
-          const canHoldKey = old !== null && typeof old === 'object';
+          // O JSON não leva campos com nome em uma lista.
+          const canHoldKey = old !== null && typeof old === 'object' && !Array.isArray(old);
           payload = withValue(payload as Json, key && canHoldKey ? [...path, key] : path, value);
           if (payload === null || typeof payload !== 'object') break;
         }
@@ -163,6 +164,18 @@ describe('mensagens estragadas', () => {
       { numRuns: 400 },
     );
     expect(attacker.socket.connected).toBe(true);
+  });
+
+  it('um campo chamado __proto__ é um campo a mais como outro qualquer', async () => {
+    for (const [event, sample] of messages) {
+      const payload = withValue(sample, ['__proto__'], { isBot: true, ok: true });
+      expect(JSON.stringify(payload)).toContain('"__proto__":{"isBot":true');
+      const ack = await attacker.send(event, payload);
+      expect(ack.ok ? 'aceita' : ack.error.code, event).toBe('INVALID_PAYLOAD');
+      expectPolite(event, payload, ack);
+    }
+    expect(({} as { isBot?: boolean }).isBot).toBeUndefined();
+    await expectTableAlive();
   });
 
   it('sem pedido de resposta, com argumentos a mais e com nomes que não existem', async () => {

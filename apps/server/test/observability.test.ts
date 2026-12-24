@@ -39,6 +39,14 @@ describe('cabeçalhos e robôs', () => {
     }
   });
 
+  it('um endereço que não existe também responde pelo jogo, com a mesma política', async () => {
+    server = await new TestServer().start();
+    const missing = await fetch(`http://localhost:${server.port}/nada`, { method: 'POST' });
+    expect(missing.status).toBe(404);
+    expect(await missing.text()).toBe('Não encontrado');
+    expect(missing.headers.get('content-security-policy')).toContain("default-src 'self'");
+  });
+
   it('robots.txt deixa os convites de fora', async () => {
     server = await new TestServer().start();
     const response = await get('/robots.txt');

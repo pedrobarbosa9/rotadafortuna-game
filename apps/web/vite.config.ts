@@ -2,7 +2,7 @@ import { BRAND } from '../../packages/shared/src/brand.ts';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { offlineShell } from './worker/plugin.ts';
+import { offlineShell, precompress } from './worker/plugin.ts';
 
 const server = process.env.SERVER_URL ?? 'http://localhost:3001';
 
@@ -11,6 +11,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     offlineShell(),
+    precompress(),
     {
       name: 'marca-no-html',
       transformIndexHtml: (html) =>

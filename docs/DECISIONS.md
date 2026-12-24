@@ -121,6 +121,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 115 | O patrimônio ao longo da partida é calculado no aparelho, a partir do replay, e no fim da partida só a pedido | O servidor já guarda tudo o que é preciso. Refazer a partida pesa no celular e baixa o replay inteiro: quem só quer ver quem venceu não paga por isso. Na repetição, o que ainda não passou fica apagado |
 | 116 | No gráfico, cada linha termina no peão da pessoa, e tocar um nome destaca a linha | As cores dos peões são a identidade de cada um e não mudam, mas duas delas ficam parecidas para quem não distingue verde de vermelho. O peão tem forma própria |
 | 117 | "Sua vez chega em 3 turnos" conta turnos, e não tempo | Uma dupla repete a vez de alguém sem mudar a ordem, e ninguém sabe quanto o outro vai pensar. Prometer minutos seria inventar |
+| 118 | O código e o estilo da página são comprimidos no build, e o servidor só escolhe a versão que o navegador entende | Eram 690 KB na primeira visita, e são uns 180 KB. Comprimir a cada pedido gastaria o processador do jogo, e pediria uma dependência. A página em si é pequena e continua sem compressão |
 
 ## Vulnerabilidades de dependências
 

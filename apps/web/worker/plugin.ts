@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { Plugin } from 'vite';
 import { BRAND } from '../../../packages/shared/src/brand.ts';
 
@@ -70,6 +71,25 @@ export function offlineShell(): Plugin {
           .replace('__FILES__', JSON.stringify(files))
           .replace("'__BRAND__'", JSON.stringify(BRAND.name)),
       });
+    },
+  };
+}
+
+/**
+ * Deixa o código e o estilo já comprimidos ao lado dos originais: são três quartos a menos para baixar. Feito uma vez,
+ * no build, usa o esforço máximo e não custa nada ao servidor. As fontes já vêm comprimidas.
+ */
+export function precompress(): Plugin {
+  return {
+    name: 'arquivos-comprimidos',
+    apply: 'build',
+    writeBundle({ dir }, bundle) {
+      for (const fileName of Object.keys(bundle).filter((name) => /^assets\/.*\.(js|css)$/.test(name))) {
+        const file = join(dir!, fileName);
+        const source = readFileSync(file);
+        writeFileSync(`${file}.br`, brotliCompressSync(source, { params: { [constants.BROTLI_PARAM_SIZE_HINT]: source.length } }));
+        writeFileSync(`${file}.gz`, gzipSync(source, { level: 9 }));
+      }
     },
   };
 }

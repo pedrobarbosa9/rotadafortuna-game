@@ -67,6 +67,7 @@ Sockets reais e um banco temporário por teste.
 - `fuzz`: cada campo de cada mensagem trocado por lixo (tipo errado, texto gigante, `NaN`, infinito, negativo, fração, `null`, campo a mais), misturas sorteadas, eventos inexistentes ou sem resposta e pacotes crus. O servidor recusa com uma frase, não conta nada de dentro, e a mesma conexão segue jogando
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios
 - `lifecycle`: pedidos de sala sorteados e cruzados (criar, entrar, assistir, voltar, sair, retirar, cair), com o banco lento e falhando; no fim, cada conexão ocupa só o lugar que é dela, e nenhum lugar sobra depois que todos caem
+- `precompressed`: cada navegador recebe o código na compressão que entende, com o tipo e o cache do original
 - `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir; apelidos apagados que somem do arquivo e do `-wal`, sem travar o jogo nem mexer na espera das outras salas; backup tirado com o `-wal` ainda cheio
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
@@ -116,7 +117,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
-- `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, som só depois de ligado, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando
+- `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, som só depois de ligado, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando; o peso da primeira visita
 - `audience`: assistir do lobby ao fim, com queda; sala fechada; reação que some; replay revisto, salvo e aberto sem servidor; imagem do resultado sem o código da sala; o gráfico do patrimônio
 - `bots`: partida contra bots pela tela, em um clique desde a tela inicial, e bot no lugar de quem caiu
 - `lesson`: "Aprender jogando" do começo ao fim, no computador e no celular

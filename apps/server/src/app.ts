@@ -11,6 +11,7 @@ import { clientErrors } from './middleware/clientError';
 import { healthCheck } from './middleware/health';
 import { metricsRoute } from './middleware/metrics';
 import { plainErrors, robots, securityContact, securityHeaders, unknownAddress } from './middleware/security';
+import { precompressed } from './middleware/precompressed';
 import { cryptoRng } from './services/identity';
 import { logError } from './services/log';
 import { Metrics } from './services/metrics';
@@ -41,7 +42,8 @@ function serveWeb(app: express.Express): void {
   const dist = resolve(ROOT, 'apps/web/dist');
   const index = resolve(dist, 'index.html');
   if (!existsSync(index)) return;
-  app.use('/assets', express.static(resolve(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+  const assets = resolve(dist, 'assets');
+  app.use('/assets', precompressed(assets), express.static(assets, { immutable: true, maxAge: '1y', fallthrough: false }));
   // Uma versão nova precisa ser vista logo, e o Cloudflare guardaria um .js por horas se nada fosse dito.
   app.get('/sw.js', (_request, response) => response.sendFile(resolve(dist, 'sw.js'), { headers: { 'Cache-Control': 'no-cache' }, cacheControl: false }));
   app.use(express.static(dist, { index: false }));

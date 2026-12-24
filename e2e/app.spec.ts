@@ -70,6 +70,23 @@ test('é instalável, abre sem rede e volta sozinho quando ela volta', async ({ 
   await expect(page.getByLabel('Seu apelido')).toBeVisible();
 });
 
+test('a página chega comprimida, e pesa menos de 300 KB com as fontes', async ({ page }) => {
+  const encodings = new Map<string, string | undefined>();
+  let weight = 0;
+  page.on('response', (response) => encodings.set(new URL(response.url()).pathname, response.headers()['content-encoding']));
+  page.on('requestfinished', async (request) => {
+    // O que o service worker guarda depois não faz ninguém esperar.
+    if (request.serviceWorker() === null) weight += (await request.sizes()).responseBodySize;
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Criar partida' })).toBeVisible();
+  const code = [...encodings].filter(([path]) => /^\/assets\/.*\.(js|css)$/.test(path));
+  expect(code.length).toBeGreaterThanOrEqual(2);
+  for (const [path, encoding] of code) expect(encoding, path).toMatch(/^(br|gzip)$/);
+  expect(weight).toBeGreaterThan(100_000);
+  expect(weight).toBeLessThan(300_000);
+});
+
 test('quem está em uma partida reabre a página sem rede e depois retoma o lugar', async ({ browser }) => {
   const { players } = await startTable(browser, ['Ana', 'Bia']);
   const { page } = players[0]!;

@@ -373,6 +373,8 @@ Não testado: a vibração sentida na mão (o teste confere o que a página pede
 | 78 | No celular, com um painel alto, "Decida em 25 s…" saía sem fundo por cima do tabuleiro e dos saldos | Ilegível justo quando o prazo estava acabando | conferido em fotos |
 | 79 | No computador, duas propostas recebidas já empurravam "Meus títulos", "Negociar" e o histórico para fora da tela; com quinze, a página tinha sete telas de altura | O tabuleiro saía da vista ao rolar | `trade` (e2e) |
 | 80 | Depois de atualizar o servidor com uma partida em curso, as páginas abertas continuavam no programa antigo | Uma jogada nova chegava a quem não a conhecia: a proposta de encerrar não aparecia para responder | `app` (e2e) |
+| 81 | Se a hora do computador que hospeda voltasse, os limites de pedidos ficavam negativos | Toda a mesa ouvia "Calma!" e não jogava por tanto tempo quanto a hora voltou | `steadyClock` |
+| 82 | No mesmo caso, o bot esperava a cena acabar pela hora antiga | A mesa parava na vez dele: uma hora, se a hora voltasse uma hora | `steadyClock` |
 
 O que melhorou sem ser defeito:
 

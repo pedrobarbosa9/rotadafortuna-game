@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BotPlayer } from '../src/game/botPlayer';
 import type { Room } from '../src/rooms/room';
 import { cryptoRng } from '../src/services/identity';
+import { steadyNow } from '../src/services/steadyClock';
 import { TestServer, inSync, pause, settingsWith, startTable, until, type TestClient } from './harness';
 
 const GRACE_MS = 120;
@@ -86,7 +87,7 @@ describe('bots no lobby', () => {
   it('no ritmo mais rápido conta a cena pela metade, mas dá o mesmo tempo para ler uma carta', () => {
     const sceneFor = (botDelayMs: number, ...events: object[]): number => {
       const room = { settings: { botDelayMs }, game: { auction: null }, sceneEndsAt: 0 } as unknown as Room;
-      const before = Date.now();
+      const before = steadyNow();
       new BotPlayer(cryptoRng, 1, () => Promise.resolve()).noteScene(room, events as GameEvent[]);
       return Math.round((room.sceneEndsAt - before) / 100) * 100;
     };

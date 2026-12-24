@@ -2,6 +2,7 @@ import { RuleError, nextBotMove, plainBotMove, toPublicState, type BotMove, type
 import { FAST_BOT_DELAY_MS, FAST_MOTION, type GameEvent } from '@rota/shared';
 import type { Room } from '../rooms/room';
 import { logError } from '../services/log';
+import { steadyNow } from '../services/steadyClock';
 
 /**
  * Quanto a tela leva para mostrar cada coisa, como em `TIMING` de apps/web/src/services/presenter.ts. O bot espera a
@@ -61,7 +62,7 @@ export class BotPlayer {
 
   /** Quanto a tela ainda leva para mostrar o que acabou de acontecer. No leilão ela pula as animações. */
   noteScene(room: Room, events: readonly GameEvent[]): void {
-    const now = Date.now();
+    const now = steadyNow();
     if (room.game?.auction) {
       room.sceneEndsAt = now;
       return;
@@ -81,7 +82,7 @@ export class BotPlayer {
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
       void room.queue.run(() => this.move(room));
-    }, (Math.max(0, room.sceneEndsAt - Date.now()) + pause) * this.pace);
+    }, (Math.max(0, room.sceneEndsAt - steadyNow()) + pause) * this.pace);
   }
 
   private async move(room: Room): Promise<void> {

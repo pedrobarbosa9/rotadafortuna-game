@@ -148,6 +148,7 @@ Apagar uma sala leva tudo o que está ligado a ela. O código e os apelidos só 
 | `database/roomRepository.ts` | Persistência com Prisma |
 | `database/gameState.ts` | Única porta entre o JSON gravado e o jogo: migra, completa e confere |
 | `services/clockWatch.ts` | Percebe que o computador dormiu ou teve a hora acertada |
+| `services/steadyClock.ts` | Tempo que só anda para a frente, para esperas que vivem só na memória |
 
 **Limite por endereço.** As conexões são contadas no transporte, antes do jogo: uma que nunca se apresenta também ocupa o servidor. `middleware/address.ts` decide o endereço de quem conecta, para este e para os limites de tentativa.
 
@@ -177,7 +178,7 @@ Apagar uma sala leva tudo o que está ligado a ela. O código e os apelidos só 
 
 **Relógios.** O estado guarda o tempo restante e desde quando corre. O servidor agenda o próximo prazo e o pausa conforme a presença. São três: a partida, a decisão em curso (`turnTimer`, só no modo com tempo) e o leilão. Se a gravação falhar, seja a de um prazo ou a de alguém que saiu ou voltou, o servidor tenta de novo a cada 1,5 segundo até conseguir, sem depender de uma jogada. Após um reinício, o tempo fora do ar não é descontado.
 
-**Computador que dorme.** Os prazos guardam instantes, então 45 minutos de sono venceriam todos de uma vez. `ClockWatch` olha a hora a cada segundo, e também antes de cada tarefa de sala e de cada prazo, porque ao acordar uma queda de conexão pode chegar primeiro. Se entre duas olhadas passarem mais de 5 segundos, ou se a hora voltar mais que isso, `RoomService.skipGap` para os relógios na última hora conferida e os retoma na de agora. A espera por quem caiu ou não age anda junto. Vale também para um processo congelado e para a hora do sistema acertada à mão.
+**Computador que dorme.** Os prazos guardam instantes, então 45 minutos de sono venceriam todos de uma vez. `ClockWatch` olha a hora a cada segundo, e também antes de cada tarefa de sala e de cada prazo, porque ao acordar uma queda de conexão pode chegar primeiro. Se entre duas olhadas passarem mais de 5 segundos, ou se a hora voltar mais que isso, `RoomService.skipGap` para os relógios na última hora conferida e os retoma na de agora. A espera por quem caiu ou não age anda junto. Vale também para um processo congelado e para a hora do sistema acertada à mão. Os limites de pedidos, a espera por senha errada e a pausa dos bots não guardam instantes da hora do sistema: usam `steadyNow`, que nenhum acerto move.
 
 **Quem é esperado.** `GameService` anota em `room.waiting` quem precisa agir e desde quando, e soma a espera em `member.waitedMs` até a pessoa agir. Fica na memória, como a presença: não é regra do jogo, e um reinício só recomeça a conta.
 

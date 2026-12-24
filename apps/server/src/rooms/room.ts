@@ -62,7 +62,7 @@ export class Room {
   hostTimer: NodeJS.Timeout | null = null;
   soonTimer: NodeJS.Timeout | null = null;
   botTimer: NodeJS.Timeout | null = null;
-  /** Quando a tela termina de mostrar o que já aconteceu. O bot espera por ela. */
+  /** Quando a tela termina de mostrar o que já aconteceu, em `steadyNow`. O bot espera por ela. */
   sceneEndsAt = 0;
   /** Recusas seguidas de uma jogada de bot. */
   botFailures = 0;

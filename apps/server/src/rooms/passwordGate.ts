@@ -1,6 +1,7 @@
 import { KeyedRateLimiter } from '../middleware/rateLimit';
 import { AppError } from '../services/errors';
 import { isSamePassword } from '../services/password';
+import { steadyNow } from '../services/steadyClock';
 import type { Room } from './room';
 
 /** Erros seguidos de um endereço que ainda não custam espera: gente de verdade erra ao digitar. */
@@ -12,7 +13,7 @@ const FORGET_MS = 15 * 60_000;
 
 interface Mistakes {
   count: number;
-  /** Até quando o endereço espera. */
+  /** Até quando o endereço espera, em `steadyNow`. */
   until: number;
 }
 
@@ -43,7 +44,7 @@ export class PasswordGate {
     if (password === undefined) {
       throw new AppError('PASSWORD_REQUIRED', 'Sala com senha. Peça a senha a quem convidou você.');
     }
-    const wait = (this.mistakes.get(address)?.until ?? 0) - Date.now();
+    const wait = (this.mistakes.get(address)?.until ?? 0) - steadyNow();
     if (wait > 0) throw new AppError('RATE_LIMITED', `Muitas senhas erradas. Espere ${inWords(wait)} e tente de novo.`);
     // Antes de conferir: a conta da senha é cara de propósito, e não pode ser pedida à vontade.
     if (!this.byAddress.take(address) || !this.byRoom.take(room.id)) {
@@ -61,13 +62,13 @@ export class PasswordGate {
     const count = (this.mistakes.get(address)?.count ?? 0) + 1;
     const extra = count - FREE_MISTAKES * this.factor;
     const wait = extra <= 0 ? 0 : Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** (extra - 1));
-    this.mistakes.set(address, { count, until: Date.now() + wait });
+    this.mistakes.set(address, { count, until: steadyNow() + wait });
   }
 
   sweep(): void {
     this.byAddress.sweep();
     this.byRoom.sweep();
-    const forgotten = Date.now() - FORGET_MS;
+    const forgotten = steadyNow() - FORGET_MS;
     for (const [address, { until }] of this.mistakes) if (until < forgotten) this.mistakes.delete(address);
   }
 }

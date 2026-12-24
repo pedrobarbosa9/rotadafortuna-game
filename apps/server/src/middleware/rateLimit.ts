@@ -1,7 +1,9 @@
+import { steadyNow } from '../services/steadyClock';
+
 /** Balde de fichas: permite rajadas até `capacity` e repõe `refillPerSecond` continuamente. */
 export class TokenBucket {
   private tokens: number;
-  private updatedAt = Date.now();
+  private updatedAt = steadyNow();
 
   constructor(
     private readonly capacity: number,
@@ -11,7 +13,7 @@ export class TokenBucket {
   }
 
   take(): boolean {
-    const now = Date.now();
+    const now = steadyNow();
     this.tokens = Math.min(this.capacity, this.tokens + ((now - this.updatedAt) / 1000) * this.refillPerSecond);
     this.updatedAt = now;
     if (this.tokens < 1) return false;
@@ -20,7 +22,7 @@ export class TokenBucket {
   }
 
   get isFull(): boolean {
-    return this.tokens + ((Date.now() - this.updatedAt) / 1000) * this.refillPerSecond >= this.capacity;
+    return this.tokens + ((steadyNow() - this.updatedAt) / 1000) * this.refillPerSecond >= this.capacity;
   }
 }
 

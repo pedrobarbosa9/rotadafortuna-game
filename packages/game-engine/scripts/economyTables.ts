@@ -4,7 +4,8 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CARDS, COMPANIES, GROUPS, RULESETS, landsOfGroup } from '../src';
+import { RULE_LIMITS, TIME_LIMIT_OPTIONS, type TableRules } from '@rota/shared';
+import { CARDS, CLASSIC, COMPANIES, GROUPS, PRESETS, createRuleset, landsOfGroup } from '../src';
 
 const FILE = resolve(import.meta.dirname, '../../../docs/ECONOMY.md');
 const START = '<!-- tabelas:inicio (geradas por npm run docs:economy) -->';
@@ -17,22 +18,39 @@ const row = (...cells: (string | number)[]): string => `| ${cells.join(' | ')} |
 const table = (header: string[], rows: string[]): string =>
   [row(...header), row(...header.map(() => '---')), ...rows].join('\n');
 
-const { economy } = RULESETS.tradicional;
+const { economy } = createRuleset(CLASSIC.rules);
 const parameters: [string, string][] = [
-  ['Dinheiro inicial', money(economy.startingCash)],
   ['Reserva total do banco', money(economy.bankReserve)],
-  ['Salário no Início', money(economy.salary)],
-  ['Fiança', money(economy.bail)],
   ['Malha Fina (imposto)', money(economy.taxAmount)],
   ['Restituição (bônus)', money(economy.bonusAmount)],
   ['Hipoteca', `${economy.mortgagePercent}% do preço`],
   ['Juros do resgate', `${economy.redeemInterestPercent}% da hipoteca`],
   ['Taxa de cartório na negociação de hipotecados', `${economy.mortgageTransferFeePercent}% da hipoteca`],
   ['Venda de construções', `${economy.buildingSalePercent}% do custo`],
-  ['Aluguel básico com grupo completo', `× ${economy.monopolyRentMultiplier}`],
   ['Multiplicador de empresas (1 a 6)', economy.companyMultipliers.join(', ')],
   ['Estoque de casas e hotéis', `${economy.houseStock} e ${economy.hotelStock}`],
   ['Lance inicial e incremento', `${money(economy.auction.openingBid)} e ${money(economy.auction.minIncrement)}`],
+];
+
+const yesNo = (value: boolean): string => (value ? 'sim' : 'não');
+const range = (rule: keyof typeof RULE_LIMITS, show: (value: number) => string = money): string => {
+  const { min, max, step } = RULE_LIMITS[rule];
+  return `${show(min)} a ${show(max)}, de ${show(step)} em ${show(step)}`;
+};
+const seconds = (value: number): string => `${value} s`;
+const percent = (value: number): string => `${value}%`;
+/** O que o anfitrião pode mudar: nome, valor de cada conjunto e limite. */
+const choices: [name: string, show: (rules: TableRules) => string, limit: string][] = [
+  ['Dinheiro inicial', (rules) => money(rules.startingCash), range('startingCash')],
+  ['Salário no Início', (rules) => money(rules.salary), range('salary')],
+  ['Fiança', (rules) => money(rules.bail), range('bail')],
+  ['Primeira decisão do turno, com relógio', (rules) => seconds(rules.decisionSeconds), range('decisionSeconds', seconds)],
+  ['Leilão do título recusado', (rules) => yesNo(rules.auctionOnDecline), 'sim ou não'],
+  ['Duração do leilão', (rules) => seconds(rules.auctionSeconds), range('auctionSeconds', seconds)],
+  ['Grupo completo dobra o aluguel do terreno vazio', (rules) => yesNo(rules.doublesFullGroupRent), 'sim ou não'],
+  ['Casas antes do hotel', (rules) => String(rules.housesPerHotel), '3 ou 4'],
+  ['Aluguel do hotel, sobre o da escritura', (rules) => percent(rules.hotelRentPercent), range('hotelRentPercent', percent)],
+  ['Seguir sem quem está parado, sem relógio', (rules) => yesNo(rules.skipsIdle), 'sim ou não'],
 ];
 
 const lands = GROUPS.flatMap((group) =>
@@ -43,7 +61,19 @@ const lands = GROUPS.flatMap((group) =>
 const cards = CARDS.map((card) => row(card.deck === 'OPORTUNIDADE' ? 'Oportunidade' : 'Contratempo', card.name, card.text));
 
 const content = [
-  '### Parâmetros gerais (CR$)',
+  '### Conjuntos de regras e limites (CR$)',
+  table(
+    ['Parâmetro', ...PRESETS.map(({ name }) => name), 'Limites'],
+    [
+      ...choices.map(([name, show, limit]) => row(name, ...PRESETS.map(({ rules }) => show(rules)), limit)),
+      row(
+        'Duração sugerida',
+        ...PRESETS.map(({ timeLimitMinutes }) => (timeLimitMinutes === null ? 'até restar um' : `${timeLimitMinutes} min`)),
+        `até restar um, ou ${TIME_LIMIT_OPTIONS.join(', ')} min`,
+      ),
+    ],
+  ),
+  '### Parâmetros iguais em todas as mesas (CR$)',
   table(['Parâmetro', 'Valor'], parameters.map((cells) => row(...cells))),
   '### Propriedades (em milhares de CR$)',
   table(['Grupo', 'Propriedade', 'Preço', 'Construir', 'Básico', '1 casa', '2 casas', '3 casas', '4 casas', 'Hotel'], lands),

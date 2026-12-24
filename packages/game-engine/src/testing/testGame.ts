@@ -10,20 +10,25 @@ import {
   type PlayerState,
   type PropertyId,
   type PropertyState,
-  type RulesetId,
+  type Ruleset,
+  type TableRules,
 } from '@rota/shared';
 import { applyAction, applySystemAction, type SystemAction } from '../applyAction';
 import { hotelsOf, housesOf } from '../core/selectors';
 import { createGame } from '../createGame';
 import { getCard } from '../data/cards';
-import { RULESETS } from '../data/rulesets';
+import { gameEventBodySchema } from '@rota/shared/events';
+import { CLASSIC, createRuleset } from '../data/rulesets';
 import { landsOfGroup } from '../data/titles';
 import { findInvariantViolations } from '../invariants';
 import { diceRng } from './rng';
 
+/** As regras da Clássica com o que o teste quiser mudar. */
+export const rulesetWith = (rules: Partial<TableRules> = {}): Ruleset => createRuleset({ ...CLASSIC.rules, ...rules });
+
 export interface TestGameOptions {
   players?: number;
-  ruleset?: RulesetId;
+  rules?: Partial<TableRules>;
   timeLimitMs?: number;
 }
 
@@ -31,19 +36,19 @@ const START = 1_000_000;
 
 /**
  * Partida de mentira com jogadores "a", "b", "c"... na ordem alfabética.
- * Confere os invariantes depois de cada ação, então todo teste também vigia a integridade.
+ * Confere os invariantes e a forma dos eventos depois de cada ação, então todo teste também vigia a integridade.
  */
 export class TestGame {
   state: GameState;
   now = START;
   lastEvents: GameEvent[] = [];
 
-  constructor({ players = 2, ruleset = 'tradicional', timeLimitMs }: TestGameOptions = {}) {
+  constructor({ players = 2, rules, timeLimitMs }: TestGameOptions = {}) {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, players);
     const { state } = createGame(
       {
         id: 'teste',
-        ruleset: RULESETS[ruleset],
+        ruleset: rulesetWith(rules),
         timeLimitMs: timeLimitMs ?? null,
         players: ids.map((id, i) => ({ id, name: id.toUpperCase(), color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
@@ -82,6 +87,7 @@ export class TestGame {
   private commit(result: { state: GameState; events: GameEvent[] }): this {
     const problems = findInvariantViolations(result.state);
     if (problems.length > 0) throw new Error(`Invariante violado: ${problems.join('; ')}`);
+    for (const event of result.events) gameEventBodySchema.parse(event);
     this.state = result.state;
     this.lastEvents = result.events;
     return this;

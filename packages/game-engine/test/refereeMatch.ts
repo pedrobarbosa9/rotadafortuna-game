@@ -1,5 +1,5 @@
-import { PAWNS, PLAYER_COLORS, type GameEvent, type GameState, type RulesetId } from '@rota/shared';
-import { RULESETS, applyAction, applySystemAction, createGame, deadlineOf, type Rng, type SystemAction } from '../src';
+import { PAWNS, PLAYER_COLORS, type GameEvent, type GameState, type TableRules } from '@rota/shared';
+import { applyAction, applySystemAction, createGame, createRuleset, deadlineOf, type Rng, type SystemAction } from '../src';
 import { describe, expect, it } from 'vitest';
 import { chooseBotMove, chooseRandomMove, seededRng, type BotMove } from '../src/testing';
 import { Referee, type Deadline } from './referee';
@@ -12,7 +12,7 @@ export interface Played {
 export interface Match {
   seed: number;
   players: number;
-  ruleset: RulesetId;
+  rules: TableRules;
   choose: (state: GameState, rng: Rng) => BotMove;
   maxMoves: number;
   withAbandons?: boolean;
@@ -29,7 +29,7 @@ function dueNow(state: GameState, now: number): { deadline: Deadline; action: Sy
 }
 
 /** Joga uma partida inteira com o juiz conferindo cada evento. Devolve os tipos de evento vistos. */
-export function referee({ seed, players, ruleset, choose, maxMoves, withAbandons, timeLimitMs }: Match): Played {
+export function referee({ seed, players, rules, choose, maxMoves, withAbandons, timeLimitMs }: Match): Played {
   const rng = seededRng(seed);
   const seats = Array.from({ length: players }, (_, i) => ({
     id: `p${i}`,
@@ -38,10 +38,10 @@ export function referee({ seed, players, ruleset, choose, maxMoves, withAbandons
     pawn: PAWNS[i]!,
   }));
   const game = createGame(
-    { id: `juiz-${seed}`, ruleset: RULESETS[ruleset], timeLimitMs: timeLimitMs ?? null, players: seats },
+    { id: `juiz-${seed}`, ruleset: createRuleset(rules), timeLimitMs: timeLimitMs ?? null, players: seats },
     { rng, now: 0 },
   );
-  const judge = new Referee(ruleset);
+  const judge = new Referee(rules);
   const seen: GameEvent[] = [];
   let { state } = game;
   const review = (events: GameEvent[], what: string): void => {
@@ -109,29 +109,29 @@ const REQUIRED = [
   'PLAYER_ELIMINATED', 'GAME_OVER:LAST_STANDING', 'fiança obrigatória sem saldo',
 ];
 
-/** Um arquivo de teste por modo: assim os dois rodam ao mesmo tempo. */
-export function judgeMode(ruleset: RulesetId, alsoRequired: string[] = []): void {
-  describe(`modo ${ruleset}: o mecanismo cumpre o livro, segundo um juiz que não usa o código dele`, () => {
+/** Um arquivo de teste por conjunto de regras: assim rodam ao mesmo tempo. */
+export function judgeRules(name: string, rules: TableRules, alsoRequired: string[] = []): void {
+  describe(`${name}: o mecanismo cumpre o livro, segundo um juiz que não usa o código dele`, () => {
     const tally = new Tally();
-    // Sementes ímpares em um modo e pares no outro.
-    const seeds = (count: number): number[] => Array.from({ length: count / 2 }, (_, i) => i * 2 + (ruleset === 'leilao' ? 1 : 2));
+    // Sementes ímpares com leilão e pares sem.
+    const seeds = (count: number): number[] => Array.from({ length: count / 2 }, (_, i) => i * 2 + (rules.auctionOnDecline ? 1 : 2));
 
     it('em 100 partidas de jogadas aleatórias', () => {
       for (const seed of seeds(200)) {
-        tally.add(referee({ seed, players: 2 + (seed % 5), ruleset, choose: chooseRandomMove, maxMoves: 1_200 }));
+        tally.add(referee({ seed, players: 2 + (seed % 5), rules, choose: chooseRandomMove, maxMoves: 1_200 }));
       }
     }, 120_000);
 
     it('em 20 partidas completas de bots, até a vitória', () => {
       for (const seed of seeds(40)) {
-        tally.add(referee({ seed: seed * 7, players: 2 + (seed % 5), ruleset, choose: chooseBotMove, maxMoves: 8_000 }));
+        tally.add(referee({ seed: seed * 7, players: 2 + (seed % 5), rules, choose: chooseBotMove, maxMoves: 8_000 }));
       }
     }, 120_000);
 
     it('em 60 partidas com abandonos em qualquer fase', () => {
       for (const seed of seeds(120)) {
         tally.add(
-          referee({ seed: seed + 5_000, players: 4, ruleset, choose: chooseRandomMove, maxMoves: 600, withAbandons: true }),
+          referee({ seed: seed + 5_000, players: 4, rules, choose: chooseRandomMove, maxMoves: 600, withAbandons: true }),
         );
       }
     }, 120_000);

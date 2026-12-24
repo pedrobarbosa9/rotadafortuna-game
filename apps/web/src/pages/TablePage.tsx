@@ -1,11 +1,14 @@
 import { BRAND, type BoardSpace, type PlayerId } from '@rota/shared';
-import { Handshake } from 'lucide-react';
+import { Handshake, SmilePlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Logo } from '../components/art/Logo';
 import { LiveRegion } from '../components/LiveRegion';
 import { ConfirmModal } from '../components/Modal';
 import { EliminationNotice } from '../features/endgame/EliminationNotice';
 import { VictoryScreen } from '../features/endgame/VictoryScreen';
+import { TopicHelp } from '../features/help/TopicHelp';
+import { LessonGuide } from '../features/lesson/LessonGuide';
+import { ReactionPicker } from '../features/reactions/ReactionPicker';
 import { HistoryPanel } from '../features/history/HistoryPanel';
 import { PlayerList } from '../features/players/PlayerList';
 import { PlayerSheet } from '../features/players/PlayerSheet';
@@ -50,12 +53,14 @@ export function TablePage() {
   const openPlayer = useCallback((playerId: PlayerId) => setOverlay({ kind: 'player', playerId }), []);
   const openTrade = useCallback((draft: TradeDraft = {}) => setOverlay({ kind: 'trade', draft }), []);
 
+  const isLocal = useClient((state) => state.local !== null);
   const isPlaying = game.players[myId]?.status === 'ACTIVE' && game.phase !== 'GAME_OVER';
   const askToLeave = useCallback(() => setIsLeaving(true), []);
-  useBackGuard(isPlaying, askToLeave);
+  // Sair da lição não deixa ninguém esperando.
+  useBackGuard(isPlaying && !isLocal, askToLeave);
 
   const shared = {
-    canTrade: isPlaying,
+    canTrade: isPlaying && !isLocal,
     openSpace,
     openPlayer,
     openTrade,
@@ -69,7 +74,8 @@ export function TablePage() {
     };
   }, [title]);
 
-  const showVictory = game.phase === 'GAME_OVER' && !busy && !hidResult;
+  // No fim do replay, a mesa continua à vista: o resultado já foi mostrado quando a partida acabou.
+  const showVictory = !isLocal && game.phase === 'GAME_OVER' && !busy && !hidResult;
 
   return (
     <>
@@ -114,6 +120,10 @@ export function TablePage() {
 function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: TableProps) {
   const game = useGame();
   const myId = useMyId();
+  const canReact = useClient((state) => state.session !== null && state.local === null);
+  const [isReacting, setIsReacting] = useState(false);
+  // Quem só assiste acompanha os títulos de quem está jogando.
+  const shown = game.players[myId] ?? game.players[game.currentPlayerId]!;
   return (
     <main className="grid h-dvh grid-cols-[minmax(15rem,18rem)_auto_minmax(16rem,21rem)] justify-center gap-4 p-3">
       <aside className="flex min-h-0 flex-col gap-4 pt-1">
@@ -121,15 +131,24 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
         <div className="rolagem min-h-0 flex-1 overflow-y-auto pt-1">
           <PlayerList onSelect={openPlayer} />
         </div>
+        {canReact && (
+          <button type="button" className="botao botao-mesa botao-compacto shrink-0" onClick={() => setIsReacting(true)}>
+            <SmilePlus className="size-4" aria-hidden="true" />
+            Reagir
+          </button>
+        )}
+        {isReacting && <ReactionPicker onClose={() => setIsReacting(false)} />}
       </aside>
 
       <section aria-label="Tabuleiro" className="aspect-square h-[calc(100dvh-2.2rem)] max-w-[calc(100vw-34rem)] self-center">
         <TableBoard onSelect={openSpace}>
           <div data-decisao tabIndex={-1} className="relative flex h-full flex-col items-center justify-evenly gap-2 p-4">
             <Logo className="absolute top-[2cqw] left-[2cqw] text-[3.6cqw]" />
+            <TopicHelp topic="tabuleiro" className="absolute! top-[1.5cqw] right-[1.5cqw]" />
             <TurnPlate />
             <TableDice size="clamp(2.4rem, 5.5vh, 3.4rem)" />
             <DeadlineNotice />
+            <LessonGuide />
             <ActionPanel onTrade={() => openTrade()} onShowResult={showResult} />
             <RecentSummary count={3} />
           </div>
@@ -140,7 +159,10 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
         <TradeOffers onCounter={openTrade} />
         <section className="flex max-h-[52%] min-h-0 flex-col">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-lg font-extrabold">Meus títulos</h2>
+            <h2 className="flex items-center gap-1 text-lg font-extrabold">
+              {shown.id === myId ? 'Meus títulos' : `Títulos de ${shown.name}`}
+              <TopicHelp topic="gestao" className="-my-1" />
+            </h2>
             {canTrade && (
               <button type="button" className="botao botao-mesa botao-compacto" onClick={() => openTrade()}>
                 <Handshake className="size-4" aria-hidden="true" />
@@ -149,7 +171,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
             )}
           </div>
           <div className="rolagem min-h-0 overflow-y-auto">
-            <Portfolio game={game} playerId={myId} onSelect={openSpace} emptyText={NO_TITLES} />
+            <Portfolio game={game} playerId={shown.id} onSelect={openSpace} emptyText={shown.id === myId ? NO_TITLES : 'Ainda não tem títulos.'} />
           </div>
         </section>
         <section className="flex min-h-0 flex-1 flex-col border-t-2 border-mesa-linha pt-3">

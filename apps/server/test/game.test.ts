@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import type { GameEvent, GameState, Session } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TestServer, inSync, pause, startTable, until, type TestClient } from './harness';
+import { TestServer, inSync, pause, settingsWith, startTable, until, type TestClient } from './harness';
 
 const CASH = 1_500_000;
 const RIO_VERMELHO = 120_000;
@@ -106,7 +106,7 @@ describe('partida multiplayer', () => {
   });
 
   it('encerra o leilão pelo relógio do servidor', async () => {
-    const { first, second } = await duel({ maxPlayers: 6, rulesetId: 'leilao', timeLimitMinutes: null });
+    const { first, second } = await duel(settingsWith({ auctionOnDecline: true }));
     await landOnRioVermelho(first, second);
     await first.act({ type: 'DECLINE_PURCHASE' });
     await inSync(first, second);
@@ -160,7 +160,7 @@ describe('reconexão', () => {
   });
 
   it('pausa o relógio da partida enquanto quem deve jogar está fora', async () => {
-    const { code, first, second } = await duel({ maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: 20 });
+    const { code, first, second } = await duel(settingsWith({ timeLimitMinutes: 20 }));
     expect(second.game!.clock!.runningSince).not.toBeNull();
     first.socket.disconnect();
     await until(() => second.game!.clock!.runningSince === null, 'relógio pausado');
@@ -195,6 +195,22 @@ describe('reconexão', () => {
     expect(third.game!.players[first.playerId]!.status).toBe('ABANDONED');
     expect(third.game!.currentPlayerId).toBe(second.playerId);
     expect(await (await server.client()).refused('room:resume', { code, token: first.token })).toBe('INVALID_TOKEN');
+  });
+
+  it('a mesa sem relógio pode escolher esperar por quem está parado; com relógio, isso não vale', async () => {
+    await server.stop();
+    server = await new TestServer({ idleGraceMs: 200, abandonGraceMs: 80 }).start();
+    const patient = await duel(settingsWith({ skipsIdle: false }));
+    const timed = await duel(settingsWith({ skipsIdle: false, timeLimitMinutes: 20 }));
+    await pause(350);
+    expect(await patient.second.refused('player:remove-absent', { playerId: patient.first.playerId })).toBe('NOT_ALLOWED');
+    expect((await patient.second.ok<Session>('game:sync')).game!.idleAt).toBeNull();
+    await timed.second.ok('player:remove-absent', { playerId: timed.first.playerId });
+    // Quem caiu é outro caso: o prazo de reconexão vale em qualquer mesa.
+    patient.first.socket.disconnect();
+    await until(() => patient.second.notices.includes('DISCONNECTED'));
+    await pause(130);
+    await patient.second.ok('player:remove-absent', { playerId: patient.first.playerId });
   });
 
   it('quem está conectado e parado só pode ser deixado para trás depois do prazo, contado da última ação', async () => {
@@ -265,7 +281,7 @@ describe('reconexão', () => {
 });
 
 describe('prazo da decisão, no modo com tempo', () => {
-  const timed = { maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: 20 };
+  const timed = settingsWith({ timeLimitMinutes: 20 });
 
   /** Religa o servidor com a partida gravada de outro jeito, e todos voltam. */
   async function rewritten(seats: TestClient[], code: string, change: (saved: GameState) => void): Promise<TestClient[]> {

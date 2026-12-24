@@ -1,0 +1,220 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { sentNotices, startTable } from './support';
+
+const ready = (page: Page): Promise<unknown> => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+const askedCount = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { asked: number }).asked);
+
+/**
+ * O navegador dos testes não tem um serviço de push por trás. Aqui só essa parte é de mentira: a permissão e o endereço.
+ * `asked` conta quantas vezes a página pediu permissão.
+ */
+async function fakePush(context: BrowserContext, name: string): Promise<void> {
+  await context.addInitScript((endpoint) => {
+    let subscription: unknown = null;
+    let permission = 'default';
+    const counter = window as unknown as { asked: number };
+    counter.asked = 0;
+    Object.defineProperty(Notification, 'permission', { get: () => permission });
+    Notification.requestPermission = () => {
+      counter.asked += 1;
+      permission = 'granted';
+      return Promise.resolve('granted');
+    };
+    PushManager.prototype.subscribe = function (options) {
+      if (new Uint8Array(options!.applicationServerKey as ArrayBuffer).length !== 65) return Promise.reject(new Error('chave inválida'));
+      subscription = {
+        toJSON: () => ({ endpoint, keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }),
+        endpoint,
+        unsubscribe: () => {
+          subscription = null;
+          return Promise.resolve(true);
+        },
+      };
+      return Promise.resolve(subscription as PushSubscription);
+    };
+    PushManager.prototype.getSubscription = () => Promise.resolve(subscription as PushSubscription | null);
+  }, `https://fcm.googleapis.com/fcm/send/${name}`);
+}
+
+const kindsFor = async (name: string): Promise<string[]> =>
+  (await sentNotices()).filter(({ endpoint }) => endpoint.endsWith(`/${name}`)).map(({ kind }) => kind);
+
+test('é instalável, abre sem rede e volta sozinho quando ela volta', async ({ page, context, request }) => {
+  await page.goto('/');
+  await ready(page);
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const manifest = (await (await request.get(href!)).json()) as { name: string; display: string; icons: { src: string; sizes: string; type: string }[] };
+  expect(manifest).toMatchObject({ display: 'standalone', lang: 'pt-BR' });
+  for (const { src, sizes, type } of manifest.icons) {
+    const icon = await request.get(src);
+    expect([src, icon.status(), icon.headers()['content-type']]).toEqual([src, 200, type]);
+    if (type !== 'image/png') continue;
+    // Largura e altura ficam nos bytes 16 a 23 de um PNG.
+    const body = await icon.body();
+    expect(`${body.readUInt32BE(16)}x${body.readUInt32BE(20)}`).toBe(sizes);
+  }
+  expect((await request.get('/sw.js')).headers()['cache-control']).toBe('no-cache');
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Sem conexão com o servidor. Tentando de novo');
+  await page.screenshot({ path: test.info().outputPath('sem-rede.png') });
+  // A lição não precisa de servidor nenhum.
+  await page.getByRole('button', { name: 'Aprender jogando' }).click();
+  await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  await page.goBack();
+  await context.setOffline(false);
+  await expect(page.getByRole('alert')).toBeHidden({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Criar partida' }).click();
+  await expect(page.getByLabel('Seu apelido')).toBeVisible();
+});
+
+test('quem está em uma partida reabre a página sem rede e depois retoma o lugar', async ({ browser }) => {
+  const { players } = await startTable(browser, ['Ana', 'Bia']);
+  const { page } = players[0]!;
+  await ready(page);
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Sem conexão');
+  await page.context().setOffline(false);
+  await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible({ timeout: 20_000 });
+});
+
+test('as preferências ficam guardadas no aparelho, e o som só existe depois de ligado', async ({ page }) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { tones: number };
+    counter.tones = 0;
+    const { start } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (...args) {
+      counter.tones += 1;
+      start.apply(this, args);
+    };
+  });
+  const tones = (): Promise<number> => page.evaluate(() => (window as unknown as { tones: number }).tones);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Preferências' }).click();
+  const sound = page.getByRole('switch', { name: 'Som' });
+  const patterns = page.getByRole('switch', { name: 'Realçar padrões' });
+  await expect(sound).toHaveAttribute('aria-checked', 'false');
+  expect(await tones()).toBe(0);
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(tones).toBeGreaterThan(0);
+  await patterns.click();
+  await page.screenshot({ path: test.info().outputPath('preferencias.png') });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-padroes-fortes', '');
+  await page.getByRole('button', { name: 'Preferências' }).click();
+  await expect(sound).toHaveAttribute('aria-checked', 'true');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-checked', 'false');
+});
+
+test('o realce deixa o motivo dos grupos mais forte no tabuleiro', async ({ browser }) => {
+  const { players } = await startTable(browser, ['Ana', 'Bia']);
+  const { page } = players[0]!;
+  const opacity = (): Promise<string> => page.locator('[data-casa] .motivo').first().evaluate((node) => getComputedStyle(node).opacity);
+  const before = Number(await opacity());
+  await page.getByRole('button', { name: 'Preferências' }).click();
+  await page.getByRole('switch', { name: 'Realçar padrões' }).click();
+  await page.keyboard.press('Escape');
+  expect(Number(await opacity())).toBeGreaterThan(before + 0.4);
+  await page.screenshot({ path: test.info().outputPath('padroes.png') });
+});
+
+test('os avisos só ligam com um clique, e chegam a quem não está olhando', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [], async (host) => {
+    await fakePush(host.page.context(), 'ana');
+    await host.page.reload();
+  });
+  const ana = table.players[0]!;
+  const bia = table.players[1]!;
+  await ready(ana.page);
+  expect(await askedCount(ana.page)).toBe(0);
+  await ana.button('Preferências').click();
+  const notices = ana.page.getByRole('switch', { name: 'Avisar quando for minha vez' });
+  await expect(notices).toBeEnabled();
+  await notices.click();
+  await expect(notices).toHaveAttribute('aria-checked', 'true');
+  expect(await askedCount(ana.page)).toBe(1);
+  await ana.page.keyboard.press('Escape');
+
+  // A aba da Ana sai da frente: o aviso da vez dela passa a ser necessário.
+  await ana.page.evaluate(() => {
+    Object.defineProperty(document, 'hasFocus', { value: () => false });
+    window.dispatchEvent(new Event('blur'));
+  });
+  if (table.seats[0] === ana) {
+    await ana.roll(1, 2);
+    await ana.button('Comprar').click();
+    await ana.endTurn();
+  }
+  expect(await kindsFor('ana')).toEqual([]);
+  await bia.roll(3, 4);
+  await bia.button('Comprar').click();
+  await bia.endTurn();
+  await expect.poll(() => kindsFor('ana')).toEqual(['TURN']);
+
+  await bia.abandon();
+  await expect.poll(() => kindsFor('ana')).toEqual(['TURN', 'OVER']);
+  expect(await askedCount(ana.page)).toBe(1);
+});
+
+test('no fim da partida os avisos são oferecidos, sem o navegador perguntar nada sozinho', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [], async (host) => {
+    await fakePush(host.page.context(), 'fim');
+    await host.page.reload();
+  });
+  const [ana, bia] = [table.players[0]!, table.players[1]!];
+  await ready(ana.page);
+  await bia.abandon();
+  const offer = ana.button('Avisar quando for minha vez');
+  await expect(offer).toBeVisible();
+  expect(await askedCount(ana.page)).toBe(0);
+  await ana.page.screenshot({ path: test.info().outputPath('oferta.png') });
+  await offer.click();
+  await expect(ana.page.getByText('você será avisado quando for a sua vez')).toBeVisible();
+  await expect(offer).toBeHidden();
+  expect(await askedCount(ana.page)).toBe(1);
+});
+
+test('o aviso diz só o que houve, e nada a quem já está olhando', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const versions: { registrationId: string; scopeURL?: string }[] = [];
+  session.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => versions.push(...registrations));
+  await session.send('ServiceWorker.enable');
+  await page.goto('/');
+  await ready(page);
+  const { origin } = new URL(page.url());
+  await expect.poll(() => versions.length).toBeGreaterThan(0);
+  const { registrationId } = versions.at(-1)!;
+  const deliver = (data: string): Promise<unknown> => session.send('ServiceWorker.deliverPushMessage', { origin, registrationId, data });
+  const worker = context.serviceWorkers()[0]!;
+  // O Chromium dos testes recusa qualquer notificação. Vale o que o service worker pediu para mostrar.
+  await worker.evaluate(() => {
+    const scope = self as unknown as { registration: ServiceWorkerRegistration; shown: string[] };
+    scope.shown = [];
+    scope.registration.showNotification = (title, options) => {
+      scope.shown.push(`${title}|${options?.body}|${options?.tag}`);
+      return Promise.resolve();
+    };
+  });
+  const shown = (): Promise<string[]> => worker.evaluate(() => (self as unknown as { shown: string[] }).shown);
+
+  // Com o jogo na frente e em foco, a tela já mostra o que aconteceu.
+  await deliver(JSON.stringify({ kind: 'TURN' }));
+  await page.waitForTimeout(500);
+  expect(await shown()).toEqual([]);
+
+  // O Playwright finge foco em todas as abas: para "não estar olhando", a página do jogo precisa sair.
+  await page.goto('about:blank');
+  await deliver(JSON.stringify({ kind: 'algo novo' }));
+  await deliver('nem JSON');
+  await deliver(JSON.stringify({ kind: 'TURN' }));
+  await expect.poll(shown).toEqual(['Rota da Fortuna|É sua vez.|mesa']);
+  await deliver(JSON.stringify({ kind: 'AUCTION' }));
+  await expect.poll(shown).toEqual(['Rota da Fortuna|É sua vez.|mesa', 'Rota da Fortuna|Um leilão começou.|mesa']);
+});

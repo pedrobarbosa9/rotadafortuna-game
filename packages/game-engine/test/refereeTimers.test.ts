@@ -1,5 +1,6 @@
 import type { GameAction } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
+import { CLASSIC } from '../src';
 import { TestGame, chooseBotMove, chooseRandomMove } from '../src/testing';
 import { Referee, type Deadline } from './referee';
 import { Tally, referee } from './refereeMatch';
@@ -9,12 +10,12 @@ const MINUTE = 60_000;
 describe('o juiz também confere prazos', () => {
   const tally = new Tally();
 
-  it('em 120 partidas com relógio, com gente que perde o prazo, nos dois modos', () => {
+  it('em 120 partidas com relógio, com gente que perde o prazo, com e sem leilão', () => {
     for (let seed = 1; seed <= 120; seed++) {
-      const ruleset = seed % 2 ? 'leilao' : 'tradicional';
+      const rules = { ...CLASSIC.rules, auctionOnDecline: seed % 2 === 1 };
       const choose = seed % 3 ? chooseRandomMove : chooseBotMove;
       const timeLimitMs = (20 + (seed % 5) * 25) * 60_000;
-      tally.add(referee({ seed: seed + 9_000, players: 2 + (seed % 5), ruleset, choose, maxMoves: 3_000, timeLimitMs }));
+      tally.add(referee({ seed: seed + 9_000, players: 2 + (seed % 5), rules, choose, maxMoves: 3_000, timeLimitMs }));
     }
   }, 120_000);
 
@@ -29,7 +30,7 @@ class JudgedGame extends TestGame {
 
   /** Daqui em diante o juiz acompanha. Só no início de um turno. */
   judged(): this {
-    this.judge = Referee.at(this.state);
+    this.judge = Referee.at(this.state, { ...CLASSIC.rules, auctionOnDecline: this.state.ruleset.auctionOnDecline });
     return this;
   }
 
@@ -165,7 +166,7 @@ describe('bordas raras, segundo o juiz', () => {
   });
 
   it('o tempo acaba no meio de um leilão: o maior lance não vale e o título fica sem dono', () => {
-    const game = new JudgedGame({ players: 3, ruleset: 'leilao', timeLimitMs: MINUTE }).judged();
+    const game = new JudgedGame({ players: 3, rules: { auctionOnDecline: true }, timeLimitMs: MINUTE }).judged();
     game.play('a', { type: 'ROLL' }, 1, 2).play('a', { type: 'DECLINE_PURCHASE' }).play('b', { type: 'BID', amount: 700_000 });
     game.now += MINUTE;
     game.expire('GAME');

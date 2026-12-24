@@ -49,13 +49,9 @@ days=$(setting BACKUP_RETENTION_DAYS 7)
 case $days in
   *[!0-9]* | 0 | 1) fail "BACKUP_RETENTION_DAYS precisa ser um número de dias, 2 ou mais." ;;
 esac
-# Isto roda uma vez por dia, com alguns minutos de variação. Sai agora a cópia que passaria do prazo antes da
-# próxima vez: por isso um dia e meia hora a menos.
-max_minutes=$((days * 1440 - 1470))
-removed=$(
-  {
-    find "$BACKUP_DIR" -maxdepth 1 -type f -name 'rota-*.db' -mmin "+$max_minutes" -print -delete
-    find "$(dirname "$database")" -maxdepth 1 -type f -name '*.antes-restauracao-*' -mmin "+$max_minutes" -print -delete
-  } | wc -l
-)
-ok "Cópia em $target. Antigas apagadas: $removed. Guardadas: $(find "$BACKUP_DIR" -maxdepth 1 -name 'rota-*.db' | wc -l)."
+# Isto roda uma vez por dia: --daily apaga já a cópia que passaria do prazo antes da próxima vez. A segunda pasta é onde
+# o restore-backup.sh deixa os bancos que trocou.
+ok "Cópia em $target."
+for folder in "$BACKUP_DIR" "$(dirname "$database")"; do
+  as_app node scripts/prune-backups.mjs --days "$days" --daily --yes --dir "$folder"
+done

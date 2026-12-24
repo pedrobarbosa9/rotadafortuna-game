@@ -10,13 +10,15 @@ interface ModalProps {
   width?: string;
   /** Substitui o cabeçalho padrão; o título continua disponível para leitores de tela. */
   header?: ReactNode;
+  /** O "?" da janela, ao lado do título. */
+  help?: ReactNode;
   /** Janela azul, para o que é da mesa e não do jogo (histórico, sala). */
   isTable?: boolean;
   /** Tocar fora não fecha: há um rascunho que se perderia. */
   keepOpen?: boolean;
 }
 
-export function Modal({ title, onClose, children, width, header, isTable = false, keepOpen = false }: ModalProps) {
+export function Modal({ title, onClose, children, width, header, help, isTable = false, keepOpen = false }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useModalDialog(ref);
 
@@ -27,6 +29,8 @@ export function Modal({ title, onClose, children, width, header, isTable = false
       style={width ? ({ '--janela-largura': width } as React.CSSProperties) : undefined}
       aria-label={title}
       onCancel={(event) => {
+        // O React propaga o "cancel" para a janela de fora, e Esc fecharia as duas de uma vez.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}
@@ -46,7 +50,12 @@ export function Modal({ title, onClose, children, width, header, isTable = false
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        {header ?? <h2 className="px-5 pt-5 pr-16 text-2xl leading-tight font-extrabold">{title}</h2>}
+        {header ?? (
+          <div className="flex items-center gap-1 px-5 pt-5 pr-16">
+            <h2 className="text-2xl leading-tight font-extrabold">{title}</h2>
+            {help && <span className="-my-2">{help}</span>}
+          </div>
+        )}
         {children}
       </div>
       <LiveRegion withToasts />

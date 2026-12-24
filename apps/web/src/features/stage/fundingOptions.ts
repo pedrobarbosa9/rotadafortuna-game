@@ -1,5 +1,6 @@
 import {
   GROUPS,
+  HOTEL_LEVEL,
   buildingSaleValue,
   buildingsWorth,
   canLiquidateGroup,
@@ -36,7 +37,7 @@ export function fundingOptions(game: GameView, playerId: PlayerId): FundingOptio
     if (sellable.length > 0) {
       return sellable.map((land) => ({
         key: `venda-${land.id}`,
-        label: `Vender ${game.properties[land.id]!.level === 5 ? 'o hotel' : 'uma casa'} de ${land.name}`,
+        label: `Vender ${game.properties[land.id]!.level === HOTEL_LEVEL ? 'o hotel' : 'uma casa'} de ${land.name}`,
         amount: buildingSaleValue(game, land),
         action: { type: 'SELL_BUILDING', propertyId: land.id },
       }));

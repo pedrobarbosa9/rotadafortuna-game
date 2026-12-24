@@ -7,7 +7,8 @@ import { connectDatabase, emptyWriteAheadLog, type Database } from '../src/datab
 import { RoomRepository } from '../src/database/roomRepository';
 import { Room } from '../src/rooms/room';
 import { newRoomCode } from '../src/services/identity';
-import { TestServer, inSync, startTable } from './harness';
+import { TestServer, inSync, settingsWith, startTable } from './harness';
+import { IS_SQLITE } from './testDatabase';
 
 let server: TestServer;
 let db: Database;
@@ -20,9 +21,9 @@ afterEach(async () => {
   await server.stop();
 });
 
-const SETTINGS = { maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: null } as const;
+const SETTINGS = settingsWith();
 
-it('cada jogada confirmada já está no disco, mesmo se faltar energia', async () => {
+it.runIf(IS_SQLITE)('cada jogada confirmada já está no disco, mesmo se faltar energia', async () => {
   // 2 é FULL. Com 1 (NORMAL) o jogo ficaria mais rápido e perderia as últimas jogadas em uma queda de luz.
   expect(await db.$queryRaw`PRAGMA journal_mode`).toEqual([{ journal_mode: 'wal' }]);
   expect(await db.$queryRaw`PRAGMA synchronous`).toMatchObject([{ synchronous: 2n }]);
@@ -48,7 +49,7 @@ it('uma sala desfazendo a própria gravação não desfaz a de outra sala', asyn
   expect(lost).toEqual([]);
 });
 
-describe('o que foi apagado some mesmo do disco', () => {
+describe.runIf(IS_SQLITE)('o que foi apagado some mesmo do disco', () => {
   /** Em quais arquivos do banco o texto ainda pode ser lido. */
   const filesWith = (text: string): string[] =>
     ['', '-wal'].filter((suffix) => {

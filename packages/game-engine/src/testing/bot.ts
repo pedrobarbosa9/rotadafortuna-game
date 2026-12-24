@@ -1,136 +1,28 @@
-import type { GameAction, GameState, PlayerId, PropertyId, TradeSide } from '@rota/shared';
+import type { GameAction, GameState, PlayerId, PropertyId } from '@rota/shared';
 import { getPropertyActions, getTurnActions } from '../availableActions';
+import { nextBotMove, raiseFunds, tradeSide as side, type BotMove } from '../bot';
 import type { Rng } from '../core/rng';
-import {
-  activeOpponents,
-  getPlayer,
-  isBlockedByBuildings,
-  isActive,
-  propertiesOf,
-  redeemCost,
-} from '../core/selectors';
-import { GROUPS, getTitle, landsOfGroup } from '../data/titles';
+import { activeOpponents, getPlayer, isActive, propertiesOf } from '../core/selectors';
+import { getTitle } from '../data/titles';
 import { contenders, minimumBid } from '../rules/auction';
-import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
 import { checkTradeTerms } from '../rules/trade';
 
-export interface BotMove {
-  playerId: PlayerId;
-  action: GameAction;
-}
+export type { BotMove };
 
-const side = (cash = 0, propertyIds: PropertyId[] = []): TradeSide => ({ cash, propertyIds, cardIds: [] });
-
-/** Reserva que o bot tenta manter em caixa. */
-const CASH_CUSHION = 250_000;
-
-/**
- * Jogador automático usado em testes e na simulação econômica. Joga de forma razoável
- * (compra, completa grupos, constrói, levanta dinheiro), não ótima.
- */
+/** O mesmo bot do jogo, no lugar de todos. É ele que joga na simulação econômica. */
 export function chooseBotMove(state: GameState, rng: Rng): BotMove {
-  const answer = answerTrade(state);
-  if (answer) return answer;
-  if (state.phase === 'AUCTION') return bidOrPass(state, rng);
-
-  const playerId = actingPlayerId(state);
-  if (!playerId) throw new Error(`Sem decisão possível na fase ${state.phase}`);
-  const act = (action: GameAction): BotMove => ({ playerId, action });
-  const { cash } = getPlayer(state, playerId);
-  const turn = getTurnActions(state, playerId);
-
-  switch (state.phase) {
-    case 'DEBT_RESOLUTION':
-      if (turn.payDebt.allowed) return act({ type: 'PAY_DEBT' });
-      return act(raiseFunds(state, playerId) ?? { type: 'DECLARE_BANKRUPTCY' });
-    case 'WAITING_FOR_PURCHASE_DECISION':
-      return act(turn.buy.allowed && wantsToBuy(state, playerId) ? { type: 'BUY' } : { type: 'DECLINE_PURCHASE' });
-    case 'JAIL_DECISION':
-      if (turn.useJailPass.allowed) return act({ type: 'USE_JAIL_PASS' });
-      if (mustPayBail(state, playerId) || (cash > CASH_CUSHION && rng.int(2) === 0)) return act({ type: 'PAY_BAIL' });
-      return act({ type: 'ROLL' });
-    case 'WAITING_FOR_ROLL':
-      return act({ type: 'ROLL' });
-    default:
-      return act(invest(state, playerId, rng) ?? { type: 'END_TURN' });
-  }
+  const move = nextBotMove(state, rng, { isBot: () => true });
+  if (!move) throw new Error(`Sem decisão possível na fase ${state.phase}`);
+  return move;
 }
 
-function wantsToBuy(state: GameState, playerId: PlayerId): boolean {
-  const { price } = getTitle(state.pendingPurchase!);
-  return getPlayer(state, playerId).cash - price >= 80_000;
-}
-
-function raiseFunds(state: GameState, playerId: PlayerId): GameAction | null {
-  const ids = propertiesOf(state, playerId);
-  const toMortgage = ids.find((id) => getPropertyActions(state, playerId, id).mortgage.allowed);
-  if (toMortgage) return { type: 'MORTGAGE', propertyId: toMortgage };
-  const toSell = ids.find((id) => getPropertyActions(state, playerId, id).sellBuilding.allowed);
-  if (toSell) return { type: 'SELL_BUILDING', propertyId: toSell };
-  const built = ids.find((id) => isBlockedByBuildings(state, id));
-  const title = built ? getTitle(built) : null;
-  return title?.kind === 'LAND' ? { type: 'LIQUIDATE_GROUP', groupId: title.groupId } : null;
-}
-
-function invest(state: GameState, playerId: PlayerId, rng: Rng): GameAction | null {
-  const ids = propertiesOf(state, playerId);
-  const { cash } = getPlayer(state, playerId);
-
-  const toBuild = ids.find((id) => {
-    const title = getTitle(id);
-    if (title.kind !== 'LAND' || cash - title.buildCost < CASH_CUSHION) return false;
-    return getPropertyActions(state, playerId, id).build.allowed;
-  });
-  if (toBuild) return { type: 'BUILD', propertyId: toBuild };
-
-  const toRedeem = ids.find(
-    (id) => cash - redeemCost(state, id) > CASH_CUSHION * 2 && getPropertyActions(state, playerId, id).redeem.allowed,
-  );
-  if (toRedeem) return { type: 'REDEEM', propertyId: toRedeem };
-
-  return rng.int(3) === 0 ? proposeGroupCompletion(state, playerId) : null;
-}
-
-/** Tenta comprar a peça que falta em um grupo, pagando acima do preço de tabela. */
-function proposeGroupCompletion(state: GameState, playerId: PlayerId): GameAction | null {
-  if (state.trades.some((trade) => trade.fromId === playerId)) return null;
-  for (const group of GROUPS) {
-    const lands = landsOfGroup(group.id);
-    const missing = lands.filter((land) => state.properties[land.id]!.ownerId !== playerId);
-    if (missing.length !== 1 || lands.length === missing.length) continue;
-    const land = missing[0]!;
-    const toId = state.properties[land.id]!.ownerId;
-    if (!toId || state.properties[land.id]!.mortgaged) continue;
-    const offer = side(land.price * 2);
-    const request = side(0, [land.id]);
-    if (getPlayer(state, playerId).cash - offer.cash < CASH_CUSHION) continue;
-    if (checkTradeTerms(state, { fromId: playerId, toId, offer, request })) continue;
-    return { type: 'PROPOSE_TRADE', toId, offer, request, acknowledgeMortgages: true };
-  }
-  return null;
-}
-
-function answerTrade(state: GameState): BotMove | null {
-  const trade = state.trades[0];
-  if (!trade || state.phase === 'AUCTION' || state.phase === 'GAME_OVER') return null;
-  const asked = trade.request.propertyIds.reduce((sum, id) => sum + getTitle(id).price, 0);
-  const needsCash = getPlayer(state, trade.toId).cash < 600_000;
-  return {
-    playerId: trade.toId,
-    action:
-      trade.offer.cash >= asked * 1.5 && needsCash
-        ? { type: 'ACCEPT_TRADE', tradeId: trade.id, acknowledgeMortgages: true }
-        : { type: 'DECLINE_TRADE', tradeId: trade.id },
-  };
-}
-
+/** Dá o menor lance ou desiste, como o bot, mas aceita pagar qualquer valor até o preço. */
 function bidOrPass(state: GameState, rng: Rng): BotMove {
-  const auction = state.auction!;
-  const candidates = contenders(state).filter((id) => id !== auction.highestBid?.playerId);
+  const candidates = contenders(state).filter((id) => id !== state.auction!.highestBid?.playerId);
   const playerId = candidates[rng.int(candidates.length)]!;
   const bid = minimumBid(state);
-  const limit = Math.min(getTitle(auction.propertyId).price, getPlayer(state, playerId).cash - 80_000);
+  const limit = Math.min(getTitle(state.auction!.propertyId).price, getPlayer(state, playerId).cash - 80_000);
   return { playerId, action: bid <= limit ? { type: 'BID', amount: bid } : { type: 'PASS_BID' } };
 }
 

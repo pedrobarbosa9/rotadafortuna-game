@@ -1,5 +1,5 @@
 import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
-import { Check, Copy, Crown, LogOut, QrCode, WifiOff } from 'lucide-react';
+import { Bot, Check, Copy, Crown, LogOut, QrCode, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmTap } from '../components/ConfirmTap';
 import { Logo } from '../components/art/Logo';
@@ -7,11 +7,12 @@ import { PawnIcon } from '../components/art/PawnIcon';
 import { PLAYER_HEX } from '../components/art/palette';
 import { ColorNotice } from '../features/lobby/ColorNotice';
 import { InviteQr } from '../features/lobby/InviteQr';
+import { PasswordEditor } from '../features/lobby/PasswordEditor';
 import { PieceEditor } from '../features/lobby/PieceEditor';
 import { SettingsEditor } from '../features/lobby/SettingsEditor';
 import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
-import { kickPlayer, leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
+import { addBot, kickPlayer, leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
 import { copyInvite } from '../services/share';
 
 export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
@@ -96,6 +97,12 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                 </li>
               )}
             </ul>
+            {isHost && vacancies > 0 && (
+              <button type="button" className="botao botao-mesa mt-2.5 w-full" disabled={pending} onClick={() => run(addBot)}>
+                <Bot className="size-5" aria-hidden="true" />
+                Adicionar um bot
+              </button>
+            )}
           </section>
 
           <section className="sticky bottom-0 z-10 order-last -mx-4 border-t-2 border-mesa-linha bg-mesa-alta px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:rounded-xl sm:border-0 sm:p-5 lg:static">
@@ -104,7 +111,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                 <StartButton asksFirst={waitingFor.length > 0} disabled={pending || missing > 0} onStart={() => run(startGame)} />
                 <p className="mt-2 text-center text-sm leading-snug text-nevoa sm:mt-3" role="status">
                   {missing > 0
-                    ? 'Convide pelo menos mais uma pessoa para começar.'
+                    ? 'Convide pelo menos mais uma pessoa, ou adicione um bot, para começar.'
                     : waitingFor.length > 0
                       ? `Ainda sem confirmar: ${new Intl.ListFormat('pt-BR').format(waitingFor.map((player) => player.name))}. Você pode iniciar mesmo assim.`
                       : 'Todo mundo pronto.'}
@@ -132,7 +139,15 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
 
         <div className="space-y-4 sm:space-y-5">
           <PieceEditor key={me.name} me={me} others={others} />
-          <SettingsEditor settings={room.settings} isHost={isHost} playerCount={room.players.length} />
+          <PasswordEditor hasPassword={room.hasPassword} isHost={isHost} />
+          <SettingsEditor
+            settings={room.settings}
+            isHost={isHost}
+            playerCount={room.players.length}
+            hasBots={room.players.some((player) => player.isBot)}
+            code={room.code}
+            spectators={room.spectators}
+          />
         </div>
       </div>
     </main>
@@ -171,7 +186,7 @@ interface SeatProps {
 
 function Seat({ player, isHost, isMe, canRemove }: SeatProps) {
   const { pending, run } = useAsync();
-  const status = !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
+  const status = player.isBot ? 'Bot' : !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
   return (
     <li
       className="sobre-papel flex min-h-20 items-center gap-3 rounded-xl bg-papel py-2 pr-4 pl-3 text-tinta"
@@ -187,7 +202,8 @@ function Seat({ player, isHost, isMe, canRemove }: SeatProps) {
         <p className="flex items-center gap-1 text-sm font-semibold text-tinta-media">
           {!player.connected && <WifiOff className="size-4 text-coral" aria-hidden="true" />}
           {player.connected && isHost && <Crown className="size-4 text-ouro-fundo" aria-hidden="true" />}
-          {player.connected && !isHost && player.ready && <Check className="size-4 text-esmeralda" strokeWidth={3} aria-hidden="true" />}
+          {player.isBot && <Bot className="size-4" aria-hidden="true" />}
+          {player.connected && !isHost && !player.isBot && player.ready && <Check className="size-4 text-esmeralda" strokeWidth={3} aria-hidden="true" />}
           {status}
         </p>
       </div>

@@ -1,0 +1,61 @@
+import { z } from './zod';
+import { gameActionSchema } from './actions';
+import { MAX_PLAYERS, MIN_PLAYERS, PAWNS, PLAYER_COLORS } from './domain';
+import { NAME_MAX_LENGTH, tableRulesSchema } from './protocol';
+
+export const REPLAY_FORMAT = 'rota-da-fortuna/replay';
+export const REPLAY_VERSION = 1;
+
+/** Vira chave de objeto quando a partida é refeita: nada de `__proto__` em um arquivo de fora. */
+const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
+const instant = z.number().int().min(0);
+/** Os números sorteados, na ordem em que as regras os pediram. São eles que tornam a repetição exata. */
+const draws = z.array(z.number().int().min(0).max(1_000)).max(400);
+
+/** O que o servidor faz sem ninguém pedir. Espelha `SystemAction`, do mecanismo de regras. */
+export const systemActionSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('ABANDON'), playerId: id }),
+  z.strictObject({ type: z.literal('AUCTION_TIMEOUT') }),
+  z.strictObject({ type: z.literal('TURN_TIMEOUT') }),
+  z.strictObject({ type: z.literal('TIME_UP') }),
+  z.strictObject({ type: z.literal('SET_TIMERS'), clockRunning: z.boolean(), auctionRunning: z.boolean() }),
+  z.strictObject({ type: z.literal('BOT_CONTROL'), playerId: id, isOn: z.boolean() }),
+]);
+
+const moment = {
+  at: instant,
+  draws,
+  /** Os relógios tinham parado neste instante sem jogada nenhuma: o servidor saiu do ar ou o computador dormiu. */
+  pausedAt: instant.optional(),
+};
+
+/** Uma transição da partida: quem agiu, o quê, quando e o que foi sorteado. */
+export const replayStepSchema = z.union([
+  z.strictObject({ by: id, action: gameActionSchema, ...moment }),
+  z.strictObject({ by: z.null(), action: systemActionSchema, ...moment }),
+]);
+export type ReplayStep = z.infer<typeof replayStepSchema>;
+
+export const replayStartSchema = z.strictObject({
+  rules: tableRulesSchema,
+  timeLimitMs: z.number().int().positive().nullable(),
+  players: z
+    .array(z.strictObject({ id, name: z.string().min(1).max(NAME_MAX_LENGTH), color: z.enum(PLAYER_COLORS), pawn: z.enum(PAWNS) }))
+    .min(MIN_PLAYERS)
+    .max(MAX_PLAYERS),
+  at: instant,
+  draws,
+});
+export type ReplayStart = z.infer<typeof replayStartSchema>;
+
+/** Uma partida inteira, para refazer passo a passo com as mesmas regras. Só sai do servidor depois do fim. */
+export const replaySchema = z.strictObject({
+  format: z.literal(REPLAY_FORMAT),
+  version: z.literal(REPLAY_VERSION),
+  id,
+  start: replayStartSchema,
+  steps: z.array(replayStepSchema).max(50_000),
+  /** Como ela terminou de verdade. Se a repetição acabar diferente, as regras mudaram desde então. */
+  end: z.strictObject({ version: z.number().int().positive(), winnerId: id }),
+});
+export type Replay = z.infer<typeof replaySchema>;

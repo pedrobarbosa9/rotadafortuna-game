@@ -16,6 +16,8 @@ model Room {
   status        String
   hostId        String
   settings      String
+  /// scrypt da senha da sala, com o custo e o sal. Nulo quando basta o código. A senha em si não é guardada.
+  passwordHash  String?
   /// Partida em andamento ou a última encerrada. Nulo no lobby.
   currentGameId String?
   createdAt     DateTime     @default(now())
@@ -27,19 +29,35 @@ model Room {
 }
 
 model RoomPlayer {
-  id        String  @id
-  roomId    String
-  name      String
-  color     String
-  pawn      String
-  seat      Int
-  ready     Boolean @default(false)
-  hasLeft   Boolean @default(false)
+  id          String  @id
+  roomId      String
+  name        String
+  color       String
+  pawn        String
+  seat        Int
+  ready       Boolean @default(false)
+  hasLeft     Boolean @default(false)
   /// SHA-256 do token de reconexão. O token em si só existe no aparelho do jogador.
-  tokenHash String  @unique
-  room      Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  tokenHash   String  @unique
+  /// Lugar ocupado por um bot. O token dele não foi entregue a ninguém.
+  isBot       Boolean @default(false)
+  /// O bot joga por esta pessoa enquanto ela não volta.
+  playedByBot Boolean @default(false)
+  room        Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  pushTargets PushTarget[]
 
   @@index([roomId])
+}
+
+/// Navegador que pediu avisos fora da tela. Some com o lugar da pessoa na sala.
+model PushTarget {
+  playerId String
+  endpoint String
+  p256dh   String
+  auth     String
+  player   RoomPlayer @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, endpoint])
 }
 
 model Game {
@@ -59,6 +77,7 @@ model Game {
   room            Room               @relation(fields: [roomId], references: [id], onDelete: Cascade)
   events          GameEvent[]
   commands        ProcessedCommand[]
+  steps           GameStep[]
 
   @@index([roomId])
 }
@@ -72,6 +91,18 @@ model GameEvent {
   game    Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
 
   @@id([gameId, seq])
+}
+
+/// O que foi feito e sorteado em cada transição: o bastante para refazer a partida com as mesmas regras. A primeira
+/// linha é o começo. Os eventos contam o que aconteceu; estas linhas dizem como repetir.
+model GameStep {
+  gameId  String
+  /// Versão do estado depois desta transição.
+  version Int
+  payload String
+  game    Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@id([gameId, version])
 }
 
 /// Comandos já executados. A chave impede que um reenvio por reconexão rode duas vezes.

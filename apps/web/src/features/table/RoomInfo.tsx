@@ -1,18 +1,21 @@
 import { rankPlayers, timeLeft } from '@rota/game-engine';
 import { formatMoney, type Timer } from '@rota/shared';
-import { Copy, Hotel, House, LogOut, Timer as TimerIcon } from 'lucide-react';
+import { Copy, Download, Eye, Hotel, House, LogOut, Timer as TimerIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmModal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
-import { useGame, useMe, useMyId } from '../../hooks/useGame';
+import { useGame, useIsReplay, useMe, useMyId } from '../../hooks/useGame';
 import { useServerNow } from '../../hooks/useNow';
 import { navigate } from '../../hooks/useRoute';
 import { leaveRoom } from '../../services/client';
-import { copyInvite } from '../../services/share';
+import { copyInvite, copyWatchLink } from '../../services/share';
 import { useClient } from '../../services/store';
 import { HelpButton } from '../help/HelpButton';
+import { PreferencesButton } from '../preferences/PreferencesButton';
+import { returnPath, saveReplayFile } from '../replay/player';
 
 function GameClock({ timer }: { timer: Timer }) {
+  const isReplay = useIsReplay();
   const left = Math.ceil(timeLeft(timer, useServerNow(500)) / 1000);
   const hours = Math.floor(left / 3600);
   const minutes = String(Math.floor((left % 3600) / 60)).padStart(hours > 0 ? 2 : 1, '0');
@@ -24,7 +27,7 @@ function GameClock({ timer }: { timer: Timer }) {
         {hours > 0 ? `${hours}:` : ''}
         {minutes}:{seconds}
       </span>
-      {timer.runningSince === null && 'em pausa'}
+      {timer.runningSince === null && !isReplay && 'em pausa'}
     </span>
   );
 }
@@ -50,34 +53,23 @@ function MyStanding() {
   );
 }
 
-/** Modo, código, relógio e estoque do banco. */
+/** Regras, código, relógio e estoque do banco. */
 export function RoomInfo() {
   const game = useGame();
-  const code = useClient((state) => state.room?.code ?? '');
   const { bank, ruleset, clock } = game;
   return (
     <div className="space-y-2.5 text-sm font-semibold text-nevoa">
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          className="flex items-center gap-1.5 rounded text-[0.95rem] toque:min-h-11 font-bold whitespace-nowrap text-papel hover:text-ouro"
-          onClick={() => void copyInvite(code)}
-          aria-label={`Sala ${code}. Copiar link`}
-        >
-          Sala {code}
-          <Copy className="size-4" aria-hidden="true" />
-        </button>
-        <LeaveButton />
-      </div>
+      <TableTitle />
       <div className="flex items-center justify-between gap-3">
         <HelpButton
-          economy={ruleset.economy}
+          ruleset={ruleset}
           className="flex flex-row-reverse items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro"
-          label={`Modo ${ruleset.name.toLowerCase()}`}
-          description={`Modo ${ruleset.name.toLowerCase()}. Ver as regras`}
+          label={`Partida ${ruleset.name.toLowerCase()}`}
+          description={`Partida ${ruleset.name.toLowerCase()}. Ver as regras`}
         />
         {clock && <GameClock timer={clock} />}
       </div>
+      <PreferencesButton className="flex items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro" />
       {clock && <MyStanding />}
       <div className="flex items-center justify-between gap-3 rounded-lg bg-mesa-alta px-3 py-2">
         <span>Estoque do banco</span>
@@ -95,6 +87,74 @@ export function RoomInfo() {
         </span>
       </div>
     </div>
+  );
+}
+
+const TITLE_BUTTON =
+  'flex items-center gap-1.5 rounded text-[0.95rem] toque:min-h-11 font-bold whitespace-nowrap text-papel hover:text-ouro';
+
+/** Que mesa é esta e como sair dela. */
+function TableTitle() {
+  const local = useClient((state) => state.local);
+  const isWatching = useClient((state) => state.watching !== null);
+  const room = useClient((state) => state.room);
+  if (local?.kind === 'lesson') {
+    return (
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[0.95rem] font-bold text-papel">Lição</span>
+        <CloseButton label="Sair da lição" to="/" />
+      </div>
+    );
+  }
+  if (local) {
+    return (
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[0.95rem] font-bold text-papel">Replay</span>
+          <CloseButton label="Fechar" to={returnPath()} />
+        </div>
+        <button type="button" className={TITLE_BUTTON} onClick={saveReplayFile}>
+          <Download className="size-4" aria-hidden="true" />
+          Salvar arquivo
+        </button>
+        <p className="text-xs leading-snug font-normal">O arquivo leva os apelidos da mesa. Para rever depois, abra-o em “Rever uma partida”.</p>
+      </div>
+    );
+  }
+  const code = room?.code ?? '';
+  const count = room?.spectators ?? 0;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          className={TITLE_BUTTON}
+          onClick={() => void (isWatching ? copyWatchLink(code) : copyInvite(code))}
+          aria-label={`Sala ${code}. Copiar link${isWatching ? ' para assistir' : ''}`}
+        >
+          Sala {code}
+          <Copy className="size-4" aria-hidden="true" />
+        </button>
+        {isWatching ? <CloseButton label="Parar de assistir" to="/" /> : <LeaveButton />}
+      </div>
+      {room?.settings.allowsSpectators && (
+        <button type="button" className={`${TITLE_BUTTON} text-sm`} onClick={() => void copyWatchLink(code)}>
+          <Eye className="size-4" aria-hidden="true" />
+          {count === 0 ? 'Convidar para assistir' : count === 1 ? '1 pessoa assistindo' : `${count} pessoas assistindo`}
+          {count > 0 && <span className="sr-only">. Copiar link para assistir</span>}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Sai de uma mesa em que não se tem lugar: não há o que confirmar. */
+function CloseButton({ label, to }: { label: string; to: string }) {
+  return (
+    <button type="button" className="botao botao-mesa botao-compacto whitespace-nowrap" onClick={() => navigate(to)}>
+      <X className="size-4" aria-hidden="true" />
+      {label}
+    </button>
   );
 }
 

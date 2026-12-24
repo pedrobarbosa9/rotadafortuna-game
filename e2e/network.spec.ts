@@ -11,7 +11,7 @@ const lanAddress = Object.values(networkInterfaces())
   .find(({ family, internal }) => family === 'IPv4' && !internal)?.address;
 
 async function enter(page: Page, name: string, code?: string): Promise<string> {
-  await page.goto(code ? `/sala/${code}` : '/');
+  await page.goto(code ? `/#/sala/${code}` : '/');
   // Tecla a tecla: no Firefox instalado, o preenchimento direto da ferramenta não avisa a página.
   await page.getByLabel('Seu apelido').pressSequentially(name);
   await page.getByRole('button', { name: code ? 'Entrar em partida' : 'Criar partida' }).click();

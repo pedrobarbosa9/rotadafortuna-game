@@ -3,24 +3,51 @@ import { logError } from '../services/log';
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "img-src 'self' data:",
-  "font-src 'self' data:",
+  "script-src 'self'",
   // O React escreve posições e cores em atributos style.
   "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
   "connect-src 'self' ws: wss:",
+  "worker-src 'self'",
+  "manifest-src 'self'",
   "frame-ancestors 'none'",
-  "base-uri 'self'",
+  "base-uri 'none'",
+  "object-src 'none'",
 ].join('; ');
 
-export const securityHeaders: RequestHandler = (_request, response, next) => {
+/** Endereços que levam o convite. Os links de hoje o põem depois do "#", que nem chega aqui; os antigos ainda abrem. */
+const INVITE_PATH = /^\/(sala|entrar)(\/|$)/i;
+
+export const securityHeaders: RequestHandler = (request, response, next) => {
   response.set({
     'Content-Security-Policy': CONTENT_SECURITY_POLICY,
     'X-Content-Type-Options': 'nosniff',
     // O código da sala está na URL: não vai em pedido nenhum, nem para o próprio servidor ou o proxy registrarem.
     'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   });
+  if (INVITE_PATH.test(request.path)) response.set('X-Robots-Tag', 'noindex');
   next();
 };
+
+export const robots: RequestHandler = (_request, response) =>
+  void response.type('text/plain').send('User-agent: *\nDisallow: /sala/\nDisallow: /entrar\n');
+
+const HALF_YEAR_MS = 180 * 24 * 3_600_000;
+
+/**
+ * Por onde avisar de uma falha de segurança (RFC 9116). Só existe se quem hospeda escolher um contato: publicar um
+ * endereço de alguém não pode ser um padrão. A validade é renovada enquanto o servidor estiver no ar.
+ */
+export const securityContact =
+  (contact: string | null): RequestHandler =>
+  (_request, response) => {
+    response.type('text/plain');
+    if (!contact) return void response.status(404).send('Não encontrado');
+    const expires = new Date(Date.now() + HALF_YEAR_MS).toISOString();
+    response.send(`Contact: ${contact}\nExpires: ${expires}\nPreferred-Languages: pt, en\n`);
+  };
 
 /** Sem isto o Express devolve a pilha de erro ao navegador fora do modo de produção. */
 export const plainErrors: ErrorRequestHandler = (error: { status?: number }, _request, response, _next) => {

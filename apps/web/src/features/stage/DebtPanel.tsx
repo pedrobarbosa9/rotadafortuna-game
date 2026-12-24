@@ -6,6 +6,7 @@ import { ConfirmModal } from '../../components/Modal';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
 import { rentReason } from '../titles/rentReason';
+import { HintCard } from '../help/HintCard';
 import { PanelShell } from './PanelShell';
 import { fundingOptions } from './fundingOptions';
 
@@ -19,10 +20,10 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
   const { payDebt, declareBankruptcy } = getTurnActions(game, me.id);
   const missing = Math.max(0, debt.amount - me.cash);
   const options = fundingOptions(game, me.id);
-  const reason = debt.propertyId && rentReason(debt.propertyId, debt.amount);
+  const reason = debt.propertyId && rentReason(game.ruleset.economy, debt.propertyId, debt.amount);
 
   return (
-    <PanelShell title={`Você deve ${formatMoney(debt.amount)}`}>
+    <PanelShell title={`Você deve ${formatMoney(debt.amount)}`} help="divida">
       <p className="leading-snug text-tinta-media">
         O pagamento é para {creditor}
         {debt.propertyId ? `, pelo aluguel de ${getTitle(debt.propertyId).name}${reason ? ` ${reason}` : ''}` : ''}.{' '}
@@ -62,6 +63,7 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
           falência.
         </p>
       )}
+      {missing > 0 && !declareBankruptcy.allowed && <HintCard id="divida" />}
       <div className="sticky bottom-0 mt-3 flex flex-wrap justify-center gap-2.5 bg-papel deitado:mt-2">
         <button
           type="button"

@@ -1,47 +1,106 @@
-import type { EconomyConfig, Ruleset, RulesetId } from '@rota/shared';
+import { MAX_PLAYERS, type EconomyConfig, type PresetId, type RoomSettings, type Ruleset, type TableRules } from '@rota/shared';
 
-/** Todos os parâmetros econômicos que não pertencem a um título ou carta específicos. */
-const baseEconomy: EconomyConfig = {
+/** Um ponto de partida para as regras da mesa. O anfitrião pode mudar qualquer valor depois. */
+export interface Preset {
+  id: Exclude<PresetId, 'personalizada'>;
+  name: string;
+  description: string;
+  /** A duração que combina com ele. Trocá-la não faz a mesa virar personalizada. */
+  timeLimitMinutes: RoomSettings['timeLimitMinutes'];
+  rules: TableRules;
+}
+
+const CLASSIC_RULES: TableRules = {
   startingCash: 1_500_000,
-  bankReserve: 40_000_000,
   salary: 100_000,
   bail: 50_000,
-  taxAmount: 120_000,
-  bonusAmount: 80_000,
-  mortgagePercent: 50,
-  redeemInterestPercent: 20,
-  mortgageTransferFeePercent: 10,
-  buildingSalePercent: 50,
-  monopolyRentMultiplier: 2,
-  companyMultipliers: [1, 2, 3, 5, 7, 10],
-  houseStock: 48,
-  hotelStock: 12,
-  maxJailAttempts: 3,
-  doublesToJail: 3,
-  decisionMs: 90_000,
-  auction: {
-    openingBid: 10_000,
-    minIncrement: 10_000,
-    initialMs: 20_000,
-    extendMs: 10_000,
-    fullExtendBids: 10,
-    lateExtendMs: 5_000,
-  },
+  decisionSeconds: 90,
+  auctionOnDecline: false,
+  auctionSeconds: 20,
+  doublesFullGroupRent: true,
+  housesPerHotel: 4,
+  hotelRentPercent: 100,
+  skipsIdle: true,
 };
 
-export const RULESETS: Record<RulesetId, Ruleset> = {
-  tradicional: {
-    id: 'tradicional',
-    name: 'Tradicional',
-    description: 'Se ninguém comprar, o terreno continua livre para a próxima visita.',
-    auctionOnDecline: false,
-    economy: baseEconomy,
+/** O equilíbrio de cada um foi medido: veja docs/ECONOMY.md antes de mudar um valor. */
+export const PRESETS: readonly Preset[] = [
+  {
+    id: 'classica',
+    name: 'Clássica',
+    description: 'As regras do livro. Se ninguém comprar, o título continua livre para a próxima visita.',
+    timeLimitMinutes: null,
+    rules: CLASSIC_RULES,
   },
-  leilao: {
-    id: 'leilao',
-    name: 'Com leilão',
-    description: 'Quem recusa a compra manda o título para leilão aberto entre todos.',
-    auctionOnDecline: true,
-    economy: baseEconomy,
+  {
+    id: 'rapida',
+    name: 'Rápida',
+    description: 'Menos dinheiro, decisões mais curtas e leilão do que ninguém comprar. Para jogar em meia hora.',
+    timeLimitMinutes: 30,
+    rules: { ...CLASSIC_RULES, startingCash: 1_000_000, salary: 70_000, decisionSeconds: 45, auctionOnDecline: true, auctionSeconds: 15 },
   },
+  {
+    id: 'maratona',
+    name: 'Maratona',
+    description: 'Mais dinheiro e mais tempo para pensar e negociar. Para duas horas ou mais: sem relógio, pode não acabar nunca.',
+    timeLimitMinutes: 120,
+    rules: { ...CLASSIC_RULES, startingCash: 2_000_000, salary: 120_000, decisionSeconds: 150 },
+  },
+];
+
+const CUSTOM = { id: 'personalizada', name: 'Personalizada', description: 'Regras escolhidas pelo anfitrião, valor por valor.' } as const;
+
+export const [CLASSIC] = PRESETS as [Preset, ...Preset[]];
+
+export const DEFAULT_SETTINGS: RoomSettings = {
+  maxPlayers: MAX_PLAYERS,
+  timeLimitMinutes: CLASSIC.timeLimitMinutes,
+  rules: CLASSIC.rules,
+  botDelayMs: 1_500,
+  allowsSpectators: false,
 };
+
+/** O conjunto a que estas regras correspondem. É sempre calculado: ninguém pode dizer "Clássica" e mandar outros valores. */
+export function presetOf(rules: TableRules): Preset | typeof CUSTOM {
+  const keys = Object.keys(CLASSIC_RULES) as (keyof TableRules)[];
+  return PRESETS.find((preset) => keys.every((key) => preset.rules[key] === rules[key])) ?? CUSTOM;
+}
+
+/** Nenhum lance pode garantir menos que isto: seria uma disputa de conexão, e não de vontade. */
+const SHORTEST_EXTENSION_MS = 5_000;
+
+/** Os parâmetros completos da partida: o que a mesa escolheu e o que é igual em todas. */
+export function createRuleset(rules: TableRules): Ruleset {
+  const { id, name, description } = presetOf(rules);
+  const auctionMs = rules.auctionSeconds * 1_000;
+  const economy: EconomyConfig = {
+    startingCash: rules.startingCash,
+    bankReserve: 40_000_000,
+    salary: rules.salary,
+    bail: rules.bail,
+    taxAmount: 120_000,
+    bonusAmount: 80_000,
+    mortgagePercent: 50,
+    redeemInterestPercent: 20,
+    mortgageTransferFeePercent: 10,
+    buildingSalePercent: 50,
+    monopolyRentMultiplier: rules.doublesFullGroupRent ? 2 : 1,
+    housesPerHotel: rules.housesPerHotel,
+    hotelRentPercent: rules.hotelRentPercent,
+    companyMultipliers: [1, 2, 3, 5, 7, 10],
+    houseStock: 48,
+    hotelStock: 12,
+    maxJailAttempts: 3,
+    doublesToJail: 3,
+    decisionMs: rules.decisionSeconds * 1_000,
+    auction: {
+      openingBid: 10_000,
+      minIncrement: 10_000,
+      initialMs: auctionMs,
+      extendMs: auctionMs / 2,
+      fullExtendBids: 10,
+      lateExtendMs: Math.max(SHORTEST_EXTENSION_MS, auctionMs / 4),
+    },
+  };
+  return { id, name, description, auctionOnDecline: rules.auctionOnDecline, economy };
+}

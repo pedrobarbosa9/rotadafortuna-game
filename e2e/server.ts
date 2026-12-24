@@ -10,7 +10,9 @@ import { execFileSync } from 'node:child_process';
 import { findInvariantViolations, hotelsOf, housesOf } from '@rota/game-engine';
 import type { GameState } from '@rota/shared';
 import Database from 'better-sqlite3';
+import { generateVAPIDKeys } from 'web-push';
 import { startServer } from '../apps/server/src/app';
+import type { PushSender } from '../apps/server/src/services/push';
 import { auditDatabase } from '../apps/server/test/audit';
 import { ROOT, loadConfig } from '../apps/server/src/config';
 import { cryptoRng } from '../apps/server/src/services/identity';
@@ -42,10 +44,22 @@ const config = loadConfig({
   ABANDON_GRACE_MS: '3000',
   HOST_GRACE_MS: '2000',
 });
-let server = await startServer(config, { rng });
+/** O que teria chegado a cada navegador. Nada sai desta máquina. */
+const sentNotices: { endpoint: string; kind: string }[] = [];
+const pushSender: PushSender = {
+  // Uma chave de verdade, gerada só para os testes: o navegador confere o formato.
+  publicKey: generateVAPIDKeys().publicKey,
+  send: ({ endpoint }, kind) => {
+    sentNotices.push({ endpoint, kind });
+    return Promise.resolve('SENT');
+  },
+};
+let server = await startServer(config, { rng, pushSender });
 
 interface Scenario {
   code: string;
+  /** A ordem de jogada, por apelido. A primeira pessoa passa a ser a da vez. */
+  order?: string[];
   players?: Record<string, { cash?: number; position?: number; jailed?: boolean }>;
   properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
   /** Carta que sairá na próxima compra do baralho dela. */
@@ -55,13 +69,17 @@ interface Scenario {
 }
 
 /** Reescreve a partida salva e religa o servidor, como se ela sempre tivesse sido assim. */
-function applyScenario({ code, players = {}, properties = {}, nextCard, turnMs }: Scenario): void {
+function applyScenario({ code, order, players = {}, properties = {}, nextCard, turnMs }: Scenario): void {
   const db = new Database(config.databaseFile);
   const row = db
     .prepare('SELECT g.id, g.state FROM Game g JOIN Room r ON r.currentGameId = g.id WHERE r.code = ?')
     .get(code) as { id: string; state: string };
   const state = JSON.parse(row.state) as GameState;
   const byName = (name: string) => Object.values(state.players).find((player) => player.name === name)!;
+  if (order) {
+    state.order = order.map((name) => byName(name).id);
+    state.currentPlayerId = state.order[0]!;
+  }
   for (const [name, change] of Object.entries(players)) {
     const player = byName(name);
     if (change.cash !== undefined) state.bank.cash += player.cash - change.cash;
@@ -88,7 +106,7 @@ function applyScenario({ code, players = {}, properties = {}, nextCard, turnMs }
 async function restart(change?: () => void): Promise<void> {
   await server.close();
   change?.();
-  server = await startServer(config, { rng });
+  server = await startServer(config, { rng, pushSender });
 }
 
 createServer((request, response) => {
@@ -97,6 +115,8 @@ createServer((request, response) => {
   if (url.pathname === '/dados') {
     faces.push(...(url.searchParams.get('faces') ?? '').split(',').map(Number));
     reply();
+  } else if (url.pathname === '/avisos') {
+    response.end(JSON.stringify(sentNotices));
   } else if (url.pathname === '/reiniciar') {
     void restart().then(reply);
   } else if (url.pathname === '/espera') {

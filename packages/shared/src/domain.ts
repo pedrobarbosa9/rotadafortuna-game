@@ -105,6 +105,10 @@ export interface EconomyConfig {
   mortgageTransferFeePercent: number;
   buildingSalePercent: number;
   monopolyRentMultiplier: number;
+  /** Quantas casas cada terreno do grupo recebe antes do hotel. */
+  housesPerHotel: number;
+  /** Aluguel do hotel em relação ao da escritura. */
+  hotelRentPercent: number;
   /** Multiplicador da taxa das empresas pela quantidade controlada (índice 0 = uma empresa). */
   companyMultipliers: readonly number[];
   houseStock: number;
@@ -125,10 +129,11 @@ export interface EconomyConfig {
   };
 }
 
-export type RulesetId = 'tradicional' | 'leilao';
+/** De que conjunto de regras a mesa partiu. `personalizada` é qualquer combinação que não é a de um deles. */
+export type PresetId = 'classica' | 'rapida' | 'maratona' | 'personalizada';
 
 export interface Ruleset {
-  id: RulesetId;
+  id: PresetId;
   name: string;
   description: string;
   auctionOnDecline: boolean;
@@ -184,7 +189,7 @@ export interface PlayerState {
 export interface PropertyState {
   ownerId: PlayerId | null;
   mortgaged: boolean;
-  /** 0 a 4 = quantidade de casas; 5 = hotel. Empresas ficam sempre em 0. */
+  /** 0 a 4 = quantidade de casas; 5 = hotel, mesmo onde ele vem depois de três casas. Empresas ficam sempre em 0. */
   level: number;
 }
 
@@ -271,7 +276,7 @@ export interface GameResult {
  * um servidor mais antigo de abrir a partida e devolvê-la com esse campo desatualizado. O passo a passo está em
  * docs/ARCHITECTURE.md ("Mudar o formato da partida").
  */
-export const GAME_STATE_VERSION = 2;
+export const GAME_STATE_VERSION = 3;
 
 export interface GameState {
   /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */
@@ -401,6 +406,8 @@ export type GameEventBody =
       buildingsValue: Money;
       cardIds: CardId[];
     }
+  /** Um bot assumiu o lugar de quem sumiu, ou o devolveu a quem voltou. Não muda nada na mesa. */
+  | { type: 'BOT_CONTROL'; playerId: PlayerId; isOn: boolean }
   | { type: 'GAME_OVER'; result: GameResult };
 
 export type GameEvent = GameEventBody & { seq: number; at: number };

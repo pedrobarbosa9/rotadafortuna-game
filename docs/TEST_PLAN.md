@@ -5,10 +5,20 @@
 | `npm test` | Regras, servidor e lógica da interface (Vitest) |
 | `npm run test:e2e` | Navegadores reais (Playwright) |
 | `npm run test:e2e:partida` | Uma partida inteira pela interface, com quedas e reinícios. Leva dezenas de minutos, e falha se a mesa passar 30 segundos sem uma jogada |
+| `npm run test:visual` | A aparência da mesa comparada com imagens guardadas |
+| `npm run test:property` | As propriedades das regras com 5 mil casos cada |
+| `npm run test:mutation` | Estraga as regras uma linha por vez e vê se os testes percebem. Uns 6 minutos |
+| `npm run test:postgres` | Os testes que mais dependem do banco, em PostgreSQL |
 | `npm run simulate -- 150` | Equilíbrio econômico com bots |
 | `npm run check` | Tipos, lint, testes e build |
 
-No GitHub rodam o `npm run check` e, no navegador, só `acceptance`, `rooms` e `rules`. Se um deles falhar, o traço fica 7 dias na página da execução. O resto roda aqui, antes de enviar.
+No GitHub:
+
+- **A cada envio:** `npm run check`, `npm audit`, os testes do banco em PostgreSQL e, no navegador, só `acceptance`, `rooms` e `rules`. Se um deles falhar, o traço fica 7 dias na página da execução.
+- **Em um pedido de mudança:** também a mutação das regras alteradas.
+- **À noite, se houve mudança:** propriedades com 5 mil casos, mutação completa e aparência.
+
+O resto roda aqui, antes de enviar.
 
 Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install chromium webkit`.
 
@@ -33,14 +43,20 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `endgame` | Tempo, patrimônio, desempate, dívida em aberto no fim (esperar não compensa), abandono |
 | `highlights` | Escolha do que marcou a partida |
 | `simulation` | Partidas inteiras com bots razoáveis e com jogadas aleatórias |
-| `referee`, `refereeAuction` | Um juiz que não usa o código das regras relê os eventos de 360 partidas, um arquivo por modo, e compara cada cobrança, movimento, posse e fim de leilão com o texto do RULEBOOK |
+| `tableRules` | Cada parâmetro da mesa com um valor comum e nos dois extremos; conjuntos prontos dentro dos limites; hotel depois de três casas, na compra, na venda e no estoque |
+| `refereePresets` | O juiz abaixo em cada conjunto pronto e com todos os valores no mínimo e no máximo |
+| `referee`, `refereeAuction` | Um juiz que não usa o código das regras relê os eventos de 360 partidas, com e sem leilão, e compara cada cobrança, movimento, posse e fim de leilão com o texto do RULEBOOK |
+| `propertyBased` | Oito propriedades com turnos sorteados (veja [Propriedades](#propriedades)) |
+| `edges` | O último valor que passa e o primeiro que não passa em cada regra. Nasceu dos [testes de mutação](#testes-de-mutação) |
+| `bot` | O que o bot decide e recusa, e que ele nunca tenta o que a regra não deixa |
+| `replay` | A partida refeita só com o começo, as ações e os sorteios dá o mesmo estado |
 | `refereeTimers` | O mesmo juiz em 120 partidas com relógio e gente que perde o prazo, e em dez situações raras montadas à mão: falência coletiva fora da vez, grupo com hotel sem casas no banco, terceira falha na detenção sem saldo, fim do tempo com dívida e com leilão |
 
 ### Servidor: `apps/server/test`
 
 Sockets reais e um banco temporário por teste.
 
-- `rooms`: criar, entrar, sala cheia, cor repetida, anfitrião, tirar alguém do lobby, lobby esquecido que some em 24 horas (e o que não some), origem, limites de frequência
+- `rooms`: criar, com senha e com regras próprias, regra fora do limite recusada, tentativas de senha com espera, entrar, sala cheia, cor repetida, anfitrião, tirar alguém do lobby, lobby esquecido que some em 24 horas (e o que não some), origem, limites de frequência
 - `game`: compra e aluguel sincronizados, fora do turno, comando repetido, clique duplo, reconexão, troca de aba, abandono, pessoa conectada e parada, prazo da decisão, fim do tempo com três dívidas da mesma carta e duas falências, reinício do servidor
 - `restore`: backup e restauração com o programa de verdade, sobre `-wal` e `-shm` mais novos deixados por um processo morto à força; desfazer a restauração; jogo ligado, cópia inválida e banco danificado
 - `lint`: a regra que proíbe escrita no banco fora de transação continua acusando
@@ -48,15 +64,22 @@ Sockets reais e um banco temporário por teste.
 - `races`: disputas por vaga, apelido, título e dinheiro; quedas em cada instante de uma entrada. Roda com o banco local e com um banco lento
 - `recovery`: relógios e anfitrião que se acertam sozinhos depois que o banco volta, gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
 - `attack`: um participante falando direto com o socket, com dados adulterados, fora da vez e da fase
+- `fuzz`: cada campo de cada mensagem trocado por lixo (tipo errado, texto gigante, `NaN`, infinito, negativo, fração, `null`, campo a mais), misturas sorteadas, eventos inexistentes ou sem resposta e pacotes crus. O servidor recusa com uma frase, não conta nada de dentro, e a mesma conexão segue jogando
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios
 - `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir; apelidos apagados que somem do arquivo e do `-wal`, sem travar o jogo nem mexer na espera das outras salas; backup tirado com o `-wal` ainda cheio
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
-- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila e com aparelhos que não respondem, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, `db:check` com partidas boas, estragadas e de versão futura, `db:stats` sem apelidos nem códigos, aviso de erro na página (sem o código da sala) e seus limites, logs sem token, hash nem código da sala
-- `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória, inclusive uma que passou por um servidor mais velho que ela; formato que muda sem a versão subir; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
+- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila e com aparelhos que não respondem, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log
+- `maintenance`: os scripts de operação de verdade: backup, `db:prune` (o que sai, o que fica, simulação e falta de confirmação), ensaio de restauração com cópia boa, estragada, velha e sem cópia, `db:check` com partidas de cada conjunto de regras, boas, estragadas e de versão futura, evento ilegível e regras de sala ilegíveis, `db:stats` sem apelidos nem códigos
+- `observability`: cabeçalhos de segurança, `robots.txt` e `security.txt`, métricas (valores, nada sobre quem joga, recusa de proxy e túnel, token), sala solta da memória que volta inteira, aviso de erro na página e seus limites, logs sem token, hash, código da sala nem apelido
+- `protocol`: cada aviso do servidor provocado de verdade e conferido com o esquema dele, orçamento do estado, compressão, um aviso por jogada, conexão que não lê o que recebe. O `TestClient` de todos os outros arquivos faz a mesma conferência
+- `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória, inclusive uma que passou por um servidor mais velho que ela; formato que muda sem a versão subir, do estado e dos eventos; eventos de antes de haver versão, que viram histórico e destaques; evento desconhecido, estragado ou do futuro, que é pulado e vai para o log; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
 - `sleep`: o computador do servidor dorme com a partida, a decisão ou o leilão correndo, com gente fora da sala e com o banco falhando ao acordar; hora do sistema atrasada; pausa curta que não é sono. O sono aqui é um salto na hora
-- `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia falhar
+- `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia ou a limpeza falhar
 - `highlights`: os mesmos destaques para quem viu tudo, quem voltou perto do fim e depois de reiniciar o servidor
+- `bots`: bot no lobby e no lugar de quem caiu, partidas inteiras só com o ritmo deles acelerado, a mesma jogada com o baralho embaralhado de outro jeito, recusa das regras que não para a mesa
+- `audience`: plateia sem segredo nem poder, senha, limite, queda, sala fechada e acabada; reações e seus limites; o replay refeito dá o mesmo estado, só depois do fim, inclusive com relógio, sono e reinício no meio. `chaos`, `sleep`, `recovery`, `fullGame` e `bots` também refazem o replay do que jogaram
+- `push`: quem é avisado do quê e quem não é, inscrição que some do banco, falha do serviço que não atrapalha a jogada nem leva o endereço para o log, aviso dos 30 segundos, endereços recusados, configuração pela metade. O serviço de push é de mentira: nenhum teste envia nada
 - `nicknames`: apelidos que passariam por outro (caixa, acento, largura, letras de outros alfabetos), termos recusados, caracteres invisíveis e acentos empilhados e, mais importante, nomes comuns que precisam passar
 
 `unreliableRepository.ts` simula um banco lento ou com defeito. O SQLite local grava sem ceder o laço de eventos e esconde disputas que um banco pela rede mostraria. `audit.ts` refaz saldos e posses só pelos eventos gravados.
@@ -65,7 +88,13 @@ Sockets reais e um banco temporário por teste.
 
 - `geometry`: percurso no perímetro, sentido horário, peões sem sobreposição, medidas iguais às de `board.css`
 - `describeEvent`: toda frase do histórico completa, conferida contra partidas simuladas
-- `rentReason`: o valor do aluguel diz sozinho o que havia no terreno, em todos os bairros
+- `tradeValue`: a frase da estimativa, para quem propõe e para quem recebe
+- `licenses`: a página de licenças traz cada pacote uma vez, com o texto que a licença exige
+- `rentReason`: o valor do aluguel diz sozinho o que havia no terreno, em todos os bairros e com quaisquer regras da mesa
+- `help`: a ajuda de cada painel com os valores da mesa, em qualquer conjunto de regras; cada dica uma vez só
+- `lesson`: a lição do começo ao fim, com tudo o que não é o próximo passo recusado, e a mesa sempre igual
+- `replay`: ir, voltar e pular por jogada e por turno; arquivo adulterado, de outra versão ou que não é replay
+- `sound`: o que soa, para quem, e uma vez só
 - `tabTitle`: a quem o título da aba chama, na vez, em dívida fora da vez, no leilão e com proposta
 
 ### Navegador: `e2e`
@@ -73,7 +102,7 @@ Sockets reais e um banco temporário por teste.
 Cada jogador em um contexto isolado, como se fosse outro aparelho.
 
 - `acceptance`: os 20 passos da seção 26 da especificação
-- `rooms`: lobby, convite, início com alguém sem confirmar, regras do jogo, seis jogadores, queda, reinício, segunda aba
+- `rooms`: lobby, convite, senha (criar, errar, acertar, trocar e tirar), sala criada em cada conjunto de regras e personalizada, início com alguém sem confirmar, regras do jogo, seis jogadores, queda, reinício, segunda aba
 - `economy`: hotel, insistir no clique depois de construir, confirmação de venda e hipoteca, negociação, leilão, detenção, falência, nova partida
 - `interface`: celular, teclado, movimento reduzido (peão e botões que pedem confirmação), console limpo
 - `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Em quatro formatos: vender construções até o grupo inteiro com hotel, sair da detenção (fiança, dupla e carta) e resolver dívida até pagar e até falir. Recusa botões com menos de 44 px, cobertos ou fora da tela
@@ -83,13 +112,71 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
+- `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, som só depois de ligado, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando
+- `audience`: assistir do lobby ao fim, com queda; sala fechada; reação que some; replay revisto, salvo e aberto sem servidor; imagem do resultado sem o código da sala
+- `bots`: partida contra bots pela tela e bot no lugar de quem caiu
+- `lesson`: "Aprender jogando" do começo ao fim, no computador e no celular
+- `help`: a dica que aparece uma vez por navegador, sem janela, sem tomar o foco e sem impedir a jogada; desligar e pedir de volta; o "?" de cada painel pelo teclado, com o foco devolvido
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, título da aba, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
+- `visual` (separado): a aparência da mesa comparada com imagens guardadas (veja [Aparência](#aparência))
 - `full-match` (separado): do lobby à vitória
 
 `touch.ts` guarda os fluxos que `mobile` e `iphone` compartilham. `robot.ts` joga lendo a tela e clicando, com dados sorteados de verdade.
 
 `e2e/server.ts` sobe o servidor real com banco descartável e uma porta de controle, aberta só na própria máquina, para escolher dados e montar cenários. O servidor normal não tem essa porta nem opção que a ative.
+
+## Propriedades
+
+`propertyBased` sorteia uma mesa (jogadores, regras, títulos, construções, saldos) e turnos de 5 a 20 ações, e confere o que precisa valer sempre:
+
+1. nenhuma sequência de ações quebra os invariantes, a fase nem o total de dinheiro;
+2. a mesa só fica mais rica ou mais pobre pelo que o livro diz, e a carta vale o que está escrito nela;
+3. o juiz, que não usa o código das regras, concorda com cada evento, em qualquer mesa;
+4. o que a tela oferece, as regras aceitam;
+5. sempre há o que fazer: a mesa não trava;
+6. a mesma ação, com o mesmo sorteio e a mesma hora, dá o mesmo resultado, e não toca no estado de antes;
+7. acertar de novo os relógios que já estão certos não muda nada;
+8. uma ação sem sentido é recusada com explicação, ou deixa a mesa inteira, e nunca quebra.
+
+O `npm test` experimenta 200 casos por propriedade. `npm run test:property -- --num-runs 5000` experimenta mais, e o GitHub faz isso à noite. Uma falha mostra a semente e o caso já reduzido ao menor que ainda falha: repita com `--seed`.
+
+Em fast-check 5, `fc.assert` devolve uma promessa. **Sem `await`, o teste passa sempre.**
+
+O que elas acharam ao serem escritas: a quarta proposta só era recusada ao enviar, e o bot tentava pagar uma fiança maior que o saldo.
+
+## Testes de mutação
+
+Cobertura diz que uma linha rodou, e não que alguém notaria um erro nela. `npm run test:mutation` estraga uma linha das regras por vez e vê se algum teste falha. A nota é a parte dos estragos percebidos.
+
+| Onde | Nota em 24/12/2026 | Bom | Mínimo |
+| --- | --- | --- | --- |
+| `src/rules` | 93% | 85% | 70% |
+| `src/data` | 87% | 75% | 50% |
+
+- Demora uns 6 minutos com metade do processador deste computador, que é o padrão (`--concurrency` muda). Um arquivo só: `npm run test:mutation -- --mutate src/rules/jail.ts`. O relatório fica em `packages/game-engine/reports/mutation/index.html`.
+- Ficam de fora o juiz, a simulação e as propriedades, que levariam horas repetidos a cada estrago. Eles também percebem erros, então a proteção real é maior que a nota.
+- Textos não são trocados: quase todos são nomes fechados, que o compilador confere, ou mensagens.
+- Em `src/data` a exigência é menor, porque o Stryker não troca números. Quem protege as tabelas é o arquivo `data`, que as compara com o texto das cartas e a curva de preços.
+- Parte do que sobra não é falha de teste: são conferências repetidas de propósito, em que tirar uma ainda deixa a outra.
+- No GitHub, um pedido de mudança testa só as regras que alterou, e a noite testa todas.
+- As regras começaram em 83% e as tabelas em 77%. O que faltava eram os limites exatos de cada regra e uma carta que prometesse dinheiro sem dar nada.
+
+## Aparência
+
+`npm run test:visual` compara nove imagens: começo, meio e fim no computador, peões juntos e detidos, celular inteiro e ampliado, a compra e a escritura. Apelidos, saldos, histórico e código da sala ficam cobertos, e nada se move. A tolerância é de 400 pontos: um peão uma casa adiante troca mais de mil.
+
+- Mudou a aparência de propósito? `npm run test:visual -- --update-snapshots`, **olhe cada imagem** e guarde-as junto com a mudança.
+- As imagens são do Chromium no Windows. Em outro sistema as letras saem diferentes, e por isso a tarefa do GitHub roda em Windows.
+- Safari e Firefox, só para olhar: `npx playwright test --project=visual-webkit --update-snapshots`. Essas imagens não vão para o repositório.
+
+## PostgreSQL
+
+O jogo roda em SQLite. `npm run test:postgres` roda `recovery`, `races`, `database` e `legacy` em um PostgreSQL, indicado em `TEST_POSTGRES_URL`, para que nada no servidor passe a contar com o SQLite sem que se perceba. Cada teste usa um esquema próprio, criado a partir de `prisma/schema.prisma` e apagado no fim. Use um banco vazio.
+
+- Os testes sobre o arquivo do SQLite (`-wal`, apagar de verdade, gravar no disco antes de seguir) são pulados.
+- **O que foi conferido:** os quatro arquivos passaram neste computador contra o PGlite, um PostgreSQL compilado para rodar dentro do Node, com uma conexão só.
+- **O que falta:** a tarefa do GitHub, com o PostgreSQL 16 de verdade e várias conexões, só roda depois de um envio.
 
 ## Celular Android de verdade
 
@@ -135,9 +222,13 @@ Não conferido no aparelho: outros modelos, partida por Wi-Fi ou rede móvel, e 
 
 O que esse motor não mostra, e só um aparelho diria: o teclado de verdade e a barra de atalhos, as barras do Safari que somem ao rolar, o recorte da câmera (a mesa deitada se afasta dele, sem teste), o gesto de voltar pela borda, puxar para recarregar e a aba suspensa em segundo plano. A versão mínima esperada é o iOS 16.4, por causa do CSS.
 
+## Avisos fora da tela, com um limite
+
+O Chromium do Playwright recusa toda notificação e não tem serviço de push. Os testes trocam essas duas pontas: a inscrição é inventada na página, e o teste confere o que o service worker **pediu** para mostrar. O que ninguém conferiu ainda é um aviso de verdade chegando a um aparelho pelo Google, pela Mozilla, pela Microsoft ou pela Apple. Isso exige `https`, as chaves `VAPID_*` e um celular.
+
 ## Ao mudar algo
 
 - **Regra:** teste no mecanismo, com o caso permitido e o recusado. Atualize o RULEBOOK.
 - **Valor:** `npm test`, `npm run simulate -- 150` e `npm run docs:economy`.
 - **Protocolo:** teste no servidor. Atualize REALTIME_PROTOCOL.
-- **Tela:** teste de navegador se envolver fluxo entre jogadores.
+- **Tela:** teste de navegador se envolver fluxo entre jogadores, e `npm run test:visual` se mudar a mesa.

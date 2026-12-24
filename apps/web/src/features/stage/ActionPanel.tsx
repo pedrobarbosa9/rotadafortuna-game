@@ -1,6 +1,7 @@
 import { actingPlayerId } from '@rota/game-engine';
-import { useGame, useMyId } from '../../hooks/useGame';
+import { useGame, useIsReplay, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
+import { ReplayControls } from '../replay/ReplayControls';
 import { AuctionPanel } from './AuctionPanel';
 import { CardReveal } from './CardReveal';
 import { DebtPanel } from './DebtPanel';
@@ -21,6 +22,16 @@ export function ActionPanel({ onTrade, onShowResult, onManage }: ActionPanelProp
   const busy = useClient((state) => state.scene.busy);
   const card = useClient((state) => state.scene.card);
 
+  const isReplay = useIsReplay();
+
+  if (isReplay) {
+    return (
+      <div className="flex w-full flex-col items-center gap-2">
+        {card && <CardReveal {...card} />}
+        <ReplayControls />
+      </div>
+    );
+  }
   if (card) return <CardReveal {...card} />;
   if (game.phase === 'GAME_OVER') {
     return (

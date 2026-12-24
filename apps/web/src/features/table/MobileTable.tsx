@@ -1,12 +1,15 @@
 import { actingPlayerId, contenders, getTitle, hasManagementOptions } from '@rota/game-engine';
 import type { BoardSpace, PlayerId } from '@rota/shared';
-import { Expand, Handshake, History, ScrollText, Store, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
+import { Expand, Handshake, History, ScrollText, SmilePlus, Store, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '../../components/art/Logo';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { toast, useClient } from '../../services/store';
 import { RouteStrip } from '../board/RouteStrip';
+import { TopicHelp } from '../help/TopicHelp';
+import { LessonGuide } from '../lesson/LessonGuide';
+import { ReactionPicker } from '../reactions/ReactionPicker';
 import { HistoryPanel } from '../history/HistoryPanel';
 import { PlayerList } from '../players/PlayerList';
 import { ActionPanel } from '../stage/ActionPanel';
@@ -27,7 +30,7 @@ export interface TableProps {
   showResult: () => void;
 }
 
-type Sheet = { kind: 'titles'; task: Task } | { kind: 'offers' } | { kind: 'history' } | { kind: 'room' } | null;
+type Sheet = { kind: 'titles'; task: Task } | { kind: 'offers' } | { kind: 'history' } | { kind: 'room' } | { kind: 'reactions' } | null;
 
 /**
  * Mesa para tocar. Ocupa exatamente a tela, sem rolagem: saldos em cima, tabuleiro no meio e a
@@ -41,6 +44,9 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
   const [sheet, setSheet] = useState<Sheet>(null);
   const [zoomed, setZoomed] = useState(false);
   const close = (): void => setSheet(null);
+  // Quem só assiste não tem títulos nem com quem negociar, e em uma partida deste navegador ninguém leria uma reação.
+  const hasSeat = game.players[myId] !== undefined;
+  const canReact = useClient((state) => state.session !== null && state.local === null);
 
   const followId = actingPlayerId(game) ?? game.currentPlayerId;
   const players = game.order.map((id) => game.players[id]!).filter((player) => player.status === 'ACTIVE');
@@ -67,6 +73,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
               <span className="so-inteiro">
                 <Logo className="text-[6cqw]" />
               </span>
+              <TopicHelp topic="tabuleiro" className="absolute! top-0 right-0" />
               <TurnPlate />
               <RouteStrip
                 players={players}
@@ -92,6 +99,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
             </button>
           )}
           <DeadlineNotice />
+          <LessonGuide />
           {/* Em coluna, para o painel que não couber encolher e rolar por dentro, em vez de sair pelo topo da tela. */}
           <div className="relative flex min-h-0 w-full flex-col items-center justify-end">
             <ActionPanel
@@ -108,9 +116,10 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
         aria-label="Consultas"
         className="z-20 flex border-t-2 border-mesa-linha bg-mesa-alta pb-[env(safe-area-inset-bottom)] deitado:col-start-2 deitado:rounded-tl-xl teclado:hidden"
       >
-        <NavButton icon={ScrollText} label="Títulos" onClick={() => setSheet({ kind: 'titles', task: 'all' })} />
-        <NavButton icon={Handshake} label="Negociar" disabled={!canTrade} onClick={() => openTrade()} />
+        {hasSeat && <NavButton icon={ScrollText} label="Títulos" onClick={() => setSheet({ kind: 'titles', task: 'all' })} />}
+        {hasSeat && <NavButton icon={Handshake} label="Negociar" disabled={!canTrade} onClick={() => openTrade()} />}
         <NavButton icon={History} label="Histórico" onClick={() => setSheet({ kind: 'history' })} />
+        {canReact && <NavButton icon={SmilePlus} label="Reagir" onClick={() => setSheet({ kind: 'reactions' })} />}
         <NavButton icon={Store} label="Sala" badge={sent} onClick={() => setSheet({ kind: 'room' })} />
         <NavButton
           icon={zoomed ? ZoomOut : ZoomIn}
@@ -124,6 +133,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
       </nav>
 
       {sheet?.kind === 'titles' && <ManageSheet initialTask={sheet.task} onSelect={openSpace} onClose={close} />}
+      {sheet?.kind === 'reactions' && <ReactionPicker onClose={close} />}
       {sheet?.kind === 'history' && (
         <Modal title="Histórico" onClose={close} width="32rem" isTable>
           <HistoryPanel className="h-[65dvh] px-5 pt-2 pb-5" />

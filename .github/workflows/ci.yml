@@ -54,6 +54,65 @@ jobs:
           path: test-results
           retention-days: 7
 
+  # O jogo roda em SQLite. Isto garante que nada no servidor passou a contar com ele (docs/DEPLOYMENT.md).
+  postgres:
+    name: Testes do banco em PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Um banco descartável, que só existe durante esta tarefa e não é acessível de fora.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run test:postgres
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+
+  # Só as regras que o pedido alterou, e só os mutantes que a rodada da noite ainda não conhece.
+  mutation:
+    name: Testes de mutação das regras alteradas
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only --diff-filter=AM --relative=packages/game-engine "$BASE"...HEAD -- 'packages/game-engine/src/rules/*.ts' | paste -sd, -)
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: steps.changed.outputs.files
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.changed.outputs.files
+      - uses: actions/cache/restore@v6
+        if: steps.changed.outputs.files
+        with:
+          path: packages/game-engine/reports/mutation/incremental.json
+          key: mutacao-${{ github.sha }}
+          restore-keys: mutacao-
+      - run: npm run test:mutation -- --incremental --mutate "$FILES"
+        if: steps.changed.outputs.files
+        env:
+          FILES: ${{ steps.changed.outputs.files }}
+
   # Separado: uma falha recém-publicada em um pacote não pode esconder se o código está bom.
   audit:
     name: Falhas conhecidas nas dependências

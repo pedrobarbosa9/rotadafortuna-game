@@ -50,11 +50,11 @@ async function defects(page: Page): Promise<string[]> {
       button.scrollIntoView({ block: 'center', inline: 'center' });
       const box = button.getBoundingClientRect();
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      // Painéis de decisão altos cobrem casas do tabuleiro de propósito, em vez de empurrá-lo. Com a
+      // Painéis de decisão altos cobrem o tabuleiro de propósito, em vez de empurrá-lo: as casas e a ajuda dele. Com a
       // tela em pé, os saldos dos jogadores nunca podem ser cobertos.
       const decision = document.querySelector('[aria-label="Sua decisão"]');
       const isUnderDecision = decision?.contains(hit) && !decision.contains(button);
-      if (isUnderDecision && (button.matches('.tile') || window.innerWidth > window.innerHeight)) continue;
+      if (isUnderDecision && (button.matches('.tile, [data-ajuda="tabuleiro"]') || window.innerWidth > window.innerHeight)) continue;
       if (!hit || !(button.contains(hit) || hit.closest('button') === button)) {
         found.push(`botão coberto por ${hit ? label(hit) : 'nada'}: ${label(button)}`);
       }
@@ -109,7 +109,7 @@ test('nenhuma tela corta texto, cobre botão ou rola para o lado, do celular ao 
   problems.push(...(await sweep(lobby.players[1]!.page, 'lobby')));
   await lobby.players[1]!.button('QR Code').click();
   problems.push(...(await sweep(lobby.players[1]!.page, 'QR Code')));
-  await visitor.goto(`/sala/${lobby.code}`);
+  await visitor.goto(`/#/sala/${lobby.code}`);
   await expect(visitor.getByText(/Mesa de/)).toBeVisible();
   problems.push(...(await sweep(visitor, 'convite')));
   await closeAll(browser);

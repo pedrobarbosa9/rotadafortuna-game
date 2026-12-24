@@ -5,7 +5,8 @@ Valores vêm de [ECONOMY.md](ECONOMY.md); o código de cada regra está em `pack
 
 ## 1. Objetivo e preparação
 
-- De 2 a 6 jogadores. No modo tradicional vence a última pessoa financeiramente ativa.
+- De 2 a 6 jogadores. Sem limite de tempo, vence a última pessoa financeiramente ativa.
+- Os valores deste documento são os da mesa Clássica. A seção 15 diz o que cada mesa pode mudar.
 - Cada jogador recebe CR$ 1.500.000. O restante fica no banco.
 - **Decisão:** a ordem de jogada é sorteada pelo servidor no início e não muda.
 - Os dois baralhos são embaralhados. Todos partem do Início.
@@ -40,8 +41,8 @@ Valores vêm de [ECONOMY.md](ECONOMY.md); o código de cada regra está em `pack
 
 - Parou em título livre: pode comprar pelo preço de tabela ou recusar.
 - Sem saldo não compra, mas pode antes hipotecar ou vender construções, ainda na mesma decisão.
-- Modo tradicional: recusado, o título continua livre.
-- Modo com leilão: recusado, vai a leilão (seção 10).
+- Mesa sem leilão: recusado, o título continua livre.
+- Mesa com leilão: recusado, vai a leilão (seção 10).
 
 ## 5. Aluguel
 
@@ -119,6 +120,7 @@ São até três tentativas de dupla, uma por turno. Depois da terceira falha nã
 - **Decisão:** a proposta cai sozinha se um bem trocar de dono, se faltar saldo ou se a situação de hipoteca de algum título mudar. Assim ninguém aceita algo diferente do que viu.
 - Até três propostas abertas por jogador.
 - Contraproposta é uma proposta nova. A original só é recusada quando a nova é enviada; desistir no meio mantém a original.
+- **Estimativa:** a tela mostra uma ideia do equilíbrio da troca, com preço, três visitas de aluguel e o custo do resgate. Construções não entram, porque um grupo construído não pode ser negociado. É só informação: não impede nem obriga nada.
 - **Decisão:** um devedor pode negociar livremente, inclusive vendendo barato. As regras não impedem que ele favoreça outra pessoa antes de falir.
 
 ## 12. Dívida e falência
@@ -138,11 +140,12 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 **Quem caiu**
 
-- Quem cai mantém tudo. Ninguém decide por essa pessoa e nada é comprado, pago ou vendido em seu nome.
+- Quem cai mantém tudo. Ninguém decide por essa pessoa e nada é comprado, pago ou vendido em seu nome, a não ser que a mesa ponha um bot no lugar.
 - No modo com tempo, o relógio da partida e o prazo da decisão param enquanto quem deve decidir estiver ausente.
 - Se o servidor sair do ar ou o computador dele dormir, esse tempo não conta para ninguém: nem na partida, nem no leilão, nem na espera por quem caiu.
 - Um lance dado antes de cair continua valendo, porque foi decisão da própria pessoa.
-- Depois de 3 minutos de ausência (configurável), qualquer participante pode seguir sem ela. Nunca é automático.
+- Depois de 3 minutos de ausência (configurável), qualquer participante pode seguir sem ela ou deixar um bot jogar por ela. Nunca é automático.
+- **Um bot no lugar:** joga até a pessoa voltar, com os bens e o saldo dela, e devolve tudo como estiver. Compra, constrói, paga e hipoteca. **Decisão:** ele recusa toda proposta e não faz nenhuma, porque uma troca não tem volta. Pode falir, se nem vendendo tudo a dívida couber. O histórico conta quando ele entra e quando sai.
 
 **Quem está conectado e não age**
 
@@ -152,11 +155,17 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 **Abandono**, voluntário ou não, equivale a falência com o banco. Se houver dívida com um jogador, ele é o credor.
 
+**Bots como participantes**
+
+- O anfitrião os adiciona no lobby. Cada um ocupa um lugar, com peão e cor, e segue as mesmas regras de todos.
+- Eles sabem só o que está à vista de todos. Aceitam ou recusam propostas, oferecem o dobro do preço pela última peça de um grupo e saem do leilão no preço de tabela. Não fazem contraproposta.
+- Sem nenhuma pessoa conectada, a mesa para.
+
 **No lobby**, o anfitrião pode tirar qualquer pessoa, conectada ou não. Não há contas: quem saiu pode entrar de novo com o código.
 
 ## 14. Fim de partida
 
-**Tradicional:** vence quem restar.
+**Sem limite de tempo:** vence quem restar.
 
 **Com tempo: prazo de cada decisão.** Lançar os dados, comprar ou recusar, sair da detenção, pagar e encerrar têm prazo. A primeira decisão do turno tem 90 segundos. As seguintes usam o que sobrou, com pelo menos 30. Sem isso, quem está na frente seguraria a vez até o relógio acabar.
 
@@ -164,7 +173,7 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 - **Decisão:** construir, vender, hipotecar, resgatar e negociar não mexem no prazo. Do contrário bastaria hipotecar um título por vez.
 - **Decisão:** acabado o prazo, o jogo conclui o turno pelo caminho obrigatório, sem gastar nada por vontade da pessoa: lança os dados que faltam, recusa a compra e encerra. Na detenção tenta a dupla; esgotadas as tentativas, usa a carta de saída ou paga a fiança.
 - **Decisão:** com dívida, paga se houver saldo. Se não, hipoteca e só depois vende construções, sempre o mais barato que cubra o que falta ou, se nenhum cobre sozinho, o mais caro. Se nem tudo bastaria, declara a falência.
-- Recusar no modo com leilão abre o leilão normalmente. Quando ele acaba, a pessoa da vez tem sempre 30 segundos, mesmo que antes dele sobrasse mais.
+- Recusar em uma mesa com leilão abre o leilão normalmente. Quando ele acaba, a pessoa da vez tem sempre 30 segundos, mesmo que antes dele sobrasse mais.
 - Se outra pessoa precisar resolver uma dívida no meio do turno, ela tem 90 segundos, e quem está na vez recebe outros 90 depois.
 - No modo sem relógio não há prazo. Vale a espera da seção 13.
 
@@ -180,3 +189,33 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 **Desempate:** mais dinheiro; depois mais títulos; depois quem joga mais tarde na ordem, por ter tido menos turnos.
 
 Eliminados ficam atrás dos ativos, na ordem inversa de eliminação.
+
+## 15. Presets e personalização
+
+O anfitrião escolhe um conjunto pronto ao criar a sala ou no lobby, e pode mudar cada valor a partir dele. As regras ficam fixas quando a partida começa: elas são gravadas junto com ela.
+
+| | Clássica | Rápida | Maratona |
+| --- | --- | --- | --- |
+| Dinheiro inicial | CR$ 1.500.000 | CR$ 1.000.000 | CR$ 2.000.000 |
+| Salário | CR$ 100.000 | CR$ 70.000 | CR$ 120.000 |
+| Título recusado | continua livre | vai a leilão, de 15 segundos | continua livre |
+| Primeira decisão do turno, com relógio | 90 segundos | 45 segundos | 150 segundos |
+| Duração sugerida | até restar um | 30 minutos | 2 horas |
+
+O que mais se pode mudar, e o efeito de cada valor nas outras seções:
+
+- **Fiança** (seção 7).
+- **Grupo completo** (seção 5): o aluguel dos terrenos vazios dobra ou não. Sem dobrar, completar um grupo serve só para construir.
+- **Casas antes do hotel** (seção 8): quatro ou três. Com três, o hotel exige três casas em todo o grupo, devolve três ao banco, e vendê-lo devolve três ao terreno.
+- **Aluguel do hotel** (seção 5): de 100% a 200% do valor da escritura.
+- **Tempo do leilão** (seção 10): cada um dos dez primeiros lances garante ao menos metade dele; os seguintes, um quarto, e nunca menos de 5 segundos.
+- **Quem está conectado e não age** (seção 13): sem relógio, a mesa pode escolher esperar para sempre.
+
+Decisões:
+
+- **Decisão:** o nome do conjunto vem dos valores. Mudou qualquer um, a mesa é Personalizada; voltou ao que era, volta a ter o nome. A duração e o número de jogadores não contam, porque não mudam regra nenhuma.
+- **Decisão:** com três casas por hotel, o aluguel de quatro casas deixa de existir naquela mesa, e o do hotel continua o da escritura. Baixá-lo tiraria a graça de chegar mais cedo.
+- **Decisão:** o aluguel do hotel nunca fica abaixo do valor da escritura. Construir não pode piorar um terreno.
+- **Decisão:** com relógio, sempre se pode seguir sem quem está parado. Lá o prazo já joga por essa pessoa, e a escolha não mudaria nada de bom para ela.
+- **Decisão:** quem **caiu** pode ser deixado para trás em qualquer mesa, depois do prazo de reconexão. Do contrário uma queda definitiva prenderia todo mundo.
+- **Decisão:** mudar uma regra no lobby desmarca quem estava pronto. Ninguém começa uma partida diferente da que aceitou.

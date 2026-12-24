@@ -14,9 +14,9 @@ npm run dev
 
 Abra http://localhost:5173, crie uma partida e mande o código para quem vai jogar.
 
-Para testar sozinho, abra o convite em uma janela anônima ou em outro navegador.
+Para jogar sozinho, ponha bots na mesa. Para conhecer o jogo antes, use "Aprender jogando", na página inicial.
 
-Funciona no computador e no celular Android, em pé ou deitado. Sem instalar nada: é só abrir o link.
+Funciona no computador e no celular Android, em pé ou deitado. Sem instalar nada: é só abrir o link. Quem quiser pode adicionar o jogo à tela de início.
 
 ## Jogar com outras pessoas
 
@@ -47,6 +47,8 @@ O terminal mostra o endereço para os outros aparelhos. O passo a passo, com fir
 | `npm run start:log` | O mesmo que `npm start`, guardando em `data/logs` o que o servidor escreve e por que ele parou |
 | `npm run db:backup` | Copia o banco, mesmo com o servidor ligado |
 | `npm run db:restore -- copia.db` | Volta o banco para uma cópia, com o jogo desligado |
+| `npm run db:prune -- --days 7` | Apaga cópias de segurança com mais de 7 dias. Com `--dry-run`, só mostra |
+| `npm run db:restore-drill` | Ensaia a restauração da cópia mais recente, sem tocar no banco. Uma vez por semana |
 | `npm run db:check` | Antes de atualizar: diz se as partidas gravadas abrem nesta versão, sem alterar nada |
 | `npm run db:stats` | Duração, ritmo e desfecho das partidas já jogadas, sem apelidos |
 
@@ -60,14 +62,4 @@ Cada envio à `main` e cada pull request rodam no GitHub o `npm run check`, os t
 
 ## Documentação
 
-- [Regras do jogo](docs/RULEBOOK.md)
-- [Economia e tabelas](docs/ECONOMY.md)
-- [Arquitetura](docs/ARCHITECTURE.md)
-- [Protocolo em tempo real](docs/REALTIME_PROTOCOL.md)
-- [Testes](docs/TEST_PLAN.md)
-- [Jogar na rede local](docs/LOCAL_NETWORK.md)
-- [Publicar na internet](docs/DEPLOYMENT.md)
-- [Pronto para usar? O que falta](docs/LAUNCH_READINESS.md)
-- [Auditoria de dezembro de 2026](docs/AUDIT.md)
-- [Decisões](docs/DECISIONS.md)
-- [Produto](docs/PRODUCT_BRIEF.md)
+O índice está em [docs/README.md](docs/README.md). Para mudar o jogo, comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que mudou em cada versão está em [CHANGELOG.md](CHANGELOG.md).

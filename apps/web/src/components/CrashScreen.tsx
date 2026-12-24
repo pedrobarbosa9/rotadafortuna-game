@@ -19,7 +19,7 @@ export class CrashScreen extends Component<{ children: ReactNode }, { hasCrashed
 
   override render(): ReactNode {
     if (!this.state.hasCrashed) return this.props.children;
-    const isInRoom = window.location.pathname.startsWith('/sala/');
+    const isInRoom = window.location.hash.startsWith('#/sala/');
     return (
       <main className="grid min-h-dvh place-items-center bg-ouro p-5 text-tinta">
         <div role="alert" className="sobre-papel w-full max-w-md rounded-xl border-2 border-tinta bg-papel p-5">

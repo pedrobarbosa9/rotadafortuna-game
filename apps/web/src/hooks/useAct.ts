@@ -7,6 +7,7 @@ import { useAsync } from './useAsync';
 export function useAct(): { locked: boolean; send: (action: GameAction) => void } {
   const { pending, run } = useAsync();
   const busy = useClient((state) => state.scene.busy);
-  const online = useClient((state) => state.connection === 'online');
+  // Uma partida só deste navegador não depende do servidor.
+  const online = useClient((state) => state.connection === 'online' || state.local !== null);
   return { locked: pending || busy || !online, send: (action) => run(() => act(action)) };
 }

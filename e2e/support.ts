@@ -8,6 +8,11 @@ export async function nextDice(...faces: number[]): Promise<void> {
   await fetch(`${control}/dados?faces=${faces.join(',')}`);
 }
 
+/** Avisos fora da tela que o servidor teria mandado, na ordem. */
+export async function sentNotices(): Promise<{ endpoint: string; kind: string }[]> {
+  return (await fetch(`${control}/avisos`)).json() as Promise<{ endpoint: string; kind: string }[]>;
+}
+
 export async function restartServer(): Promise<void> {
   await fetch(`${control}/reiniciar`);
 }
@@ -18,6 +23,8 @@ export async function setIdleGrace(ms: number): Promise<void> {
 }
 
 interface Scenario {
+  /** A ordem de jogada, por apelido. A primeira pessoa passa a ser a da vez. */
+  order?: string[];
   players?: Record<string, { cash?: number; position?: number; jailed?: boolean }>;
   properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
   nextCard?: string;
@@ -45,6 +52,12 @@ export class Player {
     await this.button(name).click({ timeout: 15_000 });
     await this.page.waitForTimeout(400);
     await this.button('Confirmar?').click();
+  }
+
+  /** Abandona a partida pelo botão da sala, confirmando na janela. */
+  async abandon(): Promise<void> {
+    await this.button('Abandonar').click();
+    await this.page.getByRole('dialog').getByRole('button', { name: 'Abandonar', exact: true }).click();
   }
 
   async endTurn(): Promise<void> {

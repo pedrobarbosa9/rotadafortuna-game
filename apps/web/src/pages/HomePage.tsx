@@ -1,17 +1,22 @@
-import { RULESETS } from '@rota/game-engine';
-import { BRAND, NAME_MAX_LENGTH, formatMoney } from '@rota/shared';
+import { CLASSIC, DEFAULT_SETTINGS, createRuleset } from '@rota/game-engine';
+import { BRAND, NAME_MAX_LENGTH, ROOM_PASSWORD, formatMoney } from '@rota/shared';
+import { Film, GraduationCap } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Logo } from '../components/art/Logo';
+import { PasswordField } from '../components/PasswordField';
 import { PrivacyNote } from '../components/PrivacyNote';
 import { HelpButton } from '../features/help/HelpButton';
+import { PreferencesButton } from '../features/preferences/PreferencesButton';
 import { PosterBoard } from '../features/home/PosterBoard';
+import { RulesPicker } from '../features/home/RulesPicker';
 import { useAsync } from '../hooks/useAsync';
-import { navigate, roomPath } from '../hooks/useRoute';
-import { createRoom, joinRoom } from '../services/client';
+import { LESSON_PATH, REPLAY_PATH, navigate, roomPath } from '../hooks/useRoute';
+import { RequestError, createRoom, joinRoom } from '../services/client';
 import { lastName } from '../services/sessionStorage';
 import { toast, useClient } from '../services/store';
 
-const { economy } = RULESETS.tradicional;
+const CLASSIC_RULESET = createRuleset(CLASSIC.rules);
+const { economy } = CLASSIC_RULESET;
 
 const STEPS = [
   {
@@ -36,6 +41,9 @@ export function HomePage() {
   const online = useClient((state) => state.connection === 'online');
   const [name, setName] = useState(lastName);
   const [code, setCode] = useState('');
+  const [hasPassword, setHasPassword] = useState(false);
+  const [password, setPassword] = useState('');
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const { pending, run } = useAsync();
   const locked = pending || !online;
 
@@ -45,12 +53,29 @@ export function HomePage() {
     document.getElementById('apelido')?.focus();
     return true;
   };
-  const create = (): void => {
-    if (!needsName()) run(async () => navigate(roomPath(await createRoom(name))));
+  const needsPassword = (): boolean => {
+    if (!hasPassword || password.length >= ROOM_PASSWORD.min) return false;
+    toast(`Escolha uma senha com pelo menos ${ROOM_PASSWORD.min} caracteres, ou desmarque a opção.`, 'error');
+    document.getElementById('senha-nova')?.focus();
+    return true;
+  };
+  const create = (event: FormEvent): void => {
+    event.preventDefault();
+    if (needsName() || needsPassword()) return;
+    run(async () => navigate(roomPath(await createRoom({ name, settings, ...(hasPassword ? { password } : {}) }))));
   };
   const join = (event: FormEvent): void => {
     event.preventDefault();
-    if (!needsName()) run(async () => navigate(roomPath(await joinRoom(code, name))));
+    if (needsName()) return;
+    run(async () => {
+      try {
+        navigate(roomPath(await joinRoom({ code, name })));
+      } catch (error) {
+        // A página da sala é a que tem o campo da senha.
+        if (!(error instanceof RequestError) || error.code !== 'PASSWORD_REQUIRED') throw error;
+        navigate(roomPath(code.toUpperCase().replace(/[^A-Z0-9]/g, '')));
+      }
+    });
   };
 
   return (
@@ -69,26 +94,44 @@ export function HomePage() {
           </p>
 
           <div className="sobre-papel mt-5 w-full sm:mt-7 max-w-md rounded-xl border-2 border-tinta bg-papel p-5">
-            <label htmlFor="apelido" className="font-bold">
-              Seu apelido
-            </label>
-            <input
-              id="apelido"
-              className="campo mt-1.5"
-              value={name}
-              maxLength={NAME_MAX_LENGTH}
-              autoComplete="nickname"
-              placeholder="Como a mesa vai chamar você"
-              onChange={(event) => setName(event.target.value)}
-            />
-            <button
-              type="button"
-              className="botao botao-ouro mt-4 min-h-13 w-full text-lg"
-              disabled={locked}
-              onClick={create}
-            >
-              Criar partida
-            </button>
+            <form onSubmit={create}>
+              <label htmlFor="apelido" className="font-bold">
+                Seu apelido
+              </label>
+              <input
+                id="apelido"
+                className="campo mt-1.5"
+                value={name}
+                maxLength={NAME_MAX_LENGTH}
+                autoComplete="nickname"
+                placeholder="Como a mesa vai chamar você"
+                onChange={(event) => setName(event.target.value)}
+              />
+              <RulesPicker settings={settings} onChange={setSettings} />
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-tinta"
+                  checked={hasPassword}
+                  onChange={(event) => setHasPassword(event.target.checked)}
+                />
+                Exigir senha para entrar
+              </label>
+              {hasPassword && (
+                <div className="mb-1">
+                  <label htmlFor="senha-nova" className="text-sm font-bold">
+                    Senha da sala
+                  </label>
+                  <PasswordField id="senha-nova" value={password} onChange={setPassword} isNew describedBy="senha-nova-ajuda" />
+                  <p id="senha-nova-ajuda" className="mt-1.5 text-sm leading-snug text-tinta-media">
+                    Vale junto com o código. Conte a senha só a quem você convidar.
+                  </p>
+                </div>
+              )}
+              <button type="submit" className="botao botao-ouro mt-2 min-h-13 w-full text-lg" disabled={locked}>
+                Criar partida
+              </button>
+            </form>
             <form onSubmit={join} className="mt-5 border-t-2 border-papel-sombra pt-4">
               <label htmlFor="codigo" className="font-bold">
                 Recebeu um convite?
@@ -131,7 +174,18 @@ export function HomePage() {
               </li>
             ))}
           </ol>
-          <HelpButton economy={economy} className="botao botao-mesa mt-6" label="Ver as regras" />
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button type="button" className="botao botao-ouro" onClick={() => navigate(LESSON_PATH)}>
+              <GraduationCap className="size-5" aria-hidden="true" />
+              Aprender jogando
+            </button>
+            <HelpButton ruleset={CLASSIC_RULESET} className="botao botao-mesa" label="Ver as regras" />
+            <button type="button" className="botao botao-mesa" onClick={() => navigate(REPLAY_PATH)}>
+              <Film className="size-4" aria-hidden="true" />
+              Rever uma partida
+            </button>
+            <PreferencesButton className="botao botao-mesa" />
+          </div>
           <p className="mt-10 text-sm text-nevoa">
             {BRAND.name}, versão {BRAND.version}. Créditos, empresas e personagens são fictícios.
           </p>

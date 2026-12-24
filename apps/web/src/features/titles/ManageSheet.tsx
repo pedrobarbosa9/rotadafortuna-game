@@ -1,8 +1,10 @@
 import {
+  HOTEL_LEVEL,
   buildingSaleValue,
   getPropertyActions,
   getTitle,
   isBlockedByBuildings,
+  levelAfterBuilding,
   mortgageValue,
   ownsGroup,
   propertiesOf,
@@ -19,6 +21,7 @@ import { Modal } from '../../components/Modal';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
 import { CompanyIcon } from '../board/spaceIcons';
+import { TopicHelp } from '../help/TopicHelp';
 import { Portfolio } from './Portfolio';
 
 export type Task = 'all' | 'build' | 'sell' | 'mortgage' | 'redeem';
@@ -42,11 +45,11 @@ const TASKS: Record<Exclude<Task, 'all'>, { label: string; empty: string; list: 
       propertiesOf(game, myId).flatMap((id): Offer[] => {
         const title = getTitle(id);
         const { level } = game.properties[id]!;
-        if (title.kind !== 'LAND' || level === 5 || !ownsGroup(game, myId, title.groupId)) return [];
+        if (title.kind !== 'LAND' || level === HOTEL_LEVEL || !ownsGroup(game, myId, title.groupId)) return [];
         return [
           {
             id,
-            verb: level === 4 ? 'Hotel' : 'Casa',
+            verb: levelAfterBuilding(game.ruleset.economy, level) === HOTEL_LEVEL ? 'Hotel' : 'Casa',
             value: title.buildCost,
             isIncome: false,
             action: { type: 'BUILD', propertyId: id },
@@ -66,7 +69,7 @@ const TASKS: Record<Exclude<Task, 'all'>, { label: string; empty: string; list: 
         return [
           {
             id,
-            verb: level === 5 ? 'Vender hotel' : 'Vender casa',
+            verb: level === HOTEL_LEVEL ? 'Vender hotel' : 'Vender casa',
             value: buildingSaleValue(game, title),
             isIncome: true,
             action: { type: 'SELL_BUILDING', propertyId: id },
@@ -134,7 +137,10 @@ export function ManageSheet({ initialTask = 'all', onSelect, onClose }: ManageSh
       isTable
       header={
         <div className="sticky top-0 z-10 bg-mesa px-4 pt-3.5 pb-2.5">
-          <h2 className="pr-14 text-xl leading-tight font-extrabold">Meus títulos</h2>
+          <div className="flex items-center gap-1 pr-14">
+            <h2 className="text-xl leading-tight font-extrabold">Meus títulos</h2>
+            <TopicHelp topic="gestao" className="-my-2" />
+          </div>
           <p className="text-sm text-nevoa">
             Em caixa <span className="dinheiro text-base text-papel">{formatMoney(me.cash)}</span>
           </p>

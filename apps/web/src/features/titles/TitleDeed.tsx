@@ -8,6 +8,7 @@ import {
   hasActiveMonopoly,
   mortgageValue,
   redeemCost,
+  rentTable,
 } from '@rota/game-engine';
 import { formatMoney, type CompanyTitle, type GameView, type LandTitle, type PropertyId } from '@rota/shared';
 import { buildingLabel } from '../../components/art/Buildings';
@@ -15,7 +16,8 @@ import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
 import { CompanyIcon } from '../board/spaceIcons';
-import { FULL_GROUP, RENT_LEVELS } from './rentReason';
+import { TopicHelp } from '../help/TopicHelp';
+import { FULL_GROUP, rentLevelLabel } from './rentReason';
 
 const capitalize = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
 
@@ -29,18 +31,17 @@ function landRows(state: GameView, title: LandTitle): Row[] {
   const { ownerId, level, mortgaged } = state.properties[title.id]!;
   const charging = ownerId !== null && !mortgaged;
   const monopoly = charging && hasActiveMonopoly(state, ownerId, title.groupId);
-  const [base, ...built] = title.rents;
+  const { basic, fullGroup, built } = rentTable(title, state.ruleset.economy);
+  const doubles = fullGroup > basic;
   return [
-    { label: 'Aluguel básico', value: formatMoney(base), current: charging && level === 0 && !monopoly },
-    {
-      label: capitalize(FULL_GROUP),
-      value: formatMoney(base * state.ruleset.economy.monopolyRentMultiplier),
-      current: charging && level === 0 && monopoly,
-    },
-    ...built.map((rent, i) => ({
-      label: capitalize(RENT_LEVELS[i]!),
-      value: formatMoney(rent),
-      current: charging && level === i + 1,
+    { label: 'Aluguel básico', value: formatMoney(basic), current: charging && level === 0 && !(doubles && monopoly) },
+    ...(doubles
+      ? [{ label: capitalize(FULL_GROUP), value: formatMoney(fullGroup), current: charging && level === 0 && monopoly }]
+      : []),
+    ...built.map((item) => ({
+      label: capitalize(rentLevelLabel(item.level)),
+      value: formatMoney(item.rent),
+      current: charging && level === item.level,
     })),
   ];
 }
@@ -119,9 +120,10 @@ export function TitleDeed({
                 'Sem dono'
               )}
             </p>
-            <p className="text-sm font-semibold text-tinta-media">
+            <p className="flex items-center gap-1 text-sm font-semibold text-tinta-media">
               {title.kind === 'LAND' ? `Grupo ${getGroup(title.groupId).name}` : 'Empresa'}
               {title.kind === 'LAND' && owner ? `, ${buildingLabel(property.level)}` : ''}
+              <TopicHelp topic="escritura" className="-my-2 -mr-2" />
             </p>
           </div>
         )}

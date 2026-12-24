@@ -10,12 +10,12 @@ import {
   groupHasBuildings,
   hotelsOf,
   housesOf,
+  levelAfterBuilding,
+  levelAfterSale,
   ownsGroup,
 } from '../core/selectors';
 import { findTitle, landsOfGroup } from '../data/titles';
 import { checkCanInvest, checkCanRaiseFunds } from './permissions';
-
-const HOUSES_PER_HOTEL = HOTEL_LEVEL - 1;
 
 function findOwnLand(state: GameView, playerId: PlayerId, propertyId: PropertyId): LandTitle | RuleError {
   const title = findTitle(propertyId);
@@ -50,7 +50,7 @@ export function checkBuild(state: GameView, playerId: PlayerId, propertyId: Prop
     return new RuleError('UNEVEN', 'Construa por igual: há terrenos do grupo com menos construções.');
   }
 
-  const buildsHotel = level === HOUSES_PER_HOTEL;
+  const buildsHotel = levelAfterBuilding(state.ruleset.economy, level) === HOTEL_LEVEL;
   if (buildsHotel && state.bank.hotels < 1) {
     return new RuleError('NO_STOCK', 'O banco está sem hotéis no estoque.');
   }
@@ -74,10 +74,11 @@ export function checkSellBuilding(state: GameView, playerId: PlayerId, propertyI
   if (level < Math.max(...levelsOfGroup(state, land.groupId))) {
     return new RuleError('UNEVEN', 'Venda por igual: há terrenos do grupo com mais construções.');
   }
-  if (level === HOTEL_LEVEL && state.bank.houses < HOUSES_PER_HOTEL) {
+  const { housesPerHotel } = state.ruleset.economy;
+  if (level === HOTEL_LEVEL && state.bank.houses < housesPerHotel) {
     return new RuleError(
       'NO_STOCK',
-      'O banco não tem 4 casas para trocar pelo hotel. Você ainda pode vender tudo do grupo de uma vez.',
+      `O banco não tem ${housesPerHotel} casas para trocar pelo hotel. Você ainda pode vender tudo do grupo de uma vez.`,
     );
   }
   return null;
@@ -115,7 +116,7 @@ function setLevel(draft: Draft, propertyId: PropertyId, level: number): void {
 export function build(draft: Draft, playerId: PlayerId, propertyId: PropertyId): void {
   assertAllowed(checkBuild(draft.state, playerId, propertyId));
   const land = findTitle(propertyId) as LandTitle;
-  const level = getProperty(draft.state, propertyId).level + 1;
+  const level = levelAfterBuilding(draft.state.ruleset.economy, getProperty(draft.state, propertyId).level);
   draft.emit({ type: 'BUILT', playerId, propertyId, level });
   draft.transfer(playerId, 'BANK', land.buildCost, 'BUILD', propertyId);
   setLevel(draft, propertyId, level);
@@ -125,7 +126,7 @@ export function build(draft: Draft, playerId: PlayerId, propertyId: PropertyId):
 export function sellBuilding(draft: Draft, playerId: PlayerId, propertyId: PropertyId): void {
   assertAllowed(checkSellBuilding(draft.state, playerId, propertyId));
   const land = findTitle(propertyId) as LandTitle;
-  const level = getProperty(draft.state, propertyId).level - 1;
+  const level = levelAfterSale(draft.state.ruleset.economy, getProperty(draft.state, propertyId).level);
   draft.emit({ type: 'BUILDING_SOLD', playerId, propertyId, level });
   setLevel(draft, propertyId, level);
   draft.transfer('BANK', playerId, buildingSaleValue(draft.state, land), 'BUILDING_SALE', propertyId);

@@ -1,11 +1,12 @@
 import {
-  RULESETS,
   actingPlayerId,
   applyAction,
   applySystemAction,
   createGame,
+  createRuleset,
   deadlineOf,
   findInvariantViolations,
+  recordDraws,
   toPublicState,
   type EngineContext,
   type EngineResult,
@@ -14,20 +15,26 @@ import {
 } from '@rota/game-engine';
 import {
   STEP_CHECKED_ACTIONS,
+  type GameAction,
   type GameCommand,
   type GameEvent,
   type GameSnapshot,
   type GameState,
   type PlayerId,
+  type Replay,
+  type ReplayStep,
   type Timer,
 } from '@rota/shared';
-import { commandKey, type RoomRepository } from '../database/roomRepository';
+import { commandKey, type RoomRepository, type VersionedStep } from '../database/roomRepository';
 import type { Broadcaster } from '../rooms/broadcaster';
 import { RECENT_EVENTS, type Room } from '../rooms/room';
 import type { ClockWatch } from '../services/clockWatch';
 import { AppError } from '../services/errors';
 import { newId } from '../services/identity';
 import { logError } from '../services/log';
+import type { Metrics } from '../services/metrics';
+import type { TableNotices } from './tableNotices';
+import { BotPlayer } from './botPlayer';
 
 const MINUTE_MS = 60_000;
 const HISTORY_PAGE = 80;
@@ -36,42 +43,76 @@ const DEADLINE_MARGIN_MS = 10;
 /** Um relógio que não pôde ser gravado é tentado de novo: sem isso a partida ficaria parada nele. */
 const CLOCK_RETRY_MS = 1_500;
 
+/** O resultado das regras e, junto, como repeti-lo. */
+interface Transition extends EngineResult {
+  steps: VersionedStep[];
+}
+
+type StepAuthor = { by: PlayerId; action: GameAction } | { by: null; action: SystemAction };
+
 /**
  * Liga o mecanismo de regras ao mundo: relógio, aleatoriedade, gravação e transmissão.
  * Todos os métodos públicos supõem que quem chama está na fila da sala.
  */
 export class GameService {
+  private readonly bots: BotPlayer;
+
   constructor(
     private readonly repository: RoomRepository,
     private readonly broadcaster: Broadcaster,
     private readonly rng: Rng,
     private readonly idleGraceMs: number,
     private readonly clock: ClockWatch,
-  ) {}
+    private readonly metrics: Metrics,
+    private readonly notices: TableNotices,
+    botPace: number,
+  ) {
+    this.bots = new BotPlayer(rng, botPace, (room, { playerId, action }) =>
+      this.act(room, playerId, { gameId: room.game!.id, requestId: newId(), expectedStep: room.game!.step, action }),
+    );
+  }
 
-  private context(): EngineContext {
-    return { rng: this.rng, now: Date.now() };
+  /** Executa as regras com a hora e o sorteio de verdade, e anota os dois. */
+  private transition(state: GameState, author: StepAuthor): Transition {
+    const { rng, draws } = recordDraws(this.rng);
+    const context: EngineContext = { rng, now: Date.now() };
+    const result =
+      author.by === null ? applySystemAction(state, author.action, context) : applyAction(state, author.by, author.action, context);
+    // Com a partida terminada, as regras devolvem o mesmo estado: não há passo a guardar.
+    if (result.state === state) return { ...result, steps: [] };
+    const step = { ...author, at: context.now, draws } as ReplayStep;
+    return { ...result, steps: [{ version: result.state.version, step }] };
   }
 
   async start(room: Room): Promise<void> {
-    const { timeLimitMinutes, rulesetId } = room.settings;
-    const { state, events } = createGame(
-      {
-        id: newId(),
-        ruleset: RULESETS[rulesetId],
-        timeLimitMs: timeLimitMinutes === null ? null : timeLimitMinutes * MINUTE_MS,
-        players: room.present.map(({ id, name, color, pawn }) => ({ id, name, color, pawn })),
-      },
-      this.context(),
-    );
-    await this.repository.createGame(room.id, state, events);
+    const { timeLimitMinutes, rules } = room.settings;
+    const { rng, draws } = recordDraws(this.rng);
+    const now = Date.now();
+    const timeLimitMs = timeLimitMinutes === null ? null : timeLimitMinutes * MINUTE_MS;
+    const players = room.present.map(({ id, name, color, pawn }) => ({ id, name, color, pawn }));
+    const { state, events } = createGame({ id: newId(), ruleset: createRuleset(rules), timeLimitMs, players }, { rng, now });
+    await this.repository.createGame(room.id, state, events, { rules, timeLimitMs, players, at: now, draws });
     room.status = 'PLAYING';
     room.processedCommands = new Set();
     room.recentEvents = [];
     room.highlights = null;
     room.needsReconciliation = false;
+    room.pausedAt = null;
     for (const member of room.members) member.waitedMs = 0;
+    room.botFailures = 0;
+    room.botOffers = new Map();
     this.publish(room, state, events);
+  }
+
+  /** Anota no histórico que um bot assumiu ou devolveu um lugar. Se não der para gravar, a troca vale do mesmo jeito. */
+  async noteBotControl(room: Room, playerId: PlayerId, isOn: boolean): Promise<void> {
+    if (room.status !== 'PLAYING' || room.game?.players[playerId]?.status !== 'ACTIVE') return;
+    try {
+      await this.reconcileIfNeeded(room);
+      await this.applySystem(room, { type: 'BOT_CONTROL', playerId, isOn });
+    } catch (error) {
+      logError('bot', error, room.logContext);
+    }
   }
 
   async act(room: Room, playerId: PlayerId, command: GameCommand): Promise<void> {
@@ -84,8 +125,10 @@ export class GameService {
     if (STEP_CHECKED_ACTIONS.has(command.action.type) && command.expectedStep !== game.step) {
       throw new AppError('STALE_STEP', 'A partida avançou enquanto você clicava. Confira a mesa e tente de novo.');
     }
-    const result = applyAction(game, playerId, command.action, this.context());
-    await this.commit(room, result, { playerId, requestId: command.requestId });
+    await this.metrics.action(command.action.type, () => {
+      const transition = this.transition(game, { by: playerId, action: command.action });
+      return this.commit(room, transition, { playerId, requestId: command.requestId });
+    });
   }
 
   async abandon(room: Room, playerId: PlayerId): Promise<void> {
@@ -109,7 +152,7 @@ export class GameService {
   private async matchPresence(room: Room): Promise<void> {
     await this.reconcileIfNeeded(room);
     if (!room.game || room.status !== 'PLAYING') return;
-    const synced = this.withTimers(room, { state: room.game, events: [] });
+    const synced = this.withTimers(room, { state: room.game, events: [], steps: [] });
     if (synced.state !== room.game) await this.commit(room, synced, null);
     else this.schedule(room);
   }
@@ -123,11 +166,14 @@ export class GameService {
   /**
    * A partir de quando a mesa pode seguir sem a pessoa conectada que precisa agir. Só o que ela mesma faz zera a
    * conta, e a espera soma de um turno para o outro: no modo com tempo o jogo conclui o turno sozinho, e quem
-   * deixou o aparelho ligado e saiu custaria um prazo inteiro por rodada até o fim.
+   * deixou o aparelho ligado e saiu custaria um prazo inteiro por rodada até o fim. Null também na mesa que escolheu
+   * esperar por quem está parado.
    */
   idleAt(room: Room): number | null {
-    const { waiting } = room;
+    const { waiting, settings } = room;
     if (!waiting || !room.isConnected(waiting.playerId)) return null;
+    // Com relógio, sempre: do contrário uma pessoa parada gastaria o tempo da mesa inteira.
+    if (settings.timeLimitMinutes === null && !settings.rules.skipsIdle) return null;
     return waiting.since + Math.max(0, this.idleGraceMs - room.findMember(waiting.playerId)!.waitedMs);
   }
 
@@ -154,6 +200,16 @@ export class GameService {
     return room.game ? this.repository.eventsBefore(room.game.id, beforeSeq, HISTORY_PAGE) : [];
   }
 
+  /** Antes do fim, os sorteios diriam a ordem das cartas que ainda vão sair. */
+  async replay(room: Room): Promise<Replay> {
+    if (room.game?.phase !== 'GAME_OVER') {
+      throw new AppError('NOT_ALLOWED', 'O replay fica pronto quando a partida termina.');
+    }
+    const replay = await this.repository.readReplay(room.game.id);
+    if (!replay) throw new AppError('NOT_ALLOWED', 'Esta partida começou em uma versão do jogo que ainda não guardava o replay.');
+    return replay;
+  }
+
   private requireGame(room: Room, gameId: string): GameState {
     if (!room.game || room.game.id !== gameId) {
       throw new AppError('NOT_ALLOWED', 'Essa partida não está em andamento nesta sala.');
@@ -162,24 +218,26 @@ export class GameService {
   }
 
   private async applySystem(room: Room, action: SystemAction): Promise<void> {
-    if (!room.game) return;
-    await this.commit(room, applySystemAction(room.game, action, this.context()), null);
+    const { game } = room;
+    if (!game) return;
+    await this.metrics.action(action.type, () => this.commit(room, this.transition(game, { by: null, action }), null));
   }
 
   /** Grava primeiro, publica depois: ninguém vê uma jogada que o banco não confirmou. */
   private async commit(
     room: Room,
-    result: EngineResult,
+    transition: Transition,
     command: { playerId: PlayerId; requestId: string } | null,
   ): Promise<void> {
-    const { state, events } = this.withTimers(room, result);
+    const { state, events, steps } = this.withTimers(room, transition);
+    if (steps[0] && room.pausedAt !== null) steps[0].step.pausedAt = room.pausedAt;
     const problems = findInvariantViolations(state);
     if (problems.length > 0) {
       throw new Error(`Transição recusada na partida ${state.id}: ${problems.join('; ')}`);
     }
     const key = command && commandKey(command.playerId, command.requestId);
     try {
-      await this.repository.saveTransition(room.id, room.game!.version, state, events, command);
+      await this.metrics.commit(() => this.repository.saveTransition(room.id, room.game!.version, state, events, command, steps));
     } catch (error) {
       // Um erro não garante que nada foi gravado: a confirmação pode ter se perdido no caminho.
       room.needsReconciliation = true;
@@ -187,6 +245,7 @@ export class GameService {
       if (key && room.processedCommands.has(key)) return;
       throw error;
     }
+    room.pausedAt = null;
     if (key) room.processedCommands.add(key);
     await this.prepareHighlights(room, state);
     this.publish(room, state, events, command?.playerId);
@@ -202,7 +261,7 @@ export class GameService {
     try {
       room.highlights = await this.repository.highlights(state.id);
     } catch (error) {
-      logError('destaques', error, { room: room.id, game: state.id });
+      logError('destaques', error, room.logContext);
     }
   }
 
@@ -217,6 +276,7 @@ export class GameService {
     if (state.version !== version) {
       const recent = await this.repository.eventsBefore(id, state.eventSeq + 1, RECENT_EVENTS);
       room.processedCommands = commands;
+      room.pausedAt = null;
       await this.prepareHighlights(room, state);
       this.publish(
         room,
@@ -229,13 +289,16 @@ export class GameService {
 
   private publish(room: Room, state: GameState, events: GameEvent[], actorId: PlayerId | null = null): void {
     const finished = state.phase === 'GAME_OVER' && room.status !== 'FINISHED';
+    const before = room.game?.id === state.id ? room.game : null;
     room.game = state;
     room.recentEvents = [...room.recentEvents, ...events].slice(-RECENT_EVENTS);
     room.lastActivityAt = Date.now();
     this.trackWaiting(room, actorId);
+    this.bots.noteScene(room, events);
     if (finished) room.status = 'FINISHED';
     this.broadcaster.gameChanged(room, events);
     if (finished) this.broadcaster.roomChanged(room);
+    this.notices.gameChanged(room, before, events);
     this.schedule(room);
   }
 
@@ -243,23 +306,25 @@ export class GameService {
    * O relógio da partida e o prazo da decisão só correm enquanto quem precisa decidir está presente. O do leilão
    * corre enquanto houver alguém conectado, porque não dar lance nunca prejudica o ausente.
    */
-  private withTimers(room: Room, result: EngineResult): EngineResult {
-    const { state, events } = result;
+  private withTimers(room: Room, transition: Transition): Transition {
+    const { state, events, steps } = transition;
     const anyone = room.connected.length > 0;
     const acting = actingPlayerId(state);
-    const clockRunning = anyone && (acting === null || room.isConnected(acting));
+    const clockRunning = anyone && (acting === null || room.canAct(acting));
     const isOff = (timer: Timer | undefined | null, running: boolean): boolean =>
       Boolean(timer) && (timer!.runningSince !== null) !== running;
     if (!isOff(state.clock, clockRunning) && !isOff(state.turnTimer, clockRunning) && !isOff(state.auction?.timer, anyone)) {
-      return result;
+      return transition;
     }
 
-    const synced = applySystemAction(state, { type: 'SET_TIMERS', clockRunning, auctionRunning: anyone }, this.context());
-    return { state: synced.state, events: [...events, ...synced.events] };
+    const synced = this.transition(state, { by: null, action: { type: 'SET_TIMERS', clockRunning, auctionRunning: anyone } });
+    return { state: synced.state, events: [...events, ...synced.events], steps: [...steps, ...synced.steps] };
   }
 
   private schedule(room: Room): void {
     room.clockFailure = null;
+    this.bots.schedule(room);
+    this.notices.schedule(room);
     const deadline = this.nextDeadline(room);
     this.arm(room, deadline === null ? null : Math.max(0, deadline - Date.now()) + DEADLINE_MARGIN_MS);
   }
@@ -277,8 +342,9 @@ export class GameService {
 
   /** Com o banco fora do ar por horas, cada sala registraria milhares de falhas iguais: vai para o log só a primeira. */
   private retryClock(room: Room, error: unknown): void {
+    this.metrics.clockRetries.inc();
     const failure = String(error);
-    if (failure !== room.clockFailure) logError('relógio', error, { room: room.id, game: room.game?.id });
+    if (failure !== room.clockFailure) logError('relógio', error, room.logContext);
     room.clockFailure = failure;
     this.arm(room, CLOCK_RETRY_MS);
   }

@@ -2,7 +2,7 @@ import { getTitle } from '@rota/game-engine';
 import { formatMoney } from '@rota/shared';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
-import { useGame, useMyId } from '../../hooks/useGame';
+import { useGame, useIsReplay, useMyId } from '../../hooks/useGame';
 import { setScene, useClient } from '../../services/store';
 
 /** Resumo do que aconteceu com os bens de quem saiu. */
@@ -10,7 +10,9 @@ export function EliminationNotice() {
   const game = useGame();
   const myId = useMyId();
   const event = useClient((state) => state.scene.elimination);
-  if (!event) return null;
+  // No replay, uma janela a fechar interromperia a cena: o resumo da mesa já conta o que houve.
+  const isReplay = useIsReplay();
+  if (!event || isReplay) return null;
 
   const player = game.players[event.playerId]!;
   const isMe = event.playerId === myId;

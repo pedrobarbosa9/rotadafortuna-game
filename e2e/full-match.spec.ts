@@ -35,7 +35,7 @@ test('partida completa com quatro participantes, do início à vitória', async 
     const context = page.context();
     await page.close();
     const next = new Player(name, await context.newPage());
-    await next.page.goto(`/sala/${table.code}`);
+    await next.page.goto(`/#/sala/${table.code}`);
     await next.page.getByRole('button', { name: `Voltar como ${name}` }).click();
     watch(next);
     players[index] = next;

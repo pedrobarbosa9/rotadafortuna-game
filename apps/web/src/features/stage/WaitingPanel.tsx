@@ -1,10 +1,11 @@
 import { actingPlayerId, getTitle } from '@rota/game-engine';
 import { formatMoney, type PublicGameState } from '@rota/shared';
+import { Bot } from 'lucide-react';
 import { ConfirmTap } from '../../components/ConfirmTap';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useServerNow } from '../../hooks/useNow';
-import { removeAbsent } from '../../services/client';
+import { letBotPlay, removeAbsent } from '../../services/client';
 import { useClient } from '../../services/store';
 
 function activity(game: PublicGameState, name: string): string {
@@ -32,32 +33,50 @@ function CanSkip({ name }: { name: string }) {
   return `Vocês podem continuar esperando ou seguir em frente. Nesse caso, ${name} sai da partida de vez, e os bens voltam ao banco.`;
 }
 
-/** Quem caiu não é jogado por ninguém. Passado o prazo, a mesa pode decidir seguir sem a pessoa. */
+/**
+ * Passado o prazo, a mesa decide: esperar, deixar um bot no lugar ou seguir sem a pessoa. O bot vem primeiro porque tem
+ * volta. Na partida com tempo é o contrário: a hora de acabar já está marcada, e o lugar vazio atrasa quem ficou.
+ */
 export function AbsentNotice({ playerId, name }: { playerId: string; name: string }) {
   const removableAt = useClient(
     (state) => state.room?.players.find((player) => player.id === playerId)?.removableAt ?? null,
   );
+  const isTimed = useGame().clock !== null;
   const now = useServerNow(500);
   const { pending, run } = useAsync();
   if (removableAt === null) return null;
   const left = removableAt - now;
+  const skip = (
+    <ConfirmTap
+      key="seguir"
+      className={`botao botao-compacto ${isTimed ? 'botao-coral' : 'botao-papel'}`}
+      disabled={pending}
+      onConfirm={() => run(() => removeAbsent(playerId))}
+    >
+      Seguir sem {name}
+    </ConfirmTap>
+  );
+  const bot = (
+    <button
+      key="bot"
+      type="button"
+      className={`botao botao-compacto ${isTimed ? 'botao-papel' : 'botao-ouro'}`}
+      disabled={pending}
+      onClick={() => run(() => letBotPlay(playerId))}
+    >
+      <Bot className="size-4" aria-hidden="true" />
+      Deixar um bot jogar
+    </button>
+  );
   return (
     <div className="sobre-papel w-full max-w-sm rounded-xl border-2 border-tinta bg-papel p-4 text-center text-tinta">
       <p className="font-bold">{name} está sem conexão</p>
       <p className="mt-1 text-sm leading-snug text-tinta-media">
         {left > 0
-          ? `O lugar fica guardado. Em ${clock(left)} vocês poderão seguir sem essa pessoa.`
-          : <CanSkip name={name} />}
+          ? `O lugar fica guardado. Em ${clock(left)} vocês poderão pôr um bot no lugar ou seguir sem essa pessoa.`
+          : `Vocês podem continuar esperando. Um bot joga por ${name} até a volta. Seguindo sem, ${name} sai da partida de vez, e os bens voltam ao banco.`}
       </p>
-      {left <= 0 && (
-        <ConfirmTap
-          className="botao botao-coral botao-compacto mt-3"
-          disabled={pending}
-          onConfirm={() => run(() => removeAbsent(playerId))}
-        >
-          Seguir sem {name}
-        </ConfirmTap>
-      )}
+      {left <= 0 && <div className="mt-3 flex flex-wrap justify-center gap-2">{isTimed ? [skip, bot] : [bot, skip]}</div>}
     </div>
   );
 }
@@ -87,13 +106,23 @@ export function WaitingPanel() {
   const myId = useMyId();
   const actingId = actingPlayerId(game);
   const acting = actingId ? game.players[actingId] : undefined;
-  const isAbsent = useClient(
-    (state) => state.room?.players.find((player) => player.id === actingId)?.connected === false,
-  );
+  const seat = useClient((state) => state.room?.players.find((player) => player.id === actingId));
   const idleAt = useClient((state) => state.idleAt);
   const now = useServerNow(1_000);
+  const isWatching = useClient((state) => state.watching !== null);
   if (!acting) return null;
-  if (isAbsent) return <AbsentNotice playerId={acting.id} name={acting.name} />;
+  const isAway = seat !== undefined && !seat.connected && !seat.playedByBot;
+  if (isWatching) {
+    return (
+      <div className="text-center">
+        <p className="text-lg font-semibold">{activity(game, acting.name)}</p>
+        <p className="mt-1 text-sm text-white/85">
+          {isAway ? `${acting.name} está sem conexão. Quem joga decide quanto esperar.` : 'Você está assistindo.'}
+        </p>
+      </div>
+    );
+  }
+  if (isAway) return <AbsentNotice playerId={acting.id} name={acting.name} />;
   if (idleAt !== null && now >= idleAt) return <IdleNotice playerId={acting.id} name={acting.name} />;
   return (
     <div className="text-center">

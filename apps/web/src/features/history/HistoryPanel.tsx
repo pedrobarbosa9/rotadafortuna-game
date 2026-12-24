@@ -11,7 +11,8 @@ const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '
 
 /** Histórico em tempo real. Acompanha o fim da lista, a menos que a pessoa tenha rolado para ler. */
 export function HistoryPanel({ className = '' }: { className?: string }) {
-  const { players } = useGame();
+  const game = useGame();
+  const { players } = game;
   const history = useClient((state) => state.history);
   const list = useRef<HTMLOListElement>(null);
   const followsEnd = useRef(true);
@@ -23,7 +24,9 @@ export function HistoryPanel({ className = '' }: { className?: string }) {
     if (element && followsEnd.current) element.scrollTop = element.scrollHeight;
   }, [history]);
 
-  const hasOlder = !exhausted && (history[0]?.seq ?? 1) > 1;
+  // O resto do histórico mora no servidor, que não sabe de uma partida deste navegador.
+  const isLocal = useClient((state) => state.local !== null);
+  const hasOlder = !isLocal && !exhausted && (history[0]?.seq ?? 1) > 1;
   return (
     <ol
       ref={list}
@@ -47,7 +50,7 @@ export function HistoryPanel({ className = '' }: { className?: string }) {
         </li>
       )}
       {history.map((event) => {
-        const line = describeEvent(event, players);
+        const line = describeEvent(event, game);
         if (!line) return null;
         if (event.type === 'TURN_STARTED') {
           return (

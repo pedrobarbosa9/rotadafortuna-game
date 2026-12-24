@@ -1,4 +1,4 @@
-import type { GameEvent, GameState, LandTitle, Party, PlayerId, PropertyId, RulesetId, Trade, TradeSide } from '@rota/shared';
+import type { GameEvent, GameState, LandTitle, Party, PlayerId, PropertyId, TableRules, Trade, TradeSide } from '@rota/shared';
 import { BOARD } from '../src/data/board';
 import { CARDS } from '../src/data/cards';
 import { COMPANIES, LANDS, TITLES } from '../src/data/titles';
@@ -7,12 +7,10 @@ import { COMPANIES, LANDS, TITLES } from '../src/data/titles';
  * Juiz independente. Lê só os eventos de uma partida e refaz tudo a partir do texto de
  * docs/RULEBOOK.md: quem podia agir, quanto devia pagar, para onde ia o peão. De propósito, não
  * usa nenhuma função de regra do mecanismo, só as tabelas de preços, casas e cartas. Os números
- * abaixo foram copiados do livro. Se o código e o livro se separarem, é aqui que aparece.
+ * abaixo foram copiados do livro, e os que cada mesa escolhe chegam como o anfitrião os mandou, sem passar por
+ * `createRuleset`. Se o código e o livro se separarem, é aqui que aparece.
  */
 const BOOK = {
-  startingCash: 1_500_000,
-  salary: 100_000,
-  bail: 50_000,
   tax: 120_000,
   bonus: 80_000,
   jail: 10,
@@ -81,11 +79,11 @@ export class Referee {
   /** Situações raras que apareceram, para o teste saber se passou por elas. */
   readonly rarities: string[] = [];
 
-  constructor(private readonly rulesetId: RulesetId) {}
+  constructor(private readonly rules: TableRules) {}
 
   /** Começa de uma mesa montada pelo teste, no início de um turno. Copia a situação, sem consultar regra nenhuma. */
-  static at(state: GameState): Referee {
-    const judge = new Referee(state.ruleset.id);
+  static at(state: GameState, rules: TableRules): Referee {
+    const judge = new Referee(rules);
     judge.order = [...state.order];
     for (const id of state.order) {
       const { cash, position, status, jailed, jailAttempts, heldCards } = state.players[id]!;
@@ -186,7 +184,8 @@ export class Referee {
       return this.dice * title.feePerPoint * BOOK.companyMultipliers[count]!;
     }
     const isComplete = this.hasWholeGroup(title, owner!) && groupOf(title).every((land) => !this.deed(land.id).mortgaged);
-    return title.rents[level]! * (level === 0 && isComplete ? 2 : 1);
+    if (level === 5) return Math.floor((title.rents[5] * this.rules.hotelRentPercent) / 100);
+    return title.rents[level]! * (level === 0 && isComplete && this.rules.doublesFullGroupRent ? 2 : 1);
   }
 
   /** Seção 3: o que cada casa faz. */
@@ -278,13 +277,19 @@ export class Referee {
     if (this.houses < 0 || this.hotels < 0) this.fail(event, 'construções além do estoque');
   }
 
+  /** Seção 8: quantas vezes se construiu ali. O hotel é a construção seguinte à última casa. */
+  private built(id: PropertyId): number {
+    const { level } = this.deed(id);
+    return level === 5 ? this.rules.housesPerHotel + 1 : level;
+  }
+
   private levels(land: LandTitle): number[] {
-    return groupOf(land).map((item) => this.deed(item.id).level);
+    return groupOf(land).map((item) => this.built(item.id));
   }
 
   private salePrice(owner: PlayerId, groupId?: string): number {
     return LANDS.filter((land) => this.deed(land.id).owner === owner && (!groupId || land.groupId === groupId)).reduce(
-      (sum, land) => sum + this.deed(land.id).level * land.buildCost * 0.5,
+      (sum, land) => sum + this.built(land.id) * land.buildCost * 0.5,
       0,
     );
   }
@@ -390,7 +395,7 @@ export class Referee {
 
   private demandBail(event: GameEvent, playerId: PlayerId): void {
     if (playerId !== this.current || !this.seat(playerId).jailed || !this.mustRoll) this.fail(event, 'fiança indevida');
-    this.owed.push({ from: playerId, to: 'BANK', amount: BOOK.bail, reason: 'BAIL' });
+    this.owed.push({ from: playerId, to: 'BANK', amount: this.rules.bail, reason: 'BAIL' });
   }
 
   /** Confere um evento e aplica seus efeitos. Lança erro na primeira divergência. */
@@ -413,9 +418,9 @@ export class Referee {
     switch (event.type) {
       case 'GAME_STARTED':
         this.order = event.order;
-        if (event.startingCash !== BOOK.startingCash) this.fail(event, 'saldo inicial');
+        if (event.startingCash !== this.rules.startingCash) this.fail(event, 'saldo inicial');
         for (const id of event.order) {
-          this.seats.set(id, { cash: BOOK.startingCash, position: 0, active: true, jailed: false, attempts: 0, cards: [] });
+          this.seats.set(id, { cash: this.rules.startingCash, position: 0, active: true, jailed: false, attempts: 0, cards: [] });
         }
         return;
 
@@ -466,7 +471,7 @@ export class Referee {
         this.seat(playerId).position = to;
         if (mode === 'DIRECT') return;
         // Completou a volta: no sentido do percurso, terminou em um número menor ou igual.
-        if (mode === 'FORWARD' && to <= from) this.expectMoney('BANK', playerId, BOOK.salary, 'SALARY');
+        if (mode === 'FORWARD' && to <= from) this.expectMoney('BANK', playerId, this.rules.salary, 'SALARY');
         return this.land(event, playerId);
       }
 
@@ -531,7 +536,7 @@ export class Referee {
       case 'PURCHASE_DECLINED':
         if (event.playerId !== this.current || this.offer !== event.propertyId) this.fail(event, 'recusa indevida');
         this.offer = null;
-        if (this.rulesetId === 'leilao') this.next.push({ type: 'AUCTION_STARTED', propertyId: event.propertyId });
+        if (this.rules.auctionOnDecline) this.next.push({ type: 'AUCTION_STARTED', propertyId: event.propertyId });
         return;
 
       case 'AUCTION_STARTED':
@@ -575,8 +580,9 @@ export class Referee {
         const land = titleOf(propertyId);
         if (land.kind !== 'LAND' || !this.hasWholeGroup(land, playerId)) this.fail(event, 'grupo incompleto');
         if (groupOf(land).some((item) => this.deed(item.id).mortgaged)) this.fail(event, 'grupo com hipoteca');
-        const before = this.deed(propertyId).level;
-        if (level !== before + 1 || level > 5 || before > Math.min(...this.levels(land))) this.fail(event, 'construção desigual');
+        const before = this.built(propertyId);
+        if (before > this.rules.housesPerHotel || before > Math.min(...this.levels(land))) this.fail(event, 'construção desigual');
+        if (level !== (before === this.rules.housesPerHotel ? 5 : before + 1)) this.fail(event, 'nível errado');
         this.moveBuildings(event, propertyId, level);
         return this.expectMoney(playerId, 'BANK', land.buildCost, 'BUILD');
       }
@@ -585,7 +591,7 @@ export class Referee {
         const { playerId, propertyId, level } = event;
         this.assertMayRaise(event, playerId);
         const land = titleOf(propertyId) as LandTitle;
-        const before = this.deed(propertyId).level;
+        const before = this.built(propertyId);
         if (this.deed(propertyId).owner !== playerId || before === 0 || level !== before - 1) this.fail(event, 'venda indevida');
         if (before < Math.max(...this.levels(land))) this.fail(event, 'venda desigual');
         this.moveBuildings(event, propertyId, level);
@@ -596,7 +602,7 @@ export class Referee {
         this.assertMayRaise(event, event.playerId);
         const value = this.salePrice(event.playerId, event.groupId);
         const hasHotel = LANDS.some((land) => land.groupId === event.groupId && this.deed(land.id).level === 5);
-        if (hasHotel && this.houses < 4) this.rarities.push('grupo com hotel vendido sem casas no banco');
+        if (hasHotel && this.houses < this.rules.housesPerHotel) this.rarities.push('grupo com hotel vendido sem casas no banco');
         if (value !== event.amount || value === 0) this.fail(event, `grupo valia ${value}`);
         for (const land of LANDS) if (land.groupId === event.groupId) this.moveBuildings(event, land.id, 0);
         return this.expectMoney('BANK', event.playerId, value, 'BUILDING_SALE');

@@ -1,9 +1,9 @@
 import { BRAND } from '@rota/shared';
-import { roomPath } from '../hooks/useRoute';
+import { roomPath, watchPath } from '../hooks/useRoute';
 import { toast } from './store';
 
 /** A área de transferência moderna exige https; pela rede local caímos no método antigo. */
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -26,9 +26,14 @@ export const isLocalAddress = (): boolean => LOCAL_HOSTS.has(window.location.hos
 
 export const inviteLink = (code: string): string => window.location.origin + roomPath(code);
 
-export async function copyInvite(code: string): Promise<void> {
-  const link = inviteLink(code);
-  const copied = await copyText(`Vem jogar ${BRAND.name} comigo! Código ${code}: ${link}`);
+export const copyInvite = (code: string): Promise<void> =>
+  copyLink(inviteLink(code), `Vem jogar ${BRAND.name} comigo! Código ${code}:`);
+
+export const copyWatchLink = (code: string): Promise<void> =>
+  copyLink(window.location.origin + watchPath(code), `Assista à nossa partida de ${BRAND.name}:`);
+
+async function copyLink(link: string, message: string): Promise<void> {
+  const copied = await copyText(`${message} ${link}`);
   if (copied && isLocalAddress()) {
     toast('Convite copiado, mas este link só abre neste computador. Para outros aparelhos, entre pelo endereço de rede que o terminal mostra.');
     return;

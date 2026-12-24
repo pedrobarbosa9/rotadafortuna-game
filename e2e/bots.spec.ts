@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test';
+import { Player, closeAll, nextDice, openLobby, startTable } from './support';
+
+test.afterEach(({ browser }) => closeAll(browser));
+
+test('uma pessoa sozinha joga com um bot: ele entra no lobby, joga a vez dele e devolve a vez', async ({ browser }) => {
+  const { players } = await openLobby(browser, ['Ana']);
+  const ana = players[0]!;
+  await expect(ana.page.getByRole('status').getByText('ou adicione um bot')).toBeVisible();
+  await expect(ana.page.getByRole('group', { name: 'Ritmo dos bots' })).toHaveCount(0);
+  await ana.button('Adicionar um bot').click();
+  const seat = ana.page.locator('[data-participante]').nth(1);
+  await expect(seat.getByText('Bot', { exact: true })).toBeVisible();
+  const bot = (await seat.getAttribute('data-participante'))!;
+  await ana.page.getByRole('group', { name: 'Ritmo dos bots' }).getByRole('button', { name: '1 s', exact: true }).click();
+  await expect(ana.page.getByRole('group', { name: 'Ritmo dos bots' }).getByRole('button', { name: '1 s', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await nextDice(3, 4, 4, 6, 3, 4, 4, 6);
+  await ana.button('Iniciar partida').click();
+  await expect(ana.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  await expect(ana.page.locator(`[data-jogador="${bot}"]`).getByLabel('Bot', { exact: true })).toBeVisible();
+
+  // Quem começa é sorteado: se for o bot, ele joga e passa a vez sem ninguém pedir.
+  await ana.button('Lançar dados').click({ timeout: 20_000 });
+  await expect(ana.button('Encerrar turno').or(ana.button('Comprar'))).toBeVisible();
+  if (await ana.button('Comprar').isVisible()) await ana.button('Comprar').click();
+  await ana.endTurn();
+  await ana.expectHistory(new RegExp(`^${bot} lançou os dados`));
+  await expect(ana.button('Lançar dados')).toBeVisible({ timeout: 25_000 });
+
+  await ana.page.locator(`[data-jogador="${bot}"]`).click();
+  await expect(ana.page.getByRole('dialog', { name: bot }).getByText('É um bot')).toBeVisible();
+});
+
+test('um bot joga por quem sumiu, e a pessoa retoma o lugar ao voltar', async ({ browser }) => {
+  const { code, seats } = await startTable(browser, ['Ana', 'Bia']);
+  const [gone, stays] = [seats[0]!, seats[1]!];
+  const context = gone.page.context();
+  await gone.page.close();
+  await expect(stays.page.getByText(`${gone.name} está sem conexão`)).toBeVisible();
+  await expect(stays.button('Deixar um bot jogar')).toHaveCount(0);
+  await nextDice(4, 6);
+  await stays.button('Deixar um bot jogar').click({ timeout: 15_000 });
+  await stays.expectHistory(`Um bot passou a jogar por ${gone.name}, até a volta.`);
+  await expect(stays.page.locator(`[data-jogador="${gone.name}"]`).getByLabel('Um bot joga por esta pessoa')).toBeVisible();
+  await expect(stays.button('Lançar dados')).toBeVisible({ timeout: 20_000 });
+
+  const returned = new Player(gone.name, await context.newPage());
+  await returned.page.goto(`/#/sala/${code}`);
+  await returned.button(`Voltar como ${gone.name}`).click();
+  await stays.expectHistory(`${gone.name} voltou e assumiu o lugar de novo.`);
+  await expect(stays.page.getByLabel('Um bot joga por esta pessoa')).toHaveCount(0);
+
+  await stays.roll(4, 6);
+  await stays.endTurn();
+  await expect(returned.button('Lançar dados')).toBeVisible();
+  await returned.page.waitForTimeout(2_500);
+  await expect(returned.button('Lançar dados')).toBeVisible();
+});
+
+test('a estimativa da troca acompanha o que se marca e o que muda na mesa', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia']);
+  const [a, b] = [table.seats[0]!, table.seats[1]!];
+  await table.arrange({ properties: { pelourinho: { owner: a.name }, 'rio-vermelho': { owner: b.name } } });
+  await b.button('Negociar').click();
+  const dialog = b.page.getByRole('dialog', { name: 'Negociar' });
+  const estimate = dialog.locator('[data-estimativa]');
+  await expect(estimate).toHaveCount(0);
+  await dialog.getByRole('checkbox', { name: /Rio Vermelho/ }).check();
+  await expect(estimate).toContainText('vantagem para o outro lado');
+  await dialog.getByRole('checkbox', { name: /Pelourinho/ }).check();
+  await expect(estimate).toContainText('aproximadamente equivalente');
+
+  // A hipoteca que a outra pessoa faz agora aparece aqui sem ninguém tocar na proposta.
+  await a.space('pelourinho').click();
+  await a.button(/^Hipotecar/).click();
+  await a.page.waitForTimeout(400);
+  await a.button('Confirmar?').click();
+  await expect(estimate).toContainText('vantagem para o outro lado');
+});

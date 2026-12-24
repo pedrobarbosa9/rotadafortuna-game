@@ -1,0 +1,39 @@
+import { RULE_LIMITS, type TableRules } from '@rota/shared';
+import { describe, expect, it } from 'vitest';
+import { CLASSIC, PRESETS } from '../src';
+import { chooseBotMove, chooseRandomMove } from '../src/testing';
+import { Tally, referee } from './refereeMatch';
+
+type Edge = 'min' | 'max';
+const numbersAt = (edge: Edge): Partial<TableRules> =>
+  Object.fromEntries(Object.entries(RULE_LIMITS).map(([rule, limits]) => [rule, limits[edge]]));
+
+/** As pontas de tudo que o anfitrião pode mudar, juntas: é onde os parâmetros mais brigam entre si. */
+const TABLES: [name: string, rules: TableRules, alsoRequired?: string[]][] = [
+  ...PRESETS.filter(({ id }) => id !== CLASSIC.id).map(({ name, rules }): [string, TableRules] => [name, rules]),
+  ['tudo no mínimo', { ...CLASSIC.rules, ...numbersAt('min'), housesPerHotel: 3, doublesFullGroupRent: false, auctionOnDecline: true }],
+  ['tudo no máximo', { ...CLASSIC.rules, ...numbersAt('max'), auctionOnDecline: true }],
+  ['três casas e hotel a 200%', { ...CLASSIC.rules, housesPerHotel: 3, hotelRentPercent: 200 }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED']],
+];
+
+describe.each(TABLES)('regras da mesa, segundo o juiz: %s', (_name, rules, alsoRequired = []) => {
+  const tally = new Tally();
+
+  it('em 40 partidas de jogadas aleatórias, algumas com abandonos', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const withAbandons = seed % 4 === 0;
+      tally.add(referee({ seed: seed + 20_000, players: 2 + (seed % 5), rules, choose: chooseRandomMove, maxMoves: 1_200, withAbandons }));
+    }
+  }, 120_000);
+
+  it('em 10 partidas de bots com relógio', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const timeLimitMs = 90 * 60_000;
+      tally.add(referee({ seed: seed + 30_000, players: 2 + (seed % 5), rules, choose: chooseBotMove, maxMoves: 6_000, timeLimitMs }));
+    }
+  }, 120_000);
+
+  it('passando por construções, aluguéis e falências', () => {
+    expect(tally.rare(['BUILT', 'PLAYER_ELIMINATED', 'MONEY:RENT', 'MONEY:SALARY', ...alsoRequired])).toEqual([]);
+  });
+});

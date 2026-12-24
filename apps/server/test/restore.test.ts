@@ -6,7 +6,8 @@ import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ROOT } from '../src/config';
 import { auditDatabase } from './audit';
-import { TestClient, inSync, migrate, pause, spawnServer, until } from './harness';
+import { TestClient, inSync, pause, spawnServer, until } from './harness';
+import { migrate } from './testDatabase';
 
 const run = promisify(execFile);
 

@@ -1,12 +1,13 @@
 import { getCard, getGroup, getTitle } from '@rota/game-engine';
 import {
   formatMoney,
+  type EconomyConfig,
   type GameEvent,
+  type GameView,
   type Money,
   type MoneyReason,
   type Party,
   type PlayerId,
-  type PlayerState,
   type PropertyId,
   type Trade,
   type TradeSide,
@@ -19,7 +20,8 @@ export interface EventLine {
   actorId: PlayerId | null;
 }
 
-type Players = Record<PlayerId, PlayerState>;
+/** O que é preciso saber da partida para contar um evento: quem joga e com que regras. */
+export type EventScene = Pick<GameView, 'players' | 'ruleset'>;
 type Naming = (party: Party) => string;
 
 const title = (id: PropertyId): string => getTitle(id).name;
@@ -44,8 +46,8 @@ const SILENT_REASONS: ReadonlySet<MoneyReason> = new Set<MoneyReason>([
 ]);
 
 /** ", com 2 casas", para quem não viu a cobrança entender o valor. */
-function withRentReason(id: PropertyId, amount: Money): string {
-  const reason = rentReason(id, amount);
+function withRentReason(economy: EconomyConfig, id: PropertyId, amount: Money): string {
+  const reason = rentReason(economy, id, amount);
   return reason ? `, ${reason}` : '';
 }
 
@@ -54,14 +56,14 @@ function buildCost(id: PropertyId): string {
   return land.kind === 'LAND' ? ` por ${formatMoney(land.buildCost)}` : '';
 }
 
-function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming): string {
+function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming, economy: EconomyConfig): string {
   const { from, to, propertyId } = event;
   const amount = formatMoney(event.amount);
   switch (event.reason) {
     case 'SALARY':
       return `${name(to)} passou pelo Início e recebeu ${amount}.`;
     case 'RENT':
-      return `${name(from)} pagou ${amount} de aluguel a ${name(to)} por ${title(propertyId!)}${withRentReason(propertyId!, event.amount)}.`;
+      return `${name(from)} pagou ${amount} de aluguel a ${name(to)} por ${title(propertyId!)}${withRentReason(economy, propertyId!, event.amount)}.`;
     case 'TAX':
       return `${name(from)} caiu na malha fina e pagou ${amount}.`;
     case 'BONUS':
@@ -83,7 +85,7 @@ function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming): 
 }
 
 /** Frase do histórico para cada evento. Null quando outro evento já conta a mesma história. */
-export function describeEvent(event: GameEvent, players: Players): EventLine | null {
+export function describeEvent(event: GameEvent, { players, ruleset: { economy } }: EventScene): EventLine | null {
   const name: Naming = (party) => (party === 'BANK' ? 'o banco' : (players[party]?.name ?? 'Alguém'));
   const line = (actorId: PlayerId | null, text: string, tone: EventLine['tone'] = 'neutral'): EventLine => ({
     actorId,
@@ -108,7 +110,7 @@ export function describeEvent(event: GameEvent, players: Players): EventLine | n
     case 'MONEY': {
       if (SILENT_REASONS.has(event.reason)) return null;
       const received = event.from === 'BANK';
-      return line(received ? (event.to as PlayerId) : event.from, moneyText(event, name), received ? 'good' : 'bad');
+      return line(received ? (event.to as PlayerId) : event.from, moneyText(event, name, economy), received ? 'good' : 'bad');
     }
     case 'PROPERTY_BOUGHT':
       return line(
@@ -145,7 +147,7 @@ export function describeEvent(event: GameEvent, players: Players): EventLine | n
       return line(event.playerId, `${name(event.playerId)} construiu ${what} em ${title(event.propertyId)}${buildCost(event.propertyId)}.`);
     }
     case 'BUILDING_SOLD': {
-      const what = event.level === 4 ? 'o hotel' : 'uma casa';
+      const what = event.level === economy.housesPerHotel ? 'o hotel' : 'uma casa';
       return line(event.playerId, `${name(event.playerId)} vendeu ${what} de ${title(event.propertyId)}.`);
     }
     case 'GROUP_LIQUIDATED':
@@ -203,7 +205,17 @@ export function describeEvent(event: GameEvent, players: Players): EventLine | n
         'bad',
       );
     }
-    case 'GAME_OVER':
+    case 'BOT_CONTROL':
+      return line(
+        event.playerId,
+        event.isOn
+          ? `Um bot passou a jogar por ${name(event.playerId)}, até a volta.`
+          : `${name(event.playerId)} voltou e assumiu o lugar de novo.`,
+      );
+    default:
+      // O servidor pode já ser mais novo que esta página: um evento que ela não conhece não aparece, e nada quebra.
+      event satisfies Extract<GameEvent, { type: 'GAME_OVER' }>;
+      if (event.type !== 'GAME_OVER') return null;
       return line(event.result.winnerId, `${name(event.result.winnerId)} venceu a partida!`, 'good');
   }
 }

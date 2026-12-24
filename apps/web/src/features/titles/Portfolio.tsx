@@ -74,12 +74,14 @@ function TitleRow({
   game: PublicGameState;
   onSelect: (space: BoardSpace) => void;
 }) {
-  const { level, mortgaged } = game.properties[title.id]!;
+  const { level, mortgaged, ownerId } = game.properties[title.id]!;
+  const isBuildable = title.kind === 'LAND' && ownerId !== null && ownsGroup(game, ownerId, title.groupId);
   return (
     <li>
       <button
         type="button"
         onClick={() => onSelect(spaceOf(title.id))}
+        data-acao={isBuildable ? 'BUILD' : undefined}
         className="flex min-h-8 w-full items-center toque:min-h-11 gap-2 px-2.5 py-0.5 text-left leading-tight font-semibold hover:bg-papel-sombra"
       >
         {title.kind === 'COMPANY' && <CompanyIcon id={title.id} className="size-4 shrink-0" />}

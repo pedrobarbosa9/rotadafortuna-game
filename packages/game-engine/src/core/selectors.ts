@@ -1,5 +1,6 @@
 import {
   percentOf,
+  type EconomyConfig,
   type GameView,
   type LandTitle,
   type Money,
@@ -11,6 +12,7 @@ import {
 import { COMPANIES, LANDS, TITLES, findTitle, getTitle, landsOfGroup } from '../data/titles';
 import { RuleError } from './errors';
 
+/** Vale também onde o hotel vem depois de três casas: ali nenhum terreno passa pelo nível 4. */
 export const HOTEL_LEVEL = 5;
 
 export function getPlayer(state: GameView, playerId: PlayerId): PlayerState {
@@ -52,6 +54,19 @@ export function housesOf(level: number): number {
 
 export function hotelsOf(level: number): number {
   return level === HOTEL_LEVEL ? 1 : 0;
+}
+
+export function levelAfterBuilding({ housesPerHotel }: EconomyConfig, level: number): number {
+  return level === housesPerHotel ? HOTEL_LEVEL : level + 1;
+}
+
+export function levelAfterSale({ housesPerHotel }: EconomyConfig, level: number): number {
+  return level === HOTEL_LEVEL ? housesPerHotel : level - 1;
+}
+
+/** Quantas vezes se construiu no terreno para chegar ao nível: o hotel conta como mais uma depois das casas. */
+export function buildingSteps({ housesPerHotel }: EconomyConfig, level: number): number {
+  return level === HOTEL_LEVEL ? housesPerHotel + 1 : level;
 }
 
 export function ownsGroup(state: GameView, playerId: PlayerId, groupId: string): boolean {
@@ -117,7 +132,7 @@ export function buildingSaleValue(state: GameView, land: LandTitle): Money {
 
 /** Quanto o banco paga por tudo que está construído no terreno. */
 export function buildingsWorth(state: GameView, land: LandTitle): Money {
-  return getProperty(state, land.id).level * buildingSaleValue(state, land);
+  return buildingSteps(state.ruleset.economy, getProperty(state, land.id).level) * buildingSaleValue(state, land);
 }
 
 /** Dinheiro que o jogador consegue levantar sozinho: vender construções e hipotecar tudo. */

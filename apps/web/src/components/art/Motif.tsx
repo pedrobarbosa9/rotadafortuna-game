@@ -53,7 +53,7 @@ export function MotifFill({ groupId, opacity = 0.42, scale = 1 }: MotifFillProps
   return (
     <svg className="absolute inset-0 size-full" aria-hidden="true">
       <rect width="100%" height="100%" fill={GROUP_COLORS[groupId]} />
-      <g transform={`scale(${scale})`} opacity={opacity}>
+      <g className={opacity > 0 ? 'motivo' : undefined} transform={`scale(${scale})`} opacity={opacity}>
         <rect width={`${100 / scale}%`} height={`${100 / scale}%`} fill={`url(#motivo-${groupId})`} />
       </g>
     </svg>

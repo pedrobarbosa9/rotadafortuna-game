@@ -1,10 +1,12 @@
 import {
+  HOTEL_LEVEL,
   buildingSaleValue,
   buildingsWorth,
   canLiquidateGroup,
   getPropertyActions,
   getTitle,
   landsOfGroup,
+  levelAfterBuilding,
   mortgageValue,
   redeemCost,
   type Availability,
@@ -36,9 +38,9 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
   const actions = getPropertyActions(game, myId, propertyId);
   const options: Option[] = [];
 
-  if (title.kind === 'LAND' && property.level < 5) {
+  if (title.kind === 'LAND' && property.level < HOTEL_LEVEL) {
     options.push({
-      label: property.level === 4 ? 'Construir hotel' : 'Construir casa',
+      label: levelAfterBuilding(game.ruleset.economy, property.level) === HOTEL_LEVEL ? 'Construir hotel' : 'Construir casa',
       value: formatMoney(title.buildCost),
       action: { type: 'BUILD', propertyId },
       availability: actions.build,
@@ -47,7 +49,7 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
   }
   if (title.kind === 'LAND' && property.level > 0) {
     options.push({
-      label: property.level === 5 ? 'Vender hotel' : 'Vender casa',
+      label: property.level === HOTEL_LEVEL ? 'Vender hotel' : 'Vender casa',
       value: `recebe ${formatMoney(buildingSaleValue(game, title))}`,
       action: { type: 'SELL_BUILDING', propertyId },
       availability: actions.sellBuilding,
@@ -108,7 +110,7 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
               {content}
             </ConfirmTap>
           ) : (
-            <button key={label} type="button" className={className} disabled={disabled} onClick={() => send(action)}>
+            <button key={label} type="button" className={className} data-acao={action.type} disabled={disabled} onClick={() => send(action)}>
               {content}
             </button>
           );

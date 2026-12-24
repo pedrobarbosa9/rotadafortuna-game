@@ -18,7 +18,7 @@ it('chama só quem precisa decidir', () => {
 });
 
 it('no leilão, chama quem ainda pode dar um lance e não fez o maior', () => {
-  const game = new TestGame({ players: 4, ruleset: 'leilao' }).setCash('d', 0).roll('a', 1, 2);
+  const game = new TestGame({ players: 4, rules: { auctionOnDecline: true } }).setCash('d', 0).roll('a', 1, 2);
   game.act('a', { type: 'DECLINE_PURCHASE' });
   expect(titles(game)).toEqual(['Leilão!', 'Leilão!', 'Leilão!', '']);
   game.act('b', { type: 'BID', amount: 50_000 });

@@ -1,6 +1,6 @@
 import type { Session } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TestServer, inSync, pause, startTable, turns, until, type TestClient } from './harness';
+import { TestServer, inSync, pause, settingsWith, startTable, turns, until, type TestClient } from './harness';
 
 const CASH = 1_500_000;
 /** Pontos de interrupção: do pedido recém-chegado até depois de a gravação terminar. */
@@ -47,11 +47,7 @@ describe.each([
 
     it('quem cai enquanto retoma a partida volta a constar como ausente', async () => {
       // Com limite de tempo, retomar também grava: o relógio volta a correr.
-      const { code, seats } = await startTable(server, ['Ana', 'Bia'], {
-        maxPlayers: 6,
-        rulesetId: 'tradicional',
-        timeLimitMinutes: 20,
-      });
+      const { code, seats } = await startTable(server, ['Ana', 'Bia'], settingsWith({ timeLimitMinutes: 20 }));
       const [first, second] = [seats[0]!, seats[1]!];
       first.socket.disconnect();
       await until(() => second.notices.includes('DISCONNECTED'));
@@ -122,7 +118,7 @@ describe.each([
       const [ana, bia, caio] = [await server.client(), await server.client(), await server.client()];
       await ana.create('Ana');
       const full = await bia.create('Bia');
-      await bia.ok('room:settings', { maxPlayers: 2, rulesetId: 'tradicional', timeLimitMinutes: null });
+      await bia.ok('room:settings', settingsWith({ maxPlayers: 2 }));
       await caio.join(full, 'Caio');
       expect(await ana.refused('room:join', { code: full, name: 'Ana' })).toBe('ROOM_FULL');
       const room = await officialRoom(ana);

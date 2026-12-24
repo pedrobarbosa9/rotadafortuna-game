@@ -1,5 +1,5 @@
 import type { GameState } from '@rota/shared';
-import { HOTEL_LEVEL, getPlayer, getProperty, hotelsOf, housesOf, isActive } from './core/selectors';
+import { HOTEL_LEVEL, buildingSteps, getPlayer, getProperty, hotelsOf, housesOf, isActive } from './core/selectors';
 import { BOARD_SIZE, JAIL_POSITION } from './data/board';
 import { CARDS } from './data/cards';
 import { GROUPS, LANDS, TITLES, landsOfGroup } from './data/titles';
@@ -22,11 +22,11 @@ export function findInvariantViolations(state: GameState): string[] {
   expect(total === economy.bankReserve + state.bank.issued, `dinheiro total divergente: ${total}`);
   expect(Number.isSafeInteger(state.bank.cash) && state.bank.cash >= 0, 'saldo do banco inválido');
   for (const player of players) {
-    expect(Number.isSafeInteger(player.cash) && player.cash >= 0, `saldo inválido: ${player.name}`);
-    expect(player.position >= 0 && player.position < BOARD_SIZE, `posição inválida: ${player.name}`);
-    expect(!player.jailed || player.position === JAIL_POSITION, `detido fora da detenção: ${player.name}`);
+    expect(Number.isSafeInteger(player.cash) && player.cash >= 0, `saldo inválido: ${player.id}`);
+    expect(player.position >= 0 && player.position < BOARD_SIZE, `posição inválida: ${player.id}`);
+    expect(!player.jailed || player.position === JAIL_POSITION, `detido fora da detenção: ${player.id}`);
     if (player.status !== 'ACTIVE') {
-      expect(player.cash === 0 && player.heldCards.length === 0, `eliminado com bens: ${player.name}`);
+      expect(player.cash === 0 && player.heldCards.length === 0, `eliminado com bens: ${player.id}`);
     }
   }
 
@@ -48,7 +48,12 @@ export function findInvariantViolations(state: GameState): string[] {
     const properties = landsOfGroup(group.id).map((land) => getProperty(state, land.id));
     const groupLevels = properties.map((property) => property.level);
     const highest = Math.max(...groupLevels);
-    expect(highest <= HOTEL_LEVEL && highest - Math.min(...groupLevels) <= 1, `construção desigual: ${group.name}`);
+    const steps = groupLevels.map((level) => buildingSteps(economy, level));
+    expect(Math.max(...steps) - Math.min(...steps) <= 1, `construção desigual: ${group.name}`);
+    expect(
+      groupLevels.every((level) => level === HOTEL_LEVEL || (level >= 0 && level <= economy.housesPerHotel)),
+      `nível de construção que não existe: ${group.name}`,
+    );
     if (highest > 0) {
       expect(new Set(properties.map((property) => property.ownerId)).size === 1, `construção sem grupo: ${group.name}`);
       expect(properties.every((property) => !property.mortgaged), `construção com hipoteca: ${group.name}`);

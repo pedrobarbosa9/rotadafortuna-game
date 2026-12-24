@@ -9,9 +9,12 @@ import { connectDatabase } from './database/client';
 import { RoomRepository } from './database/roomRepository';
 import { clientErrors } from './middleware/clientError';
 import { healthCheck } from './middleware/health';
-import { plainErrors, securityHeaders } from './middleware/security';
+import { metricsRoute } from './middleware/metrics';
+import { plainErrors, robots, securityContact, securityHeaders } from './middleware/security';
 import { cryptoRng } from './services/identity';
 import { logError } from './services/log';
+import { Metrics } from './services/metrics';
+import { webPushSender, type PushSender } from './services/push';
 import { createGateway } from './sockets/gateway';
 
 const SWEEP_INTERVAL_MS = 10 * 60_000;
@@ -38,6 +41,8 @@ function serveWeb(app: express.Express): void {
   const index = resolve(dist, 'index.html');
   if (!existsSync(index)) return;
   app.use('/assets', express.static(resolve(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+  // Uma versão nova precisa ser vista logo, e o Cloudflare guardaria um .js por horas se nada fosse dito.
+  app.get('/sw.js', (_request, response) => response.sendFile(resolve(dist, 'sw.js'), { headers: { 'Cache-Control': 'no-cache' }, cacheControl: false }));
   app.use(express.static(dist, { index: false }));
   app.get('/{*path}', (_request, response) => response.sendFile(index));
 }
@@ -49,19 +54,28 @@ function serveWeb(app: express.Express): void {
 export interface ServerOverrides {
   rng?: Rng;
   wrapRepository?: (repository: RoomRepository) => RoomRepository;
+  /** Multiplica as esperas dos bots: uma partida inteira deles, no ritmo de gente, levaria horas. */
+  botPace?: number;
+  /** No lugar de quem fala com os serviços de push dos navegadores. */
+  pushSender?: PushSender;
 }
 
 export async function startServer(config: ServerConfig, overrides: ServerOverrides = {}): Promise<RunningServer> {
-  const { rng = cryptoRng, wrapRepository = (repository) => repository } = overrides;
+  const { rng = cryptoRng, wrapRepository = (repository) => repository, botPace = 1 } = overrides;
+  const pushSender = overrides.pushSender ?? (config.pushKeys && webPushSender(config.pushKeys));
   const db = await connectDatabase(config.databaseFile);
   const repository = wrapRepository(new RoomRepository(db));
+  const metrics = new Metrics();
 
   const app = express();
   app.disable('x-powered-by');
   app.use(securityHeaders);
   app.get('/api/health', healthCheck(() => repository.ping()));
-  const crashes = clientErrors(config);
+  const crashes = clientErrors(config, metrics);
   app.post('/api/client-error', ...crashes.handlers);
+  app.get('/metrics', metricsRoute(metrics, config.metricsToken));
+  app.get('/robots.txt', robots);
+  app.get('/.well-known/security.txt', securityContact(config.securityContact));
   serveWeb(app);
   app.use(plainErrors);
 
@@ -72,7 +86,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     connections.add(connection);
     connection.once('close', () => connections.delete(connection));
   });
-  const gateway = createGateway(http, repository, config, rng);
+  const gateway = createGateway(http, repository, config, rng, metrics, pushSender, botPace);
 
   const sweep = async (): Promise<void> => {
     gateway.sweep();

@@ -39,7 +39,7 @@ Cada partida guarda uma cópia dos parâmetros gerais no próprio estado. Mudar 
 
 Começar ajuda pouco, e quase nada a partir de quatro. Os 57% a 43% que esta página já mostrou para dois jogadores eram ruído de uma amostra pequena.
 
-**Com relógio, a ordem pesa.** Seis jogadores, modo tradicional:
+**Com relógio, a ordem pesa.** Seis jogadores, mesa Clássica:
 
 | Duração | Vitórias por assento, do 1º ao 6º | Títulos no fim, do 1º ao 6º |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Começar ajuda pouco, e quase nada a partir de quatro. Os 57% a 43% que esta pá
 
 - **A causa são os títulos livres.** Quem joga antes chega primeiro a eles. Todos têm o mesmo número de turnos, e terminar a rodada antes de encerrar não muda nada: o resultado é idêntico.
 - **Partida mais longa dilui a vantagem**, porque negócios e aluguéis passam a pesar mais. Sem relógio ela quase some.
-- Com 4 jogadores em 30 minutos é 31% 27% 24% 18%; com 3, 39% 33% 28%. O modo com leilão não muda o quadro.
+- Com 4 jogadores em 30 minutos é 31% 27% 24% 18%; com 3, 39% 33% 28%. O leilão não muda o quadro.
 - **Não foi corrigida:** é uma mudança de valores. Na simulação, começar com CR$ 20.000 a mais por posição (o 6º com CR$ 1.600.000) leva os seis a 18% 17% 18% 15% 17% 15% em 30 minutos.
 
 **Leilão.** Com bots que recusam metade das compras, uma partida de 60 minutos tem uns 15 leilões, com 20 lances na mediana e 42 no máximo. Eles disputam até o preço de tabela, então isto mede a duração, e não quanto as pessoas pagariam.
@@ -60,12 +60,135 @@ Limites:
 - As partidas que não terminam em 3.000 turnos são impasses em que ninguém completa grupos: os bots negociam mal. Pessoas tendem a destravar isso conversando, e a opção com tempo existe para quem quer garantia de fim.
 - Os bots são razoáveis, não bons. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
 
+## Presets
+
+Medidos em 24/12/2026 com os mesmos bots para todos, em **10 mil partidas por conjunto**: 2.000 para cada número de jogadores, cada conjunto com a duração que ele sugere. O ruído é de uns 2 pontos por assento.
+
+**Clássica**, sem leilão e até restar um:
+
+| Jogadores | Terminam | Turnos (mediana) | Vitórias por assento |
+| --- | --- | --- | --- |
+| 2 | 100% | 212 | 51% 49% |
+| 3 | 100% | 228 | 37% 33% 30% |
+| 4 | 99% | 244 | 26% 25% 25% 23% |
+| 5 | 97% | 263 | 21% 21% 19% 20% 19% |
+| 6 | 91% | 290 | 18% 18% 16% 15% 17% 15% |
+
+**Rápida**, com leilão e 30 minutos:
+
+| Jogadores | Vitórias por assento | Títulos livres no fim |
+| --- | --- | --- |
+| 2 | 49% 51% | 3,3 |
+| 3 | 31% 34% 36% | 3,2 |
+| 4 | 26% 26% 24% 24% | 3,0 |
+| 5 | 22% 20% 21% 19% 18% | 3,0 |
+| 6 | 20% 19% 18% 14% 15% 14% | 2,9 |
+
+**Maratona**, com 2 horas:
+
+| Jogadores | Vitórias por assento | Falências por partida | Títulos livres no fim |
+| --- | --- | --- | --- |
+| 2 | 52% 48% | 1,0 | 3,1 |
+| 3 | 36% 34% 31% | 1,8 | 1,2 |
+| 4 | 26% 26% 25% 22% | 2,2 | 0,5 |
+| 5 | 24% 22% 19% 19% 16% | 2,0 | 0,2 |
+| 6 | 21% 19% 17% 16% 16% 11% | 1,7 | 0,1 |
+
+**A vantagem de quem começa** é pequena em todos, e nenhum valor foi mudado por causa dela:
+
+- Na Clássica sem relógio, é de até 7 pontos entre o primeiro e o último com três jogadores, e de uns 3 daí para cima.
+- Na Rápida, o leilão distribui os títulos cedo: a diferença é de 6 pontos entre seis, contra 11 da Clássica com os mesmos 30 minutos. Com três, quem joga por último até leva uma vantagem pequena.
+- Na Maratona com seis, é de 10 pontos, e metade dela é só do sexto, que vence 11% das vezes. A Clássica com a mesma duração tem 3. O motivo provável é todos terem dinheiro para comprar cada título em que param, e então chegar antes vale mais. Isso não foi testado à parte.
+
+Na Rápida quase ninguém quebra: a partida se decide por patrimônio. Sem relógio ela **não** é rápida: menos dinheiro também adia as construções, e em 300 partidas de seis jogadores a mediana foi de 368 turnos, contra 290 da Clássica. É a duração de 30 minutos que a torna rápida.
+
+**Por que a Maratona não tem mais dinheiro.** A primeira ideia era CR$ 2.500.000 com salário de CR$ 150.000. Partidas que terminam, sem relógio, em 300 por linha (150 na última coluna):
+
+| Jogadores | 2.500.000 e 150.000 (antes) | 2.000.000 e 120.000 (depois) |
+| --- | --- | --- |
+| 2 | 98% | 100% |
+| 3 | 72% | 96% |
+| 4 | 51% | 84% |
+| 5 | 43% | 67% |
+| 6 | 29% | 45% |
+
+- Dinheiro demais compra um título de cada cor para cada um e paga qualquer aluguel sem construção: ninguém completa grupo e ninguém quebra. O salário pesa menos que o dinheiro inicial: baixar só ele para 120.000 levou os seis de 29% para 35%.
+- Mesmo assim a Maratona sem relógio pode não acabar. Por isso ela já vem com 2 horas, e a descrição na tela avisa.
+- Os bots negociam mal, e é a negociação que desfaz esse impasse. Entre pessoas a diferença deve ser menor, mas isso não foi medido.
+
+`npm run simulate -- 300 --preset maratona --rules '{"salary":100000}'` experimenta uma troca sem mexer no código.
+
+### Limites de cada parâmetro
+
+O servidor recusa o que estiver fora. Os números estão na tabela gerada mais abaixo; os motivos:
+
+| Parâmetro | Por que não menos | Por que não mais |
+| --- | --- | --- |
+| Dinheiro inicial | CR$ 500.000 compra um título médio e ainda paga aluguéis básicos | Quatro milhões já compram quase todo o tabuleiro entre dois |
+| Salário | Sem salário nenhum, um começo ruim não teria volta | CR$ 400.000 paga quase qualquer aluguel sem hotel |
+| Fiança | De graça, a detenção não custaria nada | Seis salários bastam para ninguém pagar por vontade |
+| Primeira decisão | É o mínimo que as outras decisões já têm | Três minutos por turno, entre seis, são 18 por rodada |
+| Leilão | Abaixo de 15 segundos vence a conexão, e não a vontade | Um minuto por título recusado para a mesa |
+| Aluguel do hotel | O hotel renderia menos que quatro casas | No dobro, uma parada nos bairros mais caros já quebra quase todos |
+
+## O peso de cada carta
+
+A mesma mesa Clássica de quatro pessoas, sem relógio, com uma carta a menos no baralho por vez. São 600 partidas por linha, de 24/12/2026.
+
+**Nenhuma carta decide a partida.** Tirar qualquer uma muda a mediana em no máximo 7 turnos, de 241, e a vitória de cada assento em no máximo 4 pontos. As duas diferenças cabem no ruído de uma amostra deste tamanho. Nem as que se destacariam pelo valor (Aplicativo no ar, CR$ 150.000) ou pelo efeito (Contrato suspeito, Temporal de verão) aparecem. Nenhuma foi mudada.
+
+O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida específica. Ela só diz que o baralho não tem uma peça desequilibrada.
+
+<details>
+<summary>As 32 cartas</summary>
+
+| Sem a carta | Turnos (mediana) | Terminam | Vitórias por assento |
+| --- | --- | --- | --- |
+| *nenhuma (referência)* | 241 | 98% | 29% 25% 24% 23% |
+| Edital aprovado | 245 | 99% | 27% 27% 24% 22% |
+| Safra recorde | 246 | 99% | 27% 27% 23% 23% |
+| Pastel esgotado | 240 | 99% | 27% 26% 25% 22% |
+| Aplicativo no ar | 244 | 100% | 30% 24% 23% 22% |
+| Cristaleira da avó | 242 | 99% | 28% 24% 26% 22% |
+| Mutirão do bairro | 234 | 99% | 26% 25% 26% 23% |
+| Troco esquecido | 241 | 99% | 29% 23% 26% 22% |
+| Vaquinha da laje | 234 | 100% | 27% 26% 25% 21% |
+| Bolão da firma | 245 | 99% | 28% 24% 24% 23% |
+| Roda de samba | 241 | 99% | 26% 28% 23% 23% |
+| Feriadão na praia | 242 | 99% | 27% 27% 24% 22% |
+| Convite para a capital | 243 | 100% | 26% 26% 27% 21% |
+| Vento a favor | 240 | 100% | 27% 27% 22% 24% |
+| Visita técnica | 246 | 99% | 29% 24% 24% 23% |
+| Terreno alugado | 240 | 99% | 25% 27% 24% 24% |
+| Habeas corpus | 244 | 100% | 28% 25% 26% 22% |
+| Infiltração no teto | 241 | 99% | 31% 26% 21% 21% |
+| Obra embargada | 242 | 99% | 29% 23% 26% 22% |
+| Iluminação pública | 236 | 99% | 30% 25% 23% 22% |
+| Celular no mar | 240 | 99% | 30% 23% 24% 23% |
+| Boleto vencido | 240 | 98% | 30% 25% 22% 22% |
+| Mudança atrapalhada | 240 | 99% | 29% 25% 25% 21% |
+| Apagão no condomínio | 240 | 99% | 30% 26% 23% 21% |
+| Rodada por sua conta | 239 | 98% | 29% 26% 24% 21% |
+| Churrasco de última hora | 241 | 99% | 28% 26% 25% 21% |
+| Temporal de verão | 240 | 99% | 30% 24% 25% 22% |
+| Vistoria da fachada | 240 | 99% | 28% 24% 25% 22% |
+| Rua interditada | 246 | 99% | 27% 29% 23% 22% |
+| Chave esquecida | 240 | 99% | 28% 27% 22% 23% |
+| Bagagem extraviada | 243 | 99% | 28% 24% 27% 21% |
+| Contrato suspeito | 242 | 99% | 29% 26% 24% 21% |
+| Prima advogada | 240 | 99% | 29% 26% 24% 21% |
+
+</details>
+
+`npm run simulate -- 600 --preset classica --players 4 --without all` refaz a tabela.
+
 ## Partidas de verdade
 
 `npm run db:stats` resume as partidas terminadas que estão no banco: tempo jogado, turnos, primeiro grupo completo, negócios, falências e vitórias por ordem de jogada. Compare com as tabelas acima antes de mudar um valor.
 
 - As partidas somem do banco com a limpeza, então anote o resultado de vez em quando.
 - Pausas de mais de 3 minutos entre duas jogadas contam como 3.
+- Partidas com bot aparecem à parte. A exceção é a do bot que foi tirado da sala antes de uma revanche: ele some do banco, e a partida conta como só de pessoas. `--json` dá os mesmos números para outro programa ler.
 - Com menos de umas 30 partidas do mesmo tipo, as vitórias por assento não dizem nada.
 
 ## Como mexer nos valores
@@ -79,21 +202,33 @@ Limites:
 
 <!-- tabelas:inicio (geradas por npm run docs:economy) -->
 
-### Parâmetros gerais (CR$)
+### Conjuntos de regras e limites (CR$)
+
+| Parâmetro | Clássica | Rápida | Maratona | Limites |
+| --- | --- | --- | --- | --- |
+| Dinheiro inicial | 1.500.000 | 1.000.000 | 2.000.000 | 500.000 a 4.000.000, de 50.000 em 50.000 |
+| Salário no Início | 100.000 | 70.000 | 120.000 | 20.000 a 400.000, de 10.000 em 10.000 |
+| Fiança | 50.000 | 50.000 | 50.000 | 10.000 a 300.000, de 10.000 em 10.000 |
+| Primeira decisão do turno, com relógio | 90 s | 45 s | 150 s | 30 s a 180 s, de 5 s em 5 s |
+| Leilão do título recusado | não | sim | não | sim ou não |
+| Duração do leilão | 20 s | 15 s | 20 s | 15 s a 60 s, de 5 s em 5 s |
+| Grupo completo dobra o aluguel do terreno vazio | sim | sim | sim | sim ou não |
+| Casas antes do hotel | 4 | 4 | 4 | 3 ou 4 |
+| Aluguel do hotel, sobre o da escritura | 100% | 100% | 100% | 100% a 200%, de 25% em 25% |
+| Seguir sem quem está parado, sem relógio | sim | sim | sim | sim ou não |
+| Duração sugerida | até restar um | 30 min | 120 min | até restar um, ou 20, 30, 45, 60, 90, 120 min |
+
+### Parâmetros iguais em todas as mesas (CR$)
 
 | Parâmetro | Valor |
 | --- | --- |
-| Dinheiro inicial | 1.500.000 |
 | Reserva total do banco | 40.000.000 |
-| Salário no Início | 100.000 |
-| Fiança | 50.000 |
 | Malha Fina (imposto) | 120.000 |
 | Restituição (bônus) | 80.000 |
 | Hipoteca | 50% do preço |
 | Juros do resgate | 20% da hipoteca |
 | Taxa de cartório na negociação de hipotecados | 10% da hipoteca |
 | Venda de construções | 50% do custo |
-| Aluguel básico com grupo completo | × 2 |
 | Multiplicador de empresas (1 a 6) | 1, 2, 3, 5, 7, 10 |
 | Estoque de casas e hotéis | 48 e 12 |
 | Lance inicial e incremento | 10.000 e 10.000 |

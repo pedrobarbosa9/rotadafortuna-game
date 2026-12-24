@@ -1,7 +1,7 @@
 import { timeLeft } from '@rota/game-engine';
 import type { Timer } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TestServer, inSync, pause, startTable, until, type TestClient } from './harness';
+import { TestServer, inSync, pause, settingsWith, startTable, until, type TestClient } from './harness';
 
 /**
  * Para quem lê o relógio, um computador que dormiu e um que teve a hora acertada são iguais: entre uma olhada e
@@ -30,7 +30,7 @@ afterEach(async () => {
   await server.stop();
 });
 
-const TIMED = { maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: 30 };
+const TIMED = settingsWith({ timeLimitMinutes: 30 });
 const left = (timer: Timer | null | undefined): number => timeLeft(timer!, Date.now());
 /** O servidor percebe sozinho, sem ninguém tocar em nada. */
 const noticed = (client: TestClient): Promise<void> =>
@@ -52,6 +52,7 @@ describe('o computador do servidor dormiu', () => {
     expect(ana.game!.phase).toBe('WAITING_FOR_PURCHASE_DECISION');
     expect(left(server.savedGame().clock)).toBeGreaterThan(29.8 * MINUTE);
     expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
   });
 
   it('nem se a primeira notícia depois de acordar for uma jogada', async () => {
@@ -85,10 +86,11 @@ describe('o computador do servidor dormiu', () => {
     expect(clock!.runningSince).not.toBeNull();
     expect(left(clock)).toBeGreaterThan(29.8 * MINUTE);
     expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
   });
 
   it('o leilão espera quem ainda queria dar lance', async () => {
-    const { seats } = await startTable(server, ['Ana', 'Bia'], { ...TIMED, rulesetId: 'leilao', timeLimitMinutes: null });
+    const { seats } = await startTable(server, ['Ana', 'Bia'], settingsWith({ auctionOnDecline: true }));
     const [ana, bia] = [seats[0]!, seats[1]!];
     server.dice.next(3, 4);
     await ana.act({ type: 'ROLL' });

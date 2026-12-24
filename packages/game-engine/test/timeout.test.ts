@@ -33,13 +33,13 @@ describe('prazo de cada decisão, no modo com tempo', () => {
   });
 
   it.each([
-    ['sem dupla', 'tradicional', [[1, 2]], 150],
-    ['sem dupla, com leilão', 'leilao', [[1, 2]], 170],
+    ['sem dupla', false, [[1, 2]], 150],
+    ['sem dupla, com leilão', true, [[1, 2]], 170],
     // As três paradas são em títulos livres: não há turno com mais decisões.
-    ['com duas duplas', 'tradicional', [[2, 2], [2, 2], [1, 2]], 270],
-    ['com duas duplas e três leilões', 'leilao', [[2, 2], [2, 2], [1, 2]], 330],
-  ] as const)('ninguém segura a vez decidindo sempre no último instante: %s', (_what, ruleset, rolls, seconds) => {
-    const game = timed({ players: 3, ruleset });
+    ['com duas duplas', false, [[2, 2], [2, 2], [1, 2]], 270],
+    ['com duas duplas e três leilões', true, [[2, 2], [2, 2], [1, 2]], 330],
+  ] as const)('ninguém segura a vez decidindo sempre no último instante: %s', (_what, auctionOnDecline, rolls, seconds) => {
+    const game = timed({ players: 3, rules: { auctionOnDecline } });
     const start = game.now;
     const waitUntilTheEnd = (): void => void (game.now += left(game) - 1);
     for (const [first, second] of rolls) {
@@ -87,7 +87,7 @@ describe('prazo de cada decisão, no modo com tempo', () => {
   });
 
   it('no leilão ninguém tem prazo próprio, e recusar a compra não rende um prazo cheio quando ele acaba', () => {
-    const game = timed({ ruleset: 'leilao' }).roll('a', 1, 2).act('a', { type: 'DECLINE_PURCHASE' });
+    const game = timed({ rules: { auctionOnDecline: true } }).roll('a', 1, 2).act('a', { type: 'DECLINE_PURCHASE' });
     expect(game.state.turnTimer).toBeNull();
     game.now += 20_000;
     game.system({ type: 'AUCTION_TIMEOUT' });
@@ -118,7 +118,7 @@ describe('turno concluído pelo jogo', () => {
   });
 
   it('com leilão, o título recusado vai a leilão e a mesa disputa', () => {
-    const game = timed({ ruleset: 'leilao', players: 3 }).runOut(1, 2);
+    const game = timed({ rules: { auctionOnDecline: true }, players: 3 }).runOut(1, 2);
     expect(game.state).toMatchObject({ phase: 'AUCTION', currentPlayerId: 'a' });
   });
 

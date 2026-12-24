@@ -66,12 +66,12 @@ const IMPORTANT: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
 
 /** Últimos acontecimentos relevantes, para quem desviou o olhar da mesa. */
 export function RecentSummary({ count }: { count: number }) {
-  const { players } = useGame();
+  const game = useGame();
   const history = useClient((state) => state.history);
   const lines = history
     .filter((event) => IMPORTANT.has(event.type))
     .flatMap((event) => {
-      const line = describeEvent(event, players);
+      const line = describeEvent(event, game);
       return line ? [{ seq: event.seq, text: line.text }] : [];
     })
     .slice(-count);

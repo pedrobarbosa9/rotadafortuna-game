@@ -3,6 +3,7 @@ import { formatMoney, type BoardSpace, type PlayerId } from '@rota/shared';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
+import { useClient } from '../../services/store';
 import { Portfolio } from '../titles/Portfolio';
 
 interface PlayerSheetProps {
@@ -17,6 +18,7 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
   const game = useGame();
   const myId = useMyId();
   const player = game.players[playerId]!;
+  const seat = useClient((state) => (state.local ? null : state.room)?.players.find(({ id }) => id === playerId));
   const { houses, hotels } = buildingTotals(game, playerId);
   const canTrade =
     playerId !== myId && player.status === 'ACTIVE' && game.players[myId]?.status === 'ACTIVE' && game.phase !== 'GAME_OVER';
@@ -58,6 +60,16 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
       <p className="px-5 pt-1 pb-4 text-sm leading-snug text-tinta-media">
         Hipotecado vale o preço menos o resgate. Construções, {buildingSalePercent}% do que custaram.
       </p>
+      {seat?.isBot && (
+        <p className="px-5 pb-4 text-sm leading-snug">
+          É um bot: joga com o que está à vista de todos, aceita ou recusa propostas e não faz contraproposta.
+        </p>
+      )}
+      {seat?.playedByBot && (
+        <p className="px-5 pb-4 text-sm leading-snug">
+          Sem conexão. Um bot joga no lugar até a volta, e recusa toda proposta de troca.
+        </p>
+      )}
       {debts.map(({ creditorId, amount }, i) => (
         <p key={i} className="px-5 pb-4 font-bold text-coral">
           Deve {formatMoney(amount)} {creditorId === 'BANK' ? 'ao banco' : `a ${game.players[creditorId]!.name}`}.

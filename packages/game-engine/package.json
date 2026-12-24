@@ -3,6 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./testing": "./src/testing/index.ts" },
-  "dependencies": { "@rota/shared": "*" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "mutation": "stryker run",
+    "mutation:data": "stryker run stryker.data.config.mjs"
+  },
+  "dependencies": {
+    "@rota/shared": "*"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
+    "fast-check": "^5.0.1"
+  }
 }

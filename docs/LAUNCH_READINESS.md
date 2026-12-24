@@ -1,6 +1,6 @@
 # Pronto para usar?
 
-Situação em 23/12/2026. Atualize esta página quando algo daqui mudar, e não a cada versão.
+Situação em 24/12/2026. Atualize esta página quando algo daqui mudar, e não a cada versão.
 
 | Uso | Situação |
 | --- | --- |
@@ -39,11 +39,12 @@ Os detalhes e os números de cada rodada estão em [AUDIT.md](AUDIT.md) e [TEST_
 
 - **Se a economia agrada a pessoas.** O equilíbrio foi medido com bots. `npm run db:stats` resume as partidas de verdade: com umas 30 dá para decidir se algum valor precisa mudar.
 - **Quanto pesa começar primeiro.** No modo com tempo, os bots mostram vantagem para quem joga antes ([números](ECONOMY.md#equilíbrio-medido)). Não foi corrigida, porque muda valores.
+- **Se os avisos fora da tela chegam.** O envio foi testado com um serviço de mentira. Falta um aparelho de verdade, por `https`, com as chaves [preenchidas](DEPLOYMENT.md#avisos-fora-da-tela).
 - **Como fica uma partida longa pelo túnel gratuito.** A Cloudflare não garante que ele fique no ar.
 
 ## Adiado por decisão
 
-Contas, bate-papo, som, ranking, jogadores automáticos, vários servidores ao mesmo tempo e PostgreSQL. Nenhum deles faz falta para uma mesa de amigos.
+Contas, bate-papo, ranking, vários servidores ao mesmo tempo e PostgreSQL. Nenhum deles faz falta para uma mesa de amigos.
 
 ## Se algo der errado durante o jogo
 

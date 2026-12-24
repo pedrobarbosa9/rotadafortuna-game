@@ -36,3 +36,5 @@ Nomes, textos, ilustrações, distribuição das casas e valores são próprios.
 Tudo o que a especificação do MVP pede: salas por código, lobby, reconexão, persistência, tabuleiro completo, 32 cartas, detenção, construções, hipotecas, negociação, falência, leilão opcional e partida com tempo.
 
 Fora da especificação, por necessidade de uso: nova partida com a mesma mesa, contraproposta, tirar alguém do lobby, seguir sem quem parou de agir, prazo por decisão no modo com tempo, regras dentro do jogo e convite por QR Code.
+
+Acrescentado depois, a pedido: senha, conjuntos de regras e personalização, bots, plateia, replay, reações prontas, "Aprender jogando", dicas, resultado para compartilhar, avisos fora da tela, sons e uso sem rede do que não depende do servidor.

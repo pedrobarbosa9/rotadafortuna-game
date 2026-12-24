@@ -4,11 +4,13 @@
  *
  * As partidas são apagadas depois do prazo de guarda, então rode de vez em quando e anote o resultado.
  *
- * Uso: npm run db:stats [-- caminho/da/copia.db]
+ * Uso: npm run db:stats -- [caminho/da/copia.db] [--json]
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { GROUPS, landsOfGroup } from '@rota/game-engine';
+import { readStoredEvent } from '@rota/shared/events';
 import Database from 'better-sqlite3';
 import { hydrateGameState } from '../apps/server/src/database/gameState.ts';
 import { DATABASE, fail } from './common.mjs';
@@ -17,8 +19,8 @@ import { DATABASE, fail } from './common.mjs';
 const PAUSE_MS = 3 * 60_000;
 const MINUTE_MS = 60_000;
 
-const [argument] = process.argv.slice(2);
-const file = argument ? resolve(argument) : DATABASE;
+const { values: options, positionals } = parseArgs({ allowPositionals: true, options: { json: { type: 'boolean', default: false } } });
+const file = positionals[0] ? resolve(positionals[0]) : DATABASE;
 if (!existsSync(file)) fail(`Não há banco em ${file}.`);
 
 const isOwnedByOne = ([first, ...others], owners) =>
@@ -71,6 +73,9 @@ let unfinished = 0;
 let unreadable = 0;
 try {
   const db = new Database(file, { readonly: true });
+  // Uma cópia de antes dos bots não tem a coluna.
+  const knowsBots = db.pragma('table_info(RoomPlayer)').some(({ name }) => name === 'isBot');
+  const bots = new Set(knowsBots ? db.prepare('SELECT id FROM RoomPlayer WHERE isBot').pluck().all() : []);
   const eventsOf = db.prepare('SELECT payload, at FROM GameEvent WHERE gameId = ? ORDER BY seq');
   for (const { id, phase, state: json } of db.prepare('SELECT id, phase, state FROM Game ORDER BY startedAt').all()) {
     if (phase !== 'GAME_OVER') {
@@ -84,10 +89,16 @@ try {
       unreadable += 1;
       continue;
     }
-    const events = eventsOf.all(id).map(({ payload, at }) => ({ ...JSON.parse(payload), at: new Date(at).getTime() }));
+    const events = eventsOf.all(id).flatMap(({ payload, at }) => {
+      const { event } = readStoredEvent(payload);
+      return event ? [{ ...event, at: new Date(at).getTime() }] : [];
+    });
     // O tempo escolhido no lobby não fica na partida terminada. Como ela acabou, sim.
     const ending = state.result.reason === 'TIME_UP' ? 'terminou pelo relógio' : 'restou um';
-    const name = `${state.order.length} jogadores, modo ${state.ruleset.name.toLowerCase()}, ${ending}`;
+    // Um bot decide em segundos e negocia mal: misturado às pessoas, estragaria a duração e o equilíbrio medidos.
+    // O bot tirado da sala antes de uma revanche some do banco: a partida de antes conta como só de pessoas.
+    const hadBots = state.order.some((playerId) => bots.has(playerId)) || events.some(({ type, isOn }) => type === 'BOT_CONTROL' && isOn);
+    const name = `${state.order.length} jogadores, partida ${state.ruleset.name.toLowerCase()}, ${ending}${hadBots ? ', com bots' : ''}`;
     tables.set(name, [...(tables.get(name) ?? []), describeMatch(state, events)]);
   }
   db.close();
@@ -95,23 +106,46 @@ try {
   fail(`O banco não pôde ser lido: ${error.message}.`);
 }
 
-if (tables.size === 0) console.log('Nenhuma partida terminada no banco.');
-for (const [name, matches] of [...tables].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'))) {
+const summaries = [...tables].sort(([a], [b]) => a.localeCompare(b, 'pt-BR')).map(([name, matches]) => {
   const typical = (key) => median(matches.map((match) => match[key]));
   const sum = (key) => matches.reduce((total, match) => total + Number(match[key]), 0);
   const groups = matches.flatMap(({ group }) => (group === null ? [] : [group]));
   const seats = Array.from({ length: Number(name[0]) }, (_, seat) => matches.filter(({ winnerSeat }) => winnerSeat === seat).length);
+  return {
+    name,
+    matches: matches.length,
+    minutes: typical('minutes'),
+    turns: typical('turns'),
+    secondsPerTurn: typical('secondsPerTurn'),
+    /** Nulo se ninguém completou grupo em partida nenhuma. */
+    firstFullGroupTurn: groups.length ? median(groups) : null,
+    withoutFullGroup: matches.length - groups.length,
+    freeTitles: typical('free'),
+    trades: typical('trades'),
+    auctions: typical('auctions'),
+    bankruptcies: sum('bankrupt'),
+    abandonments: sum('abandoned'),
+    winsBySeat: seats,
+  };
+});
+
+if (options.json) {
+  console.log(JSON.stringify({ tables: summaries, unfinished, unreadable }, null, 2));
+  process.exit();
+}
+if (summaries.length === 0) console.log('Nenhuma partida terminada no banco.');
+for (const it of summaries) {
   console.log(
     [
-      `${name}: ${matches.length} partida(s)`,
-      `  Tempo jogado, sem as pausas: ${typical('minutes')} min (${typical('turns')} turnos de ${typical('secondsPerTurn')} s)`,
-      `  Primeiro grupo completo: ${groups.length ? `turno ${median(groups)}` : 'nunca'}${groups.length < matches.length ? `, e em ${matches.length - groups.length} ninguém completou` : ''}`,
-      `  Títulos livres no fim: ${typical('free')}. Negócios: ${typical('trades')}. Leilões: ${typical('auctions')}`,
-      `  Ao todo: ${sum('bankrupt')} falência(s), ${sum('abandoned')} abandono(s)`,
-      `  Vitórias por ordem de jogada: ${seats.join(' ')}`,
+      `${it.name}: ${it.matches} partida(s)`,
+      `  Tempo jogado, sem as pausas: ${it.minutes} min (${it.turns} turnos de ${it.secondsPerTurn} s)`,
+      `  Primeiro grupo completo: ${it.firstFullGroupTurn === null ? 'nunca' : `turno ${it.firstFullGroupTurn}`}${it.withoutFullGroup > 0 ? `, e em ${it.withoutFullGroup} ninguém completou` : ''}`,
+      `  Títulos livres no fim: ${it.freeTitles}. Negócios: ${it.trades}. Leilões: ${it.auctions}`,
+      `  Ao todo: ${it.bankruptcies} falência(s), ${it.abandonments} abandono(s)`,
+      `  Vitórias por ordem de jogada: ${it.winsBySeat.join(' ')}`,
     ].join('\n'),
   );
 }
-if (tables.size > 0) console.log('Os valores são medianas. Com poucas partidas, trate-os como pistas, e não como prova.');
+if (summaries.length > 0) console.log('Os valores são medianas. Com poucas partidas, trate-os como pistas, e não como prova.');
 if (unfinished > 0) console.log(`${unfinished} partida(s) sem fim ficaram de fora.`);
 if (unreadable > 0) console.log(`${unreadable} partida(s) não abrem nesta versão: rode npm run db:check.`);

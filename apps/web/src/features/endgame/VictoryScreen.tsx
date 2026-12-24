@@ -1,15 +1,20 @@
 import { selectHighlights } from '@rota/game-engine';
-import { formatMoney, type PublicGameState } from '@rota/shared';
-import { useMemo, useRef, type CSSProperties } from 'react';
+import { formatMoney } from '@rota/shared';
+import { Film, Share2 } from 'lucide-react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useModalDialog } from '../../hooks/useModalDialog';
-import { navigate } from '../../hooks/useRoute';
-import { leaveRoom, rematch } from '../../services/client';
+import { navigate, roomPath, watchPath } from '../../hooks/useRoute';
+import { fetchReplay, leaveRoom, rematch } from '../../services/client';
 import { useClient } from '../../services/store';
 import { describeEvent } from '../history/describeEvent';
+import { NoticesOffer } from '../preferences/NoticesOffer';
+import { openReplay } from '../replay/player';
+import { ShareResult } from './ShareResult';
+import { gameDuration, summarize } from './resultText';
 
 const CONFETTI = 46;
 
@@ -33,18 +38,15 @@ function Confetti() {
   );
 }
 
-function duration(game: PublicGameState): string {
-  const minutes = Math.max(1, Math.round(((game.endedAt ?? game.startedAt) - game.startedAt) / 60_000));
-  const hours = Math.floor(minutes / 60);
-  return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
-}
-
 export function VictoryScreen({ onClose }: { onClose: () => void }) {
   const game = useGame();
   const myId = useMyId();
   const highlights = useClient((state) => state.highlights);
   const history = useClient((state) => state.history);
   const isHost = useClient((state) => state.room?.hostId === state.session?.playerId);
+  const roomCode = useClient((state) => state.room?.code ?? '');
+  const isWatching = useClient((state) => state.watching !== null);
+  const [isSharing, setIsSharing] = useState(false);
   const { pending, run } = useAsync();
   const ref = useRef<HTMLDialogElement>(null);
   // Janela de verdade: o teclado e o leitor de tela não alcançam o tabuleiro que ficou atrás.
@@ -85,7 +87,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
           {result.reason === 'TIME_UP'
             ? 'O tempo acabou e a fortuna foi contada.'
             : 'Foi a última pessoa de pé no mercado.'}{' '}
-          {duration(game)} de jogo, {game.turn === 1 ? '1 turno' : `${game.turn} turnos`}.
+          {gameDuration(game)} de jogo, {game.turn === 1 ? '1 turno' : `${game.turn} turnos`}.
         </p>
 
         <div className="sobre-papel mt-6 overflow-hidden rounded-xl border-2 border-tinta bg-papel text-left text-tinta">
@@ -144,9 +146,10 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
                 O que marcou a partida
               </h2>
               <ul aria-labelledby="destaques" className="mt-1.5 space-y-1 text-sm leading-snug">
-                {moments.map((event) => (
-                  <li key={event.seq}>{describeEvent(event, game.players)?.text}</li>
-                ))}
+                {moments.map((event) => {
+                  const line = describeEvent(event, game);
+                  return line && <li key={event.seq}>{line.text}</li>;
+                })}
               </ul>
             </div>
           )}
@@ -158,6 +161,19 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
               Nova partida com a mesma mesa
             </button>
           )}
+          <button type="button" className="botao botao-papel" onClick={() => setIsSharing(true)}>
+            <Share2 className="size-4" aria-hidden="true" />
+            Compartilhar resultado
+          </button>
+          <button
+            type="button"
+            className="botao botao-papel"
+            disabled={pending}
+            onClick={() => run(async () => openReplay(await fetchReplay(), (isWatching ? watchPath : roomPath)(roomCode)))}
+          >
+            <Film className="size-4" aria-hidden="true" />
+            Rever a partida
+          </button>
           <button type="button" className="botao botao-papel" onClick={onClose}>
             Ver o tabuleiro
           </button>
@@ -172,11 +188,13 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
               })
             }
           >
-            Sair da sala
+            {isWatching ? 'Parar de assistir' : 'Sair da sala'}
           </button>
         </div>
+        {!isWatching && <NoticesOffer />}
         {!isHost && <p className="mt-3 text-sm text-white/85">O anfitrião pode abrir uma nova partida com a mesma mesa.</p>}
       </div>
+      {isSharing && <ShareResult summary={summarize(game, moments)} winner={winner} onClose={() => setIsSharing(false)} />}
     </dialog>
   );
 }

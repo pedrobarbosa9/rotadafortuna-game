@@ -5,9 +5,15 @@ import {
   gameCommandSchema,
   historySchema,
   joinRoomSchema,
+  lookingSchema,
   peekRoomSchema,
+  pushEndpointSchema,
+  pushTargetSchema,
+  reactionSchema,
   resumeRoomSchema,
+  roomPasswordSchema,
   roomSettingsSchema,
+  spectateSchema,
   targetPlayerSchema,
   updatePlayerSchema,
   type Ack,
@@ -15,12 +21,14 @@ import {
   type RemovalReason,
   type ServerToClientEvents,
   type Session,
+  type SpectatorView,
 } from '@rota/shared';
 import { toPublicState, type Rng } from '@rota/game-engine';
 import { Server, type Socket } from 'socket.io';
 import type { ZodType, z } from 'zod';
 import type { ServerConfig } from '../config';
 import type { RoomRepository } from '../database/roomRepository';
+import { TableNotices } from '../game/tableNotices';
 import { GameService } from '../game/gameService';
 import { clientAddress } from '../middleware/address';
 import { isOriginAllowed } from '../middleware/origin';
@@ -31,7 +39,9 @@ import { RoomService } from '../rooms/roomService';
 import { RoomStore } from '../rooms/roomStore';
 import { ClockWatch } from '../services/clockWatch';
 import { AppError, toAckError } from '../services/errors';
-import { logError } from '../services/log';
+import { logError, type LogContext } from '../services/log';
+import type { PushSender } from '../services/push';
+import type { Metrics } from '../services/metrics';
 
 /** Identidade amarrada à conexão pelo servidor. O cliente nunca a informa em um comando. */
 interface SocketIdentity {
@@ -39,7 +49,9 @@ interface SocketIdentity {
   playerId: string;
 }
 interface SocketData {
-  identity?: SocketIdentity;
+  identity?: SocketIdentity | undefined;
+  /** Sala a que esta conexão só assiste. Nunca junto com uma identidade. */
+  watching?: string | undefined;
 }
 
 type GameServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -54,7 +66,18 @@ interface Connection {
   close(): void;
 }
 
+/** O que falta enviar a uma conexão. A biblioteca não o declara. */
+interface SendQueue {
+  writeBuffer: readonly unknown[];
+  close(discard: boolean): void;
+}
+
 const MAX_MESSAGE_BYTES = 16 * 1024;
+/**
+ * Mensagens à espera de uma conexão que não dá conta de recebê-las, cerca de 500 KB. Passou disto, ela é fechada: ao
+ * voltar, a página recebe um retrato só, em vez de uma fila de estados que já não valem.
+ */
+const MAX_QUEUED_MESSAGES = 64;
 const VIOLATIONS_BEFORE_DISCONNECT = 40;
 const LAST_REPLIES_MS = 1_000;
 const WRONG_ORIGIN = 'Esta página não tem permissão para usar o servidor. Abra o jogo pelo endereço do convite.';
@@ -77,6 +100,9 @@ export function createGateway(
   repository: RoomRepository,
   config: ServerConfig,
   rng: Rng,
+  metrics: Metrics,
+  pushSender: PushSender | null,
+  botPace = 1,
 ): Gateway {
   const open = new Set<Connection>();
   const openByAddress = new Map<string, number>();
@@ -85,6 +111,14 @@ export function createGateway(
 
   const io: GameServer = new Server(httpServer, {
     maxHttpBufferSize: MAX_MESSAGE_BYTES,
+    // O estado inteiro cai para um quarto, o que em um celular são alguns megabytes a menos por partida. Sem guardar
+    // contexto entre mensagens, para cada conexão não segurar memória parada. Medidas em docs/DECISIONS.md.
+    perMessageDeflate: {
+      threshold: 1_024,
+      serverNoContextTakeover: true,
+      clientNoContextTakeover: true,
+      zlibDeflateOptions: { level: 1 },
+    },
     // Detecta queda de conexão em cerca de 20 segundos no pior caso.
     pingInterval: 10_000,
     pingTimeout: 10_000,
@@ -109,46 +143,75 @@ export function createGateway(
     });
   });
 
+  function dropSlowConnections(roomId: string): void {
+    for (const socketId of io.sockets.adapter.rooms.get(roomId) ?? []) {
+      const connection = io.sockets.sockets.get(socketId)?.conn as unknown as SendQueue | undefined;
+      if (!connection || connection.writeBuffer.length <= MAX_QUEUED_MESSAGES) continue;
+      metrics.slowConnections.inc();
+      connection.close(true);
+    }
+  }
+
   const broadcaster: Broadcaster = {
-    roomChanged: (room) => void io.to(room.id).emit('room:update', toRoomView(room, config.abandonGraceMs)),
+    roomChanged: (room) => {
+      io.to(room.id).emit('room:update', toRoomView(room, config.abandonGraceMs));
+      dropSlowConnections(room.id);
+    },
     gameChanged: (room, events) => {
       if (!room.game) return;
       const { game, highlights } = room;
       const idleAt = games.idleAt(room);
       io.to(room.id).emit('game:update', { state: toPublicState(game), events, highlights, idleAt, serverNow: Date.now() });
+      dropSlowConnections(room.id);
     },
     presence: (room, playerId, kind) => void io.to(room.id).emit('player:presence', { playerId, kind }),
+    dismissSpectators: (room, reason) => {
+      const watching = [...room.spectators];
+      room.spectators.clear();
+      for (const socketId of watching) dropSocket(socketId, room, (socket) => socket.emit('session:removed', { reason }));
+    },
   };
 
-  const clock = new ClockWatch((from, to) => store.inEveryRoom((room) => rooms.skipGap(room, from, to)));
-  const store = new RoomStore(repository, clock);
-  const games = new GameService(repository, broadcaster, rng, config.idleGraceMs, clock);
+  const clock = new ClockWatch((from, to) => {
+    metrics.clockJumped(from, to);
+    store.inEveryRoom((room) => rooms.skipGap(room, from, to));
+  });
+  const store = new RoomStore(repository, clock, config.maxLoadedRooms);
+  const notices = new TableNotices(repository, pushSender, config.rateLimitFactor);
+  const games = new GameService(repository, broadcaster, rng, config.idleGraceMs, clock, metrics, notices, botPace);
   const rooms = new RoomService(store, repository, games, broadcaster, config);
+
+  metrics.watch(() => ({ ...store.liveCounts(), sockets: io.engine.clientsCount }));
 
   const factor = config.rateLimitFactor;
   // Criar salas é caro; tentar códigos é o caminho de quem quer adivinhar convites.
   const createLimiter = new KeyedRateLimiter(10 * factor, (1 / 30) * factor);
   const codeLimiter = new KeyedRateLimiter(30 * factor, 0.5 * factor);
 
+  // Uma reação a cada 2 segundos por pessoa, e 20 por minuto na sala: animam a mesa, e não a tomam.
+  const reactionLimiter = new KeyedRateLimiter(factor, 0.5 * factor);
+  const roomReactionLimiter = new KeyedRateLimiter(20 * factor, (20 / 60) * factor);
+
+  const addressOfSocket = ({ handshake }: GameSocket): string =>
+    clientAddress(handshake.headers, handshake.address, config.trustProxy);
   const throttle = (limiter: KeyedRateLimiter, socket: GameSocket): void => {
-    const { headers, address } = socket.handshake;
-    if (!limiter.take(clientAddress(headers, address, config.trustProxy))) {
+    if (!limiter.take(addressOfSocket(socket))) {
       throw new AppError('RATE_LIMITED', 'Muitas tentativas seguidas. Espere um minuto e tente de novo.');
     }
   };
 
-  const toSession = (room: Room, member: Member): Session => ({
+  const toSpectatorView = (room: Room): SpectatorView => ({
     room: toRoomView(room, config.abandonGraceMs),
-    playerId: member.id,
     game: games.snapshot(room),
   });
+  const toSession = (room: Room, member: Member): Session => ({ ...toSpectatorView(room), playerId: member.id });
 
   /** Marca como ausente quem este socket representava, como se ele tivesse caído daquela sala. */
   async function release(socket: GameSocket, identity: SocketIdentity | undefined): Promise<void> {
     if (!identity) return;
     await store.run(identity.roomCode, async (room) => {
       // O mesmo socket pode já representar outra pessoa na mesma sala; o canal continua dele.
-      if (socket.data.identity?.roomCode !== room.code) await socket.leave(room.id);
+      if (socket.data.identity?.roomCode !== room.code && socket.data.watching !== room.code) await socket.leave(room.id);
       await rooms.disconnect(room, identity.playerId, socket.id);
     });
   }
@@ -163,8 +226,21 @@ export function createGateway(
       await rooms.disconnect(room, member.id, socket.id);
       return;
     }
+    const { watching } = socket.data;
+    socket.data.watching = undefined;
     socket.data.identity = { roomCode: room.code, playerId: member.id };
     await socket.join(room.id);
+    stopWatchingLater(socket, watching);
+  }
+
+  /** Tira da plateia sem esperar, como `releaseLater`. */
+  function stopWatchingLater(socket: GameSocket, code: string | undefined): void {
+    if (code === undefined) return;
+    const stop = store.run(code, async (room) => {
+      if (socket.data.identity?.roomCode !== code && socket.data.watching !== code) await socket.leave(room.id);
+      rooms.stopSpectating(room, socket.id);
+    });
+    track(stop.catch((error: unknown) => logError('desconexão', error, store.logContextOf(code))));
   }
 
   /** A página continua aberta, mas não representa mais ninguém: `farewell` diz a ela por quê. */
@@ -172,6 +248,7 @@ export function createGateway(
     const old = socketId ? io.sockets.sockets.get(socketId) : undefined;
     if (!old) return;
     old.data.identity = undefined;
+    old.data.watching = undefined;
     void old.leave(room.id);
     farewell(old);
   }
@@ -199,7 +276,7 @@ export function createGateway(
    * antiga, avisos mais novos da sala nova chegariam antes dela.
    */
   function releaseLater(socket: GameSocket, identity: SocketIdentity | undefined): void {
-    track(release(socket, identity).catch((error: unknown) => logError('desconexão', error, { room: store.idOf(identity?.roomCode) })));
+    track(release(socket, identity).catch((error: unknown) => logError('desconexão', error, store.logContextOf(identity?.roomCode))));
   }
 
   io.on('connection', (socket) => {
@@ -226,15 +303,22 @@ export function createGateway(
         }
         // Quem está entrando ainda não tem sala própria: vale a do pedido, depois de validada.
         let code = socket.data.identity?.roomCode;
+        let ownName: string | undefined;
+        const context = (): LogContext => {
+          const { names = [], ...room } = store.logContextOf(code);
+          return { ...room, event, names: ownName === undefined ? names : [...names, ownName] };
+        };
         track(
           Promise.resolve()
             .then(() => {
               const payload: unknown = schema ? schema.parse(args[0]) : undefined;
-              code = (payload as { code?: string } | undefined)?.code ?? code;
+              const named = payload as { code?: string; name?: string } | undefined;
+              code = named?.code ?? code;
+              ownName = named?.name;
               return run(payload as never);
             })
             .then((data) => respond({ ok: true, data: data ?? null }))
-            .catch((error: unknown) => respond({ ok: false, error: toAckError(error, { room: store.idOf(code), event }) })),
+            .catch((error: unknown) => respond({ ok: false, error: toAckError(error, context()) })),
         );
       };
       (socket as unknown as { on(name: string, fn: RawListener): void }).on(event, listener);
@@ -261,10 +345,20 @@ export function createGateway(
       });
     }
 
-    on('room:create', createRoomSchema, async ({ name }) => {
+    /** Para o que é público dentro da sala: vale para quem joga e para quem só assiste. */
+    async function inSight<T>(run: (room: Room) => Promise<T> | T): Promise<T> {
+      const { watching } = socket.data;
+      if (watching === undefined) return inRoom(run);
+      return store.run(watching, (room) => {
+        if (!room.spectators.has(socket.id)) throw new AppError('NOT_IN_ROOM', 'Você não está mais assistindo a esta sala.');
+        return run(room);
+      });
+    }
+
+    on('room:create', createRoomSchema, async (request) => {
       throttle(createLimiter, socket);
       const previous = socket.data.identity;
-      const { code, token } = await rooms.create(name, socket.id);
+      const { code, token } = await rooms.create(request, socket.id);
       const session = await store.run(code, async (room) => {
         const member = room.members[0]!;
         await bind(socket, room, member);
@@ -279,11 +373,11 @@ export function createGateway(
       return store.run(code, toRoomPreview);
     });
 
-    on('room:join', joinRoomSchema, async ({ code, name }) => {
+    on('room:join', joinRoomSchema, async ({ code, name, password }) => {
       throttle(codeLimiter, socket);
       const previous = socket.data.identity;
       const session = await store.run(code, async (room) => {
-        const { member, token } = await rooms.join(room, name, socket.id);
+        const { member, token } = await rooms.join(room, { name, password, address: addressOfSocket(socket) }, socket.id);
         await bind(socket, room, member);
         return { ...toSession(room, member), token };
       });
@@ -301,9 +395,41 @@ export function createGateway(
         await bind(socket, room, member);
         return toSession(room, member);
       });
+      metrics.reconnects.inc();
       if (previous?.playerId !== session.playerId) releaseLater(socket, previous);
       return session;
     });
+
+    on('room:spectate', spectateSchema, async ({ code, password }) => {
+      throttle(codeLimiter, socket);
+      const { identity, watching } = socket.data;
+      const view = await store.run(code, async (room) => {
+        await rooms.spectate(room, { password, address: addressOfSocket(socket) }, socket.id);
+        // A conexão pode ter caído enquanto a senha era conferida, e o evento de queda já passou.
+        if (!socket.connected) rooms.stopSpectating(room, socket.id);
+        socket.data.identity = undefined;
+        socket.data.watching = code;
+        await socket.join(room.id);
+        return toSpectatorView(room);
+      });
+      releaseLater(socket, identity);
+      if (watching !== code) stopWatchingLater(socket, watching);
+      return view;
+    });
+
+    on('player:looking', lookingSchema, ({ isLooking }) =>
+      inRoom((room, playerId) => {
+        room.findMember(playerId)!.isLooking = isLooking;
+      }),
+    );
+    register('push:key', null, () => Promise.resolve(notices.publicKey));
+    on('push:subscribe', pushTargetSchema, (target) => {
+      throttle(codeLimiter, socket);
+      return inRoom((room, playerId) => notices.subscribe(room.findMember(playerId)!, target));
+    });
+    on('push:unsubscribe', pushEndpointSchema, ({ endpoint }) =>
+      inRoom((room, playerId) => notices.unsubscribe(room.findMember(playerId)!, endpoint)),
+    );
 
     register('room:leave', null, async () => {
       await inRoom(async (room, playerId) => {
@@ -316,6 +442,9 @@ export function createGateway(
     on('room:settings', roomSettingsSchema, (settings) =>
       inRoom((room, playerId) => rooms.updateSettings(room, playerId, settings)),
     );
+    on('room:password', roomPasswordSchema, ({ password }) =>
+      inRoom((room, playerId) => rooms.updatePassword(room, playerId, password)),
+    );
     on('player:update', updatePlayerSchema, (changes) =>
       inRoom((room, playerId) => rooms.updatePlayer(room, playerId, changes)),
     );
@@ -325,6 +454,8 @@ export function createGateway(
     on('player:kick', targetPlayerSchema, ({ playerId: targetId }) =>
       inRoom((room, playerId) => removeFrom(room, 'KICKED', () => rooms.kick(room, playerId, targetId))),
     );
+    register('room:add-bot', null, () => inRoom((room, playerId) => rooms.addBot(room, playerId)));
+    on('player:bot-takeover', targetPlayerSchema, ({ playerId: targetId }) => inRoom((room) => rooms.letBotPlay(room, targetId)));
     register('room:rematch', null, () => inRoom((room, playerId) => rooms.rematch(room, playerId)));
     register('game:start', null, () => inRoom((room, playerId) => rooms.start(room, playerId)));
     on('game:action', gameCommandSchema, (command) =>
@@ -333,12 +464,28 @@ export function createGateway(
     register('game:sync', null, () =>
       inRoom((room, playerId) => toSession(room, room.findMember(playerId)!)),
     );
-    on('game:history', historySchema, ({ beforeSeq }) => inRoom((room) => games.history(room, beforeSeq)));
+    // Quem assiste vê o mesmo histórico: os eventos são públicos.
+    on('game:history', historySchema, ({ beforeSeq }) => inSight((room) => games.history(room, beforeSeq)));
+    register('game:replay', null, () => {
+      // Lê a partida inteira do banco: ninguém precisa disso muitas vezes por minuto.
+      throttle(codeLimiter, socket);
+      return inSight((room) => games.replay(room));
+    });
+    on('room:react', reactionSchema, ({ reaction }) =>
+      inRoom((room, playerId) => {
+        if (!reactionLimiter.take(playerId) || !roomReactionLimiter.take(room.id)) {
+          throw new AppError('RATE_LIMITED', 'Espere um instante para reagir de novo.');
+        }
+        io.to(room.id).emit('player:reaction', { playerId, reaction });
+      }),
+    );
 
     socket.on('disconnect', () => {
-      const { identity } = socket.data;
+      const { identity, watching } = socket.data;
       socket.data.identity = undefined;
+      socket.data.watching = undefined;
       releaseLater(socket, identity);
+      stopWatchingLater(socket, watching);
     });
   });
 
@@ -363,6 +510,10 @@ export function createGateway(
     sweep() {
       createLimiter.sweep();
       codeLimiter.sweep();
+      reactionLimiter.sweep();
+      notices.sweep();
+      roomReactionLimiter.sweep();
+      rooms.sweep();
     },
     async close() {
       isClosing = true;
@@ -374,6 +525,7 @@ export function createGateway(
       await Promise.race([io.close(), sleep(LAST_REPLIES_MS, undefined, { ref: false })]);
       // Cada conexão que fechou ainda marca a pessoa como ausente e pausa o relógio da partida.
       await drain();
+      await notices.close();
       await store.close();
     },
   };

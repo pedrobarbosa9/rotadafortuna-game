@@ -1,6 +1,6 @@
 import type { ClientToServerEvents, GameAction, Session } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TestServer, inSync, pause, startTable, until, type TestClient } from './harness';
+import { TestServer, inSync, pause, settingsWith, startTable, until, type TestClient } from './harness';
 
 /** Um participante que fala direto com o socket, sem a interface, tentando levar vantagem. */
 
@@ -75,11 +75,7 @@ describe('ações fora da vez e da fase', () => {
   });
 
   it('nem durante um leilão, além de dar lances', async () => {
-    const { seats } = await startTable(server, ['Ana', 'Bia'], {
-      maxPlayers: 6,
-      rulesetId: 'leilao',
-      timeLimitMinutes: null,
-    });
+    const { seats } = await startTable(server, ['Ana', 'Bia'], settingsWith({ auctionOnDecline: true }));
     const [current, other] = [seats[0]!, seats[1]!];
     server.dice.next(3, 4);
     await current.act({ type: 'ROLL' });
@@ -147,9 +143,14 @@ describe('dados adulterados', () => {
       ['player:update', { cash: 5 }],
       ['player:update', { id: other.playerId }],
       ['player:update', { socketId: 'x', hasLeft: true }],
-      ['room:settings', { maxPlayers: 99, rulesetId: 'tradicional', timeLimitMinutes: null }],
-      ['room:settings', { maxPlayers: 6, rulesetId: '__proto__', timeLimitMinutes: null }],
-      ['room:settings', { maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: 1 }],
+      ['room:settings', settingsWith({ maxPlayers: 99 })],
+      ['room:settings', { ...settingsWith(), timeLimitMinutes: 1 }],
+      ['room:settings', { ...settingsWith(), presetId: 'classica' }],
+      ['room:settings', settingsWith({ startingCash: 100_000_000 })],
+      ['room:settings', settingsWith({ salary: -10_000 })],
+      ['room:settings', { ...settingsWith(), rules: { startingCash: 1_500_000 } }],
+      ['room:settings', { ...settingsWith(), rules: { ...settingsWith().rules, bankReserve: 1 } }],
+      ['room:create', { name: 'Zeca', settings: settingsWith({ bail: 1 }) }],
       ['player:remove-absent', { playerId: other.playerId, force: true }],
       ['room:resume', { code: 'ABCDEF', token: { $ne: null } }],
       ['game:history', { beforeSeq: -1 }],
@@ -219,7 +220,7 @@ describe('abuso de frequência e de cargo', () => {
     const code = await ana.create('Ana');
     await bia.join(code, 'Bia');
     await caio.join(code, 'Caio');
-    const settings = { maxPlayers: 2, rulesetId: 'leilao', timeLimitMinutes: null };
+    const settings = settingsWith({ maxPlayers: 2, auctionOnDecline: true });
     expect(await bia.refused('room:settings', settings)).toBe('NOT_HOST');
     expect(await bia.refused('game:start')).toBe('NOT_HOST');
     expect(await bia.refused('room:rematch')).toBe('NOT_HOST');
@@ -232,11 +233,7 @@ describe('abuso de frequência e de cargo', () => {
 
 describe('comando atrasado', () => {
   it('um lance que chega depois não vale no leilão seguinte', async () => {
-    const { seats } = await startTable(server, ['Ana', 'Bia'], {
-      maxPlayers: 6,
-      rulesetId: 'leilao',
-      timeLimitMinutes: null,
-    });
+    const { seats } = await startTable(server, ['Ana', 'Bia'], settingsWith({ auctionOnDecline: true }));
     const [first, second] = [seats[0]!, seats[1]!];
     server.dice.next(3, 4);
     await first.act({ type: 'ROLL' });

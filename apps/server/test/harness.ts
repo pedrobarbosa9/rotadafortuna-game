@@ -1,9 +1,12 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
+  replayStartSchema,
+  replayStepSchema,
   STEP_CHECKED_ACTIONS,
   type Ack,
   type ClientToServerEvents,
@@ -15,16 +18,22 @@ import {
   type NewSession,
   type PlayerState,
   type PublicGameState,
+  type RoomSettings,
   type RoomView,
   type ServerToClientEvents,
   type Session,
+  type TableRules,
 } from '@rota/shared';
-import Database from 'better-sqlite3';
+import { DEFAULT_SETTINGS, applyReplayStep, startReplay } from '@rota/game-engine';
+import { readStoredEvent } from '@rota/shared/events';
 import { io, type Socket } from 'socket.io-client';
 import { startServer, type RunningServer } from '../src/app';
+import type { PushSender } from '../src/services/push';
 import { ROOT, loadConfig, type ServerConfig } from '../src/config';
 import { cryptoRng } from '../src/services/identity';
 import { auditDatabase } from './audit';
+import { problemWith } from './serverEvents';
+import { dropDatabase, migrate, openDatabase } from './testDatabase';
 import { UnreliableDatabase } from './unreliableRepository';
 
 /** Faces de dado a usar nas próximas rolagens. Vazia, vale o sorteio de verdade. */
@@ -43,15 +52,6 @@ export class LoadedDice {
   };
 }
 
-export function migrate(file: string): void {
-  const db = new Database(file);
-  const migrations = resolve(ROOT, 'prisma/migrations');
-  for (const entry of readdirSync(migrations, { withFileTypes: true })) {
-    if (entry.isDirectory()) db.exec(readFileSync(join(migrations, entry.name, 'migration.sql'), 'utf8'));
-  }
-  db.close();
-}
-
 /**
  * O programa como roda de verdade, em outro processo. `preload` é código a mais, só do teste. O Windows não entrega
  * sinais a um processo filho: aqui eles chegam por mensagem, e viram o sinal lá dentro.
@@ -67,8 +67,14 @@ export function spawnServer(databaseFile: string, preload = "process.on('message
 export class TestServer {
   readonly dice = new LoadedDice();
   readonly database = new UnreliableDatabase();
+  /** Quanto das esperas dos bots vale aqui. Zero: eles jogam assim que podem. */
+  botPace = 0;
+  /** Quem entrega avisos fora da tela. Sem ele, o servidor não os oferece. */
+  pushSender: PushSender | undefined;
   private readonly folder = mkdtempSync(join(tmpdir(), 'rota-'));
   private readonly clients: TestClient[] = [];
+  /** Avisos do servidor fora do formato, de qualquer cliente. */
+  private readonly malformed: string[] = [];
   private server!: RunningServer;
   readonly databaseFile = join(this.folder, 'teste.db');
 
@@ -84,7 +90,7 @@ export class TestServer {
     const config = loadConfig({ PORT: '0', RATE_LIMIT_FACTOR: '100' });
     this.server = await startServer(
       { ...config, databaseFile: this.databaseFile, ...this.overrides },
-      { rng: this.dice.rng, wrapRepository: this.database.wrap },
+      { rng: this.dice.rng, wrapRepository: this.database.wrap, botPace: this.botPace, ...(this.pushSender ? { pushSender: this.pushSender } : {}) },
     );
     return this;
   }
@@ -103,12 +109,10 @@ export class TestServer {
 
   /** Faz a sala, com as partidas dela, parecer parada desde então. */
   ageRoom(code: string, hours: number): void {
-    const db = new Database(this.databaseFile);
-    // Regravar a linha deixaria a versão anterior dela no arquivo, coisa que o servidor não faz.
-    db.pragma('secure_delete = ON');
+    const db = openDatabase(this.databaseFile);
     const since = new Date(Date.now() - hours * 3_600_000).toISOString();
-    db.prepare('UPDATE Room SET updatedAt = ? WHERE code = ?').run(since, code);
-    db.prepare('UPDATE Game SET updatedAt = ? WHERE roomId = (SELECT id FROM Room WHERE code = ?)').run(since, code);
+    db.run('UPDATE Room SET updatedAt = ? WHERE code = ?', since, code);
+    db.run('UPDATE Game SET updatedAt = ? WHERE roomId = (SELECT id FROM Room WHERE code = ?)', since, code);
     db.close();
   }
 
@@ -119,8 +123,8 @@ export class TestServer {
 
   /** O texto gravado da partida. Só para testes com uma partida. */
   savedJson(): string {
-    const db = new Database(this.databaseFile, { readonly: true });
-    const row = db.prepare('SELECT state FROM Game').get() as { state: string };
+    const db = openDatabase(this.databaseFile, true);
+    const row = db.get('SELECT state FROM Game') as { state: string };
     db.close();
     return row.state;
   }
@@ -131,24 +135,37 @@ export class TestServer {
 
   /** Troca o texto gravado, com o servidor desligado, como se outra versão do jogo o tivesse escrito. */
   rewriteGame(json: string): void {
-    const db = new Database(this.databaseFile);
-    db.prepare('UPDATE Game SET state = ?').run(json);
+    const db = openDatabase(this.databaseFile);
+    db.run('UPDATE Game SET state = ?', json);
     db.close();
   }
 
   /** Quanto cada um recebeu no início, segundo o histórico. Sem isto, a auditoria acusaria um saldo montado pelo teste. */
   rewriteStartingCash(startingCash: number): void {
-    const db = new Database(this.databaseFile);
-    db.prepare("UPDATE GameEvent SET payload = json_set(payload, '$.startingCash', ?) WHERE type = 'GAME_STARTED'").run(startingCash);
+    this.rewriteEvents((payload) => {
+      const event = JSON.parse(payload) as GameEvent;
+      return event.type === 'GAME_STARTED' ? JSON.stringify({ ...event, startingCash }) : payload;
+    });
+  }
+
+  /** Reescreve o texto de cada evento gravado, com o servidor desligado. */
+  rewriteEvents(change: (payload: string, seq: number) => string): void {
+    const db = openDatabase(this.databaseFile);
+    const rows = db.all('SELECT seq, payload FROM GameEvent') as { seq: number; payload: string }[];
+    for (const { seq, payload } of rows) db.run('UPDATE GameEvent SET payload = ? WHERE seq = ?', change(payload, seq), seq);
     db.close();
   }
 
   /** Todos os eventos gravados, em ordem. Só para testes com uma partida. */
   savedEvents(): GameEvent[] {
-    const db = new Database(this.databaseFile, { readonly: true });
-    const rows = db.prepare('SELECT seq, at, payload FROM GameEvent ORDER BY seq').all() as { seq: number; at: string; payload: string }[];
+    const db = openDatabase(this.databaseFile, true);
+    const rows = db.all('SELECT seq, at, payload FROM GameEvent ORDER BY seq') as { seq: number; at: string; payload: string }[];
     db.close();
-    return rows.map(({ seq, at, payload }) => ({ ...JSON.parse(payload), seq, at: new Date(at).getTime() }) as GameEvent);
+    return rows.map(({ seq, at, payload }) => {
+      const { event, problem } = readStoredEvent(payload);
+      if (!event) throw new Error(`evento ${seq}: ${problem}`);
+      return { ...event, seq, at: new Date(at).getTime() };
+    });
   }
 
   /** Refaz as contas pelos eventos gravados. Vazio = dinheiro e títulos conferem. */
@@ -156,12 +173,40 @@ export class TestServer {
     return auditDatabase(this.databaseFile);
   }
 
+  /**
+   * Refaz a partida só pelos passos gravados, com as regras, e compara com o estado e os eventos gravados. Vazio =
+   * idêntica. Só para testes com uma partida, e que não a reescreveram.
+   */
+  replayProblems(): string[] {
+    const db = openDatabase(this.databaseFile, true);
+    const rows = db.all('SELECT gameId, payload FROM GameStep ORDER BY version') as { gameId: string; payload: string }[];
+    db.close();
+    const [start, ...steps] = rows.map(({ payload }) => JSON.parse(payload) as unknown);
+    let { state, events } = startReplay(rows[0]!.gameId, replayStartSchema.parse(start));
+    events = [...events];
+    for (const step of steps) {
+      const next = applyReplayStep(state, replayStepSchema.parse(step));
+      state = next.state;
+      events.push(...next.events);
+    }
+    const saved = this.savedGame();
+    return [
+      ...(isDeepStrictEqual(state, saved) ? [] : [`estado refeito na versão ${state.version}, gravado na ${saved.version}, e diferente`]),
+      ...(isDeepStrictEqual(events, this.savedEvents()) ? [] : ['eventos diferentes']),
+    ];
+  }
+
+  /** Apaga os primeiros passos, como se uma versão anterior do jogo tivesse começado a partida. */
+  forgetSteps(count: number): void {
+    const db = openDatabase(this.databaseFile);
+    db.run('DELETE FROM GameStep WHERE version <= ?', count);
+    db.close();
+  }
+
   /** A sala existe no banco, com participantes: sobreviveria a um reinício. */
   roomIsSaved(code: string): boolean {
-    const db = new Database(this.databaseFile, { readonly: true });
-    const row = db
-      .prepare('SELECT COUNT(*) AS total FROM RoomPlayer p JOIN Room r ON r.id = p.roomId WHERE r.code = ?')
-      .get(code);
+    const db = openDatabase(this.databaseFile, true);
+    const row = db.get('SELECT COUNT(*) AS total FROM RoomPlayer p JOIN Room r ON r.id = p.roomId WHERE r.code = ?', code);
     db.close();
     return (row as { total: number }).total > 0;
   }
@@ -173,7 +218,7 @@ export class TestServer {
   }
 
   async client(headers: Record<string, string> = {}, port = this.port): Promise<TestClient> {
-    const client = new TestClient(port, headers);
+    const client = new TestClient(port, headers, this.malformed);
     this.clients.push(client);
     await client.ready;
     return client;
@@ -182,7 +227,9 @@ export class TestServer {
   async stop(): Promise<void> {
     for (const client of this.clients) client.socket.disconnect();
     await this.close();
+    dropDatabase(this.databaseFile);
     rmSync(this.folder, { recursive: true, force: true });
+    if (this.malformed.length > 0) throw new Error(`Avisos fora do formato: ${[...new Set(this.malformed)].slice(0, 3).join('\n')}`);
   }
 }
 
@@ -197,10 +244,11 @@ export class TestClient {
   highlights: Highlights = null;
   idleAt: number | null = null;
   notices: string[] = [];
+  reactions: string[] = [];
   playerId = '';
   token = '';
 
-  constructor(port: number, headers: Record<string, string>) {
+  constructor(port: number, headers: Record<string, string>, malformed: string[] = []) {
     this.socket = io(`http://localhost:${port}`, {
       transports: ['websocket'],
       forceNew: true,
@@ -210,6 +258,10 @@ export class TestClient {
     this.ready = new Promise((done, fail) => {
       this.socket.once('connect', done);
       this.socket.once('connect_error', fail);
+    });
+    this.socket.onAny((event: string, ...args: unknown[]) => {
+      const problem = problemWith(event, args);
+      if (problem) malformed.push(problem);
     });
     this.socket.on('room:update', (room) => {
       this.room = room;
@@ -221,6 +273,7 @@ export class TestClient {
       this.events.push(...events);
     });
     this.socket.on('player:presence', ({ kind }) => this.notices.push(kind));
+    this.socket.on('player:reaction', ({ playerId, reaction }) => this.reactions.push(`${playerId}:${reaction}`));
     this.socket.on('session:replaced', () => this.notices.push('REPLACED'));
     this.socket.on('session:removed', ({ reason }) => this.notices.push(reason));
   }
@@ -269,13 +322,13 @@ export class TestClient {
     this.token = token;
   }
 
-  async create(name: string): Promise<string> {
-    const session = await this.ok<NewSession>('room:create', { name }, (data) => this.adopt(data, data.token));
+  async create(name: string, options: object = {}): Promise<string> {
+    const session = await this.ok<NewSession>('room:create', { name, ...options }, (data) => this.adopt(data, data.token));
     return session.room.code;
   }
 
-  async join(code: string, name: string): Promise<void> {
-    await this.ok<NewSession>('room:join', { code, name }, (data) => this.adopt(data, data.token));
+  async join(code: string, name: string, password?: string): Promise<void> {
+    await this.ok<NewSession>('room:join', { code, name, ...(password === undefined ? {} : { password }) }, (data) => this.adopt(data, data.token));
   }
 
   async resume(code: string, token: string): Promise<Session> {
@@ -322,6 +375,17 @@ export interface Table {
   code: string;
   /** Na ordem de jogada sorteada. */
   seats: TestClient[];
+}
+
+/** Regras da sala: o padrão com o que o teste quiser mudar. */
+export function settingsWith({
+  maxPlayers = 6,
+  timeLimitMinutes = null,
+  botDelayMs = DEFAULT_SETTINGS.botDelayMs,
+  allowsSpectators = false,
+  ...rules
+}: Partial<Omit<RoomSettings, 'rules'> & TableRules> = {}): RoomSettings {
+  return { maxPlayers, timeLimitMinutes, botDelayMs, allowsSpectators, rules: { ...DEFAULT_SETTINGS.rules, ...rules } };
 }
 
 /** Sala com a partida já iniciada. */

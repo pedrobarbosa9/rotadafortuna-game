@@ -87,7 +87,9 @@ export type SystemAction =
   | { type: 'TURN_TIMEOUT' }
   | { type: 'TIME_UP' }
   /** O prazo da decisão acompanha o relógio da partida: os dois esperam quem precisa agir voltar. */
-  | { type: 'SET_TIMERS'; clockRunning: boolean; auctionRunning: boolean };
+  | { type: 'SET_TIMERS'; clockRunning: boolean; auctionRunning: boolean }
+  /** Só deixa registrado no histórico quem está jogando por quem. */
+  | { type: 'BOT_CONTROL'; playerId: PlayerId; isOn: boolean };
 
 function dispatchSystem(draft: Draft, action: SystemAction): void {
   const { state } = draft;
@@ -110,6 +112,9 @@ function dispatchSystem(draft: Draft, action: SystemAction): void {
       if (deadline !== null && draft.now >= deadline) finishByTime(draft);
       return;
     }
+    case 'BOT_CONTROL':
+      draft.emit({ type: 'BOT_CONTROL', playerId: action.playerId, isOn: action.isOn });
+      return;
     case 'SET_TIMERS': {
       const set = (timer: Timer, running: boolean): Timer => (running ? resumeTimer : pauseTimer)(timer, draft.now);
       if (state.clock) state.clock = set(state.clock, action.clockRunning);
@@ -127,6 +132,7 @@ export function applySystemAction(state: GameState, action: SystemAction, contex
   settle(draft);
   pruneTrades(draft);
   syncTurnTimer(draft, state);
-  if (draft.events.length > 0) draft.state.step += 1;
+  // Saber quem está no comando não muda a mesa: um clique feito naquela hora continua valendo.
+  if (draft.events.length > 0 && action.type !== 'BOT_CONTROL') draft.state.step += 1;
   return draft.finish();
 }

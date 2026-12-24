@@ -98,6 +98,37 @@
   animation: abrir 180ms ease-out;
 }
 
+/* --- Padrões realçados ------------------------------------------------------- */
+
+/* Para quem não separa as cores: o motivo de cada grupo passa a valer tanto quanto ela. */
+html[data-padroes-fortes] .motivo {
+  opacity: 0.95;
+}
+/* Sobre cor clara, o branco sumiria. */
+html[data-padroes-fortes] #motivo-recife-olinda path {
+  fill: var(--color-tinta);
+}
+html[data-padroes-fortes] #motivo-fortaleza-natal path {
+  stroke: var(--color-tinta);
+}
+
+/* --- Aprender jogando ------------------------------------------------------- */
+
+/* A página diz a jogada que a lição espera, e cada botão, a que ele faz. O contorno não cobre nem move nada. */
+html[data-licao='ROLL'] [data-acao='ROLL'],
+html[data-licao='BUY'] [data-acao='BUY'],
+html[data-licao='BUILD'] [data-acao='BUILD'],
+html[data-licao='END_TURN'] [data-acao='END_TURN'],
+html[data-licao='PAY_BAIL'] [data-acao='PAY_BAIL'] {
+  outline: 4px dashed var(--color-coral);
+  outline-offset: 3px;
+}
+/* Dentro da lista de títulos, um contorno por fora seria cortado pela borda do cartão. */
+html[data-licao='BUILD'] li > [data-acao='BUILD'] {
+  outline-width: 3px;
+  outline-offset: -3px;
+}
+
 /* --- Vitória --------------------------------------------------------------- */
 
 .papel-picado i {

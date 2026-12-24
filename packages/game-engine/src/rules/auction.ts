@@ -48,7 +48,7 @@ export function checkPassBid(state: GameView, playerId: PlayerId): Violation {
 export function checkBid(state: GameView, playerId: PlayerId, amount: Money): Violation {
   const denied = checkPassBid(state, playerId);
   if (denied) return denied;
-  if (amount < minimumBid(state)) {
+  if (!Number.isSafeInteger(amount) || amount < minimumBid(state)) {
     return new RuleError('INVALID_BID', 'Seu lance precisa superar o atual pelo incremento mínimo.');
   }
   if (amount > getPlayer(state, playerId).cash) {

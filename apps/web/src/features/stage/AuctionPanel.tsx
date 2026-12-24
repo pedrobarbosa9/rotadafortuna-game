@@ -6,6 +6,7 @@ import { useAct } from '../../hooks/useAct';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useIsTouch } from '../../hooks/useMediaQuery';
 import { useServerNow } from '../../hooks/useNow';
+import { HintCard } from '../help/HintCard';
 import { PanelShell } from './PanelShell';
 
 /** Atalhos de lance: o mínimo e dois saltos maiores. */
@@ -33,10 +34,11 @@ export function AuctionPanel() {
   const leader = highestBid ? game.players[highestBid.playerId]! : null;
   const { bid, passBid } = getTurnActions(game, myId);
   const minimum = minimumBid(game);
-  const cash = game.players[myId]?.cash ?? 0;
+  const me = game.players[myId];
+  const cash = me?.cash ?? 0;
 
   return (
-    <PanelShell title={`Leilão: ${title.name}`}>
+    <PanelShell title={`Leilão: ${title.name}`} help="leilao">
       <div className="flex items-center justify-between gap-3 border-y-2 border-tinta py-2 text-left deitado:py-1">
         <div className="flex items-center gap-2">
           {leader && <PawnIcon pawn={leader.pawn} color={leader.color} className="size-9" />}
@@ -52,9 +54,11 @@ export function AuctionPanel() {
         <div className="shrink-0 text-right leading-tight">
           <Countdown auction={auction} />
           {/* O painel pode cobrir a lista de jogadores: o que se tem para gastar precisa estar nele. */}
-          <p className="text-xs text-tinta-media">
-            Você tem <span className="dinheiro">{formatMoney(cash)}</span>
-          </p>
+          {me && (
+            <p className="text-xs text-tinta-media">
+              Você tem <span className="dinheiro">{formatMoney(cash)}</span>
+            </p>
+          )}
         </div>
       </div>
       {passBid.allowed && !bid.allowed ? (
@@ -85,9 +89,10 @@ export function AuctionPanel() {
             </button>
           </div>
           <CustomBid minimum={minimum} cash={cash} locked={locked} onBid={(amount) => send({ type: 'BID', amount })} />
+          <HintCard id="leilao" />
         </>
       ) : (
-        <p className="mt-2 text-sm text-tinta-media">{passBid.reason} Aguarde o fim da disputa.</p>
+        <p className="mt-2 text-sm text-tinta-media">{me ? `${passBid.reason} Aguarde o fim da disputa.` : 'Você está assistindo à disputa.'}</p>
       )}
     </PanelShell>
   );

@@ -1,21 +1,21 @@
-import { RULESETS, applyAction, applySystemAction, createGame } from '@rota/game-engine';
-import { chooseBotMove, chooseRandomMove, seededRng } from '@rota/game-engine/testing';
-import { PAWNS, PLAYER_COLORS, type GameEvent, type GameEventType, type PlayerState } from '@rota/shared';
+import { applyAction, applySystemAction, createGame } from '@rota/game-engine';
+import { chooseBotMove, chooseRandomMove, rulesetWith, seededRng } from '@rota/game-engine/testing';
+import { PAWNS, PLAYER_COLORS, type GameEvent, type GameEventType } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
-import { describeEvent } from '../src/features/history/describeEvent';
+import { describeEvent, type EventScene } from '../src/features/history/describeEvent';
 
 const NAMES = ['Ana', 'Bia', 'Caio', 'Duda'];
 
 /** Joga partidas variadas e devolve tudo o que aconteceu nelas. */
-function playedEvents(): { events: GameEvent[]; players: Record<string, PlayerState> } {
+function playedEvents(): { events: GameEvent[]; scene: EventScene } {
   const events: GameEvent[] = [];
-  let players: Record<string, PlayerState> = {};
+  let scene: EventScene | null = null;
   for (let seed = 1; seed <= 30; seed++) {
     const rng = seededRng(seed);
     const created = createGame(
       {
         id: 'historico',
-        ruleset: RULESETS[seed % 2 ? 'leilao' : 'tradicional'],
+        ruleset: rulesetWith({ auctionOnDecline: seed % 2 === 1 }),
         timeLimitMs: null,
         players: NAMES.map((name, i) => ({ id: name, name, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
@@ -33,18 +33,18 @@ function playedEvents(): { events: GameEvent[]; players: Record<string, PlayerSt
       state = result.state;
       events.push(...result.events);
     }
-    players = state.players;
+    scene = state;
   }
-  return { events, players };
+  return { events, scene: scene! };
 }
 
 describe('frases do histórico', () => {
-  const { events, players } = playedEvents();
+  const { events, scene } = playedEvents();
 
   it('descrevem todo tipo de evento com texto completo', () => {
     const described = new Set<GameEventType>();
     for (const event of events) {
-      const line = describeEvent(event, players);
+      const line = describeEvent(event, scene);
       if (!line) continue;
       described.add(event.type);
       expect(line.text).toMatch(/^[\p{Lu}\d].*[.!]$/u);
@@ -71,5 +71,10 @@ describe('frases do histórico', () => {
       'PLAYER_ELIMINATED',
     ];
     for (const type of expected) expect(types).toContain(type);
+  });
+
+  it('um evento que esta página ainda não conhece não aparece, e não quebra nada', () => {
+    const { events, scene } = playedEvents();
+    expect(describeEvent({ ...events[0]!, type: 'FESTA' } as never, scene)).toBeNull();
   });
 });

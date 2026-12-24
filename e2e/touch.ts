@@ -41,7 +41,7 @@ export async function playFullFlow(browser: Browser, device: BrowserContextOptio
 
   // A outra pessoa entra pelo link do convite, também no celular.
   const guest = new Player('Bia', await (await browser.newContext({ ...device, locale: 'pt-BR' })).newPage());
-  await guest.page.goto(`/sala/${code}`);
+  await guest.page.goto(`/#/sala/${code}`);
   await guest.page.getByLabel('Seu apelido').tap();
   await guest.page.keyboard.type('Bia');
   await tap(guest, 'Entrar em partida');

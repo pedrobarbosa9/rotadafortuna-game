@@ -7,7 +7,10 @@ import { useClient } from '../services/store';
 export function ConnectionBanner() {
   const connection = useClient((state) => state.connection);
   const isWaiting = useClient((state) => state.requestsInFlight > 0);
+  const isLocal = useClient((state) => state.local !== null);
   if (connection === 'replaced') return <ReplacedNotice />;
+  // Replay e lição acontecem neste navegador: a falta do servidor não atrapalha.
+  if (isLocal) return null;
   if (connection === 'offline') return <OfflineNotice />;
   return isWaiting ? <WaitingNotice /> : null;
 }
@@ -25,7 +28,9 @@ function OfflineNotice() {
     >
       <WifiOff className="size-5 shrink-0" aria-hidden="true" />
       {refusal ??
-        (hasSession ? 'Sem conexão. Seu lugar está guardado; tentando voltar…' : 'Sem conexão com o servidor. Tentando de novo…')}
+        (hasSession
+        ? 'Sem conexão. Seu lugar está guardado; tentando voltar…'
+        : 'Sem conexão com o servidor. Tentando de novo…')}
     </div>
   );
 }

@@ -1,65 +1,41 @@
-import { MIN_DECISION_MS, RULESETS } from '@rota/game-engine';
-import {
-  MAX_PLAYERS,
-  MIN_PLAYERS,
-  TIME_LIMIT_OPTIONS,
-  formatMoney,
-  type RoomSettings,
-  type RulesetId,
-} from '@rota/shared';
-import type { ReactNode } from 'react';
+import { createRuleset } from '@rota/game-engine';
+import { BOT_DELAY_OPTIONS, MAX_PLAYERS, MIN_PLAYERS, type RoomSettings } from '@rota/shared';
+import { Eye } from 'lucide-react';
 import { useAsync } from '../../hooks/useAsync';
 import { updateSettings } from '../../services/client';
+import { copyWatchLink } from '../../services/share';
 import { HelpButton } from '../help/HelpButton';
-import { durationLabel } from './settingsText';
+import { Choice, Option } from './Choice';
+import { RulesForm } from './RulesForm';
+import { ruleFacts, settingsSummary } from './settingsText';
 
 interface SettingsEditorProps {
   settings: RoomSettings;
   isHost: boolean;
   playerCount: number;
+  hasBots: boolean;
+  code: string;
+  spectators: number;
 }
 
 /** Regras da mesa. Todos veem; só o anfitrião muda, e a mudança pede nova confirmação de cada um. */
-export function SettingsEditor({ settings, isHost, playerCount }: SettingsEditorProps) {
+export function SettingsEditor({ settings, isHost, playerCount, hasBots, code, spectators }: SettingsEditorProps) {
   const { pending, run } = useAsync();
   const locked = !isHost || pending;
-  const change = (partial: Partial<RoomSettings>): void => run(() => updateSettings({ ...settings, ...partial }));
-  const { economy } = RULESETS[settings.rulesetId];
+  const change = (next: RoomSettings): void => run(() => updateSettings(next));
 
   return (
     <section className="sobre-papel rounded-xl bg-papel p-5 text-tinta">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold">Regras da mesa</h2>
-        <HelpButton economy={economy} className="botao botao-papel botao-compacto" />
+        <HelpButton ruleset={createRuleset(settings.rules)} className="botao botao-papel botao-compacto" label="Ver regras" />
       </div>
-      {!isHost && <p className="text-sm text-tinta-media">O anfitrião escolhe. Se algo mudar, você confirma de novo.</p>}
-
-      <Choice label="Modo">
-        {(Object.keys(RULESETS) as RulesetId[]).map((id) => (
-          <Option key={id} active={settings.rulesetId === id} disabled={locked} onClick={() => change({ rulesetId: id })}>
-            {RULESETS[id].name}
-          </Option>
-        ))}
-      </Choice>
-      <p className="mt-1.5 text-sm leading-snug text-tinta-media">{RULESETS[settings.rulesetId].description}</p>
-
-      <Choice label="Duração">
-        {[null, ...TIME_LIMIT_OPTIONS].map((minutes) => (
-          <Option
-            key={minutes ?? 'livre'}
-            active={settings.timeLimitMinutes === minutes}
-            disabled={locked}
-            onClick={() => change({ timeLimitMinutes: minutes })}
-          >
-            {durationLabel(minutes)}
-          </Option>
-        ))}
-      </Choice>
-      <p className="mt-1.5 text-sm leading-snug text-tinta-media">
-        {settings.timeLimitMinutes === null
-          ? 'Vence a última pessoa que não falir. Não há hora para acabar, e pode passar de duas horas: para terminar em hora certa, escolha um tempo.'
-          : `Quando o tempo acabar, as dívidas são pagas e vence o maior patrimônio, com construções a ${economy.buildingSalePercent}% do que custaram. A primeira decisão do turno tem ${economy.decisionMs / 1000} segundos; as outras usam o que sobrar, com pelo menos ${MIN_DECISION_MS / 1000}.${settings.rulesetId === 'leilao' ? ` Depois de um leilão, são sempre ${MIN_DECISION_MS / 1000}.` : ''}`}
+      <p className="mt-1 leading-snug font-semibold" data-resumo-regras>
+        {settingsSummary(settings)}
       </p>
+      {!isHost && <p className="mt-1 text-sm text-tinta-media">O anfitrião escolhe. Se algo mudar, você confirma de novo.</p>}
+
+      <RulesForm settings={settings} disabled={locked} onChange={change} />
 
       <Choice label="Máximo de jogadores">
         {Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS).map((count) => (
@@ -67,62 +43,63 @@ export function SettingsEditor({ settings, isHost, playerCount }: SettingsEditor
             key={count}
             active={settings.maxPlayers === count}
             disabled={locked || count < playerCount}
-            onClick={() => change({ maxPlayers: count })}
+            onClick={() => change({ ...settings, maxPlayers: count })}
           >
             {count}
           </Option>
         ))}
       </Choice>
 
+      {hasBots && (
+        <Choice label="Ritmo dos bots" effect="Quanto um bot espera antes de jogar, depois que a tela termina de mostrar a jogada anterior.">
+          {BOT_DELAY_OPTIONS.map((delay) => (
+            <Option
+              key={delay}
+              active={settings.botDelayMs === delay}
+              disabled={locked}
+              onClick={() => change({ ...settings, botDelayMs: delay })}
+            >
+              {(delay / 1_000).toLocaleString('pt-BR')} s
+            </Option>
+          ))}
+        </Choice>
+      )}
+
+      <Choice label="Quem só quer assistir" effect="Quem assiste vê o mesmo que está à vista de todos, não joga e não ocupa lugar.">
+        {[false, true].map((allows) => (
+          <Option
+            key={String(allows)}
+            active={settings.allowsSpectators === allows}
+            disabled={locked}
+            onClick={() => change({ ...settings, allowsSpectators: allows })}
+          >
+            {allows ? 'Pode, com o link' : 'Não pode'}
+          </Option>
+        ))}
+      </Choice>
+      {settings.allowsSpectators && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold">
+          <button type="button" className="botao botao-papel botao-compacto" onClick={() => void copyWatchLink(code)}>
+            <Eye className="size-4" aria-hidden="true" />
+            Copiar link para assistir
+          </button>
+          <span data-plateia={spectators}>
+            {spectators === 0 ? 'Ninguém assistindo' : spectators === 1 ? '1 pessoa assistindo' : `${spectators} pessoas assistindo`}
+          </span>
+        </div>
+      )}
+
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t-2 border-tinta pt-3 text-sm">
-        <Fact label="Dinheiro inicial" value={formatMoney(economy.startingCash)} />
-        <Fact label="Salário por volta" value={formatMoney(economy.salary)} />
-        <Fact label="Construção" value="Grupo completo, por igual" />
-        <Fact label="Estoque do banco" value={`${economy.houseStock} casas e ${economy.hotelStock} hotéis`} />
-        <Fact label="Hipoteca" value={`${economy.mortgagePercent}% do preço`} />
-        <Fact label="Resgate" value={`Hipoteca mais ${economy.redeemInterestPercent}%`} />
+        {ruleFacts(settings.rules).map(({ label, value, usual }) => (
+          <div key={label} data-regra={label}>
+            <dt className="leading-tight text-tinta-media">{label}</dt>
+            <dd className="leading-tight font-bold">
+              {value}
+              {usual && <span className="block text-xs font-semibold text-coral">Na Clássica: {usual}</span>}
+            </dd>
+          </div>
+        ))}
       </dl>
     </section>
-  );
-}
-
-function Choice({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="mt-4" role="group" aria-label={label}>
-      <p className="mb-1.5 text-sm font-bold">{label}</p>
-      <div className="flex flex-wrap gap-1.5 toque:gap-2">{children}</div>
-    </div>
-  );
-}
-
-interface OptionProps {
-  active: boolean;
-  disabled: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}
-
-function Option({ active, disabled, onClick, children }: OptionProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={`min-h-9 rounded-md border-2 px-3 text-sm font-bold toque:min-h-11 toque:min-w-11 ${
-        active ? 'border-tinta bg-tinta text-papel' : 'border-papel-sombra hover:border-tinta disabled:border-papel-sombra disabled:text-tinta-media'
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-tinta-media">{label}</dt>
-      <dd className="leading-tight font-bold">{value}</dd>
-    </div>
   );
 }

@@ -1,12 +1,16 @@
 import type { RoomRepository } from '../database/roomRepository';
 import type { ClockWatch } from '../services/clockWatch';
 import { AppError } from '../services/errors';
-import { logError } from '../services/log';
+import { logError, type LogContext } from '../services/log';
+import type { LiveCounts } from '../services/metrics';
 import type { Room } from './room';
 
 const DISCARDED = Symbol('sala descartada');
 
-/** Salas em memória, carregadas do banco sob demanda. É o que permite retomar após um reinício. */
+/**
+ * Salas em memória, carregadas do banco sob demanda. É o que permite retomar após um reinício. O `Map` fica na ordem
+ * de uso, da esquecida há mais tempo à mais recente.
+ */
 export class RoomStore {
   private readonly rooms = new Map<string, Room>();
   private readonly loading = new Map<string, Promise<Room | null>>();
@@ -14,6 +18,7 @@ export class RoomStore {
   constructor(
     private readonly repository: RoomRepository,
     private readonly clock: ClockWatch,
+    private readonly maxLoaded: number,
   ) {}
 
   /**
@@ -37,12 +42,18 @@ export class RoomStore {
     for (const room of this.rooms.values()) {
       room.queue
         .run(() => (room.isDiscarded ? undefined : task(room)))
-        .catch((error: unknown) => logError('relógio', error, { room: room.id }));
+        .catch((error: unknown) => logError('relógio', error, room.logContext));
     }
   }
 
   private async get(code: string): Promise<Room> {
-    const room = this.rooms.get(code) ?? (await this.load(code));
+    const known = this.rooms.get(code);
+    if (known) {
+      this.rooms.delete(code);
+      this.rooms.set(code, known);
+      return known;
+    }
+    const room = await this.load(code);
     if (!room) {
       throw new AppError('ROOM_NOT_FOUND', 'Não encontramos uma sala com esse código. Confira e tente de novo.');
     }
@@ -56,7 +67,7 @@ export class RoomStore {
       pending = this.repository
         .loadRoom(code)
         .then((room) => {
-          if (room) this.rooms.set(code, room);
+          if (room) this.add(room);
           return room;
         })
         .finally(() => this.loading.delete(code));
@@ -66,12 +77,35 @@ export class RoomStore {
   }
 
   /** Como a sala aparece no log. Só as que estão na memória: procurar no banco para isso não vale a pena. */
-  idOf(code: string | undefined): string | undefined {
-    return code === undefined ? undefined : this.rooms.get(code)?.id;
+  logContextOf(code: string | undefined): LogContext {
+    return (code !== undefined && this.rooms.get(code)?.logContext) || {};
   }
 
   add(room: Room): void {
     this.rooms.set(room.code, room);
+    this.evictExcess(room);
+  }
+
+  /**
+   * Solta as salas vazias usadas há mais tempo quando a memória passa do limite: abrir convites em sequência não pode
+   * enchê-la. Uma sala com alguém conectado fica, mesmo que isso passe do limite.
+   */
+  private evictExcess(newest: Room): void {
+    let excess = this.rooms.size - this.maxLoaded;
+    const isEmpty = (room: Room): boolean => room.isEmpty;
+    for (const room of this.rooms.values()) {
+      if (excess <= 0) return;
+      if (room === newest || !isEmpty(room)) continue;
+      excess -= 1;
+      void this.evictIf(room, isEmpty);
+    }
+  }
+
+  /** Alguém pode estar voltando agora mesmo: decide de novo quando chegar a vez na fila. */
+  private evictIf(room: Room, condition: (room: Room) => boolean): Promise<void> {
+    return room.queue.run(() => {
+      if (!room.isDiscarded && condition(room)) this.remove(room);
+    });
   }
 
   /** Só pode ser chamado de dentro da fila da sala. */
@@ -81,6 +115,19 @@ export class RoomStore {
     this.rooms.delete(room.code);
   }
 
+  /** Só para as métricas. */
+  liveCounts(): Omit<LiveCounts, 'sockets'> {
+    const rooms = [...this.rooms.values()];
+    const games = rooms.flatMap(({ game }) => (game && game.phase !== 'GAME_OVER' ? [game] : []));
+    return {
+      roomsLoaded: rooms.length,
+      roomsActive: rooms.filter((room) => room.connected.length > 0).length,
+      spectators: rooms.reduce((total, room) => total + room.spectators.size, 0),
+      auctions: games.filter(({ auction }) => auction !== null).length,
+      trades: games.reduce((total, { trades }) => total + trades.length, 0),
+    };
+  }
+
   connectedMembers(): number {
     return [...this.rooms.values()].reduce((total, room) => total + room.connected.length, 0);
   }
@@ -88,13 +135,9 @@ export class RoomStore {
   /** Libera memória de salas vazias. O estado delas já está salvo e volta quando alguém retornar. */
   evictIdle(idleMs: number): void {
     const isIdle = (room: Room): boolean =>
-      room.connected.length === 0 && room.lastActivityAt < Date.now() - idleMs;
+      room.isEmpty && room.lastActivityAt < Date.now() - idleMs;
     for (const room of this.rooms.values()) {
-      if (!isIdle(room)) continue;
-      // Alguém pode estar voltando agora mesmo: decide de novo quando chegar a vez na fila.
-      void room.queue.run(() => {
-        if (isIdle(room)) this.remove(room);
-      });
+      if (isIdle(room)) void this.evictIf(room, isIdle);
     }
   }
 
@@ -107,7 +150,7 @@ export class RoomStore {
       if (this.rooms.has(code)) continue;
       await this.run(code, async (room) => {
         // Alguém pode ter voltado entre a consulta e a vez na fila.
-        if (room.status !== 'LOBBY' || room.connected.length > 0) return;
+        if (room.status !== 'LOBBY' || !room.isEmpty) return;
         await this.repository.deleteRoom(room.id);
         this.remove(room);
       });

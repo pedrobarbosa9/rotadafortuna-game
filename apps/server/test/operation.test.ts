@@ -1,19 +1,17 @@
-import { execFile, type ChildProcess } from 'node:child_process';
+import { type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
-import { promisify } from 'node:util';
-import { TITLES } from '@rota/game-engine';
-import type { Ack, GameAction, GameEvent, NewSession } from '@rota/shared';
+import { basename, join } from 'node:path';
+import { type Ack, type GameAction, type NewSession } from '@rota/shared';
 import Database from 'better-sqlite3';
 import { io, type Socket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ROOT } from '../src/config';
-import { formatLog, setLogFormat } from '../src/services/log';
-import { hashToken, newToken } from '../src/services/identity';
-import { TestServer, inSync, migrate, pause, spawnServer, startTable, until } from './harness';
+import { setLogFormat } from '../src/services/log';
+import { newToken } from '../src/services/identity';
+import { TestServer, inSync, pause, settingsWith, spawnServer, startTable, until } from './harness';
+import { migrate } from './testDatabase';
 
 let server: TestServer;
 const errors: string[] = [];
@@ -173,7 +171,7 @@ describe('desligamento', () => {
 
   it('fecha a porta, não deixa prazo para trás e pode ser pedido duas vezes', async () => {
     server = await new TestServer().start();
-    const settings = { maxPlayers: 6, rulesetId: 'leilao', timeLimitMinutes: 20 };
+    const settings = settingsWith({ auctionOnDecline: true, timeLimitMinutes: 20 });
     const { seats } = await startTable(server, ['Ana', 'Bia'], settings);
     server.dice.next(3, 4);
     await seats[0]!.act({ type: 'ROLL' });
@@ -193,7 +191,7 @@ describe('desligamento', () => {
 
   it('não espera por aparelho que não responde: tela bloqueada, pedido pela metade ou conexão calada', async () => {
     server = await new TestServer().start();
-    await startTable(server, ['Ana', 'Bia'], { maxPlayers: 6, rulesetId: 'leilao', timeLimitMinutes: 20 });
+    await startTable(server, ['Ana', 'Bia'], settingsWith({ auctionOnDecline: true, timeLimitMinutes: 20 }));
     const upgrade = [
       'GET /socket.io/?EIO=4&transport=websocket HTTP/1.1',
       'Host: jogo',
@@ -331,267 +329,4 @@ describe('desligamento', () => {
       rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   }, 40_000);
-});
-
-describe('backup', () => {
-  const run = promisify(execFile);
-  const backup = (target: string): Promise<{ stdout: string }> =>
-    run(process.execPath, [resolve(ROOT, 'scripts/backup.mjs'), target], {
-      env: { ...process.env, DATABASE_URL: `file:${server.databaseFile}` },
-    });
-
-  it('copia com a partida em andamento, e a cópia abre no ponto em que foi tirada', async () => {
-    server = await new TestServer().start();
-    const { code, seats } = await startTable(server, ['Ana', 'Bia']);
-    const [first, second] = [seats[0]!, seats[1]!];
-    server.dice.next(3, 4);
-    await first.act({ type: 'ROLL' });
-    await first.act({ type: 'BUY' });
-    await inSync(first, second);
-    const target = `${server.databaseFile}.copia`;
-    await backup(target);
-    await first.act({ type: 'END_TURN' });
-    // Um arquivo só: quem guardar a cópia em outro lugar não deixa um pedaço para trás.
-    expect(readdirSync(dirname(target)).filter((name) => name.startsWith(basename(target)))).toEqual([basename(target)]);
-
-    const restored = new TestServer({ databaseFile: target });
-    await restored.start();
-    try {
-      const back = await restored.client();
-      await back.resume(code, first.token);
-      expect(back.game!.phase).toBe('PROPERTY_MANAGEMENT');
-      expect(back.game!.properties['rio-vermelho']!.ownerId).toBe(first.playerId);
-    } finally {
-      await restored.stop();
-    }
-  });
-
-  it('não substitui uma cópia que já existe', async () => {
-    server = await new TestServer().start();
-    const target = `${server.databaseFile}.copia`;
-    await backup(target);
-    await expect(backup(target)).rejects.toThrow(/Já existe um arquivo/);
-  });
-});
-
-describe('conferir as partidas antes de atualizar', () => {
-  const run = promisify(execFile);
-  const check = (...args: string[]): Promise<{ stdout: string }> =>
-    run(process.execPath, ['--import', 'tsx', resolve(ROOT, 'scripts/check-games.mjs'), ...args], {
-      cwd: ROOT,
-      env: { ...process.env, DATABASE_URL: `file:${server.databaseFile}` },
-    });
-
-  it('com o jogo ligado, diz que todas abrem, inclusive as de formato antigo', async () => {
-    server = await new TestServer().start();
-    expect((await check()).stdout).toBe('Não há partidas gravadas.\n');
-    await startTable(server, ['Ana', 'Bia']);
-    await startTable(server, ['Caio', 'Duda']);
-    const db = new Database(server.databaseFile);
-    db.exec("UPDATE Game SET state = json_set(state, '$.schemaVersion', 1)");
-    db.close();
-    expect((await check()).stdout).toBe('As 2 partidas gravadas abrem nesta versão.\n');
-  });
-
-  it('acusa a sala de cada partida que não abriria, sem alterar nada nem mostrar apelidos', async () => {
-    server = await new TestServer().start();
-    const { code: broken } = await startTable(server, ['Ana', 'Bia']);
-    const { code: future } = await startTable(server, ['Caio', 'Duda']);
-    const { code: healthy } = await startTable(server, ['Enzo', 'Fabi']);
-    await server.close();
-    const db = new Database(server.databaseFile);
-    const change = db.prepare(
-      'UPDATE Game SET state = json_set(state, ?, ?) WHERE roomId = (SELECT id FROM Room WHERE code = ?)',
-    );
-    change.run('$.bank.cash', 1, broken);
-    change.run('$.schemaVersion', 99, future);
-    db.close();
-    const before = readFileSync(server.databaseFile);
-
-    const { code, stderr } = (await check().catch((error: unknown) => error)) as { code: number; stderr: string };
-    expect(code).toBe(1);
-    expect(stderr).toMatch(/^2 de 3 partida/);
-    expect(stderr).toContain(`sala ${broken}, partida `);
-    expect(stderr).toContain(`sala ${future}, partida `);
-    expect(stderr).not.toContain(healthy);
-    expect(stderr).not.toMatch(/Ana|Bia|Caio|Duda/);
-    expect(readFileSync(server.databaseFile).equals(before)).toBe(true);
-    await server.start();
-  });
-
-  it('lê também uma cópia, e explica quando não há o que ler', async () => {
-    server = await new TestServer().start();
-    await expect(check('nao-existe.db')).rejects.toThrow(/Não há banco em/);
-    await expect(check(resolve(ROOT, 'package.json'))).rejects.toThrow(/não pôde ser lido/);
-  });
-});
-
-describe('estatísticas das partidas', () => {
-  const stats = async (...args: string[]): Promise<string> => {
-    const { stdout } = await promisify(execFile)(process.execPath, ['--import', 'tsx', resolve(ROOT, 'scripts/match-stats.mjs'), ...args], {
-      cwd: ROOT,
-      env: { ...process.env, DATABASE_URL: `file:${server.databaseFile}` },
-    });
-    return stdout;
-  };
-
-  it('com o jogo ligado, resume só as terminadas, sem apelido, código nem gravação', async () => {
-    server = await new TestServer().start();
-    expect(await stats()).toBe('Nenhuma partida terminada no banco.\n');
-
-    const { code, seats } = await startTable(server, ['Ana', 'Bia', 'Caio']);
-    const { code: open } = await startTable(server, ['Duda', 'Enzo']);
-    const [first, second, third] = [seats[0]!, seats[1]!, seats[2]!];
-    server.dice.next(1, 2);
-    await first.act({ type: 'ROLL' });
-    await first.act({ type: 'BUY' });
-    await first.ok('room:leave');
-    await second.ok('room:leave');
-    await until(() => third.game?.phase === 'GAME_OVER', 'fim da partida');
-    const before = readFileSync(server.databaseFile);
-
-    const text = await stats();
-    expect(text).toContain('3 jogadores, modo tradicional, restou um: 1 partida(s)');
-    // Os bens de quem saiu voltaram ao banco.
-    expect(text).toContain(`Títulos livres no fim: ${TITLES.length}.`);
-    expect(text).toContain('Primeiro grupo completo: nunca');
-    expect(text).toContain('0 falência(s), 2 abandono(s)');
-    expect(text).toContain('Vitórias por ordem de jogada: 0 0 1');
-    expect(text).toContain('1 partida(s) sem fim ficaram de fora.');
-    for (const secret of [code, open, 'Ana', 'Bia', 'Caio', 'Duda', 'Enzo']) expect(text).not.toContain(secret);
-    expect(readFileSync(server.databaseFile).equals(before)).toBe(true);
-  });
-
-  it('encontra o turno em que o primeiro grupo se completou, também por negócio', async () => {
-    server = await new TestServer().start();
-    const { seats } = await startTable(server, ['Ana', 'Bia']);
-    const [first, second] = [seats[0]!, seats[1]!];
-    await first.ok('room:leave');
-    await until(() => second.game?.phase === 'GAME_OVER', 'fim da partida');
-
-    // Acrescenta ao registro as duas compras e o negócio, sem depender de onde os peões cairiam.
-    const [a, b] = [first.playerId, second.playerId];
-    const nothing = { propertyIds: [], cash: 0, cardIds: [] };
-    const db = new Database(server.databaseFile);
-    const add = db.prepare("INSERT INTO GameEvent (gameId, seq, type, payload, at) SELECT id, ?, '', ?, updatedAt FROM Game");
-    [
-      { type: 'TURN_STARTED', playerId: a, turn: 6 },
-      { type: 'PROPERTY_BOUGHT', playerId: a, propertyId: 'cidade-velha', price: 70_000 },
-      { type: 'TURN_STARTED', playerId: b, turn: 7 },
-      { type: 'PROPERTY_BOUGHT', playerId: b, propertyId: 'umarizal', price: 90_000 },
-      { type: 'TURN_STARTED', playerId: a, turn: 8 },
-      { type: 'TRADE_ACCEPTED', trade: { fromId: a, toId: b, offer: { ...nothing, cash: 90_000 }, request: { ...nothing, propertyIds: ['umarizal'] } } },
-    ].forEach((event, i) => add.run(1_000 + i, JSON.stringify(event)));
-    db.close();
-    expect(await stats()).toContain('Primeiro grupo completo: turno 8\n');
-  });
-});
-
-describe('aviso de tela quebrada', () => {
-  const report = (body: unknown, headers: Record<string, string> = {}): Promise<number> =>
-    fetch(`http://localhost:${server.port}/api/client-error`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...headers },
-      body: typeof body === 'string' ? body : JSON.stringify(body),
-    }).then((response) => response.status);
-
-  it('vai para o log em uma linha, sem token e sem deixar forjar outro registro', async () => {
-    server = await new TestServer().start();
-    const token = newToken();
-    const message = 'Cannot read properties of undefined';
-    expect(await report({ message, stack: `TypeError: ${message} ${token}\n    at Board (/assets/index.js:1:2)\u001b[2J\n[servidor] falso` })).toBe(204);
-    // O Safari não repete a mensagem na pilha.
-    expect(await report({ message, stack: 'Board@/assets/index.js:1:2' })).toBe(204);
-    expect(errors).toEqual([
-      `[tela] TypeError: ${message} [oculto] | at Board (/assets/index.js:1:2) | [2J | [servidor] falso`,
-      `[tela] ${message} | Board@/assets/index.js:1:2`,
-    ]);
-  });
-
-  it('não deixa passar o código da sala, que é o convite, nem consultas de endereço', async () => {
-    server = await new TestServer().start();
-    const message = 'Falha em https://jogo.example/sala/abc234?token=segredo#x com ABC234';
-    expect(await report({ message, stack: 'at Board (https://jogo.example/assets/index-Bx3kQ2aZ.js?v=1:10:20) sala=XYZ789' })).toBe(204);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).not.toMatch(/abc234|xyz789|segredo/i);
-    expect(errors[0]).toContain('https://jogo.example/sala/[oculto]');
-    expect(errors[0]).toContain('/assets/index-Bx3kQ2aZ.js');
-  });
-
-  it('recusa o que não é um aviso, sem registrar nada', async () => {
-    server = await new TestServer().start();
-    expect(await report({ message: 'a' })).toBe(400);
-    expect(await report({ message: 'a', stack: '', sala: 'ABCDEF' })).toBe(400);
-    expect(await report({ message: 'a'.repeat(301), stack: '' })).toBe(400);
-    expect(await report('{')).toBe(400);
-    expect(await report({ message: 'a', stack: 'a'.repeat(50_000) })).toBe(413);
-    expect(await report({ message: 'a', stack: '' }, { Origin: 'https://outro.example' })).toBe(403);
-    expect(errors).toEqual([]);
-  });
-
-  it('não deixa ninguém encher o log, nem de um endereço nem de vários', async () => {
-    server = await new TestServer({ rateLimitFactor: 1, trustProxy: true }).start();
-    const from = (address: string): Promise<number> => report({ message: 'a', stack: '' }, { 'X-Forwarded-For': address });
-    const same = [];
-    for (let i = 0; i < 5; i++) same.push(await from('203.0.113.1'));
-    expect(same).toEqual([204, 204, 204, 429, 429]);
-    const many = [];
-    for (let i = 0; i < 40; i++) many.push(await from(`198.51.100.${i}`));
-    expect(many.filter((status) => status === 204)).toHaveLength(27);
-    expect(errors).toHaveLength(30);
-  });
-});
-
-describe('registro de erros', () => {
-  it('em JSON é uma linha por registro, com o contexto', () => {
-    const line = formatLog(
-      'json',
-      { level: 'error', area: 'erro interno', message: 'quebrou', detail: 'linha 1\nlinha 2', room: 'id-da-sala', event: 'game:action' },
-      new Date('2026-12-20T10:00:00Z'),
-    );
-    expect(line).not.toContain('\n');
-    expect(JSON.parse(line)).toEqual({
-      time: '2026-12-20T10:00:00.000Z',
-      level: 'error',
-      area: 'erro interno',
-      message: 'quebrou',
-      detail: 'linha 1\nlinha 2',
-      room: 'id-da-sala',
-      event: 'game:action',
-    });
-  });
-
-  it.each(['text', 'json'] as const)('em %s nunca mostra token nem hash, mesmo dentro da mensagem do banco', (format) => {
-    for (let i = 0; i < 200; i++) {
-      const token = newToken();
-      const hash = hashToken(token);
-      const detail = `Invalid invocation:\n${token}\n{ tokenHash: "${hash}" }\n\t${hash}`;
-      const line = formatLog(format, { level: 'error', area: 'erro interno', message: token, detail });
-      expect(line).not.toContain(token);
-      expect(line).not.toContain(hash);
-      expect(line).toContain('[oculto]');
-    }
-  });
-
-  it.each(['text', 'json'] as const)('em %s o erro interno diz a sala e o evento, mas não o código dela, que é o convite, e o jogador só vê a mensagem pronta', async (format) => {
-    server = await new TestServer().start();
-    setLogFormat(format);
-    const [ana, bia] = [await server.client(), await server.client()];
-    const code = await ana.create('Ana');
-    // Um defeito que carrega o token na mensagem, como o Prisma faz ao recusar dados.
-    server.database.failNext('saveRoom', `dados recusados: ${ana.token}`);
-    const ack = await bia.send<GameEvent[]>('room:join', { code, name: 'Bia' });
-    expect(ack).toEqual({ ok: false, error: { code: 'INTERNAL', message: expect.stringContaining('Algo falhou no servidor') } });
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain('erro interno');
-    const db = new Database(server.databaseFile, { readonly: true });
-    const room = db.prepare('SELECT id FROM Room').pluck().get() as string;
-    db.close();
-    expect(errors[0]).toContain(room);
-    expect(errors[0]).not.toContain(code);
-    expect(errors[0]).toContain('room:join');
-    expect(errors[0]).not.toContain(ana.token);
-    if (format === 'json') expect(JSON.parse(errors[0]!)).toMatchObject({ level: 'error', area: 'erro interno', room });
-    else expect(errors[0]).toMatch(/^\[erro interno\]/);
-  });
 });

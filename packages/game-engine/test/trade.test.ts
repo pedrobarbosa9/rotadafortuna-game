@@ -1,6 +1,6 @@
 import type { GameAction, TradeSide } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
-import { groupsCompletedByTrade } from '../src';
+import { getTurnActions, groupsCompletedByTrade } from '../src';
 import { TestGame } from '../src/testing';
 import { CASH, expectRule } from './helpers';
 
@@ -147,6 +147,9 @@ describe('negociação', () => {
     const game = new TestGame().give('a', 'urca');
     const offer = propose({ propertyIds: ['urca'] }, { cash: 10_000 });
     game.act('a', offer).act('a', offer).act('a', offer);
+    expect(getTurnActions(game.state, 'a').propose).toEqual({ allowed: false, reason: expect.stringContaining('3 propostas') as string });
+    expect(getTurnActions(game.state, 'a').trade.allowed).toBe(true);
+    expect(getTurnActions(game.state, 'b').propose.allowed).toBe(true);
     expectRule('INVALID_TRADE', () => game.act('a', offer));
   });
 });

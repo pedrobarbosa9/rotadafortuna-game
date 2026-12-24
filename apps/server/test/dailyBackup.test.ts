@@ -16,15 +16,15 @@ describe.skipIf(process.platform !== 'win32')('backup diário no Windows', () =>
     backups = join(folder, 'data/backups');
     mkdirSync(backups, { recursive: true });
     mkdirSync(join(folder, 'scripts'));
-    copyFileSync(resolve(ROOT, 'scripts/daily-backup.ps1'), join(folder, 'scripts/daily-backup.ps1'));
-    writeFileSync(join(folder, 'scripts/common.mjs'), `export const DATABASE = ${JSON.stringify(join(folder, 'data/rota.db'))};`);
+    for (const name of ['daily-backup.ps1', 'prune-backups.mjs', 'backupFiles.mjs']) copyFileSync(resolve(ROOT, 'scripts', name), join(folder, 'scripts', name));
+    writeFileSync(join(folder, 'scripts/common.mjs'), `export const DATABASE = ${JSON.stringify(join(folder, 'data/rota.db'))};\nexport const fail = (text) => { console.error(text); process.exit(1); };`);
     backupThat('console.log("Backup conferido.")');
   });
   afterEach(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 
   function backupThat(code: string): void {
     writeFileSync(join(folder, 'backup.mjs'), code);
-    writeFileSync(join(folder, 'package.json'), JSON.stringify({ scripts: { 'db:backup': 'node backup.mjs' } }));
+    writeFileSync(join(folder, 'package.json'), JSON.stringify({ scripts: { 'db:backup': 'node backup.mjs', 'db:prune': 'node scripts/prune-backups.mjs' } }));
   }
 
   function copyAged(name: string, days: number): string {
@@ -61,6 +61,14 @@ describe.skipIf(process.platform !== 'win32')('backup diário no Windows', () =>
     expect(await run()).toMatchObject({ code: 1 });
     expect(kept()).toEqual([old]);
     expect(readFileSync(join(backups, 'backup.log'), 'utf8')).toContain('FALHOU: disco cheio');
+  });
+
+  it('se a limpeza falhar, a cópia de hoje fica e o registro diz o que houve', async () => {
+    const old = copyAged('rota-2026-01-01_04-00-00.db', 40);
+    writeFileSync(join(folder, 'scripts/prune-backups.mjs'), 'console.error("arquivo em uso"); process.exit(1)');
+    expect(await run()).toMatchObject({ code: 1 });
+    expect(kept()).toEqual([old]);
+    expect(readFileSync(join(backups, 'backup.log'), 'utf8')).toMatch(/Backup conferido\. A limpeza das antigas FALHOU: arquivo em uso/);
   });
 
   it('recusa um prazo de um dia, que apagaria a cópia recém-feita', async () => {

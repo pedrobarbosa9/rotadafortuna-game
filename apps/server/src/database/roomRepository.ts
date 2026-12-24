@@ -1,5 +1,19 @@
 import { HIGHLIGHT_EVENT_TYPES, pauseAllTimers, selectHighlights } from '@rota/game-engine';
-import type { GameEvent, GameState, Pawn, PlayerColor, PlayerId, RoomStatus } from '@rota/shared';
+import {
+  REPLAY_FORMAT,
+  REPLAY_VERSION,
+  type GameEvent,
+  type GameState,
+  type Pawn,
+  type PushTarget,
+  type PlayerColor,
+  type PlayerId,
+  type Replay,
+  type ReplayStart,
+  type ReplayStep,
+  type RoomStatus,
+} from '@rota/shared';
+import { readStoredEvent, toStoredEvent } from '@rota/shared/events';
 import { RECENT_EVENTS, Room, type Member } from '../rooms/room';
 import { AppError } from '../services/errors';
 import { logError } from '../services/log';
@@ -18,12 +32,28 @@ const toEventRow = (gameId: string, { seq, at, ...body }: GameEvent) => ({
   gameId,
   seq,
   type: body.type,
-  payload: JSON.stringify(body),
+  payload: toStoredEvent(body),
   at: new Date(at),
 });
 
-const fromEventRow = (row: EventRow): GameEvent =>
-  ({ ...JSON.parse(row.payload), seq: row.seq, at: row.at.getTime() }) as GameEvent;
+/**
+ * Os eventos que esta versão do jogo entende. Um que ela não entende fica no banco, vai para o log e some do histórico:
+ * o estado da partida não depende dele, e uma linha a menos não pode custar a partida nem a tela de vitória.
+ */
+function readEvents(gameId: string, rows: readonly EventRow[]): GameEvent[] {
+  const events: GameEvent[] = [];
+  const problems: string[] = [];
+  for (const { seq, at, payload } of rows) {
+    const { event, problem } = readStoredEvent(payload);
+    if (event) events.push({ ...event, seq, at: at.getTime() });
+    else problems.push(`${seq} (${problem})`);
+  }
+  if (problems.length > 0) {
+    const more = problems.length > 5 ? ` e mais ${problems.length - 5}` : '';
+    logError('eventos ignorados', `${problems.slice(0, 5).join('; ')}${more}`, { game: gameId });
+  }
+  return events;
+}
 
 const toGameColumns = (state: GameState) => ({
   version: state.version,
@@ -34,6 +64,12 @@ const toGameColumns = (state: GameState) => ({
   winnerId: state.result?.winnerId ?? null,
   finishedAt: state.endedAt === null ? null : new Date(state.endedAt),
 });
+
+/** Um passo e a versão a que ele levou a partida. */
+export interface VersionedStep {
+  version: number;
+  step: ReplayStep;
+}
 
 /** Identidade de um comando: o mesmo `requestId` de outro jogador é outro comando. */
 export const commandKey = (playerId: PlayerId, requestId: string): string => `${playerId}:${requestId}`;
@@ -68,6 +104,7 @@ export class RoomRepository {
       status: room.status,
       hostId: room.hostId,
       settings: JSON.stringify(room.settings),
+      passwordHash: room.passwordHash,
       currentGameId: room.game?.id ?? null,
     };
     await this.db.$transaction([
@@ -79,14 +116,26 @@ export class RoomRepository {
       this.db.roomPlayer.deleteMany({
         where: { roomId: room.id, id: { notIn: room.members.map((member) => member.id) } },
       }),
-      ...room.members.map(({ id, name, color, pawn, seat, ready, hasLeft, tokenHash }) => {
-        const data = { name, color, pawn, seat, ready, hasLeft, tokenHash };
+      ...room.members.map(({ id, name, color, pawn, seat, ready, hasLeft, tokenHash, isBot, playedByBot }) => {
+        const data = { name, color, pawn, seat, ready, hasLeft, tokenHash, isBot, playedByBot };
         return this.db.roomPlayer.upsert({
           where: { id },
           create: { id, roomId: room.id, ...data },
           update: data,
         });
       }),
+      // Quem saiu não recebe mais nada desta sala.
+      this.db.pushTarget.deleteMany({
+        where: { playerId: { in: room.members.filter(({ hasLeft }) => hasLeft).map(({ id }) => id) } },
+      }),
+    ]);
+  }
+
+  /** Troca a lista inteira de navegadores que uma pessoa inscreveu. */
+  async savePushTargets(playerId: PlayerId, targets: PushTarget[]): Promise<void> {
+    await this.db.$transaction([
+      this.db.pushTarget.deleteMany({ where: { playerId } }),
+      this.db.pushTarget.createMany({ data: targets.map((target) => ({ playerId, ...target })) }),
     ]);
   }
 
@@ -95,18 +144,19 @@ export class RoomRepository {
     this.hasTraces = true;
   }
 
-  async createGame(roomId: string, state: GameState, events: GameEvent[]): Promise<void> {
+  async createGame(roomId: string, state: GameState, events: GameEvent[], start: ReplayStart): Promise<void> {
     await this.db.$transaction([
       this.db.game.create({
         data: { id: state.id, roomId, ...toGameColumns(state), startedAt: new Date(state.startedAt) },
       }),
       this.db.room.update({ where: { id: roomId }, data: { status: 'PLAYING', currentGameId: state.id } }),
       this.db.gameEvent.createMany({ data: events.map((event) => toEventRow(state.id, event)) }),
+      this.db.gameStep.create({ data: { gameId: state.id, version: state.version, payload: JSON.stringify(start) } }),
     ]);
   }
 
   /**
-   * Grava uma transição inteira ou nada: estado, eventos e o comando que a originou. A condição
+   * Grava uma transição inteira ou nada: estado, eventos, o comando que a originou e como repeti-la. A condição
    * na versão anterior garante que duas gravações nunca partam do mesmo estado.
    */
   async saveTransition(
@@ -115,6 +165,7 @@ export class RoomRepository {
     state: GameState,
     events: GameEvent[],
     command: { playerId: PlayerId; requestId: string } | null,
+    steps: VersionedStep[],
   ): Promise<void> {
     await this.db.$transaction(async (tx) => {
       const { count } = await tx.game.updateMany({
@@ -125,6 +176,9 @@ export class RoomRepository {
       if (events.length > 0) {
         await tx.gameEvent.createMany({ data: events.map((event) => toEventRow(state.id, event)) });
       }
+      await tx.gameStep.createMany({
+        data: steps.map(({ version, step }) => ({ gameId: state.id, version, payload: JSON.stringify(step) })),
+      });
       if (command) await tx.processedCommand.create({ data: { gameId: state.id, ...command } });
       if (state.phase === 'GAME_OVER') {
         await tx.room.update({ where: { id: roomId }, data: { status: 'FINISHED' } });
@@ -138,7 +192,29 @@ export class RoomRepository {
       orderBy: { seq: 'desc' },
       take: limit,
     });
-    return rows.reverse().map(fromEventRow);
+    return readEvents(gameId, rows.reverse());
+  }
+
+  /**
+   * Como refazer a partida, do começo ao fim. Null se falta algum passo: ela começou em uma versão do jogo que ainda não
+   * os guardava.
+   */
+  async readReplay(gameId: string): Promise<Replay | null> {
+    const game = await this.db.game.findUniqueOrThrow({
+      where: { id: gameId },
+      select: { version: true, winnerId: true, steps: { orderBy: { version: 'asc' } } },
+    });
+    const [first, ...rest] = game.steps;
+    const isComplete = game.steps.length === game.version && game.steps.every(({ version }, i) => version === i + 1);
+    if (!first || !isComplete || game.winnerId === null) return null;
+    return {
+      format: REPLAY_FORMAT,
+      version: REPLAY_VERSION,
+      id: gameId,
+      start: JSON.parse(first.payload) as ReplayStart,
+      steps: rest.map(({ payload }) => JSON.parse(payload) as ReplayStep),
+      end: { version: game.version, winnerId: game.winnerId },
+    };
   }
 
   /** O que marcou a partida, escolhido entre todos os eventos gravados. */
@@ -147,17 +223,18 @@ export class RoomRepository {
       where: { gameId, type: { in: [...HIGHLIGHT_EVENT_TYPES] } },
       orderBy: { seq: 'asc' },
     });
-    return selectHighlights(rows.map(fromEventRow));
+    return selectHighlights(readEvents(gameId, rows));
   }
 
   /** Reconstrói a sala do banco, com todos desconectados e os relógios parados. */
   async loadRoom(code: string): Promise<Room | null> {
-    const row = await this.db.room.findUnique({ where: { code }, include: { players: true } });
+    const row = await this.db.room.findUnique({ where: { code }, include: { players: { include: { pushTargets: true } } } });
     if (!row) return null;
 
     const now = Date.now();
     const room = new Room(row.id, row.code, row.hostId, hydrateSettings(row.settings));
     room.status = row.status as RoomStatus;
+    room.passwordHash = row.passwordHash;
     room.members = row.players
       .map((player): Member => ({
         id: player.id,
@@ -168,9 +245,13 @@ export class RoomRepository {
         ready: player.ready,
         tokenHash: player.tokenHash,
         hasLeft: player.hasLeft,
+        isBot: player.isBot,
+        playedByBot: player.playedByBot,
         socketId: null,
-        disconnectedAt: now,
+        disconnectedAt: player.isBot ? null : now,
         waitedMs: 0,
+        isLooking: false,
+        pushTargets: player.pushTargets.map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth })),
       }))
       .sort((a, b) => a.seat - b.seat);
 
@@ -199,6 +280,7 @@ export class RoomRepository {
     });
     // O tempo em que o servidor ficou fora do ar não é descontado de ninguém.
     room.game = pauseAllTimers(state, savedAt);
+    room.pausedAt = savedAt;
     room.recentEvents = await this.eventsBefore(gameId, state.eventSeq + 1, RECENT_EVENTS);
     room.processedCommands = commands;
     if (state.phase === 'GAME_OVER') room.highlights = await this.highlights(gameId);

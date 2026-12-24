@@ -4,6 +4,7 @@ node_modules/
 # Saídas de build e código gerado
 dist/
 /apps/server/src/database/generated/
+/apps/server/test/postgres/generated/
 *.tsbuildinfo
 .vite/
 
@@ -43,3 +44,11 @@ desktop.ini
 
 # Pacotes gerados por deploy/scripts/package-release
 /rota-da-fortuna-*.tar.gz
+
+# Testes de mutação
+.stryker-tmp/
+/packages/game-engine/reports/
+
+# Imagens do Safari e do Firefox: são para olhar, e não para comparar
+/e2e/visual.spec.ts-snapshots/*-visual-webkit-*
+/e2e/visual.spec.ts-snapshots/*-visual-firefox-*

@@ -1,9 +1,9 @@
 import { toPublicState } from '@rota/game-engine';
 import { chooseRandomMove, seededRng } from '@rota/game-engine/testing';
-import type { GameAction, GameState, RulesetId } from '@rota/shared';
+import type { GameAction, GameState, TableRules } from '@rota/shared';
 import Database from 'better-sqlite3';
 import { afterEach, expect, it, vi } from 'vitest';
-import { TestServer, inSync, pause, startTable, until, type TestClient } from './harness';
+import { TestServer, inSync, pause, settingsWith, startTable, until, type TestClient } from './harness';
 
 let server: TestServer;
 afterEach(async () => {
@@ -18,15 +18,15 @@ const ROUNDS = 260;
  * quedas no meio das jogadas, banco lento, gravações que falham e o servidor reiniciando.
  * No fim, todos veem o mesmo estado, e ele bate com o banco e com a soma dos eventos.
  */
-it.each<[RulesetId, number]>([
-  ['tradicional', 11],
-  ['leilao', 12],
-  ['leilao', 13],
-])('modo %s (semente %i) sobrevive ao caos sem perder nem criar dinheiro', async (rulesetId, seed) => {
+it.each<[string, Partial<TableRules>, number]>([
+  ['Clássica', {}, 11],
+  ['com leilão', { auctionOnDecline: true }, 12],
+  ['três casas e leilão curto', { auctionOnDecline: true, auctionSeconds: 15, housesPerHotel: 3 }, 13],
+])('%s: a mesa sobrevive ao caos sem perder nem criar dinheiro', async (_name, rules, seed) => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   server = await new TestServer().start();
   const names = ['Ana', 'Bia', 'Caio', 'Duda', 'Edu', 'Fabi'];
-  const { code, seats } = await startTable(server, names, { maxPlayers: 6, rulesetId, timeLimitMinutes: null });
+  const { code, seats } = await startTable(server, names, settingsWith(rules));
   const rng = seededRng(seed);
   server.database.latency = 1;
   const tokens = new Map(seats.map((client) => [client.playerId, client.token]));
@@ -94,6 +94,7 @@ it.each<[RulesetId, number]>([
   db.close();
   expect(toPublicState(JSON.parse(row.state) as GameState)).toEqual(seats[0]!.game);
   expect(server.audit()).toEqual([]);
+  expect(server.replayProblems()).toEqual([]);
 
   // Se o caos não acontecer de verdade, este teste não vale nada.
   expect(counts.accepted).toBeGreaterThan(150);

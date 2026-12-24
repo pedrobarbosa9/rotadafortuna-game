@@ -2,6 +2,7 @@ import { BRAND } from '../../packages/shared/src/brand.ts';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { offlineShell } from './worker/plugin.ts';
 
 const server = process.env.SERVER_URL ?? 'http://localhost:3001';
 
@@ -9,6 +10,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    offlineShell(),
     {
       name: 'marca-no-html',
       transformIndexHtml: (html) =>
@@ -24,5 +26,9 @@ export default defineConfig({
       '/api': server,
     },
   },
-  build: { target: 'es2022' },
+  build: {
+    target: 'es2022',
+    // Uma fonte embutida no CSS obrigaria a política de conteúdo a aceitar fontes de `data:`.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+  },
 });

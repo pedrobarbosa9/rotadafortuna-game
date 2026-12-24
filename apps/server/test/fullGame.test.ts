@@ -1,8 +1,8 @@
 import { chooseBotMove, seededRng } from '@rota/game-engine/testing';
-import type { GameState, RulesetId } from '@rota/shared';
+import type { GameState, TableRules } from '@rota/shared';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TestServer, inSync, startTable } from './harness';
+import { TestServer, inSync, settingsWith, startTable } from './harness';
 
 let server: TestServer;
 beforeEach(async () => {
@@ -13,15 +13,16 @@ afterEach(() => server.stop());
 const MAX_MOVES = 6_000;
 
 describe('partida completa pela rede', () => {
-  it.each<[RulesetId, number]>([
-    ['tradicional', 2],
-    ['tradicional', 4],
-    ['leilao', 3],
+  it.each<[string, number, Partial<TableRules>]>([
+    ['Clássica', 2, {}],
+    ['Clássica', 4, {}],
+    ['com leilão', 3, { auctionOnDecline: true }],
+    ['três casas por hotel, sem dobrar o aluguel', 2, { housesPerHotel: 3, hotelRentPercent: 150, doublesFullGroupRent: false }],
   ])(
-    'modo %s com %i jogadores vai do início à vitória com todos em sincronia',
-    async (rulesetId, count) => {
+    '%s, com %i jogadores vai do início à vitória com todos em sincronia',
+    async (_name, count, rules) => {
       const names = ['Ana', 'Bia', 'Caio', 'Duda'].slice(0, count);
-      const { seats } = await startTable(server, names, { maxPlayers: 6, rulesetId, timeLimitMinutes: null });
+      const { seats } = await startTable(server, names, settingsWith(rules));
       const rng = seededRng(count * 31);
       const leader = seats[0]!;
 
@@ -51,6 +52,7 @@ describe('partida completa pela rede', () => {
       });
       expect(stored).toEqual({ total: leader.game!.eventSeq });
       expect(server.audit()).toEqual([]);
+      expect(server.replayProblems()).toEqual([]);
     },
     240_000,
   );

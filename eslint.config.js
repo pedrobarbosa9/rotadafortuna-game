@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'apps/server/src/database/generated/**', 'playwright-report/**', 'test-results/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', '**/.stryker-tmp/**', '**/reports/**', 'apps/server/src/database/generated/**', 'apps/server/test/postgres/generated/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
@@ -62,6 +62,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
+  },
+  {
+    // O build troca __FILES__ pela lista de arquivos.
+    files: ['apps/web/worker/sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly' } },
   },
   {
     files: ['apps/server/**', 'e2e/**', 'packages/**/{scripts,test}/**', '*.{js,ts}', '**/*.mjs'],

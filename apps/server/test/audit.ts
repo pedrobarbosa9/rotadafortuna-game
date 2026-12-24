@@ -1,6 +1,6 @@
 import { findInvariantViolations } from '@rota/game-engine';
 import type { GameEvent, GameState } from '@rota/shared';
-import Database from 'better-sqlite3';
+import { openDatabase } from './testDatabase';
 
 /**
  * Auditoria independente do banco. Refaz as contas só pelos eventos gravados, sem usar as regras,
@@ -8,9 +8,9 @@ import Database from 'better-sqlite3';
  * todas as partidas do banco.
  */
 export function auditDatabase(file: string, gameId?: string): string[] {
-  const db = new Database(file, { readonly: true });
+  const db = openDatabase(file, true);
   const problems: string[] = [];
-  for (const row of db.prepare('SELECT id, version, state, phase FROM Game').all() as {
+  for (const row of db.all('SELECT id, version, state, phase FROM Game') as {
     id: string;
     version: number;
     state: string;
@@ -19,7 +19,7 @@ export function auditDatabase(file: string, gameId?: string): string[] {
     if (gameId && row.id !== gameId) continue;
     const state = JSON.parse(row.state) as GameState;
     const events = (
-      db.prepare('SELECT seq, payload FROM GameEvent WHERE gameId = ? ORDER BY seq').all(row.id) as {
+      db.all('SELECT seq, payload FROM GameEvent WHERE gameId = ? ORDER BY seq', row.id) as {
         seq: number;
         payload: string;
       }[]

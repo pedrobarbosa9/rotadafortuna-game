@@ -1,10 +1,127 @@
-import { RULESETS } from '@rota/game-engine';
-import type { RoomSettings } from '@rota/shared';
+import { CLASSIC, MIN_DECISION_MS, presetOf } from '@rota/game-engine';
+import { formatMoney, type RoomSettings, type TableRules } from '@rota/shared';
 
 export const durationLabel = (minutes: number | null): string =>
   minutes === null ? 'Até restar um' : minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`;
 
-export function settingsSummary({ rulesetId, timeLimitMinutes }: RoomSettings): string {
-  const mode = RULESETS[rulesetId].name.toLowerCase();
-  return timeLimitMinutes === null ? `Modo ${mode}` : `Modo ${mode}, ${durationLabel(timeLimitMinutes)}`;
+const seconds = (value: number): string => `${value} s`;
+const LEAST_SECONDS = MIN_DECISION_MS / 1_000;
+
+/** "1,5 milhão" cabe em um botão; "CR$ 1.500.000", não. */
+export function shortMoney(value: number): string {
+  if (value < 1_000_000) return `${value / 1_000} mil`;
+  const millions = value / 1_000_000;
+  return `${millions.toLocaleString('pt-BR')} ${millions < 2 ? 'milhão' : 'milhões'}`;
+}
+
+/** Uma linha para quem vai entrar: o que mais pesa na decisão. */
+export function settingsSummary({ rules, timeLimitMinutes }: RoomSettings): string {
+  return [
+    `Partida ${presetOf(rules).name.toLowerCase()}`,
+    `${formatMoney(rules.startingCash)} para começar`,
+    `salário de ${formatMoney(rules.salary)}`,
+    rules.auctionOnDecline ? 'com leilão' : 'sem leilão',
+    durationLabel(timeLimitMinutes).toLowerCase(),
+  ].join(' · ');
+}
+
+/** Um parâmetro da mesa: como se chama, o que muda no jogo e as opções à mão. Os limites são do servidor. */
+export interface RuleText<R extends keyof TableRules = keyof TableRules> {
+  rule: R;
+  label: string;
+  effect: string;
+  choices: readonly TableRules[R][];
+  show: (value: TableRules[R]) => string;
+}
+
+const describe = <R extends keyof TableRules>(text: RuleText<R>): RuleText => text as unknown as RuleText;
+
+export const AUCTION_RULE = describe({
+  rule: 'auctionOnDecline',
+  label: 'Título que alguém recusou',
+  effect: 'Com leilão, todos disputam na hora o que uma pessoa não quis comprar, e os títulos acabam mais cedo.',
+  choices: [false, true],
+  show: (isOn) => (isOn ? 'Com leilão' : 'Continua livre'),
+});
+
+export const CUSTOM_RULES: readonly RuleText[] = [
+  describe({
+    rule: 'startingCash',
+    label: 'Dinheiro inicial',
+    effect: 'Mais dinheiro compra mais títulos no começo e adia as falências.',
+    choices: [500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 4_000_000],
+    show: shortMoney,
+  }),
+  describe({
+    rule: 'salary',
+    label: 'Salário por volta',
+    effect: 'Alto, sustenta quem está perdendo. Baixo, apressa o fim.',
+    choices: [20_000, 50_000, 70_000, 100_000, 150_000, 200_000, 400_000],
+    show: shortMoney,
+  }),
+  describe({
+    rule: 'bail',
+    label: 'Fiança',
+    effect: 'Quanto custa sair da detenção sem esperar uma dupla.',
+    choices: [10_000, 50_000, 100_000, 200_000, 300_000],
+    show: shortMoney,
+  }),
+  describe({
+    rule: 'doublesFullGroupRent',
+    label: 'Grupo completo, terreno vazio',
+    effect: 'Se dobra, completar uma cor já rende antes da primeira casa.',
+    choices: [true, false],
+    show: (doubles) => (doubles ? 'Aluguel dobra' : 'Aluguel igual'),
+  }),
+  describe({
+    rule: 'housesPerHotel',
+    label: 'Casas antes do hotel',
+    effect: 'Com três, o hotel chega antes e custa uma construção a menos.',
+    choices: [3, 4],
+    show: String,
+  }),
+  describe({
+    rule: 'hotelRentPercent',
+    label: 'Aluguel do hotel',
+    effect: '100% é o valor da escritura. Acima disso, parar em um hotel derruba mais gente.',
+    choices: [100, 125, 150, 175, 200],
+    show: (percent) => `${percent}%`,
+  }),
+  describe({
+    rule: 'decisionSeconds',
+    label: 'Prazo da primeira decisão do turno',
+    effect: `Só na partida com tempo. As decisões seguintes usam o que sobrar, com pelo menos ${LEAST_SECONDS} segundos.`,
+    choices: [30, 45, 60, 90, 120, 150, 180],
+    show: seconds,
+  }),
+  describe({
+    rule: 'auctionSeconds',
+    label: 'Duração do leilão',
+    effect: 'Só com leilão. Os dez primeiros lances garantem pelo menos metade deste tempo, e os outros, um pouco menos.',
+    choices: [15, 20, 30, 45, 60],
+    show: seconds,
+  }),
+  describe({
+    rule: 'skipsIdle',
+    label: 'Quem está conectado e não joga',
+    effect: 'Depois de alguns minutos de espera, a mesa pode seguir sem a pessoa. Na partida com tempo isso vale sempre.',
+    choices: [true, false],
+    show: (skips) => (skips ? 'Pode seguir sem' : 'Sempre espera'),
+  }),
+];
+
+export interface RuleFact {
+  label: string;
+  value: string;
+  /** Como é na Clássica, quando aqui é diferente. */
+  usual: string | null;
+}
+
+/** As regras da mesa, com o que muda para quem só conhece as do livro. */
+export function ruleFacts(rules: TableRules): RuleFact[] {
+  return [AUCTION_RULE, ...CUSTOM_RULES].map(({ rule, label, show }) => ({
+    label,
+    value: show(rules[rule]),
+    usual: rules[rule] === CLASSIC.rules[rule] ? null : show(CLASSIC.rules[rule]),
+  }));
 }

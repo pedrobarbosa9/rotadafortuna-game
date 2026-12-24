@@ -4,7 +4,7 @@ import { RuleError, assertAllowed, type Violation } from '../core/errors';
 import { getPlayer, getProperty, isActive, isBlockedByBuildings, ownsGroup, transferFee } from '../core/selectors';
 import { GROUPS, findTitle, landsOfGroup } from '../data/titles';
 
-export const MAX_OPEN_TRADES_PER_PLAYER = 3;
+const MAX_OPEN_TRADES_PER_PLAYER = 3;
 
 export type ProposeTradeAction = Extract<GameAction, { type: 'PROPOSE_TRADE' }>;
 type TradeTerms = Pick<Trade, 'fromId' | 'toId' | 'offer' | 'request'>;
@@ -98,6 +98,15 @@ export function checkCanTrade(state: GameView, playerId: PlayerId): Violation {
     : null;
 }
 
+/** Para começar outra proposta. Responder às que já estão abertas não depende disto. */
+export function checkPropose(state: GameView, playerId: PlayerId): Violation {
+  const denied = checkCanTrade(state, playerId);
+  if (denied) return denied;
+  return state.trades.filter((trade) => trade.fromId === playerId).length >= MAX_OPEN_TRADES_PER_PLAYER
+    ? invalid(`Você já tem ${MAX_OPEN_TRADES_PER_PLAYER} propostas abertas. Cancele uma para enviar outra.`)
+    : null;
+}
+
 function assertAcknowledged(state: GameView, received: TradeSide, acknowledged: boolean): void {
   if (mortgagedAmong(state, received.propertyIds).length > 0 && !acknowledged) {
     throw new RuleError(
@@ -110,12 +119,9 @@ function assertAcknowledged(state: GameView, received: TradeSide, acknowledged: 
 export function proposeTrade(draft: Draft, fromId: PlayerId, action: ProposeTradeAction): void {
   const { state } = draft;
   const { toId, offer, request } = action;
-  assertAllowed(checkCanTrade(state, fromId));
+  assertAllowed(checkPropose(state, fromId));
   assertAllowed(checkTradeTerms(state, { fromId, toId, offer, request }));
   assertAcknowledged(state, request, action.acknowledgeMortgages);
-  if (state.trades.filter((trade) => trade.fromId === fromId).length >= MAX_OPEN_TRADES_PER_PLAYER) {
-    throw invalid(`Você já tem ${MAX_OPEN_TRADES_PER_PLAYER} propostas abertas. Cancele uma para enviar outra.`);
-  }
   const trade: Trade = {
     id: draft.nextId('t'),
     fromId,

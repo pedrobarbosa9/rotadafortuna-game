@@ -22,7 +22,9 @@ As setas apontam para as dependências. Servidor e interface não se conhecem: s
 | `applyAction.ts` | Entrada das ações de jogadores e do sistema |
 | `availableActions.ts` | O que cada um pode fazer agora, e por que não pode |
 | `invariants.ts` | Verdades que nenhuma jogada pode quebrar |
-| `testing/` | Bots, dados roteirizados e cenários |
+| `bot.ts` | O bot que joga à mesa e na simulação |
+| `replay.ts` | Anota os sorteios de uma partida e a refaz a partir das ações |
+| `testing/` | Jogadas aleatórias, dados roteirizados e cenários |
 
 **Transição.** Cada ação trabalha em uma cópia (`Draft`). Se uma regra recusa, a cópia é descartada e o estado original continua intacto. Isso torna toda ação atômica.
 
@@ -30,30 +32,116 @@ As setas apontam para as dependências. Servidor e interface não se conhecem: s
 
 **Máquina de fases.** Só `settle()` decide a próxima fase, sempre na mesma prioridade:
 
+```mermaid
+flowchart TD
+  start([settle]) --> last{Resta uma pessoa?}
+  last -- sim --> over[GAME_OVER]
+  last -- não --> debt{Dívida sem saldo?}
+  debt -- sim --> DEBT_RESOLUTION
+  debt -- não --> auction{Leilão aberto?}
+  auction -- sim --> AUCTION
+  auction -- não --> ending{Turno encerrado<br/>ou quem jogava saiu?}
+  ending -- sim --> next[Começa o turno do próximo] --> offer
+  ending -- não --> offer{Título livre<br/>esperando resposta?}
+  offer -- sim --> WAITING_FOR_PURCHASE_DECISION
+  offer -- não --> rolled{Já lançou os dados<br/>e não tirou dupla?}
+  rolled -- sim --> PROPERTY_MANAGEMENT
+  rolled -- não --> jailed{Detido?}
+  jailed -- sim --> JAIL_DECISION
+  jailed -- não --> WAITING_FOR_ROLL
 ```
-dívida pendente → DEBT_RESOLUTION
-leilão aberto   → AUCTION
-turno encerrado → próximo jogador
-título livre    → WAITING_FOR_PURCHASE_DECISION
-já lançou dados → PROPERTY_MANAGEMENT
-detido          → JAIL_DECISION
-senão           → WAITING_FOR_ROLL
-```
+
+Antes de perguntar pela dívida, `settle()` cobra as que o saldo já cobre. Depois do relógio esgotado, quem encerra a partida é `finishByTime`, e ela não passa por aqui.
 
 Rolar, mover e resolver a casa são etapas internas de uma mesma transição. O cliente as recebe como eventos para animar, mas a partida nunca fica parada nelas.
 
 ## Servidor
 
+```mermaid
+sequenceDiagram
+  participant P as Página
+  participant G as gateway
+  participant S as Fila da sala
+  participant M as Mecanismo
+  participant B as Banco
+  participant T as Toda a mesa
+  P->>G: game:action { requestId, expectedStep, action }
+  Note over G: frequência e formato (Zod)
+  G->>S: RoomStore.run(código, tarefa)
+  Note over S: já executado? passo antigo?
+  S->>M: applyAction(estado, quem, ação, sorteio, hora)
+  M-->>S: estado novo e eventos, ou RuleError
+  Note over S: findInvariantViolations
+  S->>B: estado, eventos, comando e passo, se a versão for a anterior
+  B-->>S: gravado
+  S->>T: game:update com o estado público
+  S-->>P: { ok: true }
+  Note over S: avisos fora da tela, bots e próximo prazo
 ```
-socket → limite de frequência → Zod → fila da sala → mecanismo → invariantes → banco → todos
+
+Uma recusa em qualquer ponto volta para quem pediu como `{ ok: false, error }`, e a mesa não fica sabendo.
+
+O banco:
+
+```mermaid
+erDiagram
+  Room ||--o{ RoomPlayer : "lugares"
+  Room ||--o{ Game : "partidas"
+  RoomPlayer ||--o{ PushTarget : "avisos ligados"
+  Game ||--o{ GameEvent : "histórico"
+  Game ||--o{ GameStep : "replay"
+  Game ||--o{ ProcessedCommand : "já executados"
+  Room {
+    string id PK
+    string code UK "o convite"
+    string settings "JSON"
+    string passwordHash "scrypt ou nulo"
+    string currentGameId
+  }
+  RoomPlayer {
+    string id PK
+    string name
+    string tokenHash UK "SHA-256"
+    boolean hasLeft
+    boolean isBot
+  }
+  PushTarget {
+    string playerId PK
+    string endpoint PK
+  }
+  Game {
+    string id PK
+    int version "trava otimista"
+    string state "JSON, com a ordem dos baralhos"
+  }
+  GameEvent {
+    string gameId PK
+    int seq PK
+    string payload "JSON"
+  }
+  GameStep {
+    string gameId PK
+    int version PK
+    string payload "ação, hora e sorteios"
+  }
+  ProcessedCommand {
+    string gameId PK
+    string playerId PK
+    string requestId PK
+  }
 ```
+
+Apagar uma sala leva tudo o que está ligado a ela. O código e os apelidos só existem em `Room`, `RoomPlayer`, no estado e no primeiro passo da partida.
 
 | Peça | Papel |
 | --- | --- |
 | `sockets/gateway.ts` | Conexões, identidade e padronização das respostas |
 | `rooms/roomService.ts` | Entrar, sair, anfitrião, início, abandono |
 | `game/gameService.ts` | Aplica ações, relógios, grava e publica |
+| `game/botPlayer.ts` | Joga pelos bots, na fila da sala |
+| `game/tableNotices.ts`, `services/push.ts` | Decidem quem avisar fora da tela e entregam o aviso |
 | `middleware/clientError.ts` | `POST /api/client-error`: registra no log um erro da página, sem o código da sala |
+| `middleware/metrics.ts`, `services/metrics.ts` | `GET /metrics`: números de funcionamento, sem nada sobre quem joga |
 | `rooms/roomStore.ts` | Salas em memória, carregadas do banco sob demanda |
 | `database/roomRepository.ts` | Persistência com Prisma |
 | `database/gameState.ts` | Única porta entre o JSON gravado e o jogo: migra, completa e confere |
@@ -63,6 +151,10 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Fila por sala.** Cada sala executa uma tarefa por vez. Não há duas ações lendo o mesmo estado. O acesso é sempre por `RoomStore.run(código, tarefa)`: se a sala for descartada enquanto a tarefa espera, ela recomeça com a versão vigente. Entre duas tarefas o laço de eventos dá uma volta, para a resposta da primeira sair antes dos avisos da segunda.
 
+**Salas na memória.** Ficam as com gente e as usadas há pouco. Uma vazia sai depois de 30 minutos, ou antes, se a memória passar de `MAX_LOADED_ROOMS` (200): saem as usadas há mais tempo. Uma sala com alguém conectado nunca sai, mesmo acima do limite. O que sai já está gravado e volta inteiro quando alguém o procura.
+
+**Peso das mensagens.** O estado vai inteiro a cada jogada. Com seis pessoas no fim da partida são menos de 8 KB, e um teste falha se passar de 20 KB: o que cresce sem fim, como o histórico, não pode morar nele. Viaja comprimido, em cerca de um quarto do tamanho. Uma conexão que acumula 64 mensagens sem receber é fechada, e ao voltar recebe um retrato só.
+
 **Gravação.** Estado, eventos e comando executado entram em uma transação só, condicionada à versão anterior. Se ela falha, a memória volta ao que era e ninguém é avisado de nada.
 
 **Modo WAL.** O banco são até três arquivos: `rota.db`, `rota.db-wal` (as últimas jogadas) e `rota.db-shm`. `connectDatabase` liga o modo e exige que cada jogada chegue ao disco antes de seguir. Ao desligar, tudo volta para o primeiro. O backup sai sempre em um arquivo só.
@@ -70,6 +162,12 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 **Gravação incerta.** Um erro não prova que nada foi gravado: a confirmação pode ter se perdido. Por isso, depois de qualquer falha o servidor relê a partida do banco antes da próxima jogada. Se o banco estiver à frente, a memória adota o que está lá e todos recebem.
 
 **Toda escrita em transação.** As salas dividem uma conexão com o SQLite, e o adaptador só isola transações entre si. Um comando avulso cairia na transação aberta por outra sala. Para um comando só, use `$transaction((tx) => ...)`: o Prisma executa uma lista de um item sem abrir transação. O lint recusa as duas formas erradas, e um teste confere que ele continua recusando.
+
+**Passos para o replay.** Cada transição grava também a ação, a hora e os números sorteados (`GameStep`), na mesma transação do estado. Os relógios param e voltam por ações do sistema, que também são passos; a única parada sem ação, a de quem religa o servidor, vai em `pausedAt` no passo seguinte. Todo teste de servidor que joga uma partida refaz o replay dela e exige o mesmo estado final (`replayProblems`).
+
+**Quem assiste.** `Room.spectators` guarda só as conexões. Elas recebem o que o canal da sala recebe e não entram em `connected`, então não fazem relógio correr.
+
+**Avisos fora da tela.** `TableNotices` roda depois de `publish`, sem ninguém esperar por ele: uma falha vira uma linha no log. O alarme dos 30 segundos é outro temporizador da sala, refeito junto com os prazos.
 
 **Destaques da vitória.** São escolhidos uma vez, no fim, entre todos os eventos gravados (`selectHighlights`), e vão na mesma mensagem da vitória. Não ficam no `GameState` porque são derivados: partidas antigas já encerradas também os têm. Se a leitura falhar, a vitória sai sem eles e cada tela usa os eventos que tem.
 
@@ -85,7 +183,7 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Desligamento.** A ordem em `Gateway.close` importa: responder o que está na fila, enviar o que falta, fechar as conexões, gravar as ausências e só então descartar as salas. Quem não responde ao pedido de fechar, como um celular de tela bloqueada, tem 1 segundo e depois é cortado. O `close()` do Socket.IO sozinho jogaria fora as últimas respostas. O descarte entra na fila de cada sala como última tarefa, para nenhum prazo voltar a ser agendado.
 
-**Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash. Um erro que ninguém tratou também: `index.ts` o registra no mesmo formato e só então deixa o programa cair. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro. A sala aparece por `room.id`, nunca pelo código, que é o convite.
+**Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash e troca os apelidos da sala (`room.logContext`) por `[jogador N]`. Um erro que ninguém tratou também: `index.ts` o registra no mesmo formato e só então deixa o programa cair. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro. A sala aparece por `room.id`, nunca pelo código, que é o convite.
 
 ### Mudar o formato da partida
 
@@ -96,7 +194,7 @@ Partidas em andamento atravessam atualizações do servidor. Todo estado lido do
 | Mudança em `GameState` | Além de subir a versão |
 | --- | --- |
 | Campo novo com valor neutro (contador, lista, nulo) | Incluir no esquema de `database/gameState.ts` com `.default()`. O passo da migração devolve o estado como veio |
-| Parâmetro novo de economia (inclusive dentro de `auction`), ou título novo no tabuleiro | Incluir o parâmetro no esquema. Entram com o valor atual do modo, ou livres |
+| Parâmetro novo de economia (inclusive dentro de `auction`), ou título novo no tabuleiro | Incluir o parâmetro no esquema. Entram com o valor da Clássica, ou livres |
 | Campo renomeado, unidade trocada, carta nova, valor que depende de outros | Converter no passo da migração |
 
 O compilador acusa campo obrigatório esquecido no esquema, e um teste grava e relê centenas de estados para acusar o resto. Outro compara o esquema com `apps/server/test/fixtures/formato-vN.json` e falha se ele mudar sem a versão subir. Ao subir, o arquivo da versão nova se cria sozinho na primeira vez que os testes rodarem. Não atualize o de uma versão já publicada, nem com `vitest -u`: ele é a prova.
@@ -107,6 +205,18 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 
 **O que não abre:** formato mais novo que o servidor (alguém voltou a versão), JSON incompleto ou dinheiro que não fecha. A sala responde `GAME_UNREADABLE`, o log diz o motivo e nada é apagado nem corrigido. As outras salas seguem.
 
+### Mudar um evento
+
+**Os eventos gravados são um contrato público interno.** Quem os lê é uma versão do jogo que ainda não existia quando eles foram escritos: o histórico, os destaques da vitória, o `db:stats`. O esquema de cada tipo está em `packages/shared/src/events.ts`, e cada evento é gravado com a versão dele, em `v`. Os de antes do campo existir são a versão 1.
+
+1. **Evento novo:** tipo em `GameEventBody` e esquema em `EVENT_SCHEMAS`. O compilador cobra o segundo. Suba a versão também, com uma migração que devolve tudo igual: é assim que o `db:check` de um servidor anterior sabe que há eventos que ele não conhece.
+2. **Forma que muda** (campo novo obrigatório, nome, unidade): suba `EVENT_VERSION` e escreva `EVENT_MIGRATIONS[versão anterior]`, que recebe todos os tipos e devolve intactos os que não mudaram. Um teste compara com `fixtures/eventos-formato-vN.json` e falha se a forma mudar sem a versão subir.
+3. Guarde alguns eventos da versão que sai em `fixtures/eventos-vN.json`. Os que estão lá foram gravados pelo código antigo e não devem ser refeitos.
+
+`GAME_STATE_VERSION` não sobe por isso: o estado e os eventos são gravados separados, e um não depende do outro.
+
+**Evento que não dá para ler**, desconhecido, estragado ou de um servidor mais novo: fica no banco, sai do histórico e dos destaques e vai para o log como `eventos ignorados`. A partida segue, porque o estado não é refeito a partir deles. O `db:check` o acusa antes de uma atualização.
+
 ## Interface
 
 | Pasta | Conteúdo |
@@ -114,10 +224,16 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 | `services/client.ts` | Socket, sessão e envio de ações |
 | `services/store.ts` | Estado da página |
 | `services/presenter.ts` | Fila que encena os eventos e alcança o estado oficial |
+| `services/preferences.ts`, `sound.ts`, `notices.ts` | O que vale só neste aparelho: som, padrões realçados e avisos |
+| `worker/` | O service worker e a parte do build que gera a lista de arquivos e o manifesto |
 | `features/` | Tabuleiro, palco, títulos, negociação, histórico... |
 | `pages/` | Início, entrada, lobby e mesa |
 
 **Cena e estado.** Uma jogada chega como estado novo mais eventos. O `presenter` anima um evento por vez (dados, passos do peão, carta, valores) e só então adota o estado. Com a aba em segundo plano ou várias jogadas acumuladas, ele pula direto para o fim.
+
+**Partida sem servidor.** O replay e "Aprender jogando" usam a mesma mesa com `store.local` preenchido. As ações vão para o mecanismo que já está na página, e não para o socket. A sala em que a pessoa estava continua guardada e volta ao fechar.
+
+**Abrir sem rede.** O service worker guarda a página e os arquivos do build. Se o servidor não responde em 4 segundos, ele entrega a guardada, que mostra "Sem conexão com o servidor" e tenta voltar. Nada do jogo é guardado. Em `npm run dev` ele não é registrado. Cada build muda o nome do depósito, e o anterior é apagado quando o novo assume.
 
 **Leilão tem pressa.** Se um leilão já corre no servidor, o `presenter` abandona a animação em curso: ninguém perde tempo de lance lendo a carta de outra pessoa.
 
@@ -138,6 +254,7 @@ A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`)
 | `BoardViewport` | Tabuleiro inteiro ou ampliado, com arrasto e pinça |
 | `RouteStrip` | No tabuleiro pequeno, as casas ao redor do peão em tamanho legível |
 | `ManageSheet` | Construir, vender, hipotecar e resgatar, uma aba por tarefa |
+| `ReplayControls`, `LessonGuide` | O que muda na mesa quando ela é um replay ou a lição |
 | `ConfirmTap` | Segundo clique ou toque para o que custa caro desfazer |
 | `CrashScreen` | Troca a página em branco de um erro de tela por uma explicação e um botão de recarregar, e avisa o servidor. `services/crashReport.ts` avisa também dos erros que não apagam a tela |
 | `DeadlineNotice` | Últimos 30 segundos da decisão, ou último minuto antes de a mesa poder seguir sem a pessoa |
@@ -158,7 +275,7 @@ A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`)
 3. `prisma.config.ts` e `apps/server/src/config.ts`: aceitar uma URL em vez de um arquivo.
 4. Recriar as migrações.
 
-O esquema não usa nada específico do SQLite.
+O esquema não usa nada específico do SQLite. A cada envio, o GitHub confere isso: gera o mesmo esquema para PostgreSQL e roda nele os testes de disputa, recuperação, migração e gravação (`npm run test:postgres`, em [TEST_PLAN.md](TEST_PLAN.md#postgresql)). O adaptador usado ali, em `apps/server/test/postgres/client.ts`, serve de ponto de partida para o passo 2.
 
 ## Mais de uma instância
 

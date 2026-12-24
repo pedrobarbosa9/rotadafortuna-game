@@ -1,3 +1,4 @@
-import { judgeMode } from './refereeMatch';
+import { CLASSIC } from '../src';
+import { judgeRules } from './refereeMatch';
 
-judgeMode('tradicional');
+judgeRules('Clássica', CLASSIC.rules);

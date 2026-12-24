@@ -2,7 +2,7 @@ import type { Session } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startServer } from '../src/app';
 import { loadConfig } from '../src/config';
-import { TestServer, inSync, pause, startTable, until, type TestClient } from './harness';
+import { TestServer, inSync, pause, settingsWith, startTable, until, type TestClient } from './harness';
 
 const CASH = 1_500_000;
 let server: TestServer;
@@ -16,7 +16,7 @@ afterEach(async () => {
   await server.stop();
 });
 
-const AUCTION = { maxPlayers: 6, rulesetId: 'leilao', timeLimitMinutes: null };
+const AUCTION = settingsWith({ auctionOnDecline: true });
 
 describe('falha ao gravar', () => {
   it('de uma entrada não deixa um participante que só existe na memória', async () => {
@@ -100,6 +100,7 @@ describe('falha ao gravar uma mudança de presença se conserta sem ninguém jog
     expect(back.game!.turnTimer!.runningSince).not.toBeNull();
     expect(console.error).toHaveBeenCalledTimes(1);
     expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
   }, 12_000);
 
   it('na queda de quem tem a vez, o relógio para, e ninguém joga por essa pessoa', async () => {
@@ -140,6 +141,7 @@ describe('gravou, mas a confirmação se perdeu', () => {
     await inSync(first, second);
     expect(second.game!.currentPlayerId).toBe(second.playerId);
     expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
   });
 });
 
@@ -162,6 +164,7 @@ describe('conexão cai durante a jogada', () => {
     await inSync(back, second);
     expect(back.me.cash).toBe(CASH - 120_000);
     expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
   });
 
   it('na negociação: quem aceitou e caiu não perde nem duplica bens', async () => {
@@ -194,6 +197,7 @@ describe('conexão cai durante a jogada', () => {
     expect(back.game!.players[first.playerId]!.cash).toBe(CASH - 120_000 + 250_000);
     expect(back.game!.properties['rio-vermelho']!.ownerId).toBe(second.playerId);
     expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
   });
 });
 
@@ -240,6 +244,7 @@ describe('reinício do servidor', () => {
     await bia.act({ type: 'ACCEPT_TRADE', tradeId: bia.game!.trades[0]!.id, acknowledgeMortgages: false });
     expect(bia.me.cash).toBe(CASH - 250_000);
     expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
   });
 });
 
@@ -262,6 +267,7 @@ describe('duas instâncias por engano no mesmo banco', () => {
       await until(() => twin.me.cash === CASH - 120_000, 'a instância atrasada adotar o estado gravado');
       expect(twin.game!.properties['rio-vermelho']!.ownerId).toBe(first.playerId);
       expect(server.audit()).toEqual([]);
+      expect(server.replayProblems()).toEqual([]);
     } finally {
       await other.close();
     }

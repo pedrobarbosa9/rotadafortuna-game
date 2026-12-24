@@ -1,10 +1,11 @@
 import { actingPlayerId, propertiesOf } from '@rota/game-engine';
-import { formatMoney, type PlayerId, type PlayerState } from '@rota/shared';
-import { KeyRound, Lock, ScrollText, WifiOff } from 'lucide-react';
+import { formatMoney, type PlayerId, type PlayerState, type RoomPlayerView } from '@rota/shared';
+import { Bot, KeyRound, Lock, ScrollText, WifiOff } from 'lucide-react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { PLAYER_HEX } from '../../components/art/palette';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
+import { ReactionBubble } from '../reactions/ReactionBubble';
 
 interface PlayerListProps {
   onSelect: (playerId: PlayerId) => void;
@@ -18,7 +19,10 @@ const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4:
 export function PlayerList({ onSelect, compact = false }: PlayerListProps) {
   const game = useGame();
   const myId = useMyId();
-  const room = useClient((state) => state.room);
+  // Em uma partida só deste navegador, a sala não diz quem está presente.
+  const room = useClient((state) => (state.local ? null : state.room));
+  // Na lição, a pessoa já se chama "Você".
+  const isLesson = useClient((state) => state.local?.kind === 'lesson');
   const cash = useClient((state) => state.scene.cash);
   const floats = useClient((state) => state.scene.floats);
   const actingId = actingPlayerId(game) ?? game.currentPlayerId;
@@ -32,9 +36,9 @@ export function PlayerList({ onSelect, compact = false }: PlayerListProps) {
         <li key={id} className="min-w-0">
           <PlayerCard
             player={game.players[id]!}
-            isMe={id === myId}
+            isMe={id === myId && !isLesson}
             isActing={game.phase !== 'GAME_OVER' && id === actingId}
-            connected={room?.players.find((player) => player.id === id)?.connected ?? false}
+            seat={room?.players.find((player) => player.id === id)}
             cash={cash[id] ?? 0}
             float={floats[id]}
             titles={propertiesOf(game, id).length}
@@ -51,7 +55,7 @@ interface PlayerCardProps {
   player: PlayerState;
   isMe: boolean;
   isActing: boolean;
-  connected: boolean;
+  seat: RoomPlayerView | undefined;
   cash: number;
   float: { id: number; amount: number } | undefined;
   titles: number;
@@ -72,8 +76,9 @@ function SmallCurrency({ text }: { text: string }) {
 
 const STATUS = { BANKRUPT: 'Faliu', ABANDONED: 'Saiu da partida' } as const;
 
-function PlayerCard({ player, isMe, isActing, connected, cash, float, titles, compact, onSelect }: PlayerCardProps) {
+function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, compact, onSelect }: PlayerCardProps) {
   const isOut = player.status !== 'ACTIVE';
+  const isBot = seat?.isBot === true || seat?.playedByBot === true;
 
   return (
     <button
@@ -87,7 +92,7 @@ function PlayerCard({ player, isMe, isActing, connected, cash, float, titles, co
           : 'flex items-center gap-3 py-2 pr-3 pl-2'
       } ${isActing ? 'sobre-papel bg-papel text-tinta' : 'bg-mesa-alta text-papel hover:bg-mesa-linha'} ${isOut ? 'opacity-55' : ''}`}
       style={{ boxShadow: `inset 6px 0 0 ${PLAYER_HEX[player.color]}` }}
-      aria-label={`${player.name}${isMe ? ' (você)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}. Ver patrimônio`}
+      aria-label={`${player.name}${isMe ? ' (você)' : ''}${isBot ? ' (bot)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}. Ver patrimônio`}
     >
       <PawnIcon pawn={player.pawn} color={player.color} className={`shrink-0 ${compact ? 'size-5' : 'ml-1.5 size-11'}`} />
       <span className={compact ? 'contents' : 'min-w-0 flex-1'}>
@@ -102,7 +107,8 @@ function PlayerCard({ player, isMe, isActing, connected, cash, float, titles, co
               <span className={compact ? 'sr-only' : ''}>Detido</span>
             </span>
           )}
-          {!isOut && !connected && <WifiOff className="size-4 shrink-0 text-coral" aria-label="Sem conexão" />}
+          {isBot && <Bot className="size-4 shrink-0" aria-label={seat.isBot ? 'Bot' : 'Um bot joga por esta pessoa'} />}
+          {!isOut && seat?.connected === false && <WifiOff className="size-4 shrink-0 text-coral" aria-label="Sem conexão" />}
         </span>
         <span className={`dinheiro block ${compact ? 'col-span-2 text-base' : 'text-lg'} leading-tight`} data-saldo={player.name}>
           {isOut ? STATUS[player.status as 'BANKRUPT'] : compact ? <SmallCurrency text={formatMoney(cash)} /> : formatMoney(cash)}
@@ -122,6 +128,7 @@ function PlayerCard({ player, isMe, isActing, connected, cash, float, titles, co
           </span>
         )}
       </span>
+      <ReactionBubble playerId={player.id} compact={compact} />
       {float && (
         <span
           key={float.id}

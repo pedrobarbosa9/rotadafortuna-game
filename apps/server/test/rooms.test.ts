@@ -1,6 +1,10 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { ROOM_CODE_ALPHABET } from '@rota/shared';
+import Database from 'better-sqlite3';
+import type { Session } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TestServer, startTable, turns, until, type TestClient } from './harness';
+import { TestServer, settingsWith, startTable, turns, until, type TestClient } from './harness';
 
 let server: TestServer;
 beforeEach(async () => {
@@ -8,7 +12,7 @@ beforeEach(async () => {
 });
 afterEach(() => server.stop());
 
-const settings = { maxPlayers: 2, rulesetId: 'tradicional', timeLimitMinutes: null };
+const settings = settingsWith({ maxPlayers: 2 });
 
 async function lobbyOfTwo(): Promise<{ ana: TestClient; bia: TestClient; code: string }> {
   const ana = await server.client();
@@ -82,9 +86,43 @@ describe('salas', () => {
     await bia.ok('player:update', { ready: true });
     expect(await bia.refused('room:settings', settings)).toBe('NOT_HOST');
     expect(await bia.refused('game:start')).toBe('NOT_HOST');
-    await ana.ok('room:settings', { ...settings, rulesetId: 'leilao', timeLimitMinutes: 30 });
-    await until(() => bia.room!.settings.rulesetId === 'leilao');
+    await ana.ok('room:settings', settingsWith({ maxPlayers: 2, auctionOnDecline: true, timeLimitMinutes: 30 }));
+    await until(() => bia.room!.settings.rules.auctionOnDecline);
     expect(bia.room!.players[1]!.ready).toBe(false);
+  });
+
+  it('a sala pode nascer com regras próprias, e é com elas que a partida começa', async () => {
+    const chosen = settingsWith({ startingCash: 2_000_000, salary: 150_000, housesPerHotel: 3, hotelRentPercent: 150, maxPlayers: 3 });
+    const [ana, bia] = [await server.client(), await server.client()];
+    const code = await ana.create('Ana', { settings: chosen });
+    expect(ana.room!.settings).toEqual(chosen);
+    // Quem recebe o convite vê as regras antes de entrar.
+    expect(await bia.ok('room:peek', { code })).toMatchObject({ settings: chosen });
+    await bia.join(code, 'Bia');
+    await ana.ok('game:start');
+    await until(() => bia.game !== null);
+    expect(bia.me.cash).toBe(2_000_000);
+    expect(bia.game!.ruleset).toMatchObject({
+      id: 'personalizada',
+      economy: { salary: 150_000, housesPerHotel: 3, hotelRentPercent: 150 },
+    });
+  });
+
+  it('sem escolher nada, a sala é a Clássica', async () => {
+    const ana = await server.client();
+    await ana.create('Ana');
+    expect(ana.room!.settings).toEqual(settingsWith());
+  });
+
+  it('fora do limite é recusado ao criar e ao mudar, e as regras ficam como estavam', async () => {
+    const { ana } = await lobbyOfTwo();
+    const before = ana.room!.settings;
+    for (const rules of [{ startingCash: 4_050_000 }, { salary: 0 }, { bail: 55_555 }, { decisionSeconds: 29 }, { hotelRentPercent: 99 }]) {
+      expect(await ana.refused('room:settings', settingsWith(rules)), JSON.stringify(rules)).toBe('INVALID_PAYLOAD');
+      const other = await server.client();
+      expect(await other.refused('room:create', { name: 'Caio', settings: settingsWith(rules) })).toBe('INVALID_PAYLOAD');
+    }
+    expect((await ana.ok<Session>('game:sync')).room.settings).toEqual(before);
   });
 
   it('não inicia com um jogador só', async () => {
@@ -160,6 +198,172 @@ describe('salas', () => {
     const { code } = await startTable(server, ['Ana', 'Bia']);
     expect(await (await server.client()).refused('room:join', { code, name: 'Caio' })).toBe('ROOM_STARTED');
   });
+});
+
+describe('sala com senha', () => {
+  const password = 'pão de queijo';
+
+  /** O que está gravado na coluna da senha, e todo o texto que o banco guarda. */
+  function saved(code: string): { hash: string | null } {
+    const db = new Database(server.databaseFile, { readonly: true });
+    const hash = db.prepare('SELECT passwordHash FROM Room WHERE code = ?').pluck().get(code) as string | null;
+    db.close();
+    return { hash };
+  }
+
+  it('só entra quem tem o código e a senha', async () => {
+    const [ana, bia] = [await server.client(), await server.client()];
+    const code = await ana.create('Ana', { password });
+    expect(ana.room!.hasPassword).toBe(true);
+    expect(await bia.refused('room:join', { code, name: 'Bia' })).toBe('PASSWORD_REQUIRED');
+    expect(await bia.refused('room:join', { code, name: 'Bia', password: 'pão de batata' })).toBe('WRONG_PASSWORD');
+    expect(await bia.refused('room:join', { code, name: 'Bia', password: '' })).toBe('WRONG_PASSWORD');
+    // Maiúsculas contam, e o acento digitado em duas partes é a mesma letra.
+    expect(await bia.refused('room:join', { code, name: 'Bia', password: password.toUpperCase() })).toBe('WRONG_PASSWORD');
+    await bia.join(code, 'Bia', password.normalize('NFD'));
+    expect(ana.room!.players).toHaveLength(2);
+  });
+
+  it('quem só tem o código não descobre quem está na mesa, se há vaga nem que apelidos estão em uso', async () => {
+    const [ana, bia, caio] = [await server.client(), await server.client(), await server.client()];
+    const code = await ana.create('Ana', { password });
+    await ana.ok('room:settings', settings);
+    await bia.join(code, 'Bia', password);
+    expect(await caio.send('room:peek', { code })).toEqual({ ok: true, data: { code, status: 'LOBBY', hasPassword: true, allowsSpectators: false } });
+    expect(await caio.refused('room:join', { code, name: 'Ana' })).toBe('PASSWORD_REQUIRED');
+    expect(await caio.refused('room:join', { code, name: 'Ana', password: 'errada' })).toBe('WRONG_PASSWORD');
+    expect(await caio.refused('room:join', { code, name: 'Ana', password })).toBe('ROOM_FULL');
+  });
+
+  it('recusa senha em branco, curta, longa, com espaço nas pontas ou caractere invisível, dizendo por quê', async () => {
+    const ana = await server.client();
+    const refusal = async (bad: string): Promise<string> => {
+      const ack = await ana.send('room:create', { name: 'Ana', password: bad });
+      return ack.ok ? 'ACEITA' : `${ack.error.code} ${ack.error.message}`;
+    };
+    expect(await refusal('')).toMatch(/^INVALID_PAYLOAD .*pelo menos 4/);
+    expect(await refusal('    ')).toMatch(/^INVALID_PAYLOAD .*espaço/);
+    expect(await refusal('abc')).toMatch(/^INVALID_PAYLOAD .*pelo menos 4/);
+    expect(await refusal(' abcd')).toMatch(/^INVALID_PAYLOAD .*espaço/);
+    expect(await refusal('abcd ')).toMatch(/^INVALID_PAYLOAD .*espaço/);
+    expect(await refusal('ab\u0007cd')).toMatch(/^INVALID_PAYLOAD .*não aparece/);
+    expect(await refusal('a'.repeat(65))).toMatch(/^INVALID_PAYLOAD .*no máximo 64/);
+    expect(await refusal('a'.repeat(5_000))).toMatch(/^INVALID_PAYLOAD .*no máximo 64/);
+    for (const fine of ['1234', 'a'.repeat(64), 'dois mundos', '🎲🎲🎲🎲']) expect(await refusal(fine)).toBe('ACEITA');
+  });
+
+  it('o anfitrião troca e tira a senha no lobby, sem mexer com quem já entrou', async () => {
+    const [ana, bia, caio] = [await server.client(), await server.client(), await server.client()];
+    const code = await ana.create('Ana', { password });
+    await bia.join(code, 'Bia', password);
+    await bia.ok('player:update', { ready: true });
+    expect(await bia.refused('room:password', { password: 'da bia' })).toBe('NOT_HOST');
+    expect(await ana.refused('room:password', { password: '   ' })).toBe('INVALID_PAYLOAD');
+    expect(await ana.refused('room:password', {})).toBe('INVALID_PAYLOAD');
+
+    await ana.ok('room:password', { password: 'outra senha' });
+    expect(await caio.refused('room:join', { code, name: 'Caio', password })).toBe('WRONG_PASSWORD');
+    // A senha não é regra do jogo: quem confirmou continua confirmado, e quem está dentro volta sem ela.
+    expect(ana.room!.players[1]).toMatchObject({ name: 'Bia', ready: true, connected: true });
+    const back = await server.client();
+    await back.resume(code, bia.token);
+
+    await ana.ok('room:password', { password: null });
+    await until(() => back.room!.hasPassword === false);
+    await caio.join(code, 'Caio');
+    await ana.ok('game:start');
+    expect(await ana.refused('room:password', { password })).toBe('ROOM_STARTED');
+  });
+
+  it('continua valendo depois que o servidor reinicia', async () => {
+    const ana = await server.client();
+    const code = await ana.create('Ana', { password });
+    await server.restart();
+    const bia = await server.client();
+    expect(await bia.refused('room:join', { code, name: 'Bia' })).toBe('PASSWORD_REQUIRED');
+    await bia.join(code, 'Bia', password);
+    expect(bia.room!.hasPassword).toBe(true);
+  });
+
+  it('é guardada só como hash com sal, que não vai para nenhum participante nem para o log', async () => {
+    const [ana, bia] = [await server.client(), await server.client()];
+    const seen: unknown[] = [];
+    for (const client of [ana, bia]) client.socket.onAny((...args) => seen.push(args));
+    const code = await ana.create('Ana', { password });
+    const other = await (await server.client()).create('Eva', { password });
+    const { hash } = saved(code);
+    expect(hash).toMatch(/^scrypt-14-8-5-[0-9a-f]{32}-[0-9a-f]{64}$/);
+    expect(saved(other).hash).not.toBe(hash);
+
+    const joined = await bia.send('room:join', { code, name: 'Bia', password });
+    seen.push(joined, await bia.send('game:sync'), await bia.send('room:peek', { code }));
+    await ana.ok('game:start');
+    await until(() => bia.game !== null);
+    seen.push(bia.room, bia.game);
+    const [, , , , salt, key] = hash!.split('-');
+    for (const secret of [password, 'scrypt', salt!, key!]) expect(JSON.stringify(seen)).not.toContain(secret);
+
+    const lines: string[] = [];
+    const log = vi.spyOn(console, 'error').mockImplementation((line: string) => void lines.push(line));
+    // O Prisma copia os dados recusados para a mensagem do erro.
+    server.database.failNext('saveRoom', `dados recusados: { passwordHash: "${hash}" }`);
+    expect(await (await server.client()).refused('room:create', { name: 'Duda', password })).toBe('INTERNAL');
+    log.mockRestore();
+    expect(lines).toHaveLength(1);
+    for (const secret of [password, salt!, key!]) expect(lines[0]).not.toContain(secret);
+    const files = readdirSync(dirname(server.databaseFile)).map((name) => readFileSync(join(dirname(server.databaseFile), name)));
+    for (const content of files) expect(content.includes(password)).toBe(false);
+  });
+
+  it('se a gravação falhar, a senha antiga continua valendo', async () => {
+    const [ana, bia] = [await server.client(), await server.client()];
+    const code = await ana.create('Ana', { password });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.database.failNext('saveRoom');
+    expect(await ana.refused('room:password', { password: null })).toBe('INTERNAL');
+    log.mockRestore();
+    expect(await bia.refused('room:join', { code, name: 'Bia' })).toBe('PASSWORD_REQUIRED');
+  });
+
+  it('erros seguidos custam uma espera que cresce, por endereço, e acertar não é punido', async () => {
+    const strict = await new TestServer({ rateLimitFactor: 1, trustProxy: true }).start();
+    try {
+      const from = (address: string): Promise<TestClient> => strict.client({ 'x-forwarded-for': address });
+      const ana = await from('203.0.113.1');
+      const code = await ana.create('Ana', { password });
+      const guess = async (address: string, attempt = 'chute'): Promise<string> => {
+        const ack = await (await from(address)).send('room:join', { code, name: 'Bia', password: attempt });
+        return ack.ok ? 'ACEITO' : `${ack.error.code} ${ack.error.message}`;
+      };
+      for (let i = 0; i < 4; i++) expect(await guess('203.0.113.7')).toMatch(/^WRONG_PASSWORD/);
+      // Trocar de conexão não adianta, e nem a senha certa passa durante a espera.
+      expect(await guess('203.0.113.7')).toMatch(/^RATE_LIMITED .*Espere 2 segundos/);
+      expect(await guess('203.0.113.7', password)).toMatch(/^RATE_LIMITED/);
+      expect(await guess('203.0.113.8', password)).toBe('ACEITO');
+    } finally {
+      await strict.stop();
+    }
+  });
+
+  it('dividir os chutes entre muitos endereços esbarra no limite da sala, e as outras seguem livres', async () => {
+    const strict = await new TestServer({ rateLimitFactor: 1, trustProxy: true, maxConnectionsPerIp: 100 }).start();
+    try {
+      const ana = await strict.client();
+      const [code, other] = [await ana.create('Ana', { password }), await (await strict.client()).create('Eva', { password })];
+      const answers: string[] = [];
+      // O limite se repõe com o tempo: em uma máquina ocupada são precisos mais chutes para esgotá-lo.
+      while (answers.length < 90 && !answers.includes('RATE_LIMITED')) {
+        const visitor = await strict.client({ 'x-forwarded-for': `198.51.100.${answers.length}` });
+        answers.push(await visitor.refused('room:join', { code, name: 'Bia', password: 'chute' }));
+      }
+      expect(answers.slice(0, 30).every((answer) => answer === 'WRONG_PASSWORD')).toBe(true);
+      expect(answers).toContain('RATE_LIMITED');
+      await (await strict.client({ 'x-forwarded-for': '198.51.100.200' })).join(other, 'Bia', password);
+      expect(ana.room!.players).toHaveLength(1);
+    } finally {
+      await strict.stop();
+    }
+  }, 30_000);
 });
 
 describe('lobby esquecido', () => {

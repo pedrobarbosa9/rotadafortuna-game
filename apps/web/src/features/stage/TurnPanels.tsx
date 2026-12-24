@@ -1,8 +1,10 @@
-import { getTitle, getTurnActions, hasManagementOptions } from '@rota/game-engine';
+import { getPropertyActions, getTitle, getTurnActions, hasManagementOptions, propertiesOf } from '@rota/game-engine';
 import { formatMoney } from '@rota/shared';
 import { Dices, KeyRound, ScrollText } from 'lucide-react';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
+import { HintCard } from '../help/HintCard';
+import { TopicHelp } from '../help/TopicHelp';
 import { TitleDeed } from '../titles/TitleDeed';
 import { PanelShell } from './PanelShell';
 
@@ -13,7 +15,7 @@ interface PanelProps {
 /** Atalho para construir, vender, hipotecar e resgatar, ao lado da decisão do turno. */
 function ManageButton({ onManage }: { onManage: () => void }) {
   return (
-    <button type="button" className="botao botao-mesa" onClick={onManage}>
+    <button type="button" className="botao botao-mesa" data-acao="BUILD" onClick={onManage}>
       <ScrollText className="size-5" aria-hidden="true" />
       Administrar
     </button>
@@ -27,15 +29,19 @@ export function RollPanel({ onManage }: PanelProps) {
   return (
     <div className="w-full max-w-md text-center mesa:w-auto">
       {isExtra && <p className="mb-2 font-bold text-ouro">Dupla! Você joga de novo.</p>}
-      <button
-        type="button"
-        className="botao botao-ouro min-h-15 w-full px-8 text-xl mesa:min-h-14 mesa:w-auto"
-        disabled={locked}
-        onClick={() => send({ type: 'ROLL' })}
-      >
-        <Dices className="size-6" aria-hidden="true" />
-        Lançar dados
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          className="botao botao-ouro min-h-15 flex-1 px-8 text-xl mesa:min-h-14"
+          data-acao="ROLL"
+          disabled={locked}
+          onClick={() => send({ type: 'ROLL' })}
+        >
+          <Dices className="size-6" aria-hidden="true" />
+          Lançar dados
+        </button>
+        <TopicHelp topic="vez" />
+      </div>
       {onManage && (
         <div className="mt-3">
           <ManageButton onManage={onManage} />
@@ -52,7 +58,7 @@ export function JailPanel({ onManage }: PanelProps) {
   const { roll, payBail, useJailPass } = getTurnActions(game, me.id);
   const { bail, maxJailAttempts } = game.ruleset.economy;
   return (
-    <PanelShell title="Você está na detenção">
+    <PanelShell title="Você está na detenção" help="detencao">
       <p className="leading-snug text-tinta-media">
         {roll.allowed
           ? `Tentativa ${me.jailAttempts + 1} de ${maxJailAttempts}. Uma dupla liberta e já move o seu peão.`
@@ -72,6 +78,7 @@ export function JailPanel({ onManage }: PanelProps) {
         <button
           type="button"
           className={`botao px-3.5 ${roll.allowed ? 'botao-papel' : 'botao-ouro'}`}
+          data-acao="PAY_BAIL"
           disabled={locked || !payBail.allowed}
           onClick={() => send({ type: 'PAY_BAIL' })}
         >
@@ -91,6 +98,7 @@ export function JailPanel({ onManage }: PanelProps) {
         {/* Sem dinheiro para a fiança, o caminho é levantar recursos. */}
         {onManage && !payBail.allowed && <ManageButton onManage={onManage} />}
       </div>
+      <HintCard id="detencao" />
     </PanelShell>
   );
 }
@@ -111,7 +119,10 @@ export function PurchasePanel({ onManage }: PanelProps) {
       <div className="flex flex-col justify-center gap-3 border-papel-sombra p-3.5 amplo:border-l-2 amplo:p-4">
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 amplo:block">
-            <p className="text-lg leading-tight font-extrabold">{name} está à venda</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-lg leading-tight font-extrabold">{name} está à venda</p>
+              <TopicHelp topic="compra" className="toque:-my-2" />
+            </div>
             <p className="dinheiro text-2xl amplo:mt-1">{formatMoney(price)}</p>
           </div>
           <p className="mt-1 text-sm leading-snug text-tinta-media">
@@ -124,6 +135,7 @@ export function PurchasePanel({ onManage }: PanelProps) {
           <button
             type="button"
             className="botao botao-ouro flex-1"
+            data-acao="BUY"
             disabled={locked || !buy.allowed}
             onClick={() => send({ type: 'BUY' })}
           >
@@ -139,13 +151,17 @@ export function PurchasePanel({ onManage }: PanelProps) {
           </button>
           {onManage && !buy.allowed && <ManageButton onManage={onManage} />}
         </div>
+        <HintCard id="compra" />
       </div>
     </div>
   );
 }
 
 export function EndTurnPanel({ onManage }: PanelProps) {
+  const game = useGame();
+  const me = useMe()!;
   const { locked, send } = useAct();
+  const canBuild = propertiesOf(game, me.id).some((id) => getPropertyActions(game, me.id, id).build.allowed);
   return (
     <div className="w-full max-w-md text-center mesa:w-auto">
       <div className="flex flex-wrap justify-center gap-3">
@@ -153,13 +169,18 @@ export function EndTurnPanel({ onManage }: PanelProps) {
         <button
           type="button"
           className="botao botao-ouro min-h-13 flex-1 px-7 text-lg mesa:flex-none"
+          data-acao="END_TURN"
           disabled={locked}
           onClick={() => send({ type: 'END_TURN' })}
         >
           Encerrar turno
         </button>
       </div>
-      <p className="mt-3 text-sm text-white/85">Antes disso, você pode construir, hipotecar ou negociar.</p>
+      <p className="mt-2 flex items-center justify-center text-sm text-white/85">
+        Antes disso, você pode construir, hipotecar ou negociar.
+        <TopicHelp topic="vez" />
+      </p>
+      {canBuild && <HintCard id="construir" />}
     </div>
   );
 }

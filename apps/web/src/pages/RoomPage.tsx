@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { OpeningRoom } from '../components/CardPage';
 import { resumeRoom } from '../services/client';
 import { tabSession } from '../services/sessionStorage';
 import { useClient } from '../services/store';
@@ -10,7 +11,8 @@ import { TablePage } from './TablePage';
 export function RoomPage({ code }: { code: string }) {
   const session = useClient((state) => state.session);
   const room = useClient((state) => state.room);
-  const hasGame = useClient((state) => state.game !== null);
+  // Ao voltar de um replay, a partida da sala leva um instante para chegar.
+  const hasGame = useClient((state) => state.game !== null && state.local === null);
   const online = useClient((state) => state.connection === 'online');
   const [resuming, setResuming] = useState(() => tabSession(code) !== null);
   const isHere = session?.code === code;
@@ -24,14 +26,11 @@ export function RoomPage({ code }: { code: string }) {
   }, [resuming, online, isHere, code]);
 
   if (isHere && room) {
-    return room.status !== 'LOBBY' && hasGame ? <TablePage /> : <LobbyPage room={room} myId={session.playerId} />;
+    if (room.status === 'LOBBY') return <LobbyPage room={room} myId={session.playerId} />;
+    return hasGame ? <TablePage /> : <OpeningRoom code={code} />;
   }
   if (resuming || !online) {
-    return (
-      <main className="grid min-h-dvh place-items-center p-6 text-lg" role="status">
-        Abrindo a sala {code}…
-      </main>
-    );
+    return <OpeningRoom code={code} />;
   }
   return <JoinPage key={code} code={code} />;
 }

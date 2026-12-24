@@ -7,6 +7,8 @@ import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
 import { getState, toast } from '../../services/store';
+import { TopicHelp } from '../help/TopicHelp';
+import { EstimateNote } from './EstimateNote';
 import { GroupNotice } from './GroupNotice';
 import { TradeSideEditor } from './TradeSideEditor';
 import { EMPTY_SIDE, hasMortgaged, referenceValue } from './tradeValue';
@@ -37,11 +39,11 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   };
 
   const recipient = game.players[toId];
-  const trade = getTurnActions(game, myId).trade;
-  if (!recipient || !trade.allowed) {
+  const { propose } = getTurnActions(game, myId);
+  if (!recipient || !propose.allowed) {
     return (
       <Modal title="Negociar" onClose={onClose} width="26rem">
-        <p className="px-5 pt-2 pb-6">{trade.reason ?? 'Não há com quem negociar agora.'}</p>
+        <p className="px-5 pt-2 pb-6">{propose.reason ?? 'Não há com quem negociar agora.'}</p>
       </Modal>
     );
   }
@@ -69,6 +71,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
       title={draft.replyTo ? 'Contraproposta' : 'Negociar'}
       onClose={onClose}
       width="46rem"
+      help={<TopicHelp topic="negociacao" />}
       // Um toque fora da janela não pode jogar fora uma proposta pela metade.
       keepOpen={!untouched}
     >
@@ -148,6 +151,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
               {received === given ? '.' : received > given ? ' a seu favor.' : ` a favor de ${recipient.name}.`}
             </p>
           )}
+          {!untouched && <EstimateNote game={game} terms={{ fromId: myId, toId, offer, request }} myId={myId} />}
           {!untouched && <GroupNotice game={game} terms={{ fromId: myId, toId, offer, request }} myId={myId} />}
           {needsAck && (
             <label className="mt-2 flex items-start gap-2.5 font-semibold toque:min-h-11">

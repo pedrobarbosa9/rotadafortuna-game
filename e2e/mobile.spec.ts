@@ -181,7 +181,7 @@ test('o "voltar" do celular fecha a janela, depois pergunta, e nunca tira da par
   await tap(a, 'Ir para o início');
   await expect(a.button('Criar partida')).toBeVisible();
   // O lugar continua guardado.
-  await a.page.goto(`/sala/${table.code}`);
+  await a.page.goto(`/#/sala/${table.code}`);
   await expect(a.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
 });
 

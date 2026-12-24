@@ -7,6 +7,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
 import { listSide } from '../history/describeEvent';
+import { EstimateNote } from './EstimateNote';
 import { GroupNotice } from './GroupNotice';
 import type { TradeDraft } from './TradeBuilder';
 import { hasMortgaged, referenceValue } from './tradeValue';
@@ -68,6 +69,7 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
           ? 'Os dois lados valem o mesmo pelo preço de tabela.'
           : `Pelo preço de tabela, ${formatMoney(Math.abs(difference))} ${difference > 0 ? 'a seu favor' : `a favor de ${from.name}`}.`}
       </p>
+      <EstimateNote game={game} terms={trade} myId={trade.toId} />
       <GroupNotice game={game} terms={trade} myId={trade.toId} />
       {needsAck && (
         <label className="mt-2 flex items-start gap-2 font-semibold toque:min-h-11">

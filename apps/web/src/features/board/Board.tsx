@@ -1,8 +1,10 @@
-import { BOARD, RULESETS } from '@rota/game-engine';
+import { BOARD, CLASSIC, createRuleset } from '@rota/game-engine';
 import type { BoardSpace, EconomyConfig, Money, PlayerId, PropertyId, PropertyState } from '@rota/shared';
 import type { ReactNode } from 'react';
 import { PawnLayer, type BoardPlayer } from './PawnLayer';
 import { Tile } from './Tile';
+
+const CLASSIC_ECONOMY = createRuleset(CLASSIC.rules).economy;
 
 interface BoardProps {
   players: BoardPlayer[];
@@ -27,7 +29,7 @@ export function Board({
   players,
   positions,
   properties,
-  economy = RULESETS.tradicional.economy,
+  economy = CLASSIC_ECONOMY,
   currentPlayerId = null,
   highlight = null,
   gliding = false,

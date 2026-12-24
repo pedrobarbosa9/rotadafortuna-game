@@ -1,4 +1,6 @@
 import {
+  REACTIONS,
+  REACTION_NAMES,
   STEP_CHECKED_ACTIONS,
   type Ack,
   type AckError,
@@ -6,15 +8,19 @@ import {
   type GameAction,
   type GameEvent,
   type NewSession,
+  type PushTarget,
+  type ReactionId,
+  type Replay,
   type RoomPreview,
   type RoomSettings,
   type ServerToClientEvents,
   type Session,
+  type SpectatorView,
 } from '@rota/shared';
 import { io, type Socket } from 'socket.io-client';
 import { isKnown, present, presentNow } from './presenter';
 import { forgetSession, saveSession } from './sessionStorage';
-import { getState, setState, toast, type LocalSession } from './store';
+import { announce, getState, setState, showReaction, toast, type ClientState, type LocalSession, type LocalTable, type Watching } from './store';
 
 const REPLY_TIMEOUT_MS = 8_000;
 /** Ao voltar para a página. A conexão pode ter morrido com o aparelho bloqueado, e aí cada segundo é de espera à toa. */
@@ -71,34 +77,41 @@ function request<T = null>(
 
 // --- Entrada e saída da sala ---------------------------------------------------
 
-function adopt(session: Session, token: string): void {
-  const { room, playerId, game } = session;
-  const name = room.players.find((player) => player.id === playerId)?.name ?? '';
-  const local: LocalSession = { code: room.code, playerId, name, token };
-  saveSession(local);
+/** Mostra a mesa como o servidor acabou de descrever. */
+function showTable({ room, game }: SpectatorView, seat: Pick<ClientState, 'session' | 'watching'>): void {
   setState({
-    session: local,
+    ...seat,
     room,
     clockOffset: room.serverNow - Date.now(),
     connection: 'online',
     idleAt: game?.idleAt ?? null,
     removal: null,
   });
-  presentNow(game?.state ?? null, game?.recentEvents ?? [], game?.highlights);
+  if (!getState().local) presentNow(game?.state ?? null, game?.recentEvents ?? [], game?.highlights);
+}
+
+function adopt(view: Session, token: string): void {
+  const { room, playerId } = view;
+  const name = room.players.find((player) => player.id === playerId)?.name ?? '';
+  const session: LocalSession = { code: room.code, playerId, name, token };
+  saveSession(session);
+  showTable(view, { session, watching: null });
 }
 
 function clearSession(): void {
-  setState({ session: null, room: null, idleAt: null });
-  presentNow(null, []);
+  setState({ session: null, watching: null, room: null, idleAt: null, reactions: {} });
+  if (!getState().local) presentNow(null, []);
 }
 
-export async function createRoom(name: string): Promise<string> {
-  const session = await request<NewSession>('room:create', { name }, (data) => adopt(data, data.token));
+type Payload<E extends keyof ClientToServerEvents> = Parameters<ClientToServerEvents[E]>[0];
+
+export async function createRoom(options: Payload<'room:create'>): Promise<string> {
+  const session = await request<NewSession>('room:create', options, (data) => adopt(data, data.token));
   return session.room.code;
 }
 
-export async function joinRoom(code: string, name: string): Promise<string> {
-  const session = await request<NewSession>('room:join', { code, name }, (data) => adopt(data, data.token));
+export async function joinRoom(entry: Payload<'room:join'>): Promise<string> {
+  const session = await request<NewSession>('room:join', entry, (data) => adopt(data, data.token));
   return session.room.code;
 }
 
@@ -120,9 +133,14 @@ export async function resumeRoom({ code, token }: Pick<LocalSession, 'code' | 't
   }
 }
 
+/** Só assistir. Também serve para voltar a assistir depois de uma queda. */
+export async function watchRoom(watching: Watching): Promise<void> {
+  await request<SpectatorView>('room:spectate', watching, (view) => showTable(view, { session: null, watching }));
+}
+
 export async function leaveRoom(): Promise<void> {
   const { session } = getState();
-  if (!session) return;
+  if (!session) return detachRoom();
   await request('room:leave');
   forgetSession(session.code);
   clearSession();
@@ -130,24 +148,54 @@ export async function leaveRoom(): Promise<void> {
 
 /** Sai da tela sem abandonar: o token continua guardado para voltar depois. */
 export function detachRoom(): void {
-  if (!getState().session) return;
+  const { session, watching } = getState();
+  if (!session && !watching) return;
   clearSession();
   socket.disconnect().connect();
 }
 
 // --- Lobby -------------------------------------------------------------------
 
-export const updatePlayer = (
-  changes: Parameters<ClientToServerEvents['player:update']>[0],
-): Promise<null> => request('player:update', changes);
+export const updatePlayer = (changes: Payload<'player:update'>): Promise<null> => request('player:update', changes);
 export const updateSettings = (settings: RoomSettings): Promise<null> => request('room:settings', settings);
+/** Nulo tira a senha. */
+export const updatePassword = (password: string | null): Promise<null> => request('room:password', { password });
 export const startGame = (): Promise<null> => request('game:start');
 export const rematch = (): Promise<null> => request('room:rematch');
 /** Segue sem quem caiu ou parou de agir. */
 export const removeAbsent = (playerId: string): Promise<null> => request('player:remove-absent', { playerId });
+export const addBot = (): Promise<null> => request('room:add-bot');
+/** Um bot joga por quem caiu, até a pessoa voltar. */
+export const letBotPlay = (playerId: string): Promise<null> => request('player:bot-takeover', { playerId });
 export const kickPlayer = (playerId: string): Promise<null> => request('player:kick', { playerId });
 
 // --- Partida -------------------------------------------------------------------
+
+export const react = (reaction: ReactionId): Promise<null> => request('room:react', { reaction });
+/** Nulo se este servidor não envia avisos fora da tela. */
+export const fetchPushKey = (): Promise<string | null> => request('push:key');
+export const subscribePush = (target: PushTarget): Promise<null> => request('push:subscribe', target);
+export const unsubscribePush = (endpoint: string): Promise<null> => request('push:unsubscribe', { endpoint });
+export const sendLooking = (isLooking: boolean): Promise<null> => request('player:looking', { isLooking });
+/** Só depois do fim. */
+export const fetchReplay = (): Promise<Replay> => request('game:replay');
+
+/** Para onde vão as intenções enquanto a partida na tela só existe aqui. */
+let localAct: ((action: GameAction) => boolean) | null = null;
+
+export function openLocalTable(local: LocalTable, act: typeof localAct = null): void {
+  localAct = act;
+  setState({ local, reactions: {}, highlights: null });
+}
+
+/** Tira da tela a partida local e volta para a da sala, se houver uma. */
+export function closeLocalTable(): void {
+  if (!getState().local) return;
+  localAct = null;
+  setState({ local: null, replay: null });
+  presentNow(null, []);
+  resumeCurrent();
+}
 
 /** Espera a sessão voltar depois de uma queda, por um tempo limitado. */
 function whenResumed(timeoutMs: number): Promise<boolean> {
@@ -169,6 +217,7 @@ function whenResumed(timeoutMs: number): Promise<boolean> {
 export async function act(action: GameAction): Promise<boolean> {
   const { game } = getState();
   if (!game) return false;
+  if (localAct) return localAct(action);
   const command = {
     gameId: game.id,
     requestId: newRequestId(),
@@ -216,19 +265,26 @@ const RESUME_RETRY_MS = 3_000;
 
 /** Depois de uma queda, insiste até recuperar a sessão ou saber que ela não vale mais. */
 function resumeCurrent(): void {
-  const { session } = getState();
+  const { session, watching } = getState();
   if (!socket.connected) return;
-  if (!session) {
+  if (!session && !watching) {
     setState({ connection: 'online' });
     return;
   }
-  resumeRoom(session).catch((error: unknown) => {
-    if (getState().session) setTimeout(resumeCurrent, RESUME_RETRY_MS);
+  const attempt = session ? resumeRoom(session) : watchRoom(watching!).catch(stopWatchingIfRefused);
+  attempt.catch((error: unknown) => {
+    if (getState().session ?? getState().watching) setTimeout(resumeCurrent, RESUME_RETRY_MS);
     else {
       setState({ connection: 'online' });
       report(error);
     }
   });
+}
+
+/** Uma recusa do servidor não muda insistindo. Rede lenta e pedidos demais, sim. */
+function stopWatchingIfRefused(error: unknown): never {
+  if (error instanceof RequestError && error.code !== 'TIMEOUT' && error.code !== 'RATE_LIMITED') clearSession();
+  throw error;
 }
 
 /** O servidor pode recusar explicando o motivo (conexões demais na mesma rede). Queda comum não traz explicação. */
@@ -255,31 +311,40 @@ socket.on('disconnect', (reason) => {
 socket.on('connect_error', (error) => setState({ connection: 'offline', refusal: refusalOf(error) }));
 
 socket.on('room:update', (room) => {
-  const { session } = getState();
-  if (!session || session.code !== room.code) return;
+  const { session, watching, local, game } = getState();
+  if ((session ?? watching)?.code !== room.code) return;
   setState({ room, clockOffset: room.serverNow - Date.now() });
-  if (room.status === 'LOBBY' && getState().game) presentNow(null, []);
+  if (room.status === 'LOBBY' && game && !local) presentNow(null, []);
 });
 socket.on('game:update', (update) => {
-  if (!getState().session) return;
+  const { session, watching, local } = getState();
+  if (local || (!session && !watching)) return;
   setState({ clockOffset: update.serverNow - Date.now(), idleAt: update.idleAt });
   present(update);
 });
 socket.on('player:presence', ({ playerId, kind }) => {
-  const { session, room } = getState();
+  const { session, room, local } = getState();
   const name = room?.players.find((player) => player.id === playerId)?.name;
-  if (!name || playerId === session?.playerId) return;
-  if (kind === 'DISCONNECTED') toast(`${name} perdeu a conexão. A vez dessa pessoa fica em espera.`);
+  if (!name || playerId === session?.playerId || local) return;
+  if (kind === 'DISCONNECTED') toast(`${name} perdeu a conexão. O lugar fica guardado.`);
   if (kind === 'RECONNECTED') toast(`${name} voltou para a partida.`, 'success');
   if (kind === 'LEFT') toast(`${name} saiu da sala.`);
 });
+socket.on('player:reaction', ({ playerId, reaction }) => {
+  const { room, local } = getState();
+  const name = room?.players.find((player) => player.id === playerId)?.name;
+  if (!name || local) return;
+  showReaction(playerId, reaction);
+  announce(`${name}: ${REACTION_NAMES[reaction] ?? REACTIONS[reaction]}`);
+});
 socket.on('session:replaced', () => setState({ connection: 'replaced' }));
 socket.on('session:removed', ({ reason }) => {
-  const { session } = getState();
-  if (!session) return;
-  forgetSession(session.code);
+  const { session, watching } = getState();
+  const code = (session ?? watching)?.code;
+  if (code === undefined) return;
+  if (session) forgetSession(code);
   clearSession();
-  setState({ removal: { code: session.code, reason } });
+  setState({ removal: { code, reason } });
 });
 
 // --- Volta ao primeiro plano -----------------------------------------------------
@@ -288,10 +353,10 @@ socket.on('session:removed', ({ reason }) => {
 const reconnectNow = (): void => void socket.disconnect().connect();
 
 /** Aplica o retrato do servidor só se ele trouxer novidade: recomeçar a cena cortaria animações e o histórico já lido. */
-function catchUp(fresh: Session): void {
-  const { session } = getState();
-  if (!session) return;
-  if (fresh.game && !isKnown(fresh.game.state)) adopt(fresh, session.token);
+function catchUp(fresh: SpectatorView): void {
+  const { session, watching } = getState();
+  if (!session && !watching) return;
+  if (fresh.game && !isKnown(fresh.game.state)) showTable(fresh, { session, watching });
   else setState({ room: fresh.room, clockOffset: fresh.room.serverNow - Date.now(), idleAt: fresh.game?.idleAt ?? null });
 }
 
@@ -303,15 +368,16 @@ let isChecking = false;
  * não responder logo.
  */
 async function checkConnection(): Promise<void> {
-  const { connection, session } = getState();
+  const { connection, session, watching } = getState();
   if (document.hidden || connection === 'replaced' || isChecking) return;
   if (!socket.connected) return reconnectNow();
-  if (!session) return;
+  if (!session && !watching) return;
   isChecking = true;
   try {
-    await request<Session>('game:sync', undefined, catchUp, WAKE_TIMEOUT_MS);
+    if (session) await request<Session>('game:sync', undefined, catchUp, WAKE_TIMEOUT_MS);
+    else await request<SpectatorView>('room:spectate', watching, catchUp, WAKE_TIMEOUT_MS);
   } catch (error) {
-    if (error instanceof RequestError && error.code === 'TIMEOUT' && getState().session) reconnectNow();
+    if (error instanceof RequestError && error.code === 'TIMEOUT' && (getState().session ?? getState().watching)) reconnectNow();
   } finally {
     isChecking = false;
   }

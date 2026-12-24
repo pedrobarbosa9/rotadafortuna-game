@@ -139,9 +139,28 @@ Register-ScheduledTask -TaskName "Rota da Fortuna - backup" -Action $action -Tri
 
 **Com backup, ponha `ROOM_RETENTION_DAYS=23` no `.env`.** A página promete apagar tudo em 30 dias. Uma sala sai do banco no dia 23 e da última cópia no dia 30. Com o padrão de 30, ela ainda estaria em uma cópia no dia 37.
 
+**A regra é uma soma:** `ROOM_RETENTION_DAYS` mais os dias de cópia não podem passar de 30. Para apagar cópias à mão, inclusive as que você levou para outro lugar:
+
+```
+npm run db:prune -- --days 7 --dry-run
+npm run db:prune -- --days 7
+```
+
+O primeiro só mostra o que sairia. O segundo pergunta antes de apagar (`--yes` dispensa a pergunta, e `--dir` aponta outra pasta). Só saem arquivos com o nome que o jogo dá às cópias.
+
 **A limpeza do banco só acontece com o jogo ligado**: ao iniciar e a cada dez minutos. Se ele ficar semanas desligado, as salas antigas continuam no banco e nas cópias novas até você ligá-lo de novo.
 
 As cópias ficam no mesmo disco. Para sobreviver a um defeito nele, copie `data\backups` para outro lugar de vez em quando, e apague lá também.
+
+### Ensaiar a restauração
+
+Uma cópia que nunca foi testada é só uma esperança. Uma vez por semana, com o jogo ligado ou não:
+
+```
+npm run db:restore-drill
+```
+
+Ele restaura a cópia mais recente em uma pasta temporária, com o mesmo programa que você usaria de verdade, e confere se as partidas abrem. Não toca no banco. Sai com erro se a cópia não voltar, se não houver cópia ou se a mais nova tiver mais de 48 horas, sinal de que o backup diário parou.
 
 ### Restaurar
 

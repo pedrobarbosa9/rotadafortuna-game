@@ -1,0 +1,346 @@
+[
+ {
+  "seq": 1,
+  "payload": "{\"type\":\"GAME_STARTED\",\"order\":[\"p2\",\"p0\",\"p1\"],\"startingCash\":1500000}"
+ },
+ {
+  "seq": 2,
+  "payload": "{\"type\":\"GAME_STARTED\",\"order\":[\"p1\",\"p0\",\"p2\"],\"startingCash\":1500000}"
+ },
+ {
+  "seq": 3,
+  "payload": "{\"type\":\"TURN_STARTED\",\"playerId\":\"p2\",\"turn\":1}"
+ },
+ {
+  "seq": 4,
+  "payload": "{\"type\":\"TURN_STARTED\",\"playerId\":\"p0\",\"turn\":2}"
+ },
+ {
+  "seq": 5,
+  "payload": "{\"type\":\"DICE_ROLLED\",\"playerId\":\"p2\",\"dice\":[5,6],\"purpose\":\"MOVE\",\"doublesCount\":0}"
+ },
+ {
+  "seq": 6,
+  "payload": "{\"type\":\"DICE_ROLLED\",\"playerId\":\"p0\",\"dice\":[1,6],\"purpose\":\"MOVE\",\"doublesCount\":0}"
+ },
+ {
+  "seq": 7,
+  "payload": "{\"type\":\"PLAYER_MOVED\",\"playerId\":\"p2\",\"from\":0,\"to\":11,\"mode\":\"FORWARD\"}"
+ },
+ {
+  "seq": 8,
+  "payload": "{\"type\":\"PLAYER_MOVED\",\"playerId\":\"p0\",\"from\":0,\"to\":7,\"mode\":\"FORWARD\"}"
+ },
+ {
+  "seq": 9,
+  "payload": "{\"type\":\"PURCHASE_DECLINED\",\"playerId\":\"p2\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 10,
+  "payload": "{\"type\":\"PURCHASE_DECLINED\",\"playerId\":\"p0\",\"propertyId\":\"rio-vermelho\"}"
+ },
+ {
+  "seq": 11,
+  "payload": "{\"type\":\"AUCTION_STARTED\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 12,
+  "payload": "{\"type\":\"AUCTION_STARTED\",\"propertyId\":\"rio-vermelho\"}"
+ },
+ {
+  "seq": 13,
+  "payload": "{\"type\":\"BID_PLACED\",\"playerId\":\"p2\",\"propertyId\":\"recife-antigo\",\"amount\":10000}"
+ },
+ {
+  "seq": 14,
+  "payload": "{\"type\":\"BID_PLACED\",\"playerId\":\"p0\",\"propertyId\":\"recife-antigo\",\"amount\":20000}"
+ },
+ {
+  "seq": 15,
+  "payload": "{\"type\":\"BID_PASSED\",\"playerId\":\"p2\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 16,
+  "payload": "{\"type\":\"BID_PASSED\",\"playerId\":\"p1\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 17,
+  "payload": "{\"type\":\"AUCTION_WON\",\"playerId\":\"p0\",\"propertyId\":\"recife-antigo\",\"amount\":150000}"
+ },
+ {
+  "seq": 18,
+  "payload": "{\"type\":\"AUCTION_WON\",\"playerId\":\"p1\",\"propertyId\":\"rio-vermelho\",\"amount\":120000}"
+ },
+ {
+  "seq": 19,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p0\",\"to\":\"BANK\",\"amount\":150000,\"reason\":\"AUCTION\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 20,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":120000,\"reason\":\"AUCTION\",\"propertyId\":\"rio-vermelho\"}"
+ },
+ {
+  "seq": 21,
+  "payload": "{\"type\":\"MORTGAGED\",\"playerId\":\"p0\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 22,
+  "payload": "{\"type\":\"MORTGAGED\",\"playerId\":\"p0\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 23,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p0\",\"amount\":75000,\"reason\":\"MORTGAGE\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 24,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p0\",\"amount\":75000,\"reason\":\"MORTGAGE\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 25,
+  "payload": "{\"type\":\"REDEEMED\",\"playerId\":\"p0\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 26,
+  "payload": "{\"type\":\"REDEEMED\",\"playerId\":\"p0\",\"propertyId\":\"pelourinho\"}"
+ },
+ {
+  "seq": 27,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p0\",\"to\":\"BANK\",\"amount\":90000,\"reason\":\"REDEEM\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 28,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p0\",\"to\":\"BANK\",\"amount\":66000,\"reason\":\"REDEEM\",\"propertyId\":\"pelourinho\"}"
+ },
+ {
+  "seq": 29,
+  "payload": "{\"type\":\"PROPERTY_BOUGHT\",\"playerId\":\"p1\",\"propertyId\":\"pelourinho\",\"price\":110000}"
+ },
+ {
+  "seq": 30,
+  "payload": "{\"type\":\"PROPERTY_BOUGHT\",\"playerId\":\"p0\",\"propertyId\":\"uirapuru\",\"price\":180000}"
+ },
+ {
+  "seq": 31,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":110000,\"reason\":\"PURCHASE\",\"propertyId\":\"pelourinho\"}"
+ },
+ {
+  "seq": 32,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p0\",\"to\":\"BANK\",\"amount\":180000,\"reason\":\"PURCHASE\",\"propertyId\":\"uirapuru\"}"
+ },
+ {
+  "seq": 33,
+  "payload": "{\"type\":\"TRADE_PROPOSED\",\"trade\":{\"id\":\"t1\",\"fromId\":\"p0\",\"toId\":\"p1\",\"offer\":{\"cash\":20000,\"propertyIds\":[\"recife-antigo\"],\"cardIds\":[]},\"request\":{\"cash\":30000,\"propertyIds\":[\"pelourinho\"],\"cardIds\":[]},\"mortgagedIds\":[\"pelourinho\",\"recife-antigo\"]}}"
+ },
+ {
+  "seq": 34,
+  "payload": "{\"type\":\"TRADE_PROPOSED\",\"trade\":{\"id\":\"t4\",\"fromId\":\"p2\",\"toId\":\"p0\",\"offer\":{\"cash\":20000,\"propertyIds\":[],\"cardIds\":[]},\"request\":{\"cash\":20000,\"propertyIds\":[\"pelourinho\"],\"cardIds\":[]},\"mortgagedIds\":[\"pelourinho\"]}}"
+ },
+ {
+  "seq": 35,
+  "payload": "{\"type\":\"TRADE_ACCEPTED\",\"trade\":{\"id\":\"t1\",\"fromId\":\"p0\",\"toId\":\"p1\",\"offer\":{\"cash\":20000,\"propertyIds\":[\"recife-antigo\"],\"cardIds\":[]},\"request\":{\"cash\":30000,\"propertyIds\":[\"pelourinho\"],\"cardIds\":[]},\"mortgagedIds\":[\"pelourinho\",\"recife-antigo\"]}}"
+ },
+ {
+  "seq": 36,
+  "payload": "{\"type\":\"TRADE_ACCEPTED\",\"trade\":{\"id\":\"t6\",\"fromId\":\"p2\",\"toId\":\"p0\",\"offer\":{\"cash\":40000,\"propertyIds\":[],\"cardIds\":[]},\"request\":{\"cash\":20000,\"propertyIds\":[\"pelourinho\",\"uirapuru\"],\"cardIds\":[]},\"mortgagedIds\":[\"pelourinho\",\"uirapuru\"]}}"
+ },
+ {
+  "seq": 37,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"p0\",\"amount\":10000,\"reason\":\"TRADE\"}"
+ },
+ {
+  "seq": 38,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p2\",\"to\":\"p0\",\"amount\":20000,\"reason\":\"TRADE\"}"
+ },
+ {
+  "seq": 39,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p0\",\"to\":\"BANK\",\"amount\":5500,\"reason\":\"TRANSFER_FEE\"}"
+ },
+ {
+  "seq": 40,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":7500,\"reason\":\"TRANSFER_FEE\"}"
+ },
+ {
+  "seq": 41,
+  "payload": "{\"type\":\"CARD_DRAWN\",\"playerId\":\"p2\",\"cardId\":\"co-churrasco\"}"
+ },
+ {
+  "seq": 42,
+  "payload": "{\"type\":\"CARD_DRAWN\",\"playerId\":\"p0\",\"cardId\":\"co-conexao\"}"
+ },
+ {
+  "seq": 43,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p2\",\"to\":\"p0\",\"amount\":25000,\"reason\":\"CARD\"}"
+ },
+ {
+  "seq": 44,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p2\",\"to\":\"p1\",\"amount\":25000,\"reason\":\"CARD\"}"
+ },
+ {
+  "seq": 45,
+  "payload": "{\"type\":\"TRADE_CLOSED\",\"trade\":{\"id\":\"t4\",\"fromId\":\"p2\",\"toId\":\"p0\",\"offer\":{\"cash\":20000,\"propertyIds\":[],\"cardIds\":[]},\"request\":{\"cash\":20000,\"propertyIds\":[\"pelourinho\"],\"cardIds\":[]},\"mortgagedIds\":[\"pelourinho\"]},\"outcome\":\"INVALIDATED\"}"
+ },
+ {
+  "seq": 46,
+  "payload": "{\"type\":\"TRADE_CLOSED\",\"trade\":{\"id\":\"t5\",\"fromId\":\"p2\",\"toId\":\"p0\",\"offer\":{\"cash\":30000,\"propertyIds\":[],\"cardIds\":[]},\"request\":{\"cash\":30000,\"propertyIds\":[\"pelourinho\",\"uirapuru\"],\"cardIds\":[]},\"mortgagedIds\":[]},\"outcome\":\"CANCELED\"}"
+ },
+ {
+  "seq": 47,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p0\",\"amount\":100000,\"reason\":\"SALARY\"}"
+ },
+ {
+  "seq": 48,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p2\",\"amount\":100000,\"reason\":\"SALARY\"}"
+ },
+ {
+  "seq": 49,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p2\",\"to\":\"BANK\",\"amount\":120000,\"reason\":\"TAX\"}"
+ },
+ {
+  "seq": 50,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p0\",\"to\":\"BANK\",\"amount\":120000,\"reason\":\"TAX\"}"
+ },
+ {
+  "seq": 51,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p2\",\"amount\":80000,\"reason\":\"BONUS\"}"
+ },
+ {
+  "seq": 52,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p2\",\"amount\":80000,\"reason\":\"BONUS\"}"
+ },
+ {
+  "seq": 53,
+  "payload": "{\"type\":\"JAILED\",\"playerId\":\"p2\",\"reason\":\"DOUBLES\"}"
+ },
+ {
+  "seq": 54,
+  "payload": "{\"type\":\"JAILED\",\"playerId\":\"p0\",\"reason\":\"SPACE\"}"
+ },
+ {
+  "seq": 55,
+  "payload": "{\"type\":\"JAIL_ROLL_FAILED\",\"playerId\":\"p2\",\"attempts\":1}"
+ },
+ {
+  "seq": 56,
+  "payload": "{\"type\":\"JAIL_ROLL_FAILED\",\"playerId\":\"p0\",\"attempts\":1}"
+ },
+ {
+  "seq": 57,
+  "payload": "{\"type\":\"RENT_SKIPPED\",\"playerId\":\"p0\",\"ownerId\":\"p2\",\"propertyId\":\"alto-da-se\"}"
+ },
+ {
+  "seq": 58,
+  "payload": "{\"type\":\"RENT_SKIPPED\",\"playerId\":\"p2\",\"ownerId\":\"p0\",\"propertyId\":\"cidade-velha\"}"
+ },
+ {
+  "seq": 59,
+  "payload": "{\"type\":\"RELEASED\",\"playerId\":\"p2\",\"method\":\"DOUBLES\"}"
+ },
+ {
+  "seq": 60,
+  "payload": "{\"type\":\"RELEASED\",\"playerId\":\"p0\",\"method\":\"DOUBLES\"}"
+ },
+ {
+  "seq": 61,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p2\",\"to\":\"p0\",\"amount\":10000,\"reason\":\"RENT\",\"propertyId\":\"rio-vermelho\"}"
+ },
+ {
+  "seq": 62,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"p2\",\"amount\":31000,\"reason\":\"RENT\",\"propertyId\":\"bom-fim\"}"
+ },
+ {
+  "seq": 63,
+  "payload": "{\"type\":\"DEBT_PENDING\",\"debt\":{\"debtorId\":\"p1\",\"creditorId\":\"p2\",\"amount\":31000,\"reason\":\"RENT\",\"propertyId\":\"bom-fim\",\"id\":\"d52\",\"awaitingDebtor\":true}}"
+ },
+ {
+  "seq": 64,
+  "payload": "{\"type\":\"DEBT_PENDING\",\"debt\":{\"debtorId\":\"p2\",\"creditorId\":\"BANK\",\"amount\":120000,\"reason\":\"TAX\",\"id\":\"d92\",\"awaitingDebtor\":true}}"
+ },
+ {
+  "seq": 65,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":50000,\"reason\":\"BAIL\"}"
+ },
+ {
+  "seq": 66,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":50000,\"reason\":\"BAIL\"}"
+ },
+ {
+  "seq": 67,
+  "payload": "{\"type\":\"PLAYER_ELIMINATED\",\"playerId\":\"p1\",\"status\":\"BANKRUPT\",\"creditorId\":\"BANK\",\"cash\":14000,\"propertyIds\":[\"cidade-velha\",\"pelourinho\",\"batel\",\"moinhos-de-vento\",\"vila-madalena\",\"saci\",\"iara\",\"boto\",\"curupira\"],\"buildingsValue\":0,\"cardIds\":[]}"
+ },
+ {
+  "seq": 68,
+  "payload": "{\"type\":\"PLAYER_ELIMINATED\",\"playerId\":\"p2\",\"status\":\"BANKRUPT\",\"creditorId\":\"BANK\",\"cash\":28500,\"propertyIds\":[\"umarizal\",\"barra\",\"praia-de-iracema\",\"ponta-negra\",\"largo-da-ordem\",\"bom-fim\",\"urca\",\"asa-sul\",\"boitata\",\"uirapuru\"],\"buildingsValue\":0,\"cardIds\":[]}"
+ },
+ {
+  "seq": 69,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":14000,\"reason\":\"BANKRUPTCY\"}"
+ },
+ {
+  "seq": 70,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p2\",\"to\":\"BANK\",\"amount\":28500,\"reason\":\"BANKRUPTCY\"}"
+ },
+ {
+  "seq": 71,
+  "payload": "{\"type\":\"AUCTION_UNSOLD\",\"propertyId\":\"pelourinho\"}"
+ },
+ {
+  "seq": 72,
+  "payload": "{\"type\":\"AUCTION_UNSOLD\",\"propertyId\":\"batel\"}"
+ },
+ {
+  "seq": 73,
+  "payload": "{\"type\":\"GAME_OVER\",\"result\":{\"winnerId\":\"p0\",\"reason\":\"LAST_STANDING\",\"standings\":[{\"playerId\":\"p0\",\"netWorth\":942000,\"cash\":14000,\"lands\":10,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":1},{\"playerId\":\"p2\",\"netWorth\":0,\"cash\":0,\"lands\":0,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":2},{\"playerId\":\"p1\",\"netWorth\":0,\"cash\":0,\"lands\":0,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":3}]}}"
+ },
+ {
+  "seq": 74,
+  "payload": "{\"type\":\"GAME_OVER\",\"result\":{\"winnerId\":\"p2\",\"reason\":\"LAST_STANDING\",\"standings\":[{\"playerId\":\"p2\",\"netWorth\":6597000,\"cash\":1080000,\"lands\":22,\"companies\":6,\"houses\":6,\"hotels\":5,\"place\":1},{\"playerId\":\"p0\",\"netWorth\":0,\"cash\":0,\"lands\":0,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":2},{\"playerId\":\"p1\",\"netWorth\":0,\"cash\":0,\"lands\":0,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":3}]}}"
+ },
+ {
+  "seq": 75,
+  "payload": "{\"type\":\"BUILT\",\"playerId\":\"p1\",\"propertyId\":\"recife-antigo\",\"level\":1}"
+ },
+ {
+  "seq": 76,
+  "payload": "{\"type\":\"BUILT\",\"playerId\":\"p1\",\"propertyId\":\"alto-da-se\",\"level\":1}"
+ },
+ {
+  "seq": 77,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":90000,\"reason\":\"BUILD\",\"propertyId\":\"recife-antigo\"}"
+ },
+ {
+  "seq": 78,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"p1\",\"to\":\"BANK\",\"amount\":90000,\"reason\":\"BUILD\",\"propertyId\":\"alto-da-se\"}"
+ },
+ {
+  "seq": 79,
+  "payload": "{\"type\":\"BUILDING_SOLD\",\"playerId\":\"p1\",\"propertyId\":\"cidade-velha\",\"level\":4}"
+ },
+ {
+  "seq": 80,
+  "payload": "{\"type\":\"BUILDING_SOLD\",\"playerId\":\"p1\",\"propertyId\":\"umarizal\",\"level\":4}"
+ },
+ {
+  "seq": 81,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p1\",\"amount\":25000,\"reason\":\"BUILDING_SALE\",\"propertyId\":\"cidade-velha\"}"
+ },
+ {
+  "seq": 82,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p1\",\"amount\":25000,\"reason\":\"BUILDING_SALE\",\"propertyId\":\"umarizal\"}"
+ },
+ {
+  "seq": 83,
+  "payload": "{\"type\":\"TURN_TIMED_OUT\",\"playerId\":\"p0\"}"
+ },
+ {
+  "seq": 84,
+  "payload": "{\"type\":\"TURN_TIMED_OUT\",\"playerId\":\"p0\"}"
+ },
+ {
+  "seq": 85,
+  "payload": "{\"type\":\"GROUP_LIQUIDATED\",\"playerId\":\"p1\",\"groupId\":\"belem\",\"amount\":50000}"
+ },
+ {
+  "seq": 86,
+  "payload": "{\"type\":\"GROUP_LIQUIDATED\",\"playerId\":\"p1\",\"groupId\":\"belem\",\"amount\":50000}"
+ }
+]

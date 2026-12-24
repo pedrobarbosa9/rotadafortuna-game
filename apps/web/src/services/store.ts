@@ -5,6 +5,7 @@ import type {
   PlayerId,
   PropertyId,
   PublicGameState,
+  ReactionId,
   RemovalReason,
   RoomView,
 } from '@rota/shared';
@@ -17,6 +18,24 @@ export interface LocalSession {
   playerId: PlayerId;
   name: string;
   token: string;
+}
+
+/** Sala a que esta tela só assiste. A senha serve para voltar depois de uma queda, e não é gravada. */
+export interface Watching {
+  code: string;
+  password?: string;
+}
+
+/** Partida que só existe neste navegador. Enquanto ela está na tela, o que acontece na sala não a substitui. */
+export type LocalTable = { kind: 'replay' } | { kind: 'lesson'; playerId: PlayerId };
+
+/** Onde está a repetição de uma partida. As posições contam só as jogadas que têm algo a mostrar. */
+export interface ReplayStatus {
+  position: number;
+  last: number;
+  turns: number;
+  isPlaying: boolean;
+  speed: number;
 }
 
 export interface Toast {
@@ -63,6 +82,9 @@ export interface ClientState {
   /** Por que o servidor não aceitou a conexão, se ele explicou. */
   refusal: string | null;
   session: LocalSession | null;
+  watching: Watching | null;
+  local: LocalTable | null;
+  replay: ReplayStatus | null;
   room: RoomView | null;
   /** Relógio do servidor menos o relógio local, em ms. */
   clockOffset: number;
@@ -74,6 +96,8 @@ export interface ClientState {
   /** Sala em que esta pessoa acabou de perder o lugar, e por quê. */
   removal: { code: string; reason: RemovalReason } | null;
   scene: Scene;
+  /** O que cada pessoa acabou de dizer à mesa. Some sozinho. */
+  reactions: Record<PlayerId, { id: number; reaction: ReactionId } | undefined>;
   toasts: Toast[];
   /** Últimos acontecimentos, para leitores de tela. */
   announcements: { id: number; text: string }[];
@@ -85,6 +109,9 @@ let state: ClientState = {
   connection: 'connecting',
   refusal: null,
   session: null,
+  watching: null,
+  local: null,
+  replay: null,
   room: null,
   clockOffset: 0,
   game: null,
@@ -93,6 +120,7 @@ let state: ClientState = {
   idleAt: null,
   removal: null,
   scene: EMPTY_SCENE,
+  reactions: {},
   toasts: [],
   announcements: [],
   requestsInFlight: 0,
@@ -110,7 +138,7 @@ export function setScene(change: Partial<Scene>): void {
   setState({ scene: { ...state.scene, ...change } });
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -133,6 +161,19 @@ export function toast(text: string, tone: Toast['tone'] = 'info'): void {
 
 export function dismissToast(id: number): void {
   setState({ toasts: state.toasts.filter((item) => item.id !== id) });
+}
+
+// --- Reações -------------------------------------------------------------------
+
+const REACTION_MS = 3_000;
+let nextReactionId = 1;
+
+export function showReaction(playerId: PlayerId, reaction: ReactionId): void {
+  const id = nextReactionId++;
+  setState({ reactions: { ...state.reactions, [playerId]: { id, reaction } } });
+  setTimeout(() => {
+    if (state.reactions[playerId]?.id === id) setState({ reactions: { ...state.reactions, [playerId]: undefined } });
+  }, REACTION_MS);
 }
 
 // --- Leitores de tela ----------------------------------------------------------

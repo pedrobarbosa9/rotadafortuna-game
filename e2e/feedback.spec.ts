@@ -18,7 +18,19 @@ const isAboveDialog = (page: Page, text: string): Promise<boolean> =>
     return notice !== undefined && document.querySelector('dialog[open]') !== null;
   }, text);
 
-test('o motivo de uma recusa aparece à frente da janela aberta', async ({ browser }) => {
+test('o motivo de uma recusa aparece à frente da janela aberta', async ({ page }) => {
+  // Na lição, só a jogada pedida acontece: é a recusa mais fácil de provocar com uma janela aberta.
+  await page.goto('/#/aprender');
+  await page.getByRole('button', { name: 'Cidade Velha', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Hipotecar/ }).click();
+  await page.waitForTimeout(400);
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar?' }).click();
+  const reason = 'Nesta lição, siga o passo indicado.';
+  await expect(page.getByRole('status').getByText(reason)).toBeVisible();
+  expect(await isAboveDialog(page, reason)).toBe(true);
+});
+
+test('quem já tem três propostas abertas sabe disso antes de montar a quarta', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia']);
   const a = table.seats[0]!;
   await table.arrange({
@@ -33,9 +45,15 @@ test('o motivo de uma recusa aparece à frente da janela aberta', async ({ brows
     await offer(a, title, '120');
     await expect(a.page.getByRole('dialog', { name: 'Negociar' })).toBeHidden();
   }
-  await offer(a, 'Saci', '120');
-  await expect(a.page.getByRole('status').getByText('Você já tem 3 propostas abertas')).toBeVisible();
-  expect(await isAboveDialog(a.page, 'Você já tem 3 propostas abertas')).toBe(true);
+  await a.page.getByRole('button', { name: 'Negociar' }).first().click();
+  const dialog = a.page.getByRole('dialog', { name: 'Negociar' });
+  await expect(dialog.getByText('Você já tem 3 propostas abertas. Cancele uma para enviar outra.')).toBeVisible();
+  await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  // Com uma a menos, a janela volta a servir.
+  await a.page.getByRole('button', { name: /^Cancelar/ }).first().click();
+  await a.page.getByRole('button', { name: 'Negociar' }).first().click();
+  await expect(dialog.getByRole('checkbox', { name: /Saci/ })).toBeVisible();
 });
 
 test('desistir da contraproposta mantém a original; enviá-la substitui', async ({ browser }) => {
@@ -109,7 +127,7 @@ test('sessão assumida em outra tela bloqueia também a janela que estava aberta
   await b.page.getByRole('button', { name: 'Negociar' }).first().click();
   const context = await browser.newContext({ storageState: await b.page.context().storageState() });
   const other = await context.newPage();
-  await other.goto(`/sala/${table.code}`);
+  await other.goto(`/#/sala/${table.code}`);
   await other.getByRole('button', { name: `Voltar como ${b.name}` }).click();
 
   const notice = b.page.getByRole('dialog', { name: 'Partida aberta em outro lugar' });
@@ -224,7 +242,7 @@ test('se a tela quebrar, explica, avisa o servidor e volta ao jogo ao recarregar
   const sent = response.request().postData()!;
   expect(sent).toContain('defeito simulado');
   // Só o erro: nem quem é a pessoa, nem em que sala está.
-  const code = new URL(page.url()).pathname.split('/').at(-1)!;
+  const code = new URL(page.url()).hash.split('/').at(-1)!;
   for (const secret of [name, code]) expect(sent).not.toContain(secret);
 
   await page.getByRole('button', { name: 'Recarregar a página' }).click();

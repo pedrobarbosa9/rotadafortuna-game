@@ -7,7 +7,7 @@ import { checkBuild, checkLiquidateGroup, checkSellBuilding } from './rules/buil
 import { checkBankruptcy, checkPayDebt } from './rules/debt';
 import { checkPayBail, checkSpendJailPass } from './rules/jail';
 import { checkMortgage, checkRedeem } from './rules/mortgage';
-import { checkCanTrade } from './rules/trade';
+import { checkCanTrade, checkPropose } from './rules/trade';
 import { checkBuy, checkDeclinePurchase, checkEndTurn, checkRoll } from './rules/turn';
 
 export interface Availability {
@@ -32,7 +32,10 @@ export interface TurnActions {
   passBid: Availability;
   payDebt: Availability;
   declareBankruptcy: Availability;
+  /** Responder a uma proposta aberta ou cancelar a própria. */
   trade: Availability;
+  /** Começar uma proposta nova. */
+  propose: Availability;
 }
 
 /**
@@ -56,6 +59,7 @@ export function getTurnActions(state: GameView, playerId: PlayerId): TurnActions
     payDebt: check(() => checkPayDebt(state, playerId)),
     declareBankruptcy: check(() => checkBankruptcy(state, playerId)),
     trade: check(() => checkCanTrade(state, playerId)),
+    propose: check(() => checkPropose(state, playerId)),
   };
 }
 

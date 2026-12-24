@@ -21,7 +21,12 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:property": "node scripts/property-tests.mjs",
+    "test:mutation": "npm run mutation -w @rota/game-engine --",
+    "test:mutation:data": "npm run mutation:data -w @rota/game-engine --",
+    "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:e2e": "playwright test --project=chromium --project=iphone",
+    "test:visual": "playwright test --project=visual",
     "test:e2e:partida": "playwright test --project=partida",
     "docs:economy": "tsx packages/game-engine/scripts/economyTables.ts",
     "simulate": "tsx packages/game-engine/scripts/simulate.ts",
@@ -32,6 +37,8 @@
     "db:backup": "node scripts/backup.mjs",
     "db:restore": "node scripts/restore.mjs",
     "db:check": "tsx scripts/check-games.mjs",
+    "db:prune": "node scripts/prune-backups.mjs",
+    "db:restore-drill": "node scripts/restore-drill.mjs",
     "db:stats": "tsx scripts/match-stats.mjs"
   },
   "devDependencies": {
@@ -54,6 +61,12 @@
     },
     "prisma": {
       "mysql2": "3.27.0"
+    },
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.19",
+      "typed-rest-client": {
+        "qs": "6.17.2"
+      }
     }
   }
 }

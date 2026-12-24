@@ -1,6 +1,8 @@
-import { RULESETS, pauseAllTimers } from '@rota/game-engine';
+import { isDeepStrictEqual } from 'node:util';
+import { DEFAULT_SETTINGS, pauseAllTimers } from '@rota/game-engine';
 import {
-  DEFAULT_SETTINGS,
+  BOT_NAMES,
+  MAX_SPECTATORS,
   MIN_PLAYERS,
   PAWNS,
   PLAYER_COLORS,
@@ -14,8 +16,10 @@ import type { GameService } from '../game/gameService';
 import { AppError } from '../services/errors';
 import { hashToken, newId, newRoomCode, newToken } from '../services/identity';
 import { logError } from '../services/log';
+import { hashPassword } from '../services/password';
 import { isOffensiveName, looksLike } from '../services/nicknames';
 import type { Broadcaster } from './broadcaster';
+import { PasswordGate } from './passwordGate';
 import { Room, type Member } from './room';
 import type { RoomStore } from './roomStore';
 
@@ -24,47 +28,91 @@ type PlayerChanges = z.output<typeof updatePlayerSchema>;
 export interface RoomServiceOptions {
   abandonGraceMs: number;
   hostGraceMs: number;
+  rateLimitFactor: number;
+}
+
+export interface NewRoom {
+  name: string;
+  password?: string | undefined;
+  settings?: RoomSettings | undefined;
+}
+
+/** Quem quer entrar. O endereço serve só para limitar as tentativas de senha. */
+export interface Newcomer {
+  name: string;
+  password?: string | undefined;
+  address: string;
 }
 
 /** Ciclo de vida da sala: quem entra, quem sai, quem manda e quando a partida começa. */
 export class RoomService {
+  private readonly gate: PasswordGate;
+
   constructor(
     private readonly store: RoomStore,
     private readonly repository: RoomRepository,
     private readonly games: GameService,
     private readonly broadcaster: Broadcaster,
     private readonly options: RoomServiceOptions,
-  ) {}
+  ) {
+    this.gate = new PasswordGate(options.rateLimitFactor);
+  }
+
+  /** Solta os limites de tentativa que já voltaram ao começo. */
+  sweep(): void {
+    this.gate.sweep();
+  }
 
   /** Devolve só o código: a partir daqui, a sala é acessada como qualquer outra, pela fila dela. */
-  async create(name: string, socketId: string): Promise<{ code: string; token: string }> {
+  async create({ name, password, settings = DEFAULT_SETTINGS }: NewRoom, socketId: string): Promise<{ code: string; token: string }> {
     this.assertNameIsPolite(name);
     const token = newToken();
-    const member = this.newMember(name, socketId, token, []);
-    const room = new Room(newId(), await this.freeCode(), member.id, { ...DEFAULT_SETTINGS });
+    const member = this.newMember({ name, socketId }, token, []);
+    const room = new Room(newId(), await this.freeCode(), member.id, settings);
     room.members.push(member);
+    if (password !== undefined) room.passwordHash = await hashPassword(password);
     await this.repository.saveRoom(room);
     this.store.add(room);
     return { code: room.code, token };
   }
 
-  async join(room: Room, name: string, socketId: string): Promise<{ member: Member; token: string }> {
+  async join(room: Room, { name, password, address }: Newcomer, socketId: string): Promise<{ member: Member; token: string }> {
     if (room.status === 'FINISHED') {
       throw new AppError('ROOM_STARTED', 'Essa partida já terminou. Peça ao anfitrião para abrir uma nova.');
     }
     if (room.status === 'PLAYING') {
       throw new AppError('ROOM_STARTED', 'Essa partida já começou e não aceita novos jogadores.');
     }
+    // Antes do resto: sem a senha, ninguém descobre se há vaga nem que apelidos estão na mesa.
+    await this.gate.check(room, password, address);
     if (room.present.length >= room.settings.maxPlayers) {
       throw new AppError('ROOM_FULL', 'Essa sala está cheia.');
     }
     this.assertNameIsUsable(room, name);
     const token = newToken();
-    const member = this.newMember(name, socketId, token, room.members);
+    const member = this.newMember({ name, socketId }, token, room.members);
     await this.changeRoom(room, () => {
       room.members = [...room.members, member];
     });
     return { member, token };
+  }
+
+  /** Só assistir. Quem já assiste pode pedir de novo, para receber a mesa como está agora. */
+  async spectate(room: Room, { password, address }: Omit<Newcomer, 'name'>, socketId: string): Promise<void> {
+    if (room.spectators.has(socketId)) return;
+    await this.gate.check(room, password, address);
+    if (!room.settings.allowsSpectators) {
+      throw new AppError('NOT_ALLOWED', 'Esta sala não aceita quem só quer assistir. O anfitrião pode liberar no lobby.');
+    }
+    if (room.spectators.size >= MAX_SPECTATORS) {
+      throw new AppError('ROOM_FULL', `Já há ${MAX_SPECTATORS} pessoas assistindo a esta sala. Tente de novo mais tarde.`);
+    }
+    room.spectators.add(socketId);
+    this.broadcaster.roomChanged(room);
+  }
+
+  stopSpectating(room: Room, socketId: string): void {
+    if (room.spectators.delete(socketId)) this.broadcaster.roomChanged(room);
   }
 
   /** Reencontra o jogador pelo token. Devolve o socket anterior, se ainda estava aberto. */
@@ -79,8 +127,12 @@ export class RoomService {
       throw new AppError('INVALID_TOKEN', 'Sua participação nessa sala não vale mais.');
     }
     const previous = member.socketId;
+    const hadBot = member.playedByBot;
     member.socketId = socketId;
     member.disconnectedAt = null;
+    member.playedByBot = false;
+    // Vale até a página dizer o contrário.
+    member.isLooking = true;
     room.lastActivityAt = Date.now();
     await this.checkHost(room);
     this.broadcaster.roomChanged(room);
@@ -90,6 +142,7 @@ export class RoomService {
       this.broadcaster.presence(room, member.id, 'RECONNECTED');
     }
     await this.games.syncTimers(room);
+    if (hadBot) await this.returnFromBot(room, member);
     return { member, replacedSocketId: previous === socketId ? null : previous };
   }
 
@@ -121,6 +174,7 @@ export class RoomService {
     if (room.status !== 'PLAYING' || !room.game) return;
     // Só na memória, como ao carregar do banco: se a gravação a seguir falhar, os prazos ficam parados, e não vencidos.
     room.game = pauseAllTimers(room.game, from);
+    room.pausedAt ??= from;
     this.broadcaster.gameChanged(room, []);
     await this.games.syncTimers(room);
   }
@@ -134,7 +188,8 @@ export class RoomService {
     if (room.status === 'LOBBY') room.members = room.members.filter((item) => item.id !== playerId);
     member.hasLeft = true;
     member.socketId = null;
-    const isEmpty = room.present.length === 0;
+    // Uma mesa só de bots não tem quem a jogue.
+    const isEmpty = room.people.length === 0;
     if (!isEmpty && room.hostId === playerId) room.hostId = this.nextHost(room).id;
     try {
       if (isEmpty && room.status === 'LOBBY') await this.repository.deleteRoom(room.id);
@@ -144,6 +199,7 @@ export class RoomService {
       throw error;
     }
     if (isEmpty) {
+      this.broadcaster.dismissSpectators(room, 'CLOSED');
       // Depois de apagar do banco: quem esperava na fila não pode reencontrá-la lá.
       this.store.remove(room);
       return;
@@ -176,6 +232,48 @@ export class RoomService {
     return socketId;
   }
 
+  /** Um bot ocupa um lugar livre, já pronto. Não recebe token: ninguém pode entrar no lugar dele. */
+  async addBot(room: Room, requesterId: PlayerId): Promise<void> {
+    this.assertLobby(room);
+    this.assertHost(room, requesterId);
+    if (room.present.length >= room.settings.maxPlayers) throw new AppError('ROOM_FULL', 'Não há lugar livre para um bot.');
+    const name = BOT_NAMES.find((candidate) => !room.present.some((member) => looksLike(member.name, candidate)))!;
+    const bot = this.newMember({ name, socketId: null, isBot: true }, newToken(), room.members);
+    await this.changeRoom(room, () => {
+      room.members = [...room.members, bot];
+    });
+  }
+
+  /**
+   * Um bot joga por quem caiu. Qualquer participante pode pedir, depois do mesmo prazo de "seguir sem": antes disso a
+   * pessoa costuma estar só trocando de rede. Diferente de seguir sem ela, os bens continuam dela, e voltar basta para
+   * retomar o lugar.
+   */
+  async letBotPlay(room: Room, targetId: PlayerId): Promise<void> {
+    const target = this.requireMember(room, targetId, 'Esse jogador já saiu.');
+    if (room.status !== 'PLAYING' || room.game?.players[targetId]?.status !== 'ACTIVE' || target.isBot) {
+      throw new AppError('NOT_ALLOWED', 'Só dá para deixar um bot no lugar de quem ainda está na partida.');
+    }
+    if (target.playedByBot) return;
+    if (target.socketId !== null || target.disconnectedAt === null) {
+      throw new AppError('NOT_ALLOWED', 'Esse jogador está conectado.');
+    }
+    if (Date.now() < target.disconnectedAt + this.options.abandonGraceMs) {
+      throw new AppError('NOT_ALLOWED', 'Espere o prazo de reconexão terminar antes de deixar um bot no lugar.');
+    }
+    await this.changeRoom(room, () => {
+      target.playedByBot = true;
+    });
+    await this.games.noteBotControl(room, targetId, true);
+    await this.games.syncTimers(room);
+  }
+
+  /** A pessoa já voltou, e isso é um fato: se não der para gravar, o bot só reaparece se o servidor reiniciar sem ela. */
+  private async returnFromBot(room: Room, member: Member): Promise<void> {
+    await this.repository.saveRoom(room).catch((error: unknown) => logError('bot', error, room.logContext));
+    await this.games.noteBotControl(room, member.id, false);
+  }
+
   /** O anfitrião tira alguém do lobby. Nada impede a pessoa de entrar de novo com o código: não há contas. */
   async kick(room: Room, requesterId: PlayerId, targetId: PlayerId): Promise<string | null> {
     this.assertLobby(room);
@@ -203,14 +301,29 @@ export class RoomService {
   async updateSettings(room: Room, playerId: PlayerId, settings: RoomSettings): Promise<void> {
     this.assertLobby(room);
     this.assertHost(room, playerId);
-    if (!(settings.rulesetId in RULESETS)) throw new AppError('INVALID_PAYLOAD', 'Conjunto de regras desconhecido.');
     if (settings.maxPlayers < room.present.length) {
       throw new AppError('NOT_ALLOWED', 'Já há mais jogadores na sala do que esse limite.');
     }
     await this.changeRoom(room, () => {
+      // Mudou a regra, todos confirmam de novo: ninguém joga uma variante sem saber. Ritmo de bot e plateia não são regra.
+      const rulesOf = ({ maxPlayers, timeLimitMinutes, rules }: RoomSettings): unknown[] => [maxPlayers, timeLimitMinutes, rules];
+      const changesRules = !isDeepStrictEqual(rulesOf(room.settings), rulesOf(settings));
       room.settings = settings;
-      // Mudou a regra, todos confirmam de novo: ninguém joga uma variante sem saber.
-      for (const member of room.members) member.ready = false;
+      if (changesRules) for (const member of room.members) member.ready = member.isBot;
+    });
+    if (!settings.allowsSpectators && room.spectators.size > 0) {
+      this.broadcaster.dismissSpectators(room, 'SPECTATORS_OFF');
+      this.broadcaster.roomChanged(room);
+    }
+  }
+
+  /** Põe, troca ou tira a senha. Não é regra do jogo: ninguém precisa confirmar de novo, e quem já entrou fica. */
+  async updatePassword(room: Room, playerId: PlayerId, password: string | null): Promise<void> {
+    this.assertLobby(room);
+    this.assertHost(room, playerId);
+    const passwordHash = password === null ? null : await hashPassword(password);
+    await this.changeRoom(room, () => {
+      room.passwordHash = passwordHash;
     });
   }
 
@@ -220,7 +333,7 @@ export class RoomService {
     if (room.present.length < MIN_PLAYERS) {
       throw new AppError('NOT_ENOUGH_PLAYERS', `A partida precisa de pelo menos ${MIN_PLAYERS} jogadores.`);
     }
-    const absent = room.present.find((member) => member.socketId === null);
+    const absent = room.people.find((member) => member.socketId === null);
     if (absent) {
       throw new AppError('NOT_ALLOWED', `${absent.name} está sem conexão. Espere voltar ou libere a vaga.`);
     }
@@ -235,8 +348,8 @@ export class RoomService {
       throw new AppError('NOT_ALLOWED', 'A partida atual ainda não terminou.');
     }
     await this.changeRoom(room, () => {
-      room.members = room.connected;
-      for (const member of room.members) member.ready = false;
+      room.members = room.present.filter((member) => member.isBot || member.socketId !== null);
+      for (const member of room.members) Object.assign(member, { ready: member.isBot, playedByBot: false });
       room.status = 'LOBBY';
       room.game = null;
       room.recentEvents = [];
@@ -261,7 +374,11 @@ export class RoomService {
     this.broadcaster.roomChanged(room);
   }
 
-  private newMember(name: string, socketId: string, token: string, existing: Member[]): Member {
+  private newMember(
+    { name, socketId, isBot = false }: { name: string; socketId: string | null; isBot?: boolean },
+    token: string,
+    existing: Member[],
+  ): Member {
     const taken = existing.filter((member) => !member.hasLeft);
     return {
       id: newId(),
@@ -269,9 +386,13 @@ export class RoomService {
       color: PLAYER_COLORS.find((color) => !taken.some((member) => member.color === color))!,
       pawn: PAWNS.find((pawn) => !taken.some((member) => member.pawn === pawn))!,
       seat: Math.max(-1, ...existing.map((member) => member.seat)) + 1,
-      ready: false,
+      ready: isBot,
+      isBot,
+      playedByBot: false,
       tokenHash: hashToken(token),
       hasLeft: false,
+      isLooking: true,
+      pushTargets: [],
       socketId,
       disconnectedAt: null,
       waitedMs: 0,
@@ -286,7 +407,7 @@ export class RoomService {
   }
 
   private nextHost(room: Room): Member {
-    return (room.connected[0] ?? room.present[0])!;
+    return (room.connected[0] ?? room.people[0])!;
   }
 
   private scheduleHostCheck(room: Room, isRetry = false): void {
@@ -305,7 +426,7 @@ export class RoomService {
     try {
       return await this.ensureHost(room);
     } catch (error) {
-      if (!isRetry) logError('anfitrião', error, { room: room.id });
+      if (!isRetry) logError('anfitrião', error, room.logContext);
       this.scheduleHostCheck(room, true);
       return false;
     }

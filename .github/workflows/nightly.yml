@@ -1,0 +1,98 @@
+# O que demora demais para cada envio. Só roda na noite em que houve mudança, para não gastar minutos da conta.
+name: Noturno
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noturno
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Houve mudança desde ontem?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      any: ${{ steps.look.outputs.any }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 50
+      - id: look
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ -n "$(git log --since='25 hours ago' --format=%h)" ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  properties:
+    name: Propriedades do mecanismo, com 5 mil casos cada
+    needs: changes
+    if: needs.changes.outputs.any
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Uma falha mostra a semente. Para repetir: npm run test:property -- --seed <semente>
+      - run: npm run test:property -- --num-runs 5000
+
+  mutation:
+    name: Testes de mutação
+    needs: changes
+    if: needs.changes.outputs.any
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: packages/game-engine/reports/mutation/incremental.json
+          key: mutacao-${{ github.sha }}
+          restore-keys: mutacao-
+      - run: npm run test:mutation -- --incremental
+      - run: npm run test:mutation:data
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mutacao
+          path: packages/game-engine/reports
+          retention-days: 14
+
+  # As imagens de comparação foram feitas no Windows, e as letras saem um pouco diferentes em cada sistema.
+  visual:
+    name: Aparência da mesa
+    needs: changes
+    if: needs.changes.outputs.any
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npx playwright install --only-shell chromium
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: diferencas-de-aparencia
+          path: test-results
+          retention-days: 7

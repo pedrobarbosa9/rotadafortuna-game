@@ -6,7 +6,7 @@ Copia o banco do jogo e apaga as cópias antes que completem 7 dias. Feito para 
 Usa "npm run db:backup", que funciona com o jogo ligado e confere cada cópia. As antigas só são apagadas depois que
 a de hoje deu certo: se o backup estiver falhando, as últimas boas ficam guardadas.
 
-Só mexe em data\backups, e só em arquivos com o nome que o próprio jogo dá às cópias. O resultado de cada vez vai
+Quem apaga é o "npm run db:prune": só em data\backups, e só arquivos com o nome que o próprio jogo dá às cópias. O resultado de cada vez vai
 para data\backups\backup.log.
 
 A página promete apagar tudo em 30 dias, e o prazo do banco se soma ao das cópias. Com cópias de 7 dias, ponha
@@ -51,15 +51,16 @@ try {
         exit 1
     }
 
-    # A pasta das cópias fica ao lado do banco, que o .env pode ter mudado de lugar. O script diz onde gravou.
-    $target = & node -e "import('./scripts/common.mjs').then(({ DATABASE }) => console.log(require('node:path').join(require('node:path').dirname(DATABASE), 'backups')))"
-    # Isto roda uma vez por dia, com algum atraso possível. Sai agora a cópia que passaria do prazo antes da próxima vez:
-    # por isso um dia e meia hora a menos, como no deploy/scripts/backup.sh.
-    $limit = (Get-Date).AddMinutes(1470 - $KeepDays * 1440)
-    $old = @(Get-ChildItem -LiteralPath $target -File |
-        Where-Object { $_.Name -match '^rota-(antes-da-restauracao-)?\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.db(-wal)?$' -and $_.LastWriteTime -lt $limit })
-    $old | Remove-Item -Force -Confirm:$false
-    Write-Record "$output Cópias antigas apagadas: $($old.Count)."
+    # Isto roda uma vez por dia: --daily apaga já a cópia que passaria do prazo antes da próxima vez.
+    $ErrorActionPreference = 'Continue'
+    $pruned = (& npm.cmd run --silent db:prune -- --days $KeepDays --daily --yes 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) -join ' '
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($code -ne 0) {
+        Write-Record "$output A limpeza das antigas FALHOU: $pruned"
+        exit 1
+    }
+    Write-Record "$output $pruned"
 }
 catch {
     Write-Record "FALHOU: $($_.Exception.Message)"

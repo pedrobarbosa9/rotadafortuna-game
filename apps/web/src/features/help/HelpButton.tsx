@@ -1,10 +1,10 @@
-import type { EconomyConfig } from '@rota/shared';
+import type { Ruleset } from '@rota/shared';
 import { CircleHelp } from 'lucide-react';
 import { useState } from 'react';
 import { HelpModal } from './HelpModal';
 
 interface HelpButtonProps {
-  economy: EconomyConfig;
+  ruleset: Ruleset;
   className: string;
   label?: string;
   /** Nome completo, quando o rótulo não diz sozinho o que o botão faz. */
@@ -12,7 +12,7 @@ interface HelpButtonProps {
 }
 
 /** Abre as regras por cima de onde a pessoa está, sem tirá-la da mesa. */
-export function HelpButton({ economy, className, label = 'Como jogar', description }: HelpButtonProps) {
+export function HelpButton({ ruleset, className, label = 'Como jogar', description }: HelpButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
@@ -20,7 +20,7 @@ export function HelpButton({ economy, className, label = 'Como jogar', descripti
         <CircleHelp className="size-4" aria-hidden="true" />
         {label}
       </button>
-      {isOpen && <HelpModal economy={economy} onClose={() => setIsOpen(false)} />}
+      {isOpen && <HelpModal ruleset={ruleset} onClose={() => setIsOpen(false)} />}
     </>
   );
 }

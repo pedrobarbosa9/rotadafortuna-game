@@ -4,7 +4,7 @@ import { TestGame } from '../src/testing';
 import { CASH, expectRule } from './helpers';
 
 const open = (): TestGame =>
-  new TestGame({ players: 3, ruleset: 'leilao' }).roll('a', 1, 2).act('a', { type: 'DECLINE_PURCHASE' });
+  new TestGame({ players: 3, rules: { auctionOnDecline: true } }).roll('a', 1, 2).act('a', { type: 'DECLINE_PURCHASE' });
 const bid = (game: TestGame, id: string, amount: number): TestGame => game.act(id, { type: 'BID', amount });
 
 describe('leilão', () => {
@@ -28,6 +28,8 @@ describe('leilão', () => {
     const game = bid(open(), 'b', 50_000);
     expectRule('INVALID_BID', () => bid(game, 'c', 59_999));
     expectRule('INVALID_BID', () => bid(game, 'b', 70_000));
+    // A rede não deixa passar, mas a regra não conta com isso: um lance assim levaria o título sem pagar.
+    for (const amount of [Number.NaN, Number.POSITIVE_INFINITY, 70_000.5]) expectRule('INVALID_BID', () => bid(game, 'c', amount));
     expectRule('INVALID_BID', () => game.act('b', { type: 'PASS_BID' }));
     expectRule('INSUFFICIENT_FUNDS', () => bid(game, 'c', CASH + 1));
     game.act('c', { type: 'PASS_BID' });
@@ -66,7 +68,7 @@ describe('leilão', () => {
   });
 
   it('preserva a jogada extra de uma dupla', () => {
-    const game = new TestGame({ ruleset: 'leilao' }).roll('a', 2, 2).act('a', { type: 'DECLINE_PURCHASE' });
+    const game = new TestGame({ rules: { auctionOnDecline: true } }).roll('a', 2, 2).act('a', { type: 'DECLINE_PURCHASE' });
     game.act('a', { type: 'PASS_BID' }).act('b', { type: 'PASS_BID' });
     expect(game.state).toMatchObject({ phase: 'WAITING_FOR_ROLL', currentPlayerId: 'a' });
   });
@@ -101,14 +103,14 @@ describe('leilão', () => {
   });
 
   it('se ninguém tem saldo para o lance inicial, o leilão nem abre', () => {
-    const game = new TestGame({ players: 2, ruleset: 'leilao' }).setCash('a', 9_999).setCash('b', 0).roll('a', 1, 2);
+    const game = new TestGame({ players: 2, rules: { auctionOnDecline: true } }).setCash('a', 9_999).setCash('b', 0).roll('a', 1, 2);
     game.act('a', { type: 'DECLINE_PURCHASE' });
     expect(game.has('AUCTION_UNSOLD')).toBe(true);
     expect(game.state).toMatchObject({ phase: 'PROPERTY_MANAGEMENT', auction: null });
   });
 
   it('se só uma pessoa tem saldo, ela ainda decide', () => {
-    const game = new TestGame({ players: 2, ruleset: 'leilao' }).setCash('a', 0).roll('a', 1, 2);
+    const game = new TestGame({ players: 2, rules: { auctionOnDecline: true } }).setCash('a', 0).roll('a', 1, 2);
     game.act('a', { type: 'DECLINE_PURCHASE' });
     expect(game.state.phase).toBe('AUCTION');
     expect(bid(game, 'b', 10_000).property('umarizal').ownerId).toBe('b');

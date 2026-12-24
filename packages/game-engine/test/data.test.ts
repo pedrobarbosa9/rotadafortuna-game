@@ -83,6 +83,25 @@ describe('cartas', () => {
     }
   });
 
+  it('fazem alguma coisa, e a que promete um valor o entrega', () => {
+    for (const { text, effect } of CARDS) {
+      // O verbo do texto diz para que lado o dinheiro vai, e de quem.
+      const promised = [
+        [/Receba CR\$ [\d.]+ de cada/, 'COLLECT_FROM_EACH'],
+        [/Receba CR\$/, 'RECEIVE'],
+        [/Pague CR\$ [\d.]+ a cada/, 'PAY_EACH'],
+        [/(Pague|Contribua com) CR\$/, 'PAY'],
+        [/CR\$ [\d.]+ por casa/, 'REPAIRS'],
+        [/Recue/, 'MOVE_BACK'],
+        [/guarde esta carta/i, 'JAIL_PASS'],
+        [/direto para a detenção/, 'GO_TO_JAIL'],
+        [/próxima empresa/, 'ADVANCE_TO_NEAREST_COMPANY'],
+        [/./, 'ADVANCE_TO'],
+      ] as const;
+      expect(effect.type, text).toBe(promised.find(([wording]) => wording.test(text))![1]);
+    }
+  });
+
   it('avisam do salário sempre que o caminho pode passar pelo Início, e só então', () => {
     const destinationOf = (effect: CardEffect, from: number): number | null => {
       if (effect.type === 'ADVANCE_TO') return effect.position;

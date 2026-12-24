@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RULESETS, applyAction, applySystemAction, createGame, findInvariantViolations } from '@rota/game-engine';
-import { chooseBotMove, chooseRandomMove, seededRng } from '@rota/game-engine/testing';
-import { DEFAULT_SETTINGS, GAME_STATE_VERSION, PAWNS, PLAYER_COLORS, type GameState } from '@rota/shared';
+import { CLASSIC, DEFAULT_SETTINGS, applyAction, applySystemAction, createGame, createRuleset, findInvariantViolations, selectHighlights } from '@rota/game-engine';
+import { chooseBotMove, chooseRandomMove, rulesetWith, seededRng } from '@rota/game-engine/testing';
+import { GAME_STATE_VERSION, PAWNS, PLAYER_COLORS, type GameEvent, type GameState } from '@rota/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { EVENT_SCHEMAS, EVENT_VERSION, gameEventBodySchema, readStoredEvent, toStoredEvent } from '@rota/shared/events';
 import { UnreadableGameError, gameStateSchema, hydrateGameState, hydrateSettings, migrateGameState } from '../src/database/gameState';
-import { TestServer, inSync, startTable } from './harness';
+import { TestServer, inSync, settingsWith, startTable, until } from './harness';
 
 /** JSON cru, para estragar de propósito: aqui os tipos só atrapalhariam. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -43,18 +44,21 @@ const NEUTRAL = new Set([
 
 /** O que o código de hoje acrescenta às partidas gravadas antes: o valor atual do modo, sem tocar no resto. */
 function withNewFields(old: Stored): Stored {
-  const { decisionMs, auction } = RULESETS.tradicional.economy;
+  const { decisionMs, auction, housesPerHotel, hotelRentPercent } = createRuleset(CLASSIC.rules).economy;
   const { fullExtendBids, lateExtendMs } = auction;
   return {
     ...old,
     schemaVersion: GAME_STATE_VERSION,
     turnTimer: null,
-    auction: old.auction && { ...old.auction, bids: 0 },
+    auction: old.auction && { bids: 0, ...old.auction },
     ruleset: {
       ...old.ruleset,
+      id: old.ruleset.id === 'leilao' ? 'personalizada' : 'classica',
       economy: {
         ...old.ruleset.economy,
         decisionMs,
+        housesPerHotel,
+        hotelRentPercent,
         auction: { ...old.ruleset.economy.auction, fullExtendBids, lateExtendMs },
       },
     },
@@ -90,7 +94,7 @@ describe('partidas da versão 1 que já tinham prazo da decisão', () => {
   it.each(Object.keys(WITH_DEADLINE))('"%s" abre sem o prazo antigo, e quem volta recebe um inteiro', (name) => {
     const old = WITH_DEADLINE[name]!;
     const state = hydrateGameState(JSON.stringify(old));
-    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, turnTimer: null, auction: old.auction && { bids: 0, ...old.auction } });
+    expect(state).toEqual(withNewFields(old));
 
     const context = { rng: seededRng(1), now: 5_000 };
     const resumed = applySystemAction(state, { type: 'SET_TIMERS', clockRunning: true, auctionRunning: true }, context).state;
@@ -105,7 +109,7 @@ describe('campos que ainda não existiam', () => {
     createGame(
       {
         id: 'nova',
-        ruleset: RULESETS.leilao,
+        ruleset: rulesetWith({ auctionOnDecline: true }),
         timeLimitMs: null,
         players: ['Ana', 'Bia', 'Caio'].map((name, i) => ({ id: `p${i}`, name, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
@@ -118,12 +122,12 @@ describe('campos que ainda não existiam', () => {
     expect(playToTheEnd(hydrateGameState(JSON.stringify(stripNeutral(state)))).phase).toBe('GAME_OVER');
   });
 
-  it('parâmetro de economia entra com o valor do modo, sem mexer nos que a partida já tinha', () => {
+  it('parâmetro de economia entra com o valor do livro, sem mexer nos que a partida já tinha', () => {
     const state = structuredClone(fresh()) as Stored;
     delete state.ruleset.economy.doublesToJail;
     state.ruleset.economy.salary = 123_000;
     const { economy } = hydrateGameState(JSON.stringify(state)).ruleset;
-    expect(economy.doublesToJail).toBe(RULESETS.leilao.economy.doublesToJail);
+    expect(economy.doublesToJail).toBe(createRuleset(CLASSIC.rules).economy.doublesToJail);
     expect(economy.salary).toBe(123_000);
   });
 
@@ -152,8 +156,17 @@ describe('campos que ainda não existiam', () => {
   it('regras da sala: o que falta ou não existe mais volta ao padrão', () => {
     expect(hydrateSettings('{}')).toEqual(DEFAULT_SETTINGS);
     expect(hydrateSettings('{"maxPlayers":4,"rulesetId":"extinto","timeLimitMinutes":25,"antigo":1}')).toEqual({ ...DEFAULT_SETTINGS, maxPlayers: 4 });
-    const chosen = { maxPlayers: 3, rulesetId: 'leilao', timeLimitMinutes: 45 };
+    const chosen = settingsWith({ maxPlayers: 3, timeLimitMinutes: 45, salary: 200_000, housesPerHotel: 3 });
     expect(hydrateSettings(JSON.stringify(chosen))).toEqual(chosen);
+    // Uma regra fora do limite volta sozinha; as outras ficam.
+    const broken = { ...chosen, rules: { ...chosen.rules, bail: 7, antiga: 1 } };
+    expect(hydrateSettings(JSON.stringify(broken))).toEqual(chosen);
+  });
+
+  it('sala de quando só havia dois modos continua com o leilão ligado ou desligado', () => {
+    const stored = (rulesetId: string): string => JSON.stringify({ maxPlayers: 3, rulesetId, timeLimitMinutes: 45 });
+    expect(hydrateSettings(stored('leilao'))).toEqual(settingsWith({ maxPlayers: 3, timeLimitMinutes: 45, auctionOnDecline: true }));
+    expect(hydrateSettings(stored('tradicional'))).toEqual(settingsWith({ maxPlayers: 3, timeLimitMinutes: 45 }));
   });
 });
 
@@ -192,6 +205,69 @@ describe('formato gravado', () => {
 `,
       'O formato da partida mudou. Suba GAME_STATE_VERSION e escreva a migração: docs/ARCHITECTURE.md, "Mudar o formato da partida"',
     ).toMatchFileSnapshot(`fixtures/formato-v${GAME_STATE_VERSION}.json`);
+  });
+});
+
+/** Um ou dois eventos de cada tipo, gravados pelo código de antes de existir `v`. Não regerar. */
+const OLD_EVENTS = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/eventos-v1.json'), 'utf8')) as { seq: number; payload: string }[];
+
+describe('eventos gravados', () => {
+  it('os de antes do campo de versão são lidos como estavam, e há um de cada tipo que existia', () => {
+    const createdLater = ['BOT_CONTROL'];
+    const types = new Set<string>();
+    for (const { payload } of OLD_EVENTS) {
+      const { event, problem } = readStoredEvent(payload);
+      expect(problem).toBeNull();
+      expect(event).toEqual(JSON.parse(payload));
+      types.add(event!.type);
+    }
+    expect([...types, ...createdLater].sort()).toEqual(Object.keys(EVENT_SCHEMAS).sort());
+  });
+
+  it('continuam servindo para escolher o que marcou a partida', () => {
+    const events = OLD_EVENTS.map(({ seq, payload }) => ({ ...readStoredEvent(payload).event!, seq, at: seq }) as GameEvent);
+    const highlights = selectHighlights(events);
+    expect(new Set(highlights.map(({ type }) => type))).toEqual(new Set(['MONEY', 'TRADE_ACCEPTED', 'PLAYER_ELIMINATED']));
+  });
+
+  it('o que se grava hoje volta igual, com a versão', () => {
+    for (const { payload } of OLD_EVENTS) {
+      const { event } = readStoredEvent(payload);
+      const stored = toStoredEvent(event!);
+      expect(JSON.parse(stored)).toMatchObject({ v: EVENT_VERSION });
+      expect(readStoredEvent(stored).event).toEqual(event);
+    }
+  });
+
+  it('o que não dá para ler vira um motivo, sem erro e sem o conteúdo', () => {
+    const problem = (payload: object | string): string | null =>
+      readStoredEvent(typeof payload === 'string' ? payload : JSON.stringify(payload)).problem;
+    expect(problem('{"type":')).toMatch(/JSON/);
+    expect(problem('[]')).toMatch(/objeto/);
+    expect(problem({ type: 'FESTA' })).toBe('FESTA: tipo desconhecido');
+    expect(problem({ type: 'constructor' })).toBe('constructor: tipo desconhecido');
+    expect(problem({ type: 'TURN_STARTED', playerId: 'a', turn: 1, v: EVENT_VERSION + 1 })).toMatch(/mais novo/);
+    expect(problem({ type: 'TURN_STARTED', playerId: 'a', turn: 1, v: 'um' })).toMatch(/versão inválida/);
+    expect(problem({ type: 'PROPERTY_BOUGHT', playerId: 'Ana Maria', propertyId: 'saci', price: 'caro' })).toMatch(/^PROPERTY_BOUGHT: price: /);
+    expect(problem({ type: 'PROPERTY_BOUGHT', playerId: 'Ana Maria', propertyId: 7, price: 1 })).not.toContain('Ana');
+  });
+
+  it('migram em ordem, e um passo faltando é um motivo', () => {
+    const chain = {
+      1: (event: Stored) => ({ ...event, turn: event.rodada }),
+      2: (event: Stored) => (event.type === 'VEZ' ? { ...event, type: 'TURN_STARTED' } : event),
+    };
+    const old = JSON.stringify({ type: 'VEZ', playerId: 'a', rodada: 4 });
+    expect(readStoredEvent(old, 3, chain).event).toMatchObject({ type: 'TURN_STARTED', turn: 4 });
+    expect(readStoredEvent(old, 4, chain).problem).toMatch(/falta a migração da versão 3/);
+  });
+
+  it('não mudam de forma sem subir a versão', async () => {
+    const format = JSON.stringify(z.toJSONSchema(gameEventBodySchema, { io: 'input' }), null, 1);
+    await expect(
+      `${format}\n`,
+      'A forma dos eventos mudou. Suba EVENT_VERSION e escreva a migração: docs/ARCHITECTURE.md, "Mudar um evento"',
+    ).toMatchFileSnapshot(`fixtures/eventos-formato-v${EVENT_VERSION}.json`);
   });
 });
 
@@ -252,6 +328,40 @@ describe('no servidor', () => {
     // A primeira jogada já grava no formato atual.
     expect(server.savedGame().schemaVersion).toBe(GAME_STATE_VERSION);
     expect(server.audit()).toEqual([]);
+  });
+
+  it('um evento que não dá para ler sai do histórico e vai para o log; a partida e a vitória seguem', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server = await new TestServer().start();
+    const { code, seats } = await startTable(server, ['Ana', 'Bia']);
+    const [first, second] = [seats[0]!, seats[1]!];
+    server.dice.next(3, 4);
+    await first.act({ type: 'ROLL' });
+    await first.act({ type: 'BUY' });
+    await inSync(first, second);
+    const saved = server.savedEvents();
+    await server.close();
+    // Os de antes de existir a versão, um de um servidor mais novo, um tipo que ninguém conhece e um estragado.
+    server.rewriteEvents((payload, seq) => {
+      const event = JSON.parse(payload) as Stored;
+      if (seq === 2) return JSON.stringify({ ...event, v: EVENT_VERSION + 1 });
+      if (seq === 3) return JSON.stringify({ type: 'FESTA', quem: 'Ana' });
+      if (seq === 4) return '{"type":';
+      return JSON.stringify({ ...event, v: undefined });
+    });
+    await server.start();
+
+    const [ana, bia] = [await server.client(), await server.client()];
+    const session = await ana.resume(code, first.token);
+    expect(session.game!.recentEvents).toEqual(saved.filter(({ seq }) => ![2, 3, 4].includes(seq)));
+    expect(await ana.ok('game:history', { beforeSeq: 6 })).toEqual(saved.filter(({ seq }) => [1, 5].includes(seq)));
+    await bia.resume(code, second.token);
+    await bia.ok('room:leave');
+    await until(() => ana.game!.phase === 'GAME_OVER');
+    expect(ana.highlights!.map(({ type }) => type)).toEqual(['PLAYER_ELIMINATED']);
+    const logged = log.mock.calls.flat().join('\n');
+    expect(logged).toMatch(/\[eventos ignorados\] \(partida [\w-]{36}\) 2 \(.*mais novo.*3 \(FESTA: tipo desconhecido\); 4 \(.*JSON/);
+    expect(logged).not.toContain('Ana');
   });
 
   it('uma partida ilegível é recusada com explicação, fica intacta no banco e volta quando puder ser lida', async () => {

@@ -1,5 +1,6 @@
 import type { GameEvent, GameUpdate, Highlights, PublicGameState } from '@rota/shared';
 import { announcementFor } from '../features/history/announcement';
+import { playSound, soundAfter, soundOf } from './sound';
 import { EMPTY_SCENE, announce, getState, setScene, setState } from './store';
 
 const TIMING = {
@@ -9,6 +10,8 @@ const TIMING = {
   glide: 650,
   // Dá para ler com calma; quem terminar antes dispensa a carta.
   card: 7_000,
+  // Quem revê a partida já escolheu o ritmo, e pode parar quando quiser.
+  cardInReplay: 3_500,
   money: 380,
   short: 260,
   elimination: 400,
@@ -26,6 +29,12 @@ let epoch = 0;
 let skipWait: (() => void) | null = null;
 let rollId = 0;
 let floatId = 0;
+/** Quantas vezes mais rápido que o normal. Só a repetição de uma partida muda isto. */
+let pace = 1;
+
+export const setPace = (value: number): void => {
+  pace = value;
+};
 
 /**
  * Hora de alcançar a mesa em vez de animar: há jogadas demais acumuladas, ou um leilão já está
@@ -91,8 +100,11 @@ async function run(): Promise<void> {
     if (update.events.length > 0) setScene({ busy: true });
     for (const event of update.events) {
       // Antes da animação: a carta fica segundos na tela, e quem ouve não pode saber dela só no fim.
-      const spoken = announcementFor(event, update.state.players, getState().session?.playerId ?? '');
+      const { local, session } = getState();
+      const myId = local ? (local.kind === 'lesson' ? local.playerId : '') : (session?.playerId ?? '');
+      const spoken = announcementFor(event, update.state, myId);
       if (spoken) announce(spoken);
+      playSound(soundOf(event));
       await play(event, own);
       if (epoch !== own) return;
       setState({ history: [...getState().history, event].slice(-HISTORY_LIMIT) });
@@ -104,7 +116,9 @@ async function run(): Promise<void> {
 }
 
 function commit({ state, highlights }: GameUpdate, more: boolean): void {
-  const { scene } = getState();
+  const { scene, game, local, session } = getState();
+  // Com mais jogadas na fila, só a última diz o que a pessoa precisa fazer agora. No replay, ninguém precisa de nada.
+  if (!more && !local && session) playSound(soundAfter(game, state, session.playerId));
   setState({
     game: state,
     highlights,
@@ -128,7 +142,7 @@ function wait(ms: number): Promise<void> {
       skipWait = null;
       done();
     };
-    const timer = setTimeout(finish, ms);
+    const timer = setTimeout(finish, ms / pace);
     skipWait = finish;
   });
 }
@@ -150,7 +164,7 @@ async function play(event: GameEvent, own: number): Promise<void> {
 
     case 'CARD_DRAWN':
       setScene({ card: { cardId: event.cardId, playerId: event.playerId } });
-      await wait(TIMING.card);
+      await wait(getState().local?.kind === 'replay' ? TIMING.cardInReplay : TIMING.card);
       if (epoch === own) setScene({ card: null });
       return;
 

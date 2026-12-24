@@ -95,7 +95,9 @@ for (const [format, device] of FORMATS) {
     await ana.button('QR Code').click();
     await inspector.look(ana.page, 'QR Code');
     await ana.button('Fechar').click();
-    await ana.button('Como jogar').click();
+    await ana.page.getByText('Personalizar as outras regras').click();
+    await inspector.look(ana.page, 'lobby com todas as regras abertas');
+    await ana.button('Ver regras').click();
     const questions = ana.page.getByRole('dialog', { name: 'Como jogar' }).locator('summary');
     for (const question of await questions.all()) await question.click();
     await inspector.look(ana.page, 'regras, com todas as dúvidas abertas');
@@ -105,7 +107,7 @@ for (const [format, device] of FORMATS) {
     await visitor.goto('/');
     await expect(visitor.getByText(/Sem cadastro\. Guardamos só/)).toBeVisible();
     await inspector.look(visitor, 'início');
-    await visitor.goto(`/sala/${code}`);
+    await visitor.goto(`/#/sala/${code}`);
     await expect(visitor.getByText('Mesa de Ana')).toBeVisible();
     // O aviso aparece também para quem chega pelo convite, antes de informar o apelido.
     await expect(visitor.getByText(/apagamos tudo após 30 dias sem atividade/)).toBeVisible();

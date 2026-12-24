@@ -1,6 +1,6 @@
 import { getCard } from '@rota/game-engine';
 import type { PlayerId } from '@rota/shared';
-import { useGame, useMyId } from '../../hooks/useGame';
+import { useGame, useIsReplay, useMyId } from '../../hooks/useGame';
 import { skipPause } from '../../services/presenter';
 import { DECK_COLORS, DECK_ICONS, DECK_NAMES } from '../board/spaceIcons';
 
@@ -8,6 +8,7 @@ import { DECK_COLORS, DECK_ICONS, DECK_NAMES } from '../board/spaceIcons';
 export function CardReveal({ cardId, playerId }: { cardId: string; playerId: PlayerId }) {
   const { players } = useGame();
   const myId = useMyId();
+  const isReplay = useIsReplay();
   const card = getCard(cardId);
   const Icon = DECK_ICONS[card.deck];
   return (
@@ -22,9 +23,13 @@ export function CardReveal({ cardId, playerId }: { cardId: string; playerId: Pla
       <div className="px-4 pt-3 pb-4 text-center">
         <h3 className="text-xl leading-tight font-extrabold">{card.name}</h3>
         <p className="mt-2 leading-snug">{card.text.replaceAll('CR$ ', 'CR$\u00a0')}</p>
-        <button type="button" className="botao botao-papel botao-compacto mt-4" onClick={skipPause}>
-          {playerId === myId ? 'Entendi' : `Carta de ${players[playerId]?.name}. Continuar`}
-        </button>
+        {isReplay ? (
+          <p className="mt-2 text-sm text-tinta-media">Carta de {players[playerId]?.name}</p>
+        ) : (
+          <button type="button" className="botao botao-papel botao-compacto mt-4" onClick={skipPause}>
+            {playerId === myId ? 'Entendi' : `Carta de ${players[playerId]?.name}. Continuar`}
+          </button>
+        )}
       </div>
     </div>
   );

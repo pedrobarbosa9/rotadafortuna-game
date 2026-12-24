@@ -369,6 +369,8 @@ Não testado: a vibração sentida na mão (o teste confere o que a página pede
 | 74 | Com "Propor o fim da partida?" aberta, a proposta de outra pessoa a escondia, e ela voltava sozinha depois da resposta | Uma janela que ninguém pediu, no meio do jogo | `ending` (e2e) |
 | 75 | No ritmo rápido, a tela não acelerava se o único bot fosse o que joga por quem caiu | As animações ficavam para trás da partida | `botPace` |
 | 76 | O gráfico dava como "Fora" quem chegava ao fim com patrimônio zero | Dizia que saiu quem jogou até o fim | `worthPlot`, `replay` |
+| 77 | No celular, o relógio da partida com tempo só aparecia com a janela "Sala" aberta | A partida acabava sem que ninguém esperasse | `clockTime`, `rules` (e2e) |
+| 78 | No celular, com um painel alto, "Decida em 25 s…" saía sem fundo por cima do tabuleiro e dos saldos | Ilegível justo quando o prazo estava acabando | conferido em fotos |
 
 O que melhorou sem ser defeito:
 

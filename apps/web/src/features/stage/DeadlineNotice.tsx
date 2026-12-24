@@ -1,44 +1,26 @@
-import { actingPlayerId, timeLeft } from '@rota/game-engine';
 import { useGame, useMyId } from '../../hooks/useGame';
+import { useIsDesk } from '../../hooks/useMediaQuery';
 import { useServerNow } from '../../hooks/useNow';
 import { useClient } from '../../services/store';
+import { deadlineText, matchEndText } from './deadline';
 
-/** Antes disto, o prazo só distrairia. */
-const TURN_WARNING_MS = 30_000;
-const IDLE_WARNING_MS = 60_000;
-
-/** Quanto falta para o jogo concluir o turno (modo com tempo) ou para a mesa poder seguir sem quem não age. */
+/** Quanto falta para o que acontece sozinho, perto da decisão e só quando está perto de acontecer. */
 export function DeadlineNotice() {
-  const game = useGame();
-  const text = useDeadlineText();
-  if (!text || game.phase === 'GAME_OVER') return null;
-  return (
-    <p role="timer" className="px-2 text-center text-sm leading-snug font-bold text-ouro">
-      {text}
-    </p>
-  );
-}
-
-function useDeadlineText(): string | null {
   const game = useGame();
   const myId = useMyId();
   const now = useServerNow(500);
   const idleAt = useClient((state) => state.idleAt);
-  const actingId = actingPlayerId(game);
-  const acting = actingId ? game.players[actingId] : undefined;
-  if (!acting) return null;
-  const isMe = actingId === myId;
-
-  const { turnTimer } = game;
-  const left = turnTimer && turnTimer.runningSince !== null ? timeLeft(turnTimer, now) : Infinity;
-  if (left <= TURN_WARNING_MS) {
-    const seconds = `${Math.ceil(left / 1000)} s`;
-    return isMe ? `Decida em ${seconds}, ou o jogo conclui o seu turno.` : `O jogo conclui o turno de ${acting.name} em ${seconds}.`;
-  }
-
-  // Também com relógio: quem deixa o jogo concluir os turnos seguidos chega aqui.
-  if (!isMe || idleAt === null || idleAt - now > IDLE_WARNING_MS) return null;
-  return idleAt > now
-    ? `Faça uma jogada: em ${Math.ceil((idleAt - now) / 1000)} s a mesa poderá seguir sem você.`
-    : 'A mesa já pode seguir sem você. Qualquer jogada recomeça a contagem.';
+  // No celular o relógio da partida já está embaixo da decisão, e aqui falta espaço.
+  const isDesk = useIsDesk();
+  const text = deadlineText(game, myId, now, idleAt) ?? (isDesk ? matchEndText(game, now) : null);
+  if (!text) return null;
+  return (
+    // No celular um painel alto empurra este aviso para cima do tabuleiro e dos saldos: sem fundo, ninguém o leria.
+    <p
+      role="timer"
+      className="px-3 text-center text-sm leading-snug font-bold text-ouro max-mesa:rounded-lg max-mesa:border max-mesa:border-mesa-linha max-mesa:bg-mesa max-mesa:py-1"
+    >
+      {text}
+    </p>
+  );
 }

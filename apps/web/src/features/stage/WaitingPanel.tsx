@@ -7,6 +7,7 @@ import { useGame, useMyId } from '../../hooks/useGame';
 import { useServerNow } from '../../hooks/useNow';
 import { letBotPlay, removeAbsent } from '../../services/client';
 import { useClient } from '../../services/store';
+import { clockText } from '../table/clockTime';
 import { turnQueueText } from './turnQueue';
 
 function activity(game: PublicGameState, name: string): string {
@@ -23,11 +24,6 @@ function activity(game: PublicGameState, name: string): string {
       return `${name} organiza o turno antes de passar a vez.`;
   }
 }
-
-const clock = (ms: number): string => {
-  const seconds = Math.ceil(ms / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-};
 
 /** A escolha é de qualquer participante e não tem volta: o texto diz isso, e o botão pede dois cliques. */
 function CanSkip({ name }: { name: string }) {
@@ -74,7 +70,7 @@ export function AbsentNotice({ playerId, name }: { playerId: string; name: strin
       <p className="font-bold">{name} está sem conexão</p>
       <p className="mt-1 text-sm leading-snug text-tinta-media">
         {left > 0
-          ? `O lugar fica guardado. Em ${clock(left)} vocês poderão pôr um bot no lugar ou seguir sem essa pessoa.`
+          ? `O lugar fica guardado. Em ${clockText(left)} vocês poderão pôr um bot no lugar ou seguir sem essa pessoa.`
           : `Vocês podem continuar esperando. Um bot joga por ${name} até a volta. Seguindo sem, ${name} sai da partida de vez, e os bens voltam ao banco.`}
       </p>
       {left <= 0 && <div className="mt-3 flex flex-wrap justify-center gap-2">{isTimed ? [skip, bot] : [bot, skip]}</div>}

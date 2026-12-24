@@ -1,11 +1,10 @@
-import { rankPlayers, timeLeft } from '@rota/game-engine';
-import { formatMoney, type Timer } from '@rota/shared';
-import { Copy, Download, Eye, Hotel, House, LogOut, Timer as TimerIcon, X } from 'lucide-react';
+import { rankPlayers } from '@rota/game-engine';
+import { formatMoney } from '@rota/shared';
+import { Copy, Download, Eye, Hotel, House, LogOut, X } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmModal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
-import { useGame, useIsReplay, useMe, useMyId } from '../../hooks/useGame';
-import { useServerNow } from '../../hooks/useNow';
+import { useGame, useMe, useMyId } from '../../hooks/useGame';
 import { navigate } from '../../hooks/useRoute';
 import { leaveRoom } from '../../services/client';
 import { copyInvite, copyWatchLink } from '../../services/share';
@@ -14,24 +13,7 @@ import { ProposeEndButton } from '../ending/ProposeEndButton';
 import { HelpButton } from '../help/HelpButton';
 import { PreferencesButton } from '../preferences/PreferencesButton';
 import { returnPath, saveReplayFile } from '../replay/player';
-
-function GameClock({ timer }: { timer: Timer }) {
-  const isReplay = useIsReplay();
-  const left = Math.ceil(timeLeft(timer, useServerNow(500)) / 1000);
-  const hours = Math.floor(left / 3600);
-  const minutes = String(Math.floor((left % 3600) / 60)).padStart(hours > 0 ? 2 : 1, '0');
-  const seconds = String(left % 60).padStart(2, '0');
-  return (
-    <span className={`flex items-center gap-1.5 ${left <= 60 ? 'text-ouro' : ''}`}>
-      <TimerIcon className="size-4" aria-hidden="true" />
-      <span className="dinheiro text-base">
-        {hours > 0 ? `${hours}:` : ''}
-        {minutes}:{seconds}
-      </span>
-      {timer.runningSince === null && !isReplay && 'em pausa'}
-    </span>
-  );
-}
+import { MatchClock } from './MatchClock';
 
 /** O que decide a partida quando o tempo acaba, com a mesma conta que o servidor fará. */
 function MyStanding() {
@@ -68,7 +50,7 @@ export function RoomInfo() {
           label={`Partida ${ruleset.name.toLowerCase()}`}
           description={`Partida ${ruleset.name.toLowerCase()}. Ver as regras`}
         />
-        {clock && <GameClock timer={clock} />}
+        {clock && <MatchClock timer={clock} />}
       </div>
       <PreferencesButton className="flex items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro" />
       <ProposeEndButton />

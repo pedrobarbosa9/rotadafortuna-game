@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from '@playwright/test';
+import { devices, expect, test, type Browser } from '@playwright/test';
 import { closeAll, nextDice, openLobby, setIdleGrace, startTable, type Player, type Table } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
@@ -82,6 +82,24 @@ test('com relógio: a mesa mostra o patrimônio que vai valer, com as construç�
   await expect(a.page.getByText('CR$ 1.760.000')).toBeVisible();
   await expect(a.page.getByText('1º de 2 se o tempo acabasse agora. Construções contam por 50% do que custaram.')).toBeVisible();
   await expect(b.page.getByText('2º de 2 se o tempo acabasse agora.')).toBeVisible();
+});
+
+test('com relógio: o tempo está sempre à vista, a mesa é avisada do fim, e ele chega na hora', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [{}, devices['Galaxy S9+']], timed);
+  const [desk, phone] = table.players as [Player, Player];
+  // No celular o relógio fica no botão que abre a sala, onde está o resto. O nome dele não muda a cada segundo.
+  const clock = phone.button('Sala').locator('[data-relogio]');
+  await expect(clock).toHaveText(/^(30:00|29:\d\d)$/);
+  await table.arrange({ properties: { urca: { owner: 'Bia' } }, clockMs: 304_000 });
+  await expect(phone.page.getByRole('status').getByText('Faltam 5 minutos para a partida acabar. Você está em 1º de 2, com CR$ 1.860.000.')).toBeVisible({ timeout: 12_000 });
+  await expect(desk.page.getByRole('status').getByText(/^Faltam 5 minutos .* 2º de 2/)).toBeVisible();
+  await expect(clock).toHaveText(/^(5:00|4:5\d)$/);
+
+  await table.arrange({ clockMs: 63_000 });
+  await expect(desk.page.getByRole('status').getByText(/^Falta 1 minuto/)).toBeVisible({ timeout: 12_000 });
+  await expect(desk.page.getByRole('timer').getByText(/^A partida acaba em \d+ s\.$/)).toBeVisible();
+  await table.arrange({ clockMs: 2_500 });
+  for (const { page } of [desk, phone]) await expect(page.getByText(/O tempo acabou e a fortuna foi contada/)).toBeVisible({ timeout: 12_000 });
 });
 
 test('leilão: quem não tem saldo é avisado e não segura a disputa', async ({ browser }) => {

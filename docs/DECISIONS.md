@@ -127,6 +127,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 121 | A resposta à proposta diz a qual ela se refere | Um "Concordar" enviado antes de uma queda chegaria depois, e poderia encerrar a partida em uma proposta seguinte |
 | 122 | No ritmo mais rápido dos bots, 0,5 segundo, o servidor conta dados e peões pela metade, e todas as telas da mesa os mostram assim | Só encurtar a espera não bastava: o que mais demora é a cena que o bot espera acabar. Uma volta de três bots cai de uns 19 para uns 8 segundos. Se só o servidor andasse mais rápido, a fila de animações pularia jogadas. As cartas mantêm o tempo de leitura |
 | 123 | Aceitar uma troca pede um segundo clique. Recusar, não | Uma troca não tem volta. A proposta surge no alto da coluna e empurra o que estava ali, e com duas abertas a segunda toma o lugar da primeira: um clique duplo aceitava as duas |
+| 124 | No celular, o relógio da partida ocupa o lugar do ícone de "Sala". A mesa é avisada com 5 minutos e com 1 minuto, com a posição de cada um | O tempo só aparecia dentro da janela da sala, e a partida acabava de surpresa. Uma faixa própria tiraria espaço do tabuleiro; o botão já leva aonde o tempo é explicado. Quem usa leitor de tela ouve os avisos, e não cada segundo |
 
 ## Vulnerabilidades de dependências
 

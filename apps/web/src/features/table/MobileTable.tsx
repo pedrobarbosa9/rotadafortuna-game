@@ -21,6 +21,7 @@ import { ManageSheet, type Task } from '../titles/ManageSheet';
 import type { TradeDraft } from '../trade/TradeBuilder';
 import { TradeOffers } from '../trade/TradeOffers';
 import { BoardViewport } from './BoardViewport';
+import { MiniClock } from './MatchClock';
 import { RoomInfo } from './RoomInfo';
 import { TableBoard } from './TableBoard';
 
@@ -130,7 +131,13 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
         {hasSeat && <NavButton icon={Handshake} label="Negociar" disabled={!canTrade} onClick={() => openTrade()} />}
         <NavButton icon={History} label="Histórico" onClick={() => setSheet({ kind: 'history' })} />
         {canReact && <NavButton icon={SmilePlus} label="Reagir" onClick={() => setSheet({ kind: 'reactions' })} />}
-        <NavButton icon={Store} label="Sala" badge={sent} onClick={() => setSheet({ kind: 'room' })} />
+        <NavButton
+          icon={Store}
+          label="Sala"
+          badge={sent}
+          face={game.clock && <MiniClock timer={game.clock} />}
+          onClick={() => setSheet({ kind: 'room' })}
+        />
         <NavButton
           icon={zoomed ? ZoomOut : ZoomIn}
           label={zoomed ? 'Reduzir' : 'Ampliar'}
@@ -220,10 +227,12 @@ interface NavButtonProps {
   onClick: () => void;
   disabled?: boolean;
   badge?: number;
+  /** O que se vê no lugar do ícone. */
+  face?: ReactNode;
   className?: string;
 }
 
-function NavButton({ icon: Icon, label, description, onClick, disabled = false, badge = 0, className = 'flex' }: NavButtonProps): ReactNode {
+function NavButton({ icon: Icon, label, description, onClick, disabled = false, badge = 0, face, className = 'flex' }: NavButtonProps): ReactNode {
   return (
     <button
       type="button"
@@ -232,7 +241,7 @@ function NavButton({ icon: Icon, label, description, onClick, disabled = false, 
       aria-label={description}
       className={`relative min-h-13 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold active:bg-mesa-linha disabled:text-nevoa/60 ${className}`}
     >
-      <Icon className="size-5" aria-hidden="true" />
+      {face ?? <Icon className="size-5" aria-hidden="true" />}
       {label}
       {badge > 0 && (
         <span className="absolute top-1 left-1/2 ml-2 grid size-4.5 place-items-center rounded-full bg-ouro text-[0.7rem] text-tinta">

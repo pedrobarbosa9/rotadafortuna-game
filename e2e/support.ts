@@ -29,6 +29,7 @@ interface Scenario {
   properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
   nextCard?: string;
   turnMs?: number;
+  clockMs?: number;
 }
 
 /** Um jogador e sua janela, em um contexto isolado como se fosse outro aparelho. */

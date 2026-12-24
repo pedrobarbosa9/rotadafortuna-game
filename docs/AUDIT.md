@@ -264,13 +264,16 @@ Entraram também dois itens pedidos na revisão: o título da aba, que só avisa
 
 # Terceira análise de 23/12/2026: relógios após uma falha e telas para quem nunca jogou
 
-Também feita só pela documentação. Os três defeitos foram reproduzidos no código anterior antes de corrigir. Nenhuma regra ou valor mudou, e o formato gravado é o mesmo.
+Também feita só pela documentação. Os quatro defeitos foram reproduzidos no código anterior antes de corrigir. Nenhuma regra ou valor mudou, e o formato gravado é o mesmo.
 
 | # | Defeito | Consequência | Teste |
 | --- | --- | --- | --- |
 | 57 | Se o banco falhasse na hora em que alguém caía ou voltava, o relógio só se acertava na próxima jogada | A partida com tempo ficava parada, ou corria com alguém de fora | `recovery` |
 | 58 | A passagem do cargo de anfitrião era tentada uma vez só | Com o banco falhando nesse instante, a sala seguia com o anfitrião ausente até alguém entrar ou sair | `recovery` |
 | 59 | Cada nova tentativa de gravar um prazo escrevia no log a mesma falha | Uma hora de banco fora do ar dava 2.400 linhas por sala, e escondia o motivo | `recovery` |
+| 60 | O desligamento esperava, sem prazo, por qualquer aparelho que não respondesse | Com um celular de tela bloqueada na mesa, o Ctrl+C levava 9 segundos, saía à força e o log dizia que o servidor caiu. Nenhuma jogada se perdia | `operation` |
+
+O 60 não veio da análise: os testes de navegador, na segunda vez que rodaram no GitHub, falharam ao religar o servidor. Lá o Node é o 24, que espera até por conexões em que o navegador nada pediu. O Node 26 já fecha essas, e por isso não aparecia aqui.
 
 O que melhorou sem ser defeito:
 
@@ -293,9 +296,9 @@ Ficou como está, por decisão: compensação para quem joga por último e um mo
 | QR Code lido por um decodificador a partir da imagem da tela, no computador e no celular emulado | Os dois levam à sala certa |
 | O passo a passo de [atualização](LOCAL_NETWORK.md#atualizar-o-jogo), em um clone: versão publicada, esta, a publicada de novo e esta outra vez | A mesma partida seguiu nas quatro, com as duas telas iguais |
 | `db:stats` contra uma contagem independente de 24 partidas simuladas | Todos os números iguais |
-| Tipos, lint, `npm test` e build, em uma cópia | Sem erros, 526 testes |
+| Desligar com um WebSocket que não responde, um pedido pela metade e um arquivo que ninguém termina de baixar | Antes: 30 segundos, e mais de 40 nos outros dois. Agora: 1 segundo |
+| Tipos, lint, `npm test` e build, em uma cópia | Sem erros, 527 testes |
 | `npm run test:e2e`, em uma cópia | 108 de 108: 95 em Chromium e 13 em WebKit |
-| `npm run test:e2e:partida` | Vitória em 690 turnos e 3.315 eventos, com 19 páginas atualizadas, 19 navegadores reabertos, 19 reinícios do servidor e 57 conferências sem divergência |
-| Testes no navegador dentro do GitHub | 17 de 17, em 2 minutos e meio |
+| `npm run test:e2e:partida` | Vitória em 690 turnos e 3.315 eventos, com 19 páginas atualizadas, 19 navegadores reabertos, 19 reinícios do servidor e 57 conferências sem divergência. Feito antes da correção 60 |
 
 Não testado: o QR Code com a câmera de um celular, estas telas em um aparelho físico, o túnel real da Cloudflare e uma pessoa que nunca jogou lendo as regras.

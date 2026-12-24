@@ -8,7 +8,7 @@
 | `npm run simulate -- 150` | Equilíbrio econômico com bots |
 | `npm run check` | Tipos, lint, testes e build |
 
-No GitHub rodam o `npm run check` e, no navegador, só `acceptance`, `rooms` e `rules`. O resto roda aqui, antes de enviar.
+No GitHub rodam o `npm run check` e, no navegador, só `acceptance`, `rooms` e `rules`. Se um deles falhar, o traço fica 7 dias na página da execução. O resto roda aqui, antes de enviar.
 
 Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install chromium webkit`.
 
@@ -52,7 +52,7 @@ Sockets reais e um banco temporário por teste.
 - `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir; apelidos apagados que somem do arquivo e do `-wal`, sem travar o jogo nem mexer na espera das outras salas; backup tirado com o `-wal` ainda cheio
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
-- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, `db:check` com partidas boas, estragadas e de versão futura, `db:stats` sem apelidos nem códigos, aviso de erro na página (sem o código da sala) e seus limites, logs sem token, hash nem código da sala
+- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila e com aparelhos que não respondem, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, `db:check` com partidas boas, estragadas e de versão futura, `db:stats` sem apelidos nem códigos, aviso de erro na página (sem o código da sala) e seus limites, logs sem token, hash nem código da sala
 - `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória, inclusive uma que passou por um servidor mais velho que ela; formato que muda sem a versão subir; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
 - `sleep`: o computador do servidor dorme com a partida, a decisão ou o leilão correndo, com gente fora da sala e com o banco falhando ao acordar; hora do sistema atrasada; pausa curta que não é sono. O sono aqui é um salto na hora
 - `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia falhar

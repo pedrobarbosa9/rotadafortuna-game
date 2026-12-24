@@ -1,5 +1,7 @@
 import { execFile, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -188,6 +190,38 @@ describe('desligamento', () => {
     expect(errors).toEqual([]);
     await server.start();
   });
+
+  it('não espera por aparelho que não responde: tela bloqueada, pedido pela metade ou conexão calada', async () => {
+    server = await new TestServer().start();
+    await startTable(server, ['Ana', 'Bia'], { maxPlayers: 6, rulesetId: 'leilao', timeLimitMinutes: 20 });
+    const upgrade = [
+      'GET /socket.io/?EIO=4&transport=websocket HTTP/1.1',
+      'Host: jogo',
+      'Connection: Upgrade',
+      'Upgrade: websocket',
+      'Sec-WebSocket-Version: 13',
+      `Sec-WebSocket-Key: ${Buffer.alloc(16, 1).toString('base64')}`,
+    ].join('\r\n');
+    const stalled = await Promise.all(
+      ['', 'GET / HTTP/1.1\r\nHost: jogo\r\n', `${upgrade}\r\n\r\n`].map(async (sent) => {
+        const socket = connect(server.port, 'localhost');
+        socket.on('error', () => undefined);
+        await once(socket, 'connect');
+        socket.write(sent);
+        if (sent.startsWith(upgrade)) await once(socket, 'data');
+        // Daqui em diante, nem o pedido de fechar é lido.
+        return socket.pause();
+      }),
+    );
+    const started = performance.now();
+    await server.close();
+    expect(performance.now() - started).toBeLessThan(5_000);
+    // O fim do desligamento aconteceu: todos ausentes e os relógios parados.
+    expect(server.savedGame().clock!.runningSince).toBeNull();
+    expect(errors).toEqual([]);
+    for (const socket of stalled) socket.destroy();
+    await server.start();
+  }, 60_000);
 
   /** Um banco novo, em uma pasta só dele, e o programa de verdade usando-o. */
   function launch(): { folder: string; file: string; child: ChildProcess } {

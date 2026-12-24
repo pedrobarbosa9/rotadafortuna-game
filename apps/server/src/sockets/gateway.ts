@@ -344,7 +344,7 @@ export function createGateway(
 
   /**
    * Fecha cada conexão depois de enviar o que falta. O `io.close()` sozinho descartaria as últimas
-   * respostas. Quem não receber a tempo (rede parada) é cortado por ele em seguida.
+   * respostas. Quem não receber a tempo (rede parada) é dado como fora por ele em seguida.
    */
   async function closeConnections(): Promise<void> {
     const closed = [...open].map(
@@ -369,7 +369,9 @@ export function createGateway(
       clock.stop();
       await drain();
       await closeConnections();
-      await io.close();
+      // Ele só termina quando a última conexão cai, e a de um celular com a tela bloqueada não responde ao pedido de
+      // fechar. Depois do prazo o desligamento segue, e quem corta o que sobrou é o `shutDown`, em app.ts.
+      await Promise.race([io.close(), sleep(LAST_REPLIES_MS, undefined, { ref: false })]);
       // Cada conexão que fechou ainda marca a pessoa como ausente e pausa o relógio da partida.
       await drain();
       await store.close();

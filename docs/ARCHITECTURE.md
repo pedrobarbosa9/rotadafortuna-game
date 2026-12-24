@@ -83,7 +83,7 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Limpeza.** A cada dez minutos saem as salas paradas há mais de `ROOM_RETENTION_DAYS` e, bem antes, os lobbies em que nenhuma partida começou, depois de 24 horas. Uma sala com gente dentro nunca é apagada. O que sai do banco some também do disco: o `secure_delete` sobrescreve as páginas, e `eraseTraces` esvazia o `-wal`, que ainda teria a versão anterior delas. Um backup tirado antes disso já sai sem os dados apagados. Uma migração que recrie uma tabela não passa por isso: rode `VACUUM` depois dela.
 
-**Desligamento.** A ordem em `Gateway.close` importa: responder o que está na fila, enviar o que falta, fechar as conexões, gravar as ausências e só então descartar as salas. O `close()` do Socket.IO sozinho jogaria fora as últimas respostas. O descarte entra na fila de cada sala como última tarefa, para nenhum prazo voltar a ser agendado.
+**Desligamento.** A ordem em `Gateway.close` importa: responder o que está na fila, enviar o que falta, fechar as conexões, gravar as ausências e só então descartar as salas. Quem não responde ao pedido de fechar, como um celular de tela bloqueada, tem 1 segundo e depois é cortado. O `close()` do Socket.IO sozinho jogaria fora as últimas respostas. O descarte entra na fila de cada sala como última tarefa, para nenhum prazo voltar a ser agendado.
 
 **Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash. Um erro que ninguém tratou também: `index.ts` o registra no mesmo formato e só então deixa o programa cair. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro. A sala aparece por `room.id`, nunca pelo código, que é o convite.
 

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { createServer, type Server as HttpServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 import { resolve } from 'node:path';
 import type { Rng } from '@rota/game-engine';
 import express from 'express';
@@ -66,6 +66,12 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
   app.use(plainErrors);
 
   const http = createServer(app);
+  // O `closeAllConnections()` do Node não alcança as que viraram WebSocket.
+  const connections = new Set<Socket>();
+  http.on('connection', (connection: Socket) => {
+    connections.add(connection);
+    connection.once('close', () => connections.delete(connection));
+  });
   const gateway = createGateway(http, repository, config, rng);
 
   const sweep = async (): Promise<void> => {
@@ -93,8 +99,8 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     // Primeiro a porta: ninguém novo entra enquanto as jogadas que já chegaram são gravadas.
     const portClosed = new Promise<void>((done) => http.close(() => done()));
     await gateway.close();
-    // Só restam páginas e figuras sendo baixadas; nada disso se perde.
-    http.closeAllConnections();
+    // Só restam páginas e figuras sendo baixadas e aparelhos que não respondem; nada disso se perde.
+    for (const connection of connections) connection.destroy();
     await portClosed;
     await sweeping;
     await db.$disconnect();

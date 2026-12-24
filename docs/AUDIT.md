@@ -356,3 +356,47 @@ Não foi achado nenhum além do 61 e do 68. O 68 apareceu sorteando pedidos de s
 | `npm run test:e2e:partida` | **Interrompida** no turno 732, sem vitória: duas pessoas ricas chegaram a um impasse. Até ali, 61 conferências sem divergência, 21 páginas atualizadas, 20 navegadores reabertos e 20 reinícios do servidor |
 
 Não testado: a vibração sentida na mão (o teste confere o que a página pede ao aparelho), a tela acesa pelo túnel e em outro modelo de celular.
+
+# Segunda rodada de 24/12/2026: prazos, carga e o fim da partida
+
+| # | Defeito | Consequência | Teste |
+| --- | --- | --- | --- |
+| 69 | A estampa do fundo da vitória acabava no meio quando a página rolava | Metade da tela em azul liso, no celular e em janelas baixas | Visto na tela |
+| 70 | "CR$" podia ficar sozinho no fim da linha no histórico das cartas | Valor partido em dois | `data` |
+| 71 | No replay acelerado, o peão saía com os dados ainda girando | O movimento parecia não ter a ver com o número | `app` |
+| 72 | O código e o estilo da página saíam do servidor sem compressão | 690 KB na primeira visita, em vez de uns 180 KB | `precompressed`, `app` |
+
+O que melhorou sem ser defeito:
+
+- **Encerrar por acordo** (seção 14 do [RULEBOOK.md](RULEBOOK.md)). Na mesa sem relógio, que é a padrão, a partida só acabava com todos falindo ou saindo.
+- **O patrimônio de cada pessoa ao longo da partida**, em um gráfico, no fim e no replay.
+- **Quanto falta para a sua vez**, parado no lugar enquanto a mesa anima as jogadas dos outros. Antes a área ficava vazia, e o texto piscava.
+- **O aluguel de cada título** na lista, na própria e na dos outros.
+- **Animações rápidas**, uma escolha de cada aparelho.
+
+## Prazos, quedas e reinícios ao mesmo tempo
+
+Um ensaio com o tempo correndo 60 vezes mais rápido, fora da bateria: 24 partidas com gente que demora, cai, volta e é substituída por bot, com o banco falhando e o servidor reiniciando. Foram 13710 eventos, 245 prazos vencidos, 158 leilões, 699 quedas e 71 reinícios. Nenhuma mesa parou, e em todas o dinheiro fechou e o replay deu o mesmo resultado.
+
+## Carga
+
+O servidor de verdade em um processo e os jogadores em outro, no mesmo computador, com quatro pessoas por sala. O tempo é o de uma jogada, do envio à confirmação.
+
+| Salas | Pessoas | Jogadas por segundo | Mediana | 95% em até | 99% em até |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 40 | 7 | 4 ms | 7 ms | 8 ms |
+| 40 | 160 | 27 | 4 ms | 8 ms | 10 ms |
+| 100 | 400 | 67 | 5 ms | 11 ms | 17 ms |
+| 200 | 800 | 132 | 6 ms | 19 ms | 96 ms |
+
+O teto fica perto de 330 jogadas por segundo, com espera de 0,2 s na mediana. O que limita é a ida ao disco a cada jogada, que é a garantia de que nada aparece antes de estar gravado (decisão 36). O uso real fica muito abaixo, e não há o que mudar.
+
+## Testes desta rodada
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run check` | Sem erros, 790 testes |
+| `npm run test:e2e` | 154 de 154 em 33 minutos, no Chromium e no motor do Safari |
+| `npm run test:visual` | Três imagens refeitas pelas mudanças de propósito (aluguel na lista, "Encerrar por acordo"), conferidas a olho |
+| `npm run test:property -- --num-runs 3000` | As oito propriedades, sem falha, já com a proposta de encerrar |
+| Mutação em `rules/ending.ts` | 59 de 59 estragos percebidos |

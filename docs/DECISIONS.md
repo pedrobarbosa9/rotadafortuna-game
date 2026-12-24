@@ -129,6 +129,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 123 | Aceitar uma troca pede um segundo clique. Recusar, não | Uma troca não tem volta. A proposta surge no alto da coluna e empurra o que estava ali, e com duas abertas a segunda toma o lugar da primeira: um clique duplo aceitava as duas |
 | 124 | No celular, o relógio da partida ocupa o lugar do ícone de "Sala". A mesa é avisada com 5 minutos e com 1 minuto, com a posição de cada um | O tempo só aparecia dentro da janela da sala, e a partida acabava de surpresa. Uma faixa própria tiraria espaço do tabuleiro; o botão já leva aonde o tempo é explicado. Quem usa leitor de tela ouve os avisos, e não cada segundo |
 | 125 | A cada conexão, a página confere qual programa o servidor entrega e, se mudou, recarrega sozinha. Espera a pessoa fechar a janela e parar de escrever, e só tenta uma vez por versão | Quem hospeda atualiza o jogo com a partida em curso, e a aba aberta seguiria com o programa antigo, sem conhecer as jogadas novas. Comparar o nome do arquivo não pede número de versão nem mensagem nova. Com o armazenamento bloqueado ela não recarrega: o lugar na mesa só existe naquela página |
+| 126 | A página pede ao navegador que não a traduza | O tradutor troca os nós de texto por outros, e o React continua atualizando os antigos, fora da tela. Quem não lê português perde a tradução, mas ela mostrava um jogo que não era o da mesa. Traduzir de verdade seria ter os textos em outra língua |
 
 ## Vulnerabilidades de dependências
 

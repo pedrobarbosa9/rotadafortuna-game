@@ -89,6 +89,12 @@ test('a página chega comprimida, e pesa menos de 300 KB com as fontes', async (
   expect(weight).toBeLessThan(300_000);
 });
 
+test('a página pede ao navegador que não a traduza: traduzida, ela mostraria saldos velhos', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('translate', 'no');
+  await expect(page.locator('meta[name="google"]')).toHaveAttribute('content', 'notranslate');
+});
+
 test('quem está em uma partida reabre a página sem rede e depois retoma o lugar', async ({ browser }) => {
   const { players } = await startTable(browser, ['Ana', 'Bia']);
   const { page } = players[0]!;

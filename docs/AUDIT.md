@@ -376,6 +376,7 @@ Não testado: a vibração sentida na mão (o teste confere o que a página pede
 | 81 | Se a hora do computador que hospeda voltasse, os limites de pedidos ficavam negativos | Toda a mesa ouvia "Calma!" e não jogava por tanto tempo quanto a hora voltou | `steadyClock` |
 | 82 | No mesmo caso, o bot esperava a cena acabar pela hora antiga | A mesa parava na vez dele: uma hora, se a hora voltasse uma hora | `steadyClock` |
 | 83 | Em um notebook, a mesa de seis mostrava o saldo de três a cinco pessoas, e o resto só rolando a lista | Para negociar era preciso procurar o saldo do outro, e quem estava na vez podia ficar escondido | `layout` (e2e) |
+| 84 | Com a página traduzida pelo navegador, em um celular em outra língua, saldos e quantidade de títulos paravam de mudar na tela | A pessoa jogava olhando números velhos, sem nenhum erro | `app` (e2e), e um tradutor simulado |
 
 O que melhorou sem ser defeito:
 

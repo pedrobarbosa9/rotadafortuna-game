@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { unpayableAmount } from '../src';
 import { TestGame } from '../src/testing';
 import { CASH, expectRule } from './helpers';
 
@@ -171,5 +172,52 @@ describe('falência', () => {
     expect(game.state.result).toMatchObject({ winnerId: 'b', reason: 'LAST_STANDING' });
     expect(game.state.result!.standings.map((item) => item.playerId)).toEqual(['b', 'a']);
     expectRule('GAME_OVER', () => game.roll('b', 1, 2));
+  });
+});
+
+describe('várias pessoas devendo pela mesma carta', () => {
+  /** A carta da "a" cobra 30 mil de cada um. Quem não tem saldo resolve primeiro, um de cada vez. */
+  const collect = (game: TestGame): TestGame => game.stackCard('op-bolao').place('a', 15).roll('a', 1, 2);
+
+  it('pagar não solta quem está detido: só a fiança solta', () => {
+    const game = new TestGame({ players: 3 }).jail('b', 1).setCash('b', 0).give('b', 'saci');
+    collect(game);
+    game.act('b', { type: 'MORTGAGE', propertyId: 'saci' }).act('b', { type: 'PAY_DEBT' });
+    expect(game.has('RELEASED')).toBe(false);
+    expect(game.player('b')).toMatchObject({ jailed: true, jailAttempts: 1, cash: 50_000 });
+    // E pagar por uma carta não é pagar aluguel: a classificação do fim mostra os dois separados.
+    expect([game.player('b').stats.rentPaid, game.player('a').stats.rentReceived]).toEqual([0, 0]);
+  });
+
+  it('cada um só vê, paga e declara falência pela própria dívida', () => {
+    const game = new TestGame({ players: 3 }).setCash('b', 0).setCash('c', 0).give('b', 'saci');
+    collect(game);
+    // A "c" também está sem nada, mas a vez de resolver é da "b".
+    expect(unpayableAmount(game.state, 'c')).toBe(0);
+    expect(unpayableAmount(game.state, 'b')).toBe(0);
+    expectRule('WRONG_PHASE', () => game.act('c', { type: 'DECLARE_BANKRUPTCY' }));
+    expectRule('WRONG_PHASE', () => game.act('a', { type: 'PAY_DEBT' }));
+    game.act('b', { type: 'MORTGAGE', propertyId: 'saci' }).act('b', { type: 'PAY_DEBT' });
+    expect(unpayableAmount(game.state, 'c')).toBe(30_000);
+    game.act('c', { type: 'DECLARE_BANKRUPTCY' });
+    expect(game.state).toMatchObject({ phase: 'PROPERTY_MANAGEMENT', debts: [] });
+    expect(unpayableAmount(game.state, 'c')).toBe(0);
+  });
+
+  it('se quem ia receber abandona, ninguém mais deve, e os bens dela vão para o banco, e não para o devedor', () => {
+    const game = collect(new TestGame({ players: 3 }).setCash('b', 0).give('b', 'saci').give('a', 'urca'));
+    expect(game.state.debts[0]).toMatchObject({ debtorId: 'b', creditorId: 'a' });
+    game.system({ type: 'ABANDON', playerId: 'a' });
+    expect(game.property('urca').ownerId).toBeNull();
+    expect(game.state).toMatchObject({ debts: [], phase: 'WAITING_FOR_ROLL', currentPlayerId: 'b' });
+    expect(game.player('b').cash).toBe(0);
+  });
+
+  it('se um devedor abandona enquanto outro resolve, os bens dele pagam quem ia receber', () => {
+    const game = collect(new TestGame({ players: 4 }).setCash('b', 0).give('b', 'saci').give('c', 'urca'));
+    expect(game.state.debts.map(({ debtorId }) => debtorId)).toEqual(['b', 'c', 'd']);
+    game.system({ type: 'ABANDON', playerId: 'c' });
+    expect(game.property('urca').ownerId).toBe('a');
+    expect(game.state.debts.map(({ debtorId }) => debtorId)).toEqual(['b', 'd']);
   });
 });

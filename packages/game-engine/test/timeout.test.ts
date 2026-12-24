@@ -151,6 +151,38 @@ describe('turno concluído pelo jogo', () => {
     game.giveGroup('b', 'belo-horizonte', 3).setLevel('santa-tereza', 2).place('a', 35).roll('a', 1, 2).runOut();
     expect(game.property('umarizal').level).toBe(0);
     expect(game.player('a').cash).toBe(250_000 - 120_000);
+
+    // O grupo é o de quem deve, onde quer que fique no tabuleiro.
+    const last = timed().giveGroup('a', 'brasilia', 5).setCash('a', 0);
+    for (const group of ['belem', 'rio-sp', 'salvador', 'recife-olinda']) last.giveGroup('b', group, 4);
+    last.giveGroup('b', 'belo-horizonte', 3).setLevel('santa-tereza', 2).place('a', 35).roll('a', 1, 2).runOut();
+    expect(last.property('lago-sul').level).toBe(0);
+    expect(last.player('a').cash).toBe(10 * 110_000 - 120_000);
+  });
+
+  it('com o saldo exato, paga sem se desfazer de mais nada', () => {
+    const game = timed().setCash('a', 40_000).give('a', 'saci', 'urca').place('a', 32).roll('a', 2, 4);
+    expect(game.state.debts[0]).toMatchObject({ amount: 120_000 });
+    game.act('a', { type: 'MORTGAGE', propertyId: 'saci' });
+    expect(game.player('a').cash).toBe(120_000);
+    game.runOut();
+    expect(game.property('urca').mortgaged).toBe(false);
+    expect(game.player('a').cash).toBe(0);
+  });
+
+  it('escolhe pelo valor, e não pela ordem do tabuleiro: entre um terreno caro e uma empresa barata que basta, a empresa', () => {
+    const game = timed().setCash('a', 60_000).give('a', 'lago-sul', 'saci').place('a', 32).roll('a', 2, 4).runOut();
+    expect([game.property('saci').mortgaged, game.property('lago-sul').mortgaged]).toEqual([true, false]);
+  });
+
+  it('vende a construção mais barata que cobre a dívida, e não a primeira nem a mais cara', () => {
+    const game = timed().setCash('a', 80_000).place('a', 32);
+    // Vendida, cada casa devolve 25, 70 e 110 mil. Faltam 40 mil.
+    game.giveGroup('a', 'belem', 1).giveGroup('a', 'belo-horizonte', 1).giveGroup('a', 'brasilia', 1).roll('a', 2, 4).runOut();
+    const levels = (...ids: string[]): number[] => ids.map((id) => game.property(id).level);
+    expect(levels('cidade-velha', 'umarizal')).toEqual([1, 1]);
+    expect(levels('asa-sul', 'lago-sul')).toEqual([1, 1]);
+    expect(levels('santa-tereza', 'pampulha', 'savassi').reduce((sum, level) => sum + level)).toBe(2);
   });
 
   it('quem não pagaria nem vendendo tudo vai à falência com o credor', () => {

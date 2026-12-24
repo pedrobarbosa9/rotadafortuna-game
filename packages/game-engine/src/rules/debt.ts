@@ -1,7 +1,7 @@
 import type { Debt, GameView, Money, PlayerId } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { RuleError, assertAllowed, type Violation } from '../core/errors';
-import { getPlayer, isActive, liquidationValue } from '../core/selectors';
+import { getPlayer, liquidationValue } from '../core/selectors';
 import { checkPayBail, release } from './jail';
 
 type NewDebt = Omit<Debt, 'id' | 'awaitingDebtor'>;
@@ -38,12 +38,8 @@ function payFirstDebt(draft: Draft): void {
 export function settleDebts(draft: Draft): boolean {
   const { state } = draft;
   while (state.debts.length > 0) {
+    // Quem sai da partida leva junto as dívidas dele e as que tinha a receber: aqui os dois lados ainda jogam.
     const debt = state.debts[0]!;
-    const creditorGone = debt.creditorId !== 'BANK' && !isActive(state, debt.creditorId);
-    if (!isActive(state, debt.debtorId) || creditorGone) {
-      state.debts.shift();
-      continue;
-    }
     if (debt.awaitingDebtor) return true;
     if (getPlayer(state, debt.debtorId).cash < debt.amount) {
       debt.awaitingDebtor = true;

@@ -1,5 +1,6 @@
 import { BRAND } from '@rota/shared';
 import { useState } from 'react';
+import { browserStore } from '../../services/storage';
 
 const KEY = `${BRAND.storagePrefix}:aviso-cores`;
 
@@ -9,7 +10,7 @@ const KEY = `${BRAND.storagePrefix}:aviso-cores`;
  * usam esse navegador, no lobby: antes de a cor do bairro importar.
  */
 export function ColorNotice() {
-  const [isOpen, setIsOpen] = useState(() => /SamsungBrowser/.test(navigator.userAgent) && localStorage.getItem(KEY) === null);
+  const [isOpen, setIsOpen] = useState(() => /SamsungBrowser/.test(navigator.userAgent) && browserStore.get(KEY) === null);
   if (!isOpen) return null;
   return (
     <p className="sobre-papel mt-4 flex items-center gap-3 rounded-xl bg-papel py-2 pr-2 pl-4 text-sm leading-snug text-tinta">
@@ -20,7 +21,7 @@ export function ColorNotice() {
         type="button"
         className="botao botao-papel botao-compacto shrink-0"
         onClick={() => {
-          localStorage.setItem(KEY, 'visto');
+          browserStore.set(KEY, 'visto');
           setIsOpen(false);
         }}
       >

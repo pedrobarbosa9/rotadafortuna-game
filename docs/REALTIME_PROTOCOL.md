@@ -60,7 +60,7 @@ Os tipos de ação estão em `packages/shared/src/actions.ts`. A especificação
 | `game:update` | Estado público, eventos novos, destaques da partida (só no fim), `idleAt` e relógio do servidor |
 | `player:presence` | Caiu, voltou ou saiu, durante a partida |
 | `player:reaction` `{ playerId, reaction }` | Alguém reagiu. Não é gravada, e quem chega depois não a recebe |
-| `session:replaced` | A mesma identidade foi aberta em outro lugar |
+| `session:replaced` | A mesma identidade foi aberta em outro lugar. A página que o recebe se desconecta e não tenta voltar sozinha: na próxima queda ela tomaria o lugar de quem está jogando |
 | `session:removed` `{ reason }` | Só para quem perdeu o lugar com a página aberta: `KICKED` (tirado do lobby) ou `IDLE` (a mesa seguiu sem a pessoa). Para quem assiste: `SPECTATORS_OFF` (o anfitrião fechou a sala à plateia) ou `CLOSED` (a sala acabou) |
 
 `idleAt` é o instante a partir do qual a mesa pode seguir sem a pessoa conectada que precisa agir. É nulo quando ninguém é esperado. Um `game:update` sem eventos e com a mesma versão serve só para atualizá-lo: acontece quando essa pessoa volta à sala, ou quando o computador do servidor acorda.
@@ -92,6 +92,7 @@ A senha se soma ao código, não o substitui. Tem de 4 a 64 caracteres, sem espa
 A conexão entra no canal da sala sem ocupar lugar. Recebe os mesmos `room:update`, `game:update` e `player:reaction`, e todo comando de jogador responde `NOT_IN_ROOM`. Só há contagem: o servidor não pergunta nem guarda quem é.
 
 - São no máximo 10 por sala. A senha, se houver, é exigida como em `room:join`, com os mesmos limites.
+- Uma conexão ocupa um lugar só, o último que pediu. Dois pedidos juntos (criar, entrar, assistir) não deixam um lugar fantasma: o anterior fica como em uma queda.
 - Uma conexão tem um papel só. Se a de quem joga passar a assistir a outra sala, o lugar dela fica como em uma queda: guardado, até ela voltar.
 - Depois de uma queda, a página pede `room:spectate` de novo. Não há sessão a retomar.
 

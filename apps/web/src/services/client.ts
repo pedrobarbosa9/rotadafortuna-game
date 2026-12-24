@@ -262,9 +262,12 @@ export async function loadOlderHistory(): Promise<boolean> {
 // --- Eventos do servidor -------------------------------------------------------
 
 const RESUME_RETRY_MS = 3_000;
+/** Uma tentativa marcada por vez: duas quedas seguidas não podem virar duas filas de pedidos. */
+let resumeTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Depois de uma queda, insiste até recuperar a sessão ou saber que ela não vale mais. */
 function resumeCurrent(): void {
+  clearTimeout(resumeTimer);
   const { session, watching } = getState();
   if (!socket.connected) return;
   if (!session && !watching) {
@@ -273,7 +276,7 @@ function resumeCurrent(): void {
   }
   const attempt = session ? resumeRoom(session) : watchRoom(watching!).catch(stopWatchingIfRefused);
   attempt.catch((error: unknown) => {
-    if (getState().session ?? getState().watching) setTimeout(resumeCurrent, RESUME_RETRY_MS);
+    if (getState().session ?? getState().watching) resumeTimer = setTimeout(resumeCurrent, RESUME_RETRY_MS);
     else {
       setState({ connection: 'online' });
       report(error);
@@ -337,7 +340,12 @@ socket.on('player:reaction', ({ playerId, reaction }) => {
   showReaction(playerId, reaction);
   announce(`${name}: ${REACTION_NAMES[reaction] ?? REACTIONS[reaction]}`);
 });
-socket.on('session:replaced', () => setState({ connection: 'replaced' }));
+// Esta tela para aqui. Conectada, ela retomaria o lugar sozinha na próxima queda da rede ou do servidor, e o tiraria da
+// tela em que a pessoa está jogando.
+socket.on('session:replaced', () => {
+  setState({ connection: 'replaced' });
+  socket.disconnect();
+});
 socket.on('session:removed', ({ reason }) => {
   const { session, watching } = getState();
   const code = (session ?? watching)?.code;

@@ -9,6 +9,7 @@ import { HelpButton } from '../features/help/HelpButton';
 import { PreferencesButton } from '../features/preferences/PreferencesButton';
 import { PosterBoard } from '../features/home/PosterBoard';
 import { RulesPicker } from '../features/home/RulesPicker';
+import { SavedRooms } from '../features/home/SavedRooms';
 import { useAsync } from '../hooks/useAsync';
 import { LESSON_PATH, REPLAY_PATH, navigate, roomPath } from '../hooks/useRoute';
 import { RequestError, createRoom, joinRoom } from '../services/client';
@@ -94,6 +95,7 @@ export function HomePage() {
           </p>
 
           <div className="sobre-papel mt-5 w-full sm:mt-7 max-w-md rounded-xl border-2 border-tinta bg-papel p-5">
+            <SavedRooms />
             <form onSubmit={create}>
               <label htmlFor="apelido" className="font-bold">
                 Seu apelido

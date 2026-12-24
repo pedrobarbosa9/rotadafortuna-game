@@ -1,5 +1,6 @@
 import { BRAND } from '@rota/shared';
 import { useSyncExternalStore } from 'react';
+import { browserStore } from './storage';
 
 /** Escolhas deste aparelho. O servidor não sabe delas. */
 export interface Preferences {
@@ -16,7 +17,7 @@ const DEFAULTS: Preferences = { sound: false, boldPatterns: false, notices: fals
 
 function read(): Preferences {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
+    const saved = JSON.parse(browserStore.get(KEY) ?? '{}') as Record<string, unknown>;
     const isOn = (key: keyof Preferences): boolean => (typeof saved[key] === 'boolean' ? saved[key] : DEFAULTS[key]);
     return { sound: isOn('sound'), boldPatterns: isOn('boldPatterns'), notices: isOn('notices') };
   } catch {
@@ -31,11 +32,7 @@ export const getPreferences = (): Preferences => current;
 
 export function setPreferences(change: Partial<Preferences>): void {
   current = { ...current, ...change };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(current));
-  } catch {
-    // Navegação restrita: a escolha vale até a página fechar.
-  }
+  browserStore.set(KEY, JSON.stringify(current));
   applyPatterns();
   listeners.forEach((listener) => listener());
 }

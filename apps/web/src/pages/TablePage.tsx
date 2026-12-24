@@ -105,7 +105,7 @@ export function TablePage() {
       {isLeaving && (
         <ConfirmModal
           title="Sair da mesa?"
-          text="Seu lugar fica guardado: para voltar, abra o convite de novo. Se você demorar, os outros podem seguir sem você."
+          text="Seu lugar fica guardado: para voltar, use o botão que aparece no início, ou abra o convite de novo. Se você demorar, os outros podem seguir sem você."
           confirmLabel="Ir para o início"
           cancelLabel="Continuar jogando"
           onClose={() => setIsLeaving(false)}

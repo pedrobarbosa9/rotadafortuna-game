@@ -1,4 +1,5 @@
 import { BRAND, type Ruleset } from '@rota/shared';
+import { browserStore } from '../../services/storage';
 
 /** Situações explicadas uma vez a quem nunca passou por elas. As chaves não mudam: são o que o navegador lembra. */
 export type HintId = 'compra' | 'leilao' | 'detencao' | 'divida' | 'construir';
@@ -43,11 +44,9 @@ export function takeHint(id: HintId, store: Pick<Storage, 'getItem' | 'setItem'>
   }
 }
 
-export const turnHintsOff = (): void => storage()?.setItem(OFF_KEY, 'sim');
+export const turnHintsOff = (): void => browserStore.set(OFF_KEY, 'sim');
 
 /** Pedido de quem quer vê-las de novo. */
 export function resetHints(): void {
-  const store = storage();
-  if (!store) return;
-  for (const key of Object.keys(store)) if (key.startsWith(PREFIX)) store.removeItem(key);
+  for (const key of browserStore.keys()) if (key.startsWith(PREFIX)) browserStore.remove(key);
 }

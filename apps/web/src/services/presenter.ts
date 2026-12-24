@@ -1,5 +1,6 @@
 import type { GameEvent, GameUpdate, Highlights, PublicGameState } from '@rota/shared';
 import { announcementFor } from '../features/history/announcement';
+import { reportCrash } from './crashReport';
 import { playSound, soundAfter, soundOf } from './sound';
 import { EMPTY_SCENE, announce, getState, setScene, setState } from './store';
 
@@ -92,8 +93,19 @@ export function skipPause(): void {
   skipWait?.();
 }
 
+/** Um acontecimento que não dá para encenar não pode parar a fila: a mesa ficaria congelada, com os botões travados. */
 async function run(): Promise<void> {
   const own = epoch;
+  try {
+    await playQueue(own);
+  } catch (error) {
+    reportCrash(error);
+    const last = queue.at(-1);
+    if (epoch === own && last) presentNow(last.state, getState().history, last.highlights);
+  }
+}
+
+async function playQueue(own: number): Promise<void> {
   running = true;
   while (queue.length > 0) {
     const update = queue[0]!;

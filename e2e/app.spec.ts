@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { blockStorage, nextDice, restartServer, sentNotices, startTable } from './support';
+import { blockStorage, nextDice, openLobby, restartServer, sentNotices, startTable } from './support';
 
 const ready = (page: Page): Promise<unknown> => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 const askedCount = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { asked: number }).asked);
@@ -108,8 +108,15 @@ test.describe('jogo atualizado com a página aberta', () => {
     update(): Promise<void>;
   }
 
-  /** Uma sala criada em uma página de outra versão. `sticks`: algo no caminho continua entregando a antiga. */
-  const openOld = async (browser: Browser, { sticks = false, hasNoStorage = false } = {}): Promise<OldPage> => {
+  const createRoom = async (page: Page): Promise<void> => {
+    await page.goto('/');
+    await page.getByLabel('Seu apelido').fill('Ana');
+    await page.getByRole('button', { name: 'Criar partida' }).click();
+    await expect(page.locator('[data-participante="Ana"]')).toBeVisible();
+  };
+
+  /** Uma página de outra versão, já em uma sala. `sticks`: algo no caminho continua entregando a antiga. */
+  const openOld = async (browser: Browser, { sticks = false, hasNoStorage = false, enter = createRoom } = {}): Promise<OldPage> => {
     // Sem service worker, para o teste poder trocar a resposta.
     const context = await browser.newContext({ serviceWorkers: 'block' });
     if (hasNoStorage) await context.addInitScript(blockStorage);
@@ -131,10 +138,7 @@ test.describe('jogo atualizado com a página aberta', () => {
         await route.fulfill({ response, body: !isUpdated || (isVisit && sticks) ? toOld(html) : html });
       },
     );
-    await page.goto('/');
-    await page.getByLabel('Seu apelido').fill('Ana');
-    await page.getByRole('button', { name: 'Criar partida' }).click();
-    await expect(page.locator('[data-participante="Ana"]')).toBeVisible();
+    await enter(page);
     return {
       page,
       visits: () => visits,
@@ -177,6 +181,27 @@ test.describe('jogo atualizado com a página aberta', () => {
     await page.waitForTimeout(4_000);
     expect(visits()).toBe(1);
     await expect(page.locator('[data-participante="Ana"]')).toBeVisible();
+  });
+
+  test('quem assiste a uma sala com senha continua assistindo, em vez de parar no formulário', async ({ browser }) => {
+    const { code, players } = await openLobby(browser, ['Ana']);
+    const host = players[0]!;
+    await host.button('Pode, com o link').click();
+    await host.button('Pôr senha').click();
+    await host.page.getByLabel('Senha nova').fill('mar aberto');
+    await host.button('Guardar senha').click();
+    await expect(host.button('Trocar senha')).toBeVisible();
+    const watch = async (page: Page): Promise<void> => {
+      await page.goto(`/#/assistir/${code}`);
+      await page.getByLabel('Senha da sala', { exact: true }).fill('mar aberto');
+      await page.getByRole('button', { name: 'Assistir' }).click();
+      await expect(page.getByRole('heading', { name: 'Mesa de Ana' })).toBeVisible();
+    };
+    const { page, visits, update } = await openOld(browser, { enter: watch });
+    await update();
+    await page.waitForTimeout(4_000);
+    expect(visits()).toBe(1);
+    await expect(page.getByRole('heading', { name: 'Mesa de Ana' })).toBeVisible();
   });
 });
 

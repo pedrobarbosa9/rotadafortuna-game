@@ -42,8 +42,9 @@ export async function renewIfOutdated(): Promise<void> {
     if (triedFor === current) return toast('Há uma versão nova do jogo. Feche esta página e abra de novo.');
     while (!isFree()) await new Promise((done) => setTimeout(done, FREE_CHECK_MS));
     tabStore.set(KEY, current);
-    // Sem onde guardar, o lugar na mesa só existe nesta página: recarregar tiraria a pessoa da partida.
-    if (tabStore.hasUnsaved()) return;
+    // Sem onde guardar, o lugar na mesa só existe nesta página: recarregar tiraria a pessoa da partida. A senha de quem
+    // assiste também não é guardada, e uma tela deixada na sala pararia no formulário.
+    if (tabStore.hasUnsaved() || getState().watching?.password !== undefined) return;
     window.location.reload();
   } catch {
     // Sem rede de novo: a próxima conexão confere.

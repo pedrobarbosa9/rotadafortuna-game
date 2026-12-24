@@ -4,7 +4,7 @@
 | --- | --- |
 | `npm test` | Regras, servidor e lógica da interface (Vitest) |
 | `npm run test:e2e` | Navegadores reais (Playwright) |
-| `npm run test:e2e:partida` | Uma partida inteira pela interface, com quedas e reinícios. Leva dezenas de minutos, e falha se a mesa passar 30 segundos sem uma jogada |
+| `npm run test:e2e:partida` | Uma partida inteira pela interface, com quedas e reinícios. Leva dezenas de minutos, e falha se a mesa passar 30 segundos sem uma jogada. Sem vitória até o turno 360, a mesa encerra por acordo |
 | `npm run test:visual` | A aparência da mesa comparada com imagens guardadas |
 | `npm run test:property` | As propriedades das regras com 5 mil casos cada |
 | `npm run test:mutation` | Estraga as regras uma linha por vez e vê se os testes percebem. Uns 6 minutos |

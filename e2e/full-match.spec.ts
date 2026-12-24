@@ -9,6 +9,11 @@ const NAMES = ['Ana', 'Bia', 'Caio', 'Duda'];
 const CHECK_EVERY = 12;
 /** Entre uma jogada e outra passam no máximo poucos segundos, mesmo com quatro janelas em um computador só. */
 const STALLED_MS = 30_000;
+/**
+ * Sem relógio, duas pessoas ricas podem chegar a um impasse que não acaba nunca. Aqui a mesa faz o que gente faria:
+ * concorda em encerrar e conta a fortuna.
+ */
+const ENOUGH_TURNS = 360;
 
 /**
  * Do lobby à vitória, só com cliques, com dados sorteados pelo servidor. No caminho acontecem os
@@ -44,6 +49,16 @@ test('partida completa com quatro participantes, do início à vitória', async 
     Object.assign(robots[index]!.actions, actions);
   };
 
+  /** Todos ainda em jogo concordam, cada um na própria tela. */
+  const agreeToEnd = async (state: Awaited<ReturnType<typeof official>>['state']): Promise<void> => {
+    const [proposer, ...others] = players.filter(({ name }) => Object.values(state.players).some((player) => player.name === name && player.status === 'ACTIVE'));
+    for (const { page } of [proposer!, ...others]) while ((await page.locator('dialog[open]').count()) > 0) await page.keyboard.press('Escape');
+    await proposer!.button('Encerrar por acordo').click();
+    await proposer!.button('Propor à mesa').click();
+    for (const player of others) await player.confirm('Concordar');
+    note('fim por acordo');
+  };
+
   let nextCheck = CHECK_EVERY;
   let lastEvent = { seq: 0, at: Date.now() };
   let trouble = 0;
@@ -55,6 +70,11 @@ test('partida completa com quatro participantes, do início à vitória', async 
     // Sem isto, uma tela em que os cliques não surtem efeito passaria: um dia o acaso destrava a partida.
     if (state.eventSeq !== lastEvent.seq) lastEvent = { seq: state.eventSeq, at: Date.now() };
     expect(Date.now() - lastEvent.at, `mesa parada no turno ${state.turn}, em ${state.phase}`).toBeLessThan(STALLED_MS);
+    if (state.turn >= ENOUGH_TURNS) {
+      await expectAllAgree(table.code, players);
+      await agreeToEnd(state);
+      break;
+    }
     if (state.turn < nextCheck) continue;
 
     nextCheck = state.turn + CHECK_EVERY;
@@ -80,6 +100,7 @@ test('partida completa com quatro participantes, do início à vitória', async 
     console.log(`turno ${state.turn}: ${JSON.stringify(totals)}`);
   }
 
+  await expect.poll(async () => (await official(table.code)).state.phase).toBe('GAME_OVER');
   const { state, problems } = await official(table.code);
   expect(problems).toEqual([]);
   const winner = state.players[state.result!.winnerId]!.name;

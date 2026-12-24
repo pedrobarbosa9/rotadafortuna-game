@@ -409,3 +409,4 @@ No Galaxy A55, com toques de verdade: seis turnos contra bots com as animações
 | --- | --- |
 | Um "macaco" em duas telas da mesma mesa, com bots, quedas e recargas: 18.800 cliques em três partidas, no Chromium e no motor do Safari | Nenhum erro de página, texto estranho, transbordo ou mesa parada |
 | Página: 15 vezes seguidas o fim por acordo, o gráfico, o replay e a revanche | De 5,8 a 6,6 MB, parando de crescer na nona; os mesmos 308 ouvintes |
+| `npm run test:e2e:partida` | Do início à vitória em 24 minutos: 343 turnos, 28 conferências sem divergência, 10 páginas atualizadas, 9 navegadores reabertos e 9 reinícios. Se ninguém vencer até o turno 360, a mesa encerra por acordo, o que foi conferido à parte |

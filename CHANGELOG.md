@@ -9,11 +9,12 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda dez valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
 - Bots ocupam lugares livres ou jogam por quem caiu, até a volta.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.
+- **Encerrar por acordo.** Qualquer pessoa propõe parar, com ou sem relógio. Se a mesa inteira concordar, vence quem tem o maior patrimônio.
 
 ### Formato da partida
 
-- **Versão 3.** Partidas das versões 1 e 2 abrem e viram 3. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
-- Os eventos passam a ter versão própria (`v`), a partir da 1.
+- **Versão 4.** Partidas das versões 1 a 3 abrem e viram 4. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
+- Os eventos passam a ter versão própria (`v`), hoje na 2.
 - Cada jogada grava também um passo, para o replay. Partidas que já estavam em andamento terminam sem replay.
 - Quatro migrações novas no banco: senha da sala, bots, passos da partida e avisos. O `npm start` as aplica sozinho.
 
@@ -27,6 +28,9 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - `/.well-known/security.txt`, se `SECURITY_CONTACT` estiver preenchida, e `/licencas.txt`.
 - O log troca apelidos e nunca mostra o código da sala.
 - O código da sala passa a ir depois do `#` no convite. Links antigos continuam abrindo.
+- A página sai do servidor já comprimida, em um terço do tamanho. Quem usa um proxy não precisa comprimir de novo.
+- A limpeza dos 30 dias não apaga mais uma sala com gente dentro, e uma conexão que muda de sala não deixa um lugar preso na anterior.
+- A política de conteúdo só deixa a página falar com o servidor que a entregou.
 - No GitHub: testes por propriedades e de mutação à noite, PostgreSQL e comparação de imagens.
 
 ### Interface
@@ -35,6 +39,10 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Assistir sem jogar, se a sala deixar. Replay para rever, salvar e abrir de novo.
 - Reações prontas, resultado em imagem ou texto e o valor estimado de cada proposta.
 - Dá para adicionar o jogo à tela de início, e ele abre sem rede. Avisos de "é sua vez", sons e padrões realçados, tudo em Preferências e desligado de início.
+- "Jogar contra bots" em um clique, e os lugares guardados neste navegador, na tela inicial. "Enviar convite" pela folha de compartilhar do celular.
+- Quantos turnos faltam para a sua vez, o aluguel de hoje em cada título e o gráfico do patrimônio, no fim e no replay.
+- No celular, a tela não se apaga durante a partida, e ele vibra quando a mesa espera por você. Em qualquer aparelho, animações rápidas para quem quiser. Os três em Preferências.
+- Uma segunda tela aberta não toma mais o lugar da primeira sozinha, e o jogo abre mesmo com os cookies bloqueados.
 
 ## 0.1.0: 19 a 24/12/2026
 

@@ -14,7 +14,7 @@ npm run dev
 
 Abra http://localhost:5173, crie uma partida e mande o código para quem vai jogar.
 
-Para jogar sozinho, ponha bots na mesa. Para conhecer o jogo antes, use "Aprender jogando", na página inicial.
+Para jogar sozinho, use "Jogar contra bots". Para conhecer o jogo antes, "Aprender jogando". Os dois estão na página inicial.
 
 Funciona no computador e no celular Android, em pé ou deitado. Sem instalar nada: é só abrir o link. Quem quiser pode adicionar o jogo à tela de início.
 

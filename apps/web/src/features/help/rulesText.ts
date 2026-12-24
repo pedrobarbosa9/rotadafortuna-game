@@ -37,7 +37,8 @@ export const answers = ({ economy, auctionOnDecline }: Ruleset): Record<AnswerId
   },
   ausencia: {
     question: 'E se alguém cair ou sumir?',
-    answer: 'O lugar fica guardado, e a pessoa volta pelo mesmo convite. Depois de alguns minutos de espera, a mesa pode decidir seguir sem ela. Aí não tem volta: a pessoa sai da partida.',
+    answer:
+      'O lugar fica guardado, e a pessoa volta pela tela inicial do jogo, no mesmo navegador, ou pelo convite. Depois de alguns minutos de espera, a mesa pode deixar um bot jogar por quem caiu, até a volta, ou seguir sem a pessoa. Aí não tem volta: ela sai da partida.',
   },
 });
 

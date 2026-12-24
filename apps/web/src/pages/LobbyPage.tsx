@@ -1,5 +1,5 @@
 import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
-import { Bot, Check, Copy, Crown, LogOut, QrCode, WifiOff } from 'lucide-react';
+import { Bot, Check, Copy, Crown, LogOut, QrCode, Share2, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmTap } from '../components/ConfirmTap';
 import { Logo } from '../components/art/Logo';
@@ -13,7 +13,7 @@ import { SettingsEditor } from '../features/lobby/SettingsEditor';
 import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
 import { addBot, kickPlayer, leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
-import { copyInvite } from '../services/share';
+import { canSendInvite, copyInvite, sendInvite } from '../services/share';
 
 export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
   const { pending, run } = useAsync();
@@ -59,6 +59,12 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                 {room.code}
               </p>
               <div className="flex flex-wrap gap-2">
+                {canSendInvite() && (
+                  <button type="button" className="botao botao-papel flex-auto" onClick={() => void sendInvite(room.code)}>
+                    <Share2 className="size-4" aria-hidden="true" />
+                    Enviar convite
+                  </button>
+                )}
                 <button type="button" className="botao botao-papel" onClick={() => void copyInvite(room.code)}>
                   <Copy className="size-4" aria-hidden="true" />
                   Copiar convite

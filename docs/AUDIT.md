@@ -323,6 +323,7 @@ O que melhorou sem ser defeito:
 - **Tela acesa durante a partida**, no celular. Com ela apagada o sistema corta a conexão, e a mesa via a pessoa cair a cada espera.
 - **Vibração** quando chega a vez, em um leilão e em uma dívida. Começa ligada, porque só quem segura o aparelho percebe.
 - **Política de conteúdo mais estreita:** a página só se conecta a quem a entregou, e nenhum formulário tem destino.
+- **Enviar convite** pela folha de compartilhar do celular, que leva direto à conversa. Só em `https`.
 - **Tentar de novo** quando a prévia de um convite não carrega.
 
 ## Vazamentos de memória

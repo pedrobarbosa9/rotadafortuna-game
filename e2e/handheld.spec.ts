@@ -1,4 +1,6 @@
+import { networkInterfaces } from 'node:os';
 import { expect, test, type Page } from '@playwright/test';
+import { GAME_PORT } from './ports';
 import { closeAll, startTable } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
@@ -111,6 +113,45 @@ test('o celular vibra quando chega a vez, uma vez só, e não com a opção desl
   await first.endTurn();
   await expect(second.button('Lançar dados')).toBeVisible();
   expect((await spied(second.page)).buzzes).toHaveLength(1);
+});
+
+test('o convite vai pela folha de compartilhar do celular; se ela falhar, é copiado', async ({ browser }) => {
+  const address = Object.values(networkInterfaces()).flatMap((list) => list ?? []).find(({ family, internal }) => family === 'IPv4' && !internal);
+  test.skip(!address, 'sem rede local');
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const sent: ShareData[] = [];
+    Object.assign(window, { sent, outcome: 'ok' });
+    // Pela rede local, em http, o navegador não oferece a folha. O teste a imita.
+    Object.defineProperty(navigator, 'share', {
+      value: (data: ShareData) => {
+        sent.push(data);
+        const { outcome } = window as unknown as { outcome: string };
+        return outcome === 'ok' ? Promise.resolve() : Promise.reject(new DOMException('', outcome));
+      },
+    });
+  });
+  const origin = `http://${address!.address}:${GAME_PORT}`;
+  await page.goto(origin);
+  await page.getByLabel('Seu apelido').fill('Ana');
+  await page.getByRole('button', { name: 'Criar partida' }).click();
+  const code = (await page.locator('[data-codigo]').getAttribute('data-codigo'))!;
+  const send = page.getByRole('button', { name: 'Enviar convite' });
+  await page.screenshot({ path: test.info().outputPath('lobby.png') });
+  await send.click();
+  const sent = await page.evaluate(() => (window as unknown as { sent: ShareData[] }).sent);
+  expect(sent).toEqual([{ title: 'Rota da Fortuna', text: `Vem jogar Rota da Fortuna comigo! Código ${code}:`, url: `${origin}/#/sala/${code}` }]);
+
+  // Desistir não é erro, e não copia nada por conta própria.
+  const outcome = (value: string): Promise<unknown> => page.evaluate((name) => Object.assign(window, { outcome: name }), value);
+  await outcome('AbortError');
+  await send.click();
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/Convite copiado|Não foi possível copiar/)).toHaveCount(0);
+  await outcome('NotAllowedError');
+  await send.click();
+  await expect(page.getByText(/Convite copiado|Não foi possível copiar/)).toBeVisible();
 });
 
 test('no computador, nenhuma das duas opções aparece', async ({ page }) => {

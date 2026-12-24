@@ -18,6 +18,7 @@ import {
   type SpectatorView,
 } from '@rota/shared';
 import { io, type Socket } from 'socket.io-client';
+import { renewIfOutdated } from './freshness';
 import { isKnown, present, presentNow } from './presenter';
 import { forgetSession, saveSession } from './sessionStorage';
 import { announce, getState, setState, showReaction, toast, type ClientState, type LocalSession, type LocalTable, type Watching } from './store';
@@ -304,6 +305,7 @@ function refusalOf(error: Error): string | null {
 socket.on('connect', () => {
   setState({ refusal: null });
   resumeCurrent();
+  void renewIfOutdated();
 });
 socket.on('disconnect', (reason) => {
   if (getState().connection === 'replaced') return;

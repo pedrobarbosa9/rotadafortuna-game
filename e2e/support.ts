@@ -22,6 +22,17 @@ export async function setIdleGrace(ms: number): Promise<void> {
   await fetch(`${control}/espera?ms=${ms}`);
 }
 
+/** Para `addInitScript`: com os cookies bloqueados, só de ler o armazenamento o navegador lança um erro. */
+export const blockStorage = (): void => {
+  for (const key of ['localStorage', 'sessionStorage']) {
+    Object.defineProperty(window, key, {
+      get: () => {
+        throw new DOMException('Access is denied for this document.', 'SecurityError');
+      },
+    });
+  }
+};
+
 interface Scenario {
   /** A ordem de jogada, por apelido. A primeira pessoa passa a ser a da vez. */
   order?: string[];

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { Player, closeAll, nextDice, restartServer, startTable } from './support';
+import { Player, blockStorage, closeAll, nextDice, restartServer, startTable } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
 
@@ -28,15 +28,7 @@ test('a tela deixada para trás não toma o lugar de volta quando o servidor rel
 });
 
 for (const [name, block] of [
-  ['bloqueado', () => {
-    for (const key of ['localStorage', 'sessionStorage']) {
-      Object.defineProperty(window, key, {
-        get: () => {
-          throw new DOMException('Access is denied for this document.', 'SecurityError');
-        },
-      });
-    }
-  }],
+  ['bloqueado', blockStorage],
   ['cheio', () => {
     Storage.prototype.setItem = () => {
       throw new DOMException('Quota exceeded.', 'QuotaExceededError');

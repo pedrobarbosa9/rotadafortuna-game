@@ -1,5 +1,5 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { nextDice, sentNotices, startTable } from './support';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { blockStorage, nextDice, restartServer, sentNotices, startTable } from './support';
 
 const ready = (page: Page): Promise<unknown> => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 const askedCount = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { asked: number }).asked);
@@ -96,6 +96,88 @@ test('quem está em uma partida reabre a página sem rede e depois retoma o luga
   await expect(page.getByRole('alert')).toContainText('Sem conexão');
   await page.context().setOffline(false);
   await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible({ timeout: 20_000 });
+});
+
+test.describe('jogo atualizado com a página aberta', () => {
+  const OLD = '/assets/index-antigo.js';
+
+  interface OldPage {
+    page: Page;
+    visits(): number;
+    /** O servidor volta entregando outra versão. */
+    update(): Promise<void>;
+  }
+
+  /** Uma sala criada em uma página de outra versão. `sticks`: algo no caminho continua entregando a antiga. */
+  const openOld = async (browser: Browser, { sticks = false, hasNoStorage = false } = {}): Promise<OldPage> => {
+    // Sem service worker, para o teste poder trocar a resposta.
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    if (hasNoStorage) await context.addInitScript(blockStorage);
+    const page = await context.newPage();
+    let visits = 0;
+    let isUpdated = false;
+    const toOld = (html: string): string => html.replace(/\/assets\/index-[^"]+\.js/, OLD);
+    await page.route(OLD, async (route) => {
+      const html = await (await page.request.get('/index.html')).text();
+      await route.fulfill({ response: await page.request.get(/src="(\/assets\/[^"]+\.js)"/.exec(html)![1]!) });
+    });
+    await page.route(
+      ({ pathname }) => pathname === '/' || pathname === '/index.html',
+      async (route) => {
+        const isVisit = route.request().isNavigationRequest();
+        if (isVisit) visits += 1;
+        const response = await route.fetch();
+        const html = await response.text();
+        await route.fulfill({ response, body: !isUpdated || (isVisit && sticks) ? toOld(html) : html });
+      },
+    );
+    await page.goto('/');
+    await page.getByLabel('Seu apelido').fill('Ana');
+    await page.getByRole('button', { name: 'Criar partida' }).click();
+    await expect(page.locator('[data-participante="Ana"]')).toBeVisible();
+    return {
+      page,
+      visits: () => visits,
+      update: async () => {
+        isUpdated = true;
+        await restartServer();
+        await expect(page.getByRole('alert')).toBeHidden({ timeout: 15_000 });
+      },
+    };
+  };
+
+  test('a página se renova quando ninguém está no meio de algo, e o lugar na mesa continua', async ({ browser }) => {
+    const { page, visits, update } = await openOld(browser);
+    await page.getByRole('button', { name: 'QR Code' }).click();
+    await update();
+    await page.waitForTimeout(3_000);
+    expect(visits()).toBe(1);
+    await page.getByRole('button', { name: 'Fechar' }).click();
+    await expect(page.getByRole('status').getByText('O jogo foi atualizado.')).toBeVisible({ timeout: 10_000 });
+    expect(visits()).toBe(2);
+    await expect(page.locator('[data-participante="Ana"]')).toBeVisible();
+    expect(await page.locator('script[src^="/assets/"]').getAttribute('src')).not.toBe(OLD);
+    // Na versão certa, outra queda não recarrega nada.
+    await restartServer();
+    await page.waitForTimeout(4_000);
+    expect(visits()).toBe(2);
+  });
+
+  test('se a antiga insiste em voltar, avisa em vez de recarregar sem parar', async ({ browser }) => {
+    const { page, visits, update } = await openOld(browser, { sticks: true });
+    await update();
+    await expect(page.getByRole('status').getByText(/^Há uma versão nova do jogo/)).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(3_000);
+    expect(visits()).toBe(2);
+  });
+
+  test('com os cookies bloqueados o lugar só existe nesta página, e ela não recarrega sozinha', async ({ browser }) => {
+    const { page, visits, update } = await openOld(browser, { hasNoStorage: true });
+    await update();
+    await page.waitForTimeout(4_000);
+    expect(visits()).toBe(1);
+    await expect(page.locator('[data-participante="Ana"]')).toBeVisible();
+  });
 });
 
 test('as preferências ficam guardadas no aparelho, e o som só existe depois de ligado', async ({ page }) => {

@@ -29,6 +29,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - O log troca apelidos e nunca mostra o código da sala.
 - O código da sala passa a ir depois do `#` no convite. Links antigos continuam abrindo.
 - A página sai do servidor já comprimida, em um terço do tamanho. Quem usa um proxy não precisa comprimir de novo.
+- Dá para atualizar o jogo com partidas em andamento: a página aberta percebe a versão nova ao reconectar e se renova, sem perder o lugar. Vale desta versão em diante.
 - A limpeza dos 30 dias não apaga mais uma sala com gente dentro, e uma conexão que muda de sala não deixa um lugar preso na anterior.
 - A política de conteúdo só deixa a página falar com o servidor que a entregou.
 - No GitHub: testes por propriedades e de mutação à noite, PostgreSQL e comparação de imagens.

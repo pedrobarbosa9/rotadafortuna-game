@@ -3,6 +3,8 @@ export interface SafeStore {
   set(key: string, value: string): void;
   remove(key: string): void;
   keys(): string[];
+  /** Se algo só existe na memória desta página, e recarregar o perderia. */
+  hasUnsaved(): boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ function safeStore(name: 'localStorage' | 'sessionStorage'): SafeStore {
       unsaved.delete(key);
       attempt((storage) => storage.removeItem(key), undefined);
     },
+    hasUnsaved: () => unsaved.size > 0,
     keys: () => [...new Set([...unsaved.keys(), ...attempt((storage) => Object.keys(storage), [])])],
   };
 }

@@ -42,6 +42,8 @@ const MIGRATIONS: Migrations = {
     isRecord(state.ruleset)
       ? { ...state, ruleset: { ...state.ruleset, id: OLD_MODES[String(state.ruleset.id)] ?? state.ruleset.id } }
       : state,
+  // Entrou a proposta de encerrar por acordo. Uma partida de antes não tem nenhuma aberta nem recusada.
+  3: (state) => state,
 };
 
 const id = z.string().min(1);
@@ -151,6 +153,8 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     .default(null),
   debts: z.array(debtSchema).default([]),
   trades: z.array(tradeSchema).default([]),
+  ending: z.looseObject({ id, votes: z.array(id).min(1) }).nullable().default(null),
+  endRefusedTurn: count.nullable().default(null),
   clock: timer.nullable().default(null),
   turnTimer: timer.nullable().default(null),
   version: count,

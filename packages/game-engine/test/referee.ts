@@ -70,6 +70,9 @@ export class Referee {
   /** O que o livro manda acontecer já, nesta ordem. */
   private next: Expected[] = [];
   private finished = false;
+  /** Quem concordou com a proposta aberta de encerrar. */
+  private inFavor: Set<PlayerId> | null = null;
+  private refusedAt: number | null = null;
   /** Prazo que acabou nesta transição. Os eventos não dizem; sem ele, uma disputa aberta não pode terminar. */
   private expired: Deadline | null = null;
   /** Quem perdeu o prazo nesta transição: daqui até o fim dela, nada pode ser gasto por vontade. */
@@ -102,13 +105,20 @@ export class Referee {
   /** O relógio do servidor venceu um prazo. Os próximos eventos são a consequência. */
   expire(deadline: Deadline): void {
     this.expired = deadline;
-    if (deadline !== 'GAME') return;
-    // Seção 14: a partida para na hora. Só as dívidas abertas ainda são resolvidas, sem nada por vontade de ninguém.
-    if (this.isPending) this.rarities.push('tempo acabou com dívida maior que o saldo');
-    if (this.auction) this.rarities.push('tempo acabou durante um leilão');
+    if (deadline === 'GAME') this.stopTheTable('tempo acabou');
+  }
+
+  /** Seção 14: a partida para na hora. Só as dívidas abertas ainda são resolvidas, sem nada por vontade de ninguém. */
+  private stopTheTable(why: string): void {
+    if (this.isPending) this.rarities.push(`${why} com dívida maior que o saldo`);
+    if (this.auction) this.rarities.push(`${why} durante um leilão`);
     this.forced = this.acting;
     Object.assign(this, { offer: null, auction: null });
-    if (!this.isPending) this.next.push({ type: 'GAME_OVER' });
+    if (this.owed.length === 0) this.next.push({ type: 'GAME_OVER' });
+  }
+
+  private get isAgreed(): boolean {
+    return this.inFavor !== null && this.order.every((id) => !this.seat(id).active || this.inFavor!.has(id));
   }
 
   private get acting(): PlayerId | null {
@@ -634,8 +644,30 @@ export class Referee {
       case 'TRADE_CLOSED':
         return;
 
+      case 'END_PROPOSED': {
+        if (this.inFavor) this.fail(event, 'propôs encerrar com uma proposta aberta');
+        if (!this.seat(event.playerId).active) this.fail(event, 'quem saiu propôs encerrar');
+        const alive = this.order.filter((id) => this.seat(id).active).length;
+        if (this.refusedAt !== null && this.turns < this.refusedAt + alive) this.fail(event, 'insistiu antes de uma volta completa');
+        this.inFavor = new Set([event.playerId]);
+        return;
+      }
+      case 'END_ANSWERED': {
+        if (!this.inFavor || !this.seat(event.playerId).active) this.fail(event, 'respondeu a uma proposta que não existe');
+        if (event.agrees && this.inFavor!.has(event.playerId)) this.fail(event, 'concordou duas vezes');
+        if (event.agrees) this.inFavor!.add(event.playerId);
+        else Object.assign(this, { inFavor: null, refusedAt: this.turns });
+        if (this.isAgreed) this.stopTheTable('acordo');
+        return;
+      }
+
       case 'PLAYER_ELIMINATED':
-        return this.eliminate(event);
+        this.inFavor?.delete(event.playerId);
+        if (this.inFavor?.size === 0) this.inFavor = null;
+        this.eliminate(event);
+        // Só faltava essa pessoa concordar. Com uma só de pé, a partida acaba por outro motivo.
+        if (this.isAgreed && !this.forced && this.order.filter((id) => this.seat(id).active).length > 1) this.stopTheTable('acordo');
+        return;
 
       case 'GAME_OVER': {
         const alive = this.order.filter((id) => this.seat(id).active);
@@ -647,6 +679,8 @@ export class Referee {
         const { reason, standings, winnerId } = event.result;
         if ((reason === 'TIME_UP') !== (this.expired === 'GAME')) this.fail(event, 'motivo do fim errado');
         if (reason === 'TIME_UP' && this.owed.length > 0) this.fail(event, 'o tempo acabou e ainda havia dívida');
+        if (reason === 'AGREEMENT' && !this.isAgreed) this.fail(event, 'encerrou sem todos concordarem');
+        if (reason === 'AGREEMENT' && this.owed.length > 0) this.fail(event, 'encerrou e ainda havia dívida');
         if (reason === 'LAST_STANDING' && (alive.length !== 1 || alive[0] !== winnerId)) this.fail(event, 'vencedor errado');
         if (standings.length !== this.order.length) this.fail(event, 'classificação incompleta');
         for (const { playerId, netWorth } of standings) {

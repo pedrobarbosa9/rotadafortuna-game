@@ -3,7 +3,7 @@ import { formatMoney, type Ruleset } from '@rota/shared';
 
 const HOUSES = { 3: 'três', 4: 'quatro' } as Record<number, string>;
 
-export type AnswerId = 'aluguel' | 'construir' | 'hipotecar' | 'negociar' | 'detencao' | 'leilao' | 'tempo' | 'ausencia';
+export type AnswerId = 'aluguel' | 'construir' | 'hipotecar' | 'negociar' | 'detencao' | 'leilao' | 'tempo' | 'encerrar' | 'ausencia';
 
 /** As dúvidas comuns, com os valores da mesa. A janela de regras e a ajuda de cada painel usam os mesmos textos. */
 export const answers = ({ economy, auctionOnDecline }: Ruleset): Record<AnswerId, { question: string; answer: string }> => ({
@@ -34,6 +34,11 @@ export const answers = ({ economy, auctionOnDecline }: Ruleset): Record<AnswerId
   tempo: {
     question: 'E a partida com tempo?',
     answer: `Quando o tempo acaba, as dívidas são pagas e vence o maior patrimônio: dinheiro, títulos pelo preço de compra e construções por ${economy.buildingSalePercent}% do que custaram. Título hipotecado vale menos. Cada decisão também tem prazo, e quando ele acaba o jogo conclui o turno sem comprar nada por você.`,
+  },
+  encerrar: {
+    question: 'Dá para parar antes do fim?',
+    answer:
+      'Sim, se a mesa inteira concordar. Em "Encerrar por acordo" qualquer pessoa propõe, e a partida acaba quando todos aceitarem: vence quem tiver o maior patrimônio, com a mesma conta da partida com tempo. Se alguém preferir continuar, o jogo segue, e uma nova proposta espera uma volta.',
   },
   ausencia: {
     question: 'E se alguém cair ou sumir?',

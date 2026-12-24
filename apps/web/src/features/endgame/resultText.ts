@@ -1,7 +1,13 @@
-import { BRAND, formatMoney, type GameEvent, type GameView, type PlayerId } from '@rota/shared';
+import { BRAND, formatMoney, type GameEvent, type GameOverReason, type GameView, type PlayerId } from '@rota/shared';
 import { describeEvent } from '../history/describeEvent';
 
 const MOMENTS_SHOWN = 3;
+
+const ENDINGS: Record<GameOverReason, string> = {
+  TIME_UP: 'Por patrimônio, no fim do tempo',
+  AGREEMENT: 'Por patrimônio, em comum acordo',
+  LAST_STANDING: 'A última pessoa de pé',
+};
 
 export interface ResultSummary {
   headline: string;
@@ -23,7 +29,7 @@ export function summarize(game: GameView, moments: GameEvent[]): ResultSummary {
   const turns = game.turn === 1 ? '1 turno' : `${game.turn} turnos`;
   return {
     headline: `${game.players[winnerId]!.name} venceu!`,
-    detail: `${reason === 'TIME_UP' ? 'Por patrimônio, no fim do tempo' : 'A última pessoa de pé'}, em ${gameDuration(game)} e ${turns}.`,
+    detail: `${ENDINGS[reason]}, em ${gameDuration(game)} e ${turns}.`,
     standings: standings.map(({ playerId, place, netWorth }) => {
       const { name, status } = game.players[playerId]!;
       return {

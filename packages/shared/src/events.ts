@@ -8,12 +8,15 @@ import type { GameEventBody, GameEventType } from './domain';
  */
 
 /** Versão em que os eventos são gravados. Sobe quando a forma de algum muda; os de antes do campo existir são a 1. */
-export const EVENT_VERSION = 1;
+export const EVENT_VERSION = 2;
 
 type StoredEvent = Record<string, unknown>;
 /** `EVENT_MIGRATIONS[n]` leva um evento da versão n para a n + 1. Quem não mudou volta como veio. */
 type EventMigrations = Record<number, (event: StoredEvent) => StoredEvent>;
-const EVENT_MIGRATIONS: EventMigrations = {};
+const EVENT_MIGRATIONS: EventMigrations = {
+  // Entraram a proposta de encerrar e o fim por acordo. Nada do que já existia mudou.
+  1: (event) => event,
+};
 
 const id = z.string().min(1);
 const count = z.number().int().min(0);
@@ -48,7 +51,7 @@ export const debtSchema = z.looseObject({
 
 export const gameResultSchema = z.looseObject({
   winnerId: id,
-  reason: z.enum(['LAST_STANDING', 'TIME_UP']),
+  reason: z.enum(['LAST_STANDING', 'TIME_UP', 'AGREEMENT']),
   standings: z.array(
     z.looseObject({
       playerId: id,
@@ -100,6 +103,8 @@ export const EVENT_SCHEMAS = {
   TRADE_PROPOSED: event('TRADE_PROPOSED', { trade: tradeSchema }),
   TRADE_ACCEPTED: event('TRADE_ACCEPTED', { trade: tradeSchema }),
   TRADE_CLOSED: event('TRADE_CLOSED', { trade: tradeSchema, outcome: z.enum(['DECLINED', 'CANCELED', 'INVALIDATED']) }),
+  END_PROPOSED: event('END_PROPOSED', byPlayer),
+  END_ANSWERED: event('END_ANSWERED', { ...byPlayer, agrees: z.boolean() }),
   DEBT_PENDING: event('DEBT_PENDING', { debt: debtSchema }),
   PLAYER_ELIMINATED: event('PLAYER_ELIMINATED', {
     ...byPlayer,

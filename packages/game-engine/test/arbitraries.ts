@@ -102,6 +102,11 @@ export function offeredActions(state: GameState): Extract<Step, { by: PlayerId }
     offer(turn.endTurn.allowed, { type: 'END_TURN' });
     offer(turn.payDebt.allowed, { type: 'PAY_DEBT' });
     offer(turn.declareBankruptcy.allowed, { type: 'DECLARE_BANKRUPTCY' });
+    offer(turn.proposeEnd.allowed, { type: 'PROPOSE_END' });
+    if (state.ending && state.players[by]!.status === 'ACTIVE') {
+      offer(turn.agreeToEnd.allowed, { type: 'ANSWER_END', proposalId: state.ending.id, agrees: true });
+      offer(true, { type: 'ANSWER_END', proposalId: state.ending.id, agrees: false });
+    }
     offer(turn.passBid.allowed, { type: 'PASS_BID' });
     if (turn.bid.allowed) {
       offer(true, { type: 'BID', amount: minimumBid(state) });
@@ -175,7 +180,8 @@ const side = fc.record({ cash: money, propertyIds: fc.array(id, { maxLength: 4 }
 export const arbitraryNonsense: fc.Arbitrary<{ by: PlayerId; action: GameAction }> = fc.record({
   by: fc.constantFrom('p0', 'p1', 'p2'),
   action: fc.oneof(
-    fc.constantFrom<GameAction>({ type: 'ROLL' }, { type: 'BUY' }, { type: 'DECLINE_PURCHASE' }, { type: 'END_TURN' }, { type: 'PAY_BAIL' }, { type: 'USE_JAIL_PASS' }, { type: 'PASS_BID' }, { type: 'PAY_DEBT' }, { type: 'DECLARE_BANKRUPTCY' }),
+    fc.constantFrom<GameAction>({ type: 'ROLL' }, { type: 'BUY' }, { type: 'DECLINE_PURCHASE' }, { type: 'END_TURN' }, { type: 'PAY_BAIL' }, { type: 'USE_JAIL_PASS' }, { type: 'PASS_BID' }, { type: 'PAY_DEBT' }, { type: 'DECLARE_BANKRUPTCY' }, { type: 'PROPOSE_END' }),
+    fc.record({ type: fc.constant('ANSWER_END' as const), proposalId: id, agrees: fc.boolean() }),
     fc.record({ type: fc.constant('BID' as const), amount: money }),
     fc.record({ type: fc.constantFrom('BUILD' as const, 'SELL_BUILDING' as const, 'MORTGAGE' as const, 'REDEEM' as const), propertyId: id }),
     fc.record({ type: fc.constant('LIQUIDATE_GROUP' as const), groupId: id }),

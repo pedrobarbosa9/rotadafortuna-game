@@ -1,5 +1,5 @@
 import { selectHighlights } from '@rota/game-engine';
-import { formatMoney } from '@rota/shared';
+import { formatMoney, type GameOverReason } from '@rota/shared';
 import { Film, Share2 } from 'lucide-react';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
@@ -18,6 +18,12 @@ import { gameDuration, summarize } from './resultText';
 import { WorthStory } from './WorthStory';
 
 const CONFETTI = 46;
+
+const ENDINGS: Record<GameOverReason, string> = {
+  TIME_UP: 'O tempo acabou e a fortuna foi contada.',
+  AGREEMENT: 'A mesa decidiu encerrar, e a fortuna foi contada.',
+  LAST_STANDING: 'Foi a última pessoa de pé no mercado.',
+};
 
 function Confetti() {
   const pieces = useMemo(() => {
@@ -86,10 +92,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
           {winner.id === myId ? 'Você venceu!' : `${winner.name} venceu!`}
         </h1>
         <p className="mt-4 text-lg">
-          {result.reason === 'TIME_UP'
-            ? 'O tempo acabou e a fortuna foi contada.'
-            : 'Foi a última pessoa de pé no mercado.'}{' '}
-          {gameDuration(game)} de jogo, {game.turn === 1 ? '1 turno' : `${game.turn} turnos`}.
+          {ENDINGS[result.reason]} {gameDuration(game)} de jogo, {game.turn === 1 ? '1 turno' : `${game.turn} turnos`}.
         </p>
 
         <div className="sobre-papel mt-6 overflow-hidden rounded-xl border-2 border-tinta bg-papel text-left text-tinta">

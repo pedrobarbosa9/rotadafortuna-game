@@ -44,3 +44,10 @@ it('avisa a proposta a quem a recebeu, e a vez vem antes dela', () => {
   game.act('b', { type: 'DECLINE_TRADE', tradeId: game.state.trades[0]!.id });
   expect(titles(game)).toEqual(['Sua vez!', '', '']);
 });
+
+it('avisa a proposta de encerrar a quem ainda não respondeu', () => {
+  const game = new TestGame({ players: 4 }).act('d', { type: 'PROPOSE_END' });
+  expect(titles(game)).toEqual(['Sua vez!', 'Proposta para você!', 'Proposta para você!', '']);
+  game.act('b', { type: 'ANSWER_END', proposalId: game.state.ending!.id, agrees: true }).system({ type: 'ABANDON', playerId: 'c' });
+  expect(titles(game)).toEqual(['Sua vez!', '', '', '']);
+});

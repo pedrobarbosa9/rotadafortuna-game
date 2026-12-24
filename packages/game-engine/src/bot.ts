@@ -1,7 +1,7 @@
 import type { GameAction, GameView, Money, PlayerId, PropertyId, Trade, TradeSide } from '@rota/shared';
 import { getPropertyActions, getTurnActions } from './availableActions';
 import type { Rng } from './core/rng';
-import { getPlayer, isBlockedByBuildings, propertiesOf, redeemCost } from './core/selectors';
+import { activePlayers, getPlayer, isBlockedByBuildings, propertiesOf, redeemCost } from './core/selectors';
 import { GROUPS, getTitle, landsOfGroup } from './data/titles';
 import { contenders, minimumBid } from './rules/auction';
 import { mustPayBail } from './rules/jail';
@@ -40,6 +40,8 @@ const MINIMUM_CASH = 80_000;
  */
 export function nextBotMove(state: GameView, rng: Rng, table: BotTable): BotMove | null {
   if (state.phase === 'GAME_OVER') return null;
+  const vote = agreeToEnd(state, table);
+  if (vote) return vote;
   if (state.phase === 'AUCTION') return bidOrPass(state, rng, table);
   const trade = state.trades.find(({ toId }) => table.isBot(toId));
   if (trade) return answerTrade(state, trade, table);
@@ -72,7 +74,10 @@ export function nextBotMove(state: GameView, rng: Rng, table: BotTable): BotMove
  * A saída mais simples de cada situação, para o caso de a jogada escolhida ser recusada. Não deveria acontecer, mas uma
  * mesa parada esperando um bot não teria como seguir.
  */
-export function plainBotMove(state: GameView, { isBot }: BotTable): BotMove | null {
+export function plainBotMove(state: GameView, table: BotTable): BotMove | null {
+  const { isBot } = table;
+  const vote = agreeToEnd(state, table);
+  if (vote) return vote;
   if (state.phase === 'AUCTION') {
     const playerId = contenders(state).find((id) => isBot(id) && id !== state.auction!.highestBid?.playerId);
     return playerId ? { playerId, action: { type: 'PASS_BID' } } : null;
@@ -93,6 +98,19 @@ export function plainBotMove(state: GameView, { isBot }: BotTable): BotMove | nu
     default:
       return { playerId, action: { type: 'ROLL' } };
   }
+}
+
+/**
+ * Encerrar é decisão de gente: um bot concorda assim que todas as pessoas concordaram, mesmo ganhando, e nunca propõe.
+ * Vale também para o que está no lugar de quem caiu. A mesa já podia seguir sem essa pessoa, e assim ela ainda é
+ * classificada pelo que tem.
+ */
+function agreeToEnd(state: GameView, { isBot }: BotTable): BotMove | null {
+  const { ending } = state;
+  if (!ending) return null;
+  const missing = activePlayers(state).filter(({ id }) => !ending.votes.includes(id));
+  if (missing.length === 0 || !missing.every(({ id }) => isBot(id))) return null;
+  return { playerId: missing[0]!.id, action: { type: 'ANSWER_END', proposalId: ending.id, agrees: true } };
 }
 
 function wantsToBuy(state: GameView, playerId: PlayerId): boolean {

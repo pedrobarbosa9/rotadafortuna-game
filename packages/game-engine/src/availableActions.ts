@@ -6,6 +6,7 @@ import { checkBid, checkPassBid, minimumBid } from './rules/auction';
 import { checkBuild, checkLiquidateGroup, checkSellBuilding } from './rules/building';
 import { checkBankruptcy, checkPayDebt } from './rules/debt';
 import { checkPayBail, checkSpendJailPass } from './rules/jail';
+import { checkAnswerEnd, checkProposeEnd } from './rules/ending';
 import { checkMortgage, checkRedeem } from './rules/mortgage';
 import { checkCanTrade, checkPropose } from './rules/trade';
 import { checkBuy, checkDeclinePurchase, checkEndTurn, checkRoll } from './rules/turn';
@@ -36,6 +37,10 @@ export interface TurnActions {
   trade: Availability;
   /** Começar uma proposta nova. */
   propose: Availability;
+  /** Propor à mesa encerrar agora e contar a fortuna. */
+  proposeEnd: Availability;
+  /** Concordar com a proposta aberta de encerrar. Recusar pode quem quiser, enquanto ela estiver aberta. */
+  agreeToEnd: Availability;
 }
 
 /**
@@ -60,6 +65,8 @@ export function getTurnActions(state: GameView, playerId: PlayerId): TurnActions
     declareBankruptcy: check(() => checkBankruptcy(state, playerId)),
     trade: check(() => checkCanTrade(state, playerId)),
     propose: check(() => checkPropose(state, playerId)),
+    proposeEnd: check(() => checkProposeEnd(state)),
+    agreeToEnd: check(() => checkAnswerEnd(state, playerId, state.ending?.id ?? '', true)),
   };
 }
 

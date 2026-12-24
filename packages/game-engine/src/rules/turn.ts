@@ -6,7 +6,8 @@ import { activeOpponents, activePlayers, getPlayer, getProperty, isActive } from
 import { getTitle } from '../data/titles';
 import { startAuction } from './auction';
 import { settleDebts } from './debt';
-import { finishGame } from './endgame';
+import { finishByCount, finishGame } from './endgame';
+import { isEndAgreed } from './ending';
 import { mustPayBail, release, sendToJail } from './jail';
 import { advance } from './movement';
 import { checkTurn } from './permissions';
@@ -127,6 +128,7 @@ export function settle(draft: Draft): void {
   const { state } = draft;
   if (state.phase === 'GAME_OVER') return;
   if (activePlayers(state).length <= 1) return finishGame(draft, 'LAST_STANDING');
+  if (isEndAgreed(state)) return finishByCount(draft, 'AGREEMENT');
 
   if (settleDebts(draft)) {
     state.phase = 'DEBT_RESOLUTION';

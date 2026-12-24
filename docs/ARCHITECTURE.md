@@ -36,7 +36,9 @@ As setas apontam para as dependências. Servidor e interface não se conhecem: s
 flowchart TD
   start([settle]) --> last{Resta uma pessoa?}
   last -- sim --> over[GAME_OVER]
-  last -- não --> debt{Dívida sem saldo?}
+  last -- não --> agreed{Todos concordaram<br/>em encerrar?}
+  agreed -- sim --> over
+  agreed -- não --> debt{Dívida sem saldo?}
   debt -- sim --> DEBT_RESOLUTION
   debt -- não --> auction{Leilão aberto?}
   auction -- sim --> AUCTION

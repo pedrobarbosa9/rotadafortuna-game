@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Logo } from '../components/art/Logo';
 import { LiveRegion } from '../components/LiveRegion';
 import { ConfirmModal } from '../components/Modal';
+import { EndingNotice } from '../features/ending/EndingNotice';
 import { EliminationNotice } from '../features/endgame/EliminationNotice';
 import { VictoryScreen } from '../features/endgame/VictoryScreen';
 import { TopicHelp } from '../features/help/TopicHelp';
@@ -156,6 +157,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
       </section>
 
       <aside className="flex min-h-0 flex-col gap-3 pt-1">
+        <EndingNotice />
         <TradeOffers onCounter={openTrade} />
         <section className="flex max-h-[52%] min-h-0 flex-col">
           <div className="mb-2 flex items-center justify-between">

@@ -42,6 +42,7 @@ export function finishGame(draft: Draft, reason: GameOverReason): void {
   state.auction = null;
   state.trades = [];
   state.debts = [];
+  state.ending = null;
   state.clock = null;
   state.turnTimer = null;
   state.endedAt = draft.now;
@@ -52,10 +53,10 @@ export function finishGame(draft: Draft, reason: GameOverReason): void {
 }
 
 /**
- * Fim do tempo: as dívidas em aberto são quitadas como quando o prazo da decisão acaba, e só então se classifica.
- * Se valesse só o saldo em caixa, quem deve ganharia mais esperando o relógio do que pagando.
+ * Fim com mais de uma pessoa em jogo: as dívidas em aberto são quitadas como quando o prazo da decisão acaba, e só
+ * então se classifica. Se valesse só o saldo em caixa, quem deve ganharia mais esperando o fim do que pagando.
  */
-export function finishByTime(draft: Draft): void {
+export function finishByCount(draft: Draft, reason: 'TIME_UP' | 'AGREEMENT'): void {
   workOffAllDebts(draft);
-  finishGame(draft, 'TIME_UP');
+  finishGame(draft, reason);
 }

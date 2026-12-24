@@ -91,6 +91,8 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
     auction: null,
     debts: [],
     trades: [],
+    ending: null,
+    endRefusedTurn: null,
     clock: setup.timeLimitMs === null ? null : createTimer(setup.timeLimitMs, context.now),
     turnTimer: null,
     version: 0,

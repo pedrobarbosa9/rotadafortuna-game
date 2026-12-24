@@ -192,6 +192,10 @@ export function describeEvent(event: GameEvent, { players, ruleset: { economy } 
       }[event.outcome];
       return line(event.outcome === 'DECLINED' ? toId : fromId, text);
     }
+    case 'END_PROPOSED':
+      return line(event.playerId, `${name(event.playerId)} propôs encerrar a partida e contar a fortuna.`);
+    case 'END_ANSWERED':
+      return line(event.playerId, `${name(event.playerId)} ${event.agrees ? 'concordou em encerrar' : 'prefere continuar jogando'}.`);
     case 'DEBT_PENDING': {
       const { debtorId, creditorId, amount } = event.debt;
       const to = creditorId === 'BANK' ? 'ao banco' : `a ${name(creditorId)}`;

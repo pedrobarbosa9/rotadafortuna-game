@@ -18,6 +18,8 @@ export function announcementFor(event: GameEvent, scene: EventScene, myId: Playe
     case 'DEBT_PENDING':
     case 'PLAYER_ELIMINATED':
     case 'BOT_CONTROL':
+    case 'END_PROPOSED':
+    case 'END_ANSWERED':
     case 'GAME_OVER':
       return describeEvent(event, scene)?.text ?? null;
     default:

@@ -23,6 +23,7 @@ const OLD = fixture('partidas-v1.json');
  * um prazo de outra situação. Também não regerar.
  */
 const WITH_DEADLINE = fixture('partidas-v1-com-prazo.json');
+const VERSION_3 = fixture('partidas-v3.json');
 
 /** Joga até o fim com as regras de hoje, conferindo a integridade a cada jogada. */
 function playToTheEnd(start: GameState): GameState {
@@ -39,7 +40,7 @@ function playToTheEnd(start: GameState): GameState {
 
 const NEUTRAL = new Set([
   'schemaVersion', 'doublesCount', 'extraRoll', 'turnEnding', 'eliminations', 'clock', 'endedAt', 'result',
-  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer',
+  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn',
 ]);
 
 /** O que o código de hoje acrescenta às partidas gravadas antes: o valor atual do modo, sem tocar no resto. */
@@ -50,6 +51,8 @@ function withNewFields(old: Stored): Stored {
     ...old,
     schemaVersion: GAME_STATE_VERSION,
     turnTimer: null,
+    ending: null,
+    endRefusedTurn: null,
     auction: old.auction && { bids: 0, ...old.auction },
     ruleset: {
       ...old.ruleset,
@@ -100,6 +103,15 @@ describe('partidas da versão 1 que já tinham prazo da decisão', () => {
     const resumed = applySystemAction(state, { type: 'SET_TIMERS', clockRunning: true, auctionRunning: true }, context).state;
     const isWaiting = resumed.phase !== 'AUCTION';
     expect(resumed.turnTimer).toEqual(isWaiting ? { remainingMs: state.ruleset.economy.decisionMs, runningSince: 5_000 } : null);
+    expect(playToTheEnd(state).phase).toBe('GAME_OVER');
+  });
+});
+
+describe('partidas da versão 3, de antes de se poder encerrar por acordo', () => {
+  it.each(Object.keys(VERSION_3))('"%s" abre idêntica, sem proposta nenhuma, e vai até o fim', (name) => {
+    const old = VERSION_3[name]!;
+    const state = hydrateGameState(JSON.stringify(old));
+    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, ending: null, endRefusedTurn: null });
     expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });
@@ -213,7 +225,7 @@ const OLD_EVENTS = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/e
 
 describe('eventos gravados', () => {
   it('os de antes do campo de versão são lidos como estavam, e há um de cada tipo que existia', () => {
-    const createdLater = ['BOT_CONTROL'];
+    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED'];
     const types = new Set<string>();
     for (const { payload } of OLD_EVENTS) {
       const { event, problem } = readStoredEvent(payload);

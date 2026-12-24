@@ -1,12 +1,14 @@
 import { actingPlayerId, contenders, getTitle, hasManagementOptions } from '@rota/game-engine';
 import type { BoardSpace, PlayerId } from '@rota/shared';
-import { Expand, Handshake, History, ScrollText, SmilePlus, Store, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
+import { Expand, Flag, Handshake, History, ScrollText, SmilePlus, Store, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '../../components/art/Logo';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { toast, useClient } from '../../services/store';
 import { RouteStrip } from '../board/RouteStrip';
+import { awaitsMyVote } from '../ending/ending';
+import { EndingNotice } from '../ending/EndingNotice';
 import { TopicHelp } from '../help/TopicHelp';
 import { LessonGuide } from '../lesson/LessonGuide';
 import { ReactionPicker } from '../reactions/ReactionPicker';
@@ -30,7 +32,7 @@ export interface TableProps {
   showResult: () => void;
 }
 
-type Sheet = { kind: 'titles'; task: Task } | { kind: 'offers' } | { kind: 'history' } | { kind: 'room' } | { kind: 'reactions' } | null;
+type Sheet = { kind: 'titles'; task: Task } | { kind: 'offers' } | { kind: 'ending' } | { kind: 'history' } | { kind: 'room' } | { kind: 'reactions' } | null;
 
 /**
  * Mesa para tocar. Ocupa exatamente a tela, sem rolagem: saldos em cima, tabuleiro no meio e a
@@ -56,6 +58,8 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
 
   // Respondida a última proposta, não há por que manter a janela aberta.
   if (sheet?.kind === 'offers' && offers + sent === 0) setSheet(null);
+  const isAsked = awaitsMyVote(game, myId);
+  if (sheet?.kind === 'ending' && !isAsked) setSheet(null);
 
   return (
     <main className="mesa-toque grid grid-rows-[auto_minmax(0,100vw)_minmax(10.75rem,1fr)_auto] overflow-hidden deitado:grid-cols-[min(100dvh,60vw)_minmax(0,1fr)] deitado:grid-rows-[auto_minmax(0,1fr)_auto] teclado:grid-cols-1 teclado:grid-rows-[minmax(0,1fr)]">
@@ -92,6 +96,12 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
       {/* Painéis mais altos que este espaço crescem para cima, sobre o tabuleiro, sem empurrá-lo. */}
       <section aria-label="Sua decisão" data-decisao tabIndex={-1} className="relative z-10 min-h-0 deitado:col-start-2 teclado:col-start-1">
         <div className="absolute inset-x-0 bottom-0 flex max-h-[calc(100dvh-8rem)] min-h-full flex-col items-center justify-center gap-2 px-2.5 py-2 deitado:max-h-[calc(100dvh-3.5rem)] teclado:max-h-[var(--altura-visivel,100dvh)]">
+          {isAsked && (
+            <button type="button" className="botao botao-papel w-full max-w-md" onClick={() => setSheet({ kind: 'ending' })}>
+              <Flag className="size-5" aria-hidden="true" />
+              Encerrar a partida? Responder
+            </button>
+          )}
           {offers > 0 && (
             <button type="button" className="botao botao-papel w-full max-w-md" onClick={() => setSheet({ kind: 'offers' })}>
               <Handshake className="size-5" aria-hidden="true" />
@@ -151,10 +161,18 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
           </div>
         </Modal>
       )}
+      {sheet?.kind === 'ending' && (
+        <Modal title="Encerrar a partida" onClose={close} width="28rem" isTable>
+          <div className="px-4 pt-3 pb-5">
+            <EndingNotice />
+          </div>
+        </Modal>
+      )}
       {sheet?.kind === 'room' && (
         <Modal title="Sala" onClose={close} width="28rem" isTable>
           <div className="space-y-4 px-5 pt-4 pb-6">
             <RoomInfo />
+            {!isAsked && <EndingNotice />}
             {sent > 0 && <TradeOffers onCounter={openTrade} />}
             {document.fullscreenEnabled && (
               <button type="button" className="botao botao-mesa w-full" onClick={toggleFullscreen}>

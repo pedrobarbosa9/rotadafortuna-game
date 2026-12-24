@@ -22,6 +22,7 @@ export type RuleCode =
   | 'INVALID_TRADE'
   | 'NEEDS_ACKNOWLEDGEMENT'
   | 'CAN_STILL_PAY'
+  | 'INVALID_PROPOSAL'
   | 'INVALID_SETUP';
 
 /** Violação de regra. A mensagem já vem pronta para o jogador ler. */

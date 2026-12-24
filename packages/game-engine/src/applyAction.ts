@@ -7,7 +7,8 @@ import { closeAuction, passBid, placeBid } from './rules/auction';
 import { build, liquidateGroup, sellBuilding } from './rules/building';
 import { payBail, payDebt } from './rules/debt';
 import { abandon, declareBankruptcy } from './rules/elimination';
-import { finishByTime } from './rules/endgame';
+import { answerEnd, proposeEnd } from './rules/ending';
+import { finishByCount } from './rules/endgame';
 import { spendJailPass } from './rules/jail';
 import { mortgage, redeem } from './rules/mortgage';
 import { acceptTrade, cancelTrade, declineTrade, proposeTrade, pruneTrades } from './rules/trade';
@@ -54,6 +55,10 @@ function dispatch(draft: Draft, playerId: PlayerId, action: GameAction): void {
       return declineTrade(draft, playerId, action.tradeId);
     case 'CANCEL_TRADE':
       return cancelTrade(draft, playerId, action.tradeId);
+    case 'PROPOSE_END':
+      return proposeEnd(draft, playerId);
+    case 'ANSWER_END':
+      return answerEnd(draft, playerId, action.proposalId, action.agrees);
   }
 }
 
@@ -109,7 +114,7 @@ function dispatchSystem(draft: Draft, action: SystemAction): void {
     }
     case 'TIME_UP': {
       const deadline = state.clock && deadlineOf(state.clock);
-      if (deadline !== null && draft.now >= deadline) finishByTime(draft);
+      if (deadline !== null && draft.now >= deadline) finishByCount(draft, 'TIME_UP');
       return;
     }
     case 'BOT_CONTROL':

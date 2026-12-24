@@ -209,11 +209,20 @@ for (const [format, device] of FORMATS) {
   });
 
   // À parte: uma partida montada pelo teste não tem como ser refeita.
-  test(`patrimônio e replay: ${format}`, async ({ browser }) => {
+  test(`proposta de encerrar, patrimônio e replay: ${format}`, async ({ browser }) => {
     const inspector = new Inspector();
     // Só quem vence precisa do aparelho: no celular, o botão de abandonar fica em outra janela.
     const { players } = await startTable(browser, ['Ana', 'Bia'], [device]);
     const [first, second] = [players[0]!, players[1]!];
+    await second.button('Encerrar por acordo').click();
+    await inspector.look(second.page, 'propor o fim');
+    await second.button('Propor à mesa').click();
+    const respond = first.button('Encerrar a partida? Responder');
+    await expect(respond.or(first.button('Concordar'))).toBeVisible();
+    if (await respond.isVisible()) await respond.click();
+    await inspector.look(first.page, 'proposta de encerrar');
+    await inspector.look(second.page, 'esperar a resposta');
+    await first.button('Continuar jogando').click();
     await second.abandon();
     await first.button('Ver a fortuna turno a turno').click();
     await expect(first.page.getByRole('slider', { name: 'Momento da partida' })).toBeVisible();

@@ -10,6 +10,7 @@ import { navigate } from '../../hooks/useRoute';
 import { leaveRoom } from '../../services/client';
 import { copyInvite, copyWatchLink } from '../../services/share';
 import { useClient } from '../../services/store';
+import { ProposeEndButton } from '../ending/ProposeEndButton';
 import { HelpButton } from '../help/HelpButton';
 import { PreferencesButton } from '../preferences/PreferencesButton';
 import { returnPath, saveReplayFile } from '../replay/player';
@@ -70,6 +71,7 @@ export function RoomInfo() {
         {clock && <GameClock timer={clock} />}
       </div>
       <PreferencesButton className="flex items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro" />
+      <ProposeEndButton />
       {clock && <MyStanding />}
       <div className="flex items-center justify-between gap-3 rounded-lg bg-mesa-alta px-3 py-2">
         <span>Estoque do banco</span>

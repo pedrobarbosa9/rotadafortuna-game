@@ -41,6 +41,9 @@ export const gameActionSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('DECLINE_TRADE'), tradeId: id }),
   z.strictObject({ type: z.literal('CANCEL_TRADE'), tradeId: id }),
+  z.strictObject({ type: z.literal('PROPOSE_END') }),
+  /** Diz a que proposta responde: um clique que chega tarde não pode valer para a seguinte. */
+  z.strictObject({ type: z.literal('ANSWER_END'), proposalId: id, agrees: z.boolean() }),
 ]);
 
 export type GameAction = z.infer<typeof gameActionSchema>;

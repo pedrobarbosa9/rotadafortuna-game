@@ -5,7 +5,7 @@ Valores vêm de [ECONOMY.md](ECONOMY.md); o código de cada regra está em `pack
 
 ## 1. Objetivo e preparação
 
-- De 2 a 6 jogadores. Sem limite de tempo, vence a última pessoa financeiramente ativa.
+- De 2 a 6 jogadores. Sem limite de tempo, vence a última pessoa financeiramente ativa, a não ser que a mesa inteira decida parar antes (seção 14).
 - Os valores deste documento são os da mesa Clássica. A seção 15 diz o que cada mesa pode mudar.
 - Cada jogador recebe CR$ 1.500.000. O restante fica no banco.
 - **Decisão:** a ordem de jogada é sorteada pelo servidor no início e não muda.
@@ -185,6 +185,15 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 - \+ valor de venda ao banco das construções (metade do custo)
 
 **Decisão:** as dívidas do fim são quitadas uma a uma, como quando o prazo da decisão acaba: paga, hipoteca, vende construções ou, se nem tudo bastaria, vai à falência. Já se cobrou só o que havia em caixa, e aí compensava dever e esperar o relógio, ou trocar o dinheiro por um título antes do fim.
+
+**Encerrar por acordo.** Em qualquer mesa, com ou sem relógio, qualquer pessoa em jogo pode propor o fim. Se todas as que estão em jogo concordarem, a partida para na hora, com a mesma conta do fim do tempo: compra e leilão pendentes não valem, as dívidas são quitadas e vence o maior patrimônio.
+
+- **Decisão:** precisa ser a mesa inteira. Por maioria, quem está na frente e um aliado encerrariam contra a vontade dos outros.
+- **Decisão:** basta uma pessoa preferir continuar para a proposta cair. Quem já concordou pode voltar atrás enquanto falta alguém. Outra proposta espera uma volta completa, para ninguém insistir a cada jogada.
+- **Decisão:** a ausência não conta como concordância. Se a pessoa não volta, a mesa usa a seção 13: deixa um bot no lugar ou segue sem ela.
+- **Decisão:** quem sai da partida não decide mais. Se só faltava a resposta dela, vale a dos outros.
+- **Decisão:** bots não propõem e concordam quando todas as pessoas já concordaram, inclusive o que está no lugar de alguém. Essa pessoa é classificada pelo que tem, o que é melhor do que ser deixada para trás.
+- A proposta não mexe no prazo de ninguém nem segura a jogada de quem está na vez.
 
 **Desempate:** mais dinheiro; depois mais títulos; depois quem joga mais tarde na ordem, por ter tido menos turnos.
 

@@ -16,6 +16,7 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 | Empresa | Título sem construção. O aluguel depende dos dados e de quantas a pessoa tem | `CompanyTitle` |
 | Escritura | O cartão de um título: preço, aluguéis, dono | `TitleDeed` |
 | Falência | A pessoa sai, e o que ela tinha vai para o credor ou para o banco | `BANKRUPT` |
+| Encerrar por acordo | A mesa inteira concorda em parar, e vence o maior patrimônio | `EndProposal`, `AGREEMENT` |
 | Fiança | O preço para sair da detenção | `bail` |
 | Grupo | Os terrenos de uma cor e um motivo. Completo, dobra o aluguel e permite construir | `groupId` |
 | Hipoteca | O banco adianta metade do preço, e o título para de render até o resgate, 20% mais caro | `mortgaged`, `REDEEM` |

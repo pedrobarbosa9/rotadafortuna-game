@@ -106,7 +106,7 @@ const REQUIRED = [
   'MONEY:BAIL', 'MONEY:BUILD', 'MONEY:BUILDING_SALE', 'MONEY:MORTGAGE', 'MONEY:REDEEM', 'MONEY:TRADE',
   'MONEY:TRANSFER_FEE', 'MONEY:BANKRUPTCY',
   'RENT_SKIPPED', 'GROUP_LIQUIDATED', 'BUILDING_SOLD', 'DEBT_PENDING', 'TRADE_ACCEPTED', 'TRADE_CLOSED',
-  'PLAYER_ELIMINATED', 'GAME_OVER:LAST_STANDING', 'fiança obrigatória sem saldo',
+  'PLAYER_ELIMINATED', 'GAME_OVER:LAST_STANDING', 'GAME_OVER:AGREEMENT', 'END_ANSWERED', 'fiança obrigatória sem saldo',
 ];
 
 /** Um arquivo de teste por conjunto de regras: assim rodam ao mesmo tempo. */

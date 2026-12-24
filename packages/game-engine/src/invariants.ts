@@ -67,6 +67,11 @@ export function findInvariantViolations(state: GameState): string[] {
   ];
   expect(cards.length === CARDS.length && new Set(cards).size === CARDS.length, 'cartas perdidas ou duplicadas');
 
+  // Só quem joga decide encerrar, e a proposta não sobrevive ao acordo.
+  const votes = state.ending?.votes ?? [];
+  expect(new Set(votes).size === votes.length && votes.every((id) => isActive(state, id)), 'voto de quem não joga, ou repetido');
+  expect(!state.ending || (votes.length > 0 && state.phase !== 'GAME_OVER'), 'proposta de encerrar sem dono ou depois do fim');
+
   // Fase coerente com o que está pendente.
   if (state.phase !== 'GAME_OVER') {
     expect(isActive(state, state.currentPlayerId) || state.auction !== null || state.debts.length > 0, 'vez de eliminado');

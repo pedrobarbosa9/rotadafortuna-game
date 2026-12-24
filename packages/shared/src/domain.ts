@@ -252,7 +252,14 @@ export interface Trade {
   mortgagedIds: PropertyId[];
 }
 
-export type GameOverReason = 'LAST_STANDING' | 'TIME_UP';
+/** Uma proposta de encerrar agora e contar a fortuna. Só vale se toda a mesa concordar. */
+export interface EndProposal {
+  id: string;
+  /** Quem já concordou. A primeira pessoa é quem propôs. */
+  votes: PlayerId[];
+}
+
+export type GameOverReason = 'LAST_STANDING' | 'TIME_UP' | 'AGREEMENT';
 
 export interface Standing {
   playerId: PlayerId;
@@ -276,7 +283,7 @@ export interface GameResult {
  * um servidor mais antigo de abrir a partida e devolvê-la com esse campo desatualizado. O passo a passo está em
  * docs/ARCHITECTURE.md ("Mudar o formato da partida").
  */
-export const GAME_STATE_VERSION = 3;
+export const GAME_STATE_VERSION = 4;
 
 export interface GameState {
   /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */
@@ -302,6 +309,9 @@ export interface GameState {
   auction: AuctionState | null;
   debts: Debt[];
   trades: Trade[];
+  ending: EndProposal | null;
+  /** Turno em que a mesa recusou a última proposta de encerrar. Outra espera uma volta completa. */
+  endRefusedTurn: number | null;
   clock: Timer | null;
   /** Prazo da decisão em curso. Só no modo com tempo, e só quando alguém precisa decidir. */
   turnTimer: Timer | null;
@@ -395,6 +405,8 @@ export type GameEventBody =
   | { type: 'TRADE_PROPOSED'; trade: Trade }
   | { type: 'TRADE_ACCEPTED'; trade: Trade }
   | { type: 'TRADE_CLOSED'; trade: Trade; outcome: 'DECLINED' | 'CANCELED' | 'INVALIDATED' }
+  | { type: 'END_PROPOSED'; playerId: PlayerId }
+  | { type: 'END_ANSWERED'; playerId: PlayerId; agrees: boolean }
   | { type: 'DEBT_PENDING'; debt: Debt }
   | {
       type: 'PLAYER_ELIMINATED';

@@ -41,6 +41,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `auction` | Lances, tempo que diminui, quem não tem saldo, desistência, abandono |
 | `timeout` | Prazo da decisão: quanto cada uma tem, o que pausa, o turno mais longo possível e como o jogo conclui o turno em cada fase |
 | `endgame` | Tempo, patrimônio, desempate, dívida em aberto no fim (esperar não compensa), abandono |
+| `ending` | Encerrar por acordo: todos de acordo, uma recusa, a espera de uma volta, saída de quem faltava, leilão e dívida no meio, bots |
 | `highlights` | Escolha do que marcou a partida |
 | `simulation` | Partidas inteiras com bots razoáveis e com jogadas aleatórias |
 | `tableRules` | Cada parâmetro da mesa com um valor comum e nos dois extremos; conjuntos prontos dentro dos limites; hotel depois de três casas, na compra, na venda e no estoque |
@@ -115,6 +116,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
+- `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
 - `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, som só depois de ligado, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando; o peso da primeira visita

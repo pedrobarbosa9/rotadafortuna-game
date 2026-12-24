@@ -2,7 +2,7 @@ import type { GameAction, GameState, PlayerId, PropertyId } from '@rota/shared';
 import { getPropertyActions, getTurnActions } from '../availableActions';
 import { nextBotMove, raiseFunds, tradeSide as side, type BotMove } from '../bot';
 import type { Rng } from '../core/rng';
-import { activeOpponents, getPlayer, isActive, propertiesOf } from '../core/selectors';
+import { activeOpponents, activePlayers, getPlayer, isActive, propertiesOf } from '../core/selectors';
 import { getTitle } from '../data/titles';
 import { contenders, minimumBid } from '../rules/auction';
 import { actingPlayerId } from '../rules/permissions';
@@ -38,6 +38,8 @@ export function chooseRandomMove(state: GameState, rng: Rng): BotMove {
       ? { playerId: trade.toId, action: { type: 'ACCEPT_TRADE', tradeId: trade.id, acknowledgeMortgages: true } }
       : { playerId: trade.fromId, action: { type: 'CANCEL_TRADE', tradeId: trade.id } };
   }
+  const vote = voteOrPropose(state, rng);
+  if (vote) return vote;
   if (state.phase === 'AUCTION') return bidOrPass(state, rng);
 
   const proposal = rng.int(6) === 0 ? randomTrade(state, rng) : null;
@@ -68,6 +70,19 @@ export function chooseRandomMove(state: GameState, rng: Rng): BotMove {
   // Um devedor pode só ter como saída liquidar um grupo, quando falta casa no estoque.
   if (options.length === 0) options.push(raiseFunds(state, playerId) ?? { type: 'DECLARE_BANKRUPTCY' });
   return { playerId, action: pick(options) };
+}
+
+/** Raro de propósito: uma mesa que encerrasse cedo deixaria de exercitar o resto. */
+function voteOrPropose(state: GameState, rng: Rng): BotMove | null {
+  const { ending } = state;
+  if (!ending) {
+    if (rng.int(700) > 0) return null;
+    const { id } = activePlayers(state)[rng.int(activePlayers(state).length)]!;
+    return getTurnActions(state, id).proposeEnd.allowed ? { playerId: id, action: { type: 'PROPOSE_END' } } : null;
+  }
+  if (rng.int(4) > 0) return null;
+  const waiting = activePlayers(state).filter(({ id }) => !ending.votes.includes(id));
+  return { playerId: waiting[rng.int(waiting.length)]!.id, action: { type: 'ANSWER_END', proposalId: ending.id, agrees: rng.int(3) === 0 } };
 }
 
 function randomTrade(state: GameState, rng: Rng): BotMove | null {

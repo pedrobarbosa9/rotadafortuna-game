@@ -7,6 +7,7 @@ import { GROUPS } from '../data/titles';
 import { removeBidder } from './auction';
 import { demolishGroup } from './building';
 import { checkBankruptcy } from './debt';
+import { removeVoter } from './ending';
 
 /**
  * Retira um jogador da partida. As construções voltam ao banco pelo valor de venda e o que
@@ -59,6 +60,7 @@ function eliminate(draft: Draft, playerId: PlayerId, status: 'BANKRUPT' | 'ABAND
     state.extraRoll = false;
   }
   removeBidder(draft, playerId);
+  removeVoter(draft, playerId);
 }
 
 export function declareBankruptcy(draft: Draft, playerId: PlayerId): void {

@@ -123,6 +123,8 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 117 | "Sua vez chega em 3 turnos" conta turnos, e não tempo | Uma dupla repete a vez de alguém sem mudar a ordem, e ninguém sabe quanto o outro vai pensar. Prometer minutos seria inventar |
 | 118 | O código e o estilo da página são comprimidos no build, e o servidor só escolhe a versão que o navegador entende | Eram 690 KB na primeira visita, e são uns 180 KB. Comprimir a cada pedido gastaria o processador do jogo, e pediria uma dependência. A página em si é pequena e continua sem compressão |
 | 119 | "Animações rápidas" acelera dados e peões, e não as cartas, e só na tela de quem ligou | Cada tela encena a jogada por conta própria: a de um não apressa a dos outros. Uma carta precisa do tempo de ser lida, e já pode ser dispensada com um toque |
+| 120 | Encerrar por acordo é uma regra da partida, com proposta e respostas gravadas, e não um botão do anfitrião | Na mesa sem relógio, que é a padrão, só acabava quando todos falissem ou saíssem: uma partida de teste passou de 700 turnos em um impasse. O anfitrião não pode decidir sozinho quem ganhou. Como regra, vale também para o replay, para os bots e depois de um reinício |
+| 121 | A resposta à proposta diz a qual ela se refere | Um "Concordar" enviado antes de uma queda chegaria depois, e poderia encerrar a partida em uma proposta seguinte |
 
 ## Vulnerabilidades de dependências
 

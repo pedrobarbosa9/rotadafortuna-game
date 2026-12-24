@@ -57,7 +57,7 @@ Começar ajuda pouco, e quase nada a partir de quatro. Os 57% a 43% que esta pá
 
 Limites:
 
-- As partidas que não terminam em 3.000 turnos são impasses em que ninguém completa grupos: os bots negociam mal. Pessoas tendem a destravar isso conversando, e a opção com tempo existe para quem quer garantia de fim.
+- As partidas que não terminam em 3.000 turnos são impasses em que ninguém completa grupos: os bots negociam mal. Pessoas tendem a destravar isso conversando, e a opção com tempo existe para quem quer garantia de fim. Sem ela, a mesa ainda pode encerrar por acordo.
 - Os bots são razoáveis, não bons. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
 
 ## Presets

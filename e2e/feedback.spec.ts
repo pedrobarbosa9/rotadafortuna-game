@@ -74,7 +74,7 @@ test('desistir da contraproposta mantém a original; enviá-la substitui', async
   await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
   await expect(card).toBeHidden();
   await expect(a.page.getByText(`${b.name} quer negociar`)).toBeVisible();
-  await a.button('Aceitar').click();
+  await a.confirm('Aceitar');
   for (const player of [a, b]) {
     await player.expectCash(a.name, '1.650.000');
     await player.expectCash(b.name, '1.350.000');

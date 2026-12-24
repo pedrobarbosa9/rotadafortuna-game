@@ -23,7 +23,7 @@ test('um título que muda de mãos durante a montagem da proposta é apontado, e
   await builder(bia).getByRole('checkbox', { name: /Barra/ }).check();
   await builder(bia).getByRole('spinbutton').last().fill('100');
   await builder(bia).getByRole('button', { name: 'Enviar proposta' }).click();
-  await caio.button('Aceitar').click();
+  await caio.confirm('Aceitar');
 
   // Tirar sozinho mudaria o negócio: os 300 mil passariam a valer só pelo Lago Sul.
   const gone = builder(ana).getByRole('checkbox', { name: new RegExp(`Barra.*Não está mais com ${bia.name}`) });
@@ -52,4 +52,34 @@ test('um título marcado cujo grupo ganhou construções ainda pode ser desmarca
   await expect(chosen).toBeEnabled();
   await chosen.uncheck();
   await expect(chosen).toBeDisabled();
+});
+
+test('um clique duplo em "Aceitar" não fecha negócio nenhum, nem o da proposta que sobe para o lugar', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia', 'Caio']);
+  const [ana, bia, caio] = [table.seats[0]!, table.seats[1]!, table.seats[2]!];
+  await table.arrange({ properties: { barra: { owner: ana.name }, urca: { owner: ana.name } } });
+  const offer = async (player: Player, title: RegExp, thousands: string): Promise<void> => {
+    await player.page.getByRole('button', { name: 'Negociar' }).first().click();
+    await builder(player).getByRole('button', { name: ana.name, exact: true }).click();
+    await builder(player).getByRole('spinbutton').first().fill(thousands);
+    await builder(player).getByRole('checkbox', { name: title }).check();
+    await builder(player).getByRole('button', { name: 'Enviar proposta' }).click();
+  };
+  await offer(bia, /Barra/, '200');
+  await expect(ana.page.getByText(`${bia.name} quer negociar`)).toBeVisible();
+  await offer(caio, /Urca/, '10');
+  await expect(ana.page.getByText(`${caio.name} quer negociar`)).toBeVisible();
+
+  const accept = ana.page.getByRole('button', { name: 'Aceitar' });
+  await accept.first().dblclick();
+  await expect(ana.button('Confirmar?')).toBeVisible();
+  await ana.expectCash(ana.name, '1.500.000');
+  await ana.page.waitForTimeout(400);
+  // Quem confirma e clica de novo no mesmo lugar só arma a proposta seguinte.
+  await ana.button('Confirmar?').dblclick();
+  await ana.expectCash(ana.name, '1.700.000');
+  await expect(ana.page.getByText(`${caio.name} quer negociar`)).toBeVisible();
+  await ana.page.waitForTimeout(500);
+  await ana.expectCash(ana.name, '1.700.000');
+  await expect(ana.space('urca')).toHaveAccessibleName(new RegExp(`pertence a ${ana.name}|sua`));
 });

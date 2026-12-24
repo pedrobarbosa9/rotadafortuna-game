@@ -130,7 +130,7 @@ test('negociar com o teclado cobrindo a janela', async ({ browser }) => {
   // O aviso fica à frente da janela que ainda está na tela do outro lado, e some sozinho.
   await expect(a.page.getByRole('status').getByText(/Proposta enviada/)).toBeVisible();
   await tap(b, 'Ver proposta recebida');
-  await tap(b, 'Aceitar');
+  await b.confirm('Aceitar');
   await expect(b.page.getByRole('dialog')).toHaveCount(0);
   for (const player of [a, b]) await player.expectCash(a.name, '1.380.000');
 });

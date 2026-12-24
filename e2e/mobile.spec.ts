@@ -96,7 +96,7 @@ test('negociar pelo celular sem abrir o teclado', async ({ browser }) => {
   await expect(dialog).toBeHidden();
 
   await tap(b, 'Ver proposta recebida');
-  await tap(b, 'Aceitar');
+  await b.confirm('Aceitar');
   // Respondida a última, a janela se fecha sozinha.
   await expect(b.page.getByRole('dialog')).toHaveCount(0);
   for (const player of [a, b]) await player.expectCash(a.name, '1.650.000');

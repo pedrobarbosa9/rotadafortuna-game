@@ -43,6 +43,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Quantos turnos faltam para a sua vez, o aluguel de hoje em cada título e o gráfico do patrimônio, no fim e no replay.
 - No celular, a tela não se apaga durante a partida, e ele vibra quando a mesa espera por você. Em qualquer aparelho, animações rápidas para quem quiser. Os três em Preferências. Os bots ganham um ritmo mais rápido, que encurta a espera pela metade.
 - Uma segunda tela aberta não toma mais o lugar da primeira sozinha, e o jogo abre mesmo com os cookies bloqueados.
+- Aceitar uma troca pede um segundo clique, como hipotecar e vender.
 
 ## 0.1.0: 19 a 24/12/2026
 

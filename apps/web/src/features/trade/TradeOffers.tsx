@@ -3,6 +3,7 @@ import { formatMoney, type GameAction, type Trade } from '@rota/shared';
 import { Handshake } from 'lucide-react';
 import { useState } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
+import { ConfirmTap } from '../../components/ConfirmTap';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
@@ -86,14 +87,14 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
         </label>
       )}
       <div className="mt-3 flex flex-wrap gap-2 toque:gap-3">
-        <button
-          type="button"
+        {/* Uma troca não tem volta, e a proposta seguinte sobe para o lugar desta: o clique duplo aceitaria as duas. */}
+        <ConfirmTap
           className="botao botao-esmeralda botao-compacto"
           disabled={locked || inAuction || (needsAck && !aware)}
-          onClick={() => answer({ type: 'ACCEPT_TRADE', tradeId: trade.id, acknowledgeMortgages: aware })}
+          onConfirm={() => answer({ type: 'ACCEPT_TRADE', tradeId: trade.id, acknowledgeMortgages: aware })}
         >
           Aceitar
-        </button>
+        </ConfirmTap>
         <button
           type="button"
           className="botao botao-papel botao-compacto"

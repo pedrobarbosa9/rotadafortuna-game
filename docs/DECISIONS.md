@@ -126,6 +126,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 120 | Encerrar por acordo é uma regra da partida, com proposta e respostas gravadas, e não um botão do anfitrião | Na mesa sem relógio, que é a padrão, só acabava quando todos falissem ou saíssem: uma partida de teste passou de 700 turnos em um impasse. O anfitrião não pode decidir sozinho quem ganhou. Como regra, vale também para o replay, para os bots e depois de um reinício |
 | 121 | A resposta à proposta diz a qual ela se refere | Um "Concordar" enviado antes de uma queda chegaria depois, e poderia encerrar a partida em uma proposta seguinte |
 | 122 | No ritmo mais rápido dos bots, 0,5 segundo, o servidor conta dados e peões pela metade, e todas as telas da mesa os mostram assim | Só encurtar a espera não bastava: o que mais demora é a cena que o bot espera acabar. Uma volta de três bots cai de uns 19 para uns 8 segundos. Se só o servidor andasse mais rápido, a fila de animações pularia jogadas. As cartas mantêm o tempo de leitura |
+| 123 | Aceitar uma troca pede um segundo clique. Recusar, não | Uma troca não tem volta. A proposta surge no alto da coluna e empurra o que estava ali, e com duas abertas a segunda toma o lugar da primeira: um clique duplo aceitava as duas |
 
 ## Vulnerabilidades de dependências
 

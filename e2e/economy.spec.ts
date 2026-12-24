@@ -94,7 +94,7 @@ test('negocia título por dinheiro fora da vez', async ({ browser }) => {
   await dialog.getByLabel(/Sei que vou receber título hipotecado/).check();
   await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
 
-  await first.button('Aceitar').click();
+  await first.confirm('Aceitar');
   for (const viewer of [first, second]) {
     await viewer.expectCash(first.name, '1.700.000');
     await viewer.expectCash(second.name, '1.282.000');

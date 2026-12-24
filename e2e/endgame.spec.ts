@@ -37,7 +37,7 @@ test('"O que marcou a partida" é igual para quem viu tudo e para quem atualizou
   await trade.getByRole('group', { name: 'Você entrega' }).getByRole('spinbutton').fill('100');
   await trade.getByRole('checkbox', { name: /Barra/ }).check();
   await trade.getByRole('button', { name: 'Enviar proposta' }).click();
-  await b.button('Aceitar').click();
+  await b.confirm('Aceitar');
   await expect(trade).toBeHidden();
   const { eventSeq: early } = (await official(table.code)).state;
 

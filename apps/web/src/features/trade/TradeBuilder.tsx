@@ -28,15 +28,15 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const [toId, setToId] = useState(draft.toId ?? opponents[0]?.id ?? '');
   const [offer, setOffer] = useState(draft.offer ?? EMPTY_SIDE);
   const [request, setRequest] = useState(draft.request ?? EMPTY_SIDE);
-  const [aware, setAware] = useState(false);
+  /** Os títulos hipotecados que a pessoa viu ao declarar ciência. */
+  const [acknowledged, setAcknowledged] = useState<string | null>(null);
   /** Em tela estreita, um lado por vez. Quem chega querendo um título começa pelo que vai oferecer. */
   const [visibleSide, setVisibleSide] = useState<'offer' | 'request'>('offer');
   const { pending, run } = useAsync();
-  // A ciência vale para o que a pessoa viu: mudou o que ela recebe, precisa confirmar de novo.
-  const changeRequest = (side: TradeSide): void => {
-    setRequest(side);
-    setAware(false);
-  };
+  // A ciência vale para o que a pessoa viu: mudou o que ela recebe hipotecado, por escolha dela ou por uma jogada do
+  // dono, precisa confirmar de novo.
+  const mortgaged = request.propertyIds.filter((id) => game.properties[id]!.mortgaged).sort().join();
+  const aware = acknowledged === mortgaged;
 
   const recipient = game.players[toId];
   const { propose } = getTurnActions(game, myId);
@@ -90,7 +90,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
                 aria-pressed={player.id === toId}
                 onClick={() => {
                   setToId(player.id);
-                  changeRequest(EMPTY_SIDE);
+                  setRequest(EMPTY_SIDE);
                 }}
                 className={`flex items-center gap-2 rounded-lg border-2 py-1 pr-3 pl-1.5 font-bold toque:min-h-12 ${
                   player.id === toId ? 'border-tinta bg-ouro' : 'border-papel-sombra hover:border-tinta'
@@ -132,7 +132,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
               ownerId={toId}
               heading={`${recipient.name} entrega`}
               side={request}
-              onChange={changeRequest}
+              onChange={setRequest}
             />
           </div>
         </div>
@@ -159,7 +159,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
                 type="checkbox"
                 className="mt-0.5 size-4 accent-cobalto toque:size-5"
                 checked={aware}
-                onChange={(event) => setAware(event.target.checked)}
+                onChange={(event) => setAcknowledged(event.target.checked ? mortgaged : null)}
               />
               <span>
                 Sei que vou receber título hipotecado: pago {formatMoney(fee)} de taxa de cartório agora e só cobro aluguel

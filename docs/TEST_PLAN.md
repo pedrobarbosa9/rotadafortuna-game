@@ -61,7 +61,7 @@ Sockets reais e um banco temporário por teste.
 - `restore`: backup e restauração com o programa de verdade, sobre `-wal` e `-shm` mais novos deixados por um processo morto à força; desfazer a restauração; jogo ligado, cópia inválida e banco danificado
 - `lint`: a regra que proíbe escrita no banco fora de transação continua acusando
 - `fullGame`: partidas completas pela rede, com todos os clientes e o banco idênticos no final
-- `races`: disputas por vaga, apelido, título e dinheiro; quedas em cada instante de uma entrada. Roda com o banco local e com um banco lento
+- `races`: uma conexão que pede dois lugares de uma vez; disputas por vaga, apelido, título e dinheiro; quedas em cada instante de uma entrada. Roda com o banco local e com um banco lento
 - `recovery`: relógios e anfitrião que se acertam sozinhos depois que o banco volta, gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
 - `attack`: um participante falando direto com o socket, com dados adulterados, fora da vez e da fase
 - `fuzz`: cada campo de cada mensagem trocado por lixo (tipo errado, texto gigante, `NaN`, infinito, negativo, fração, `null`, campo a mais), misturas sorteadas, eventos inexistentes ou sem resposta e pacotes crus. O servidor recusa com uma frase, não conta nada de dentro, e a mesma conexão segue jogando
@@ -94,6 +94,7 @@ Sockets reais e um banco temporário por teste.
 - `help`: a ajuda de cada painel com os valores da mesa, em qualquer conjunto de regras; cada dica uma vez só
 - `lesson`: a lição do começo ao fim, com tudo o que não é o próximo passo recusado, e a mesa sempre igual
 - `replay`: ir, voltar e pular por jogada e por turno; arquivo adulterado, de outra versão ou que não é replay
+- `savedSessions`: os lugares guardados no navegador, em ordem, e quando somem; tudo com o armazenamento recusado
 - `sound`: o que soa, para quem, e uma vez só
 - `tabTitle`: a quem o título da aba chama, na vez, em dívida fora da vez, no leilão e com proposta
 
@@ -118,6 +119,9 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `lesson`: "Aprender jogando" do começo ao fim, no computador e no celular
 - `help`: a dica que aparece uma vez por navegador, sem janela, sem tomar o foco e sem impedir a jogada; desligar e pedir de volta; o "?" de cada painel pelo teclado, com o foco devolvido
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, título da aba, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
+- `resilience`: a tela deixada para trás que não toma o lugar de volta, armazenamento bloqueado e cheio, acontecimento que a página não sabe encenar, volta à mesa pela tela inicial
+- `trade`: título que muda de mãos, ou cujo grupo ganha construções, enquanto a proposta é montada
+- `handheld`: tela acesa e vibração, com o aparelho imitado: quando pede, quando solta e quando não faz nada
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `visual` (separado): a aparência da mesa comparada com imagens guardadas (veja [Aparência](#aparência))
 - `full-match` (separado): do lobby à vitória

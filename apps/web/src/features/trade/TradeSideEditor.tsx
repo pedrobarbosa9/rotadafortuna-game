@@ -21,10 +21,16 @@ const toggle = (list: string[], id: string): string[] =>
 /** Um lado da mesa de negociação: dinheiro, títulos e cartas de um jogador. */
 export function TradeSideEditor({ game, ownerId, heading, side, onChange }: TradeSideEditorProps) {
   const owner = game.players[ownerId]!;
+  // O que foi marcado e mudou de mãos nesse meio tempo continua à vista: tirá-lo sozinho mudaria o negócio sem a pessoa
+  // perceber, e escondê-lo deixaria a proposta recusada sem ter o que desmarcar.
+  const goneIds = side.propertyIds.filter((id) => game.properties[id]!.ownerId !== ownerId);
+  const goneCards = side.cardIds.filter((id) => !owner.heldCards.includes(id));
   // O que não pode ser negociado agora vai para o fim da lista.
-  const ids = propertiesOf(game, ownerId).sort(
-    (a, b) => Number(isBlockedByBuildings(game, a)) - Number(isBlockedByBuildings(game, b)),
-  );
+  const ids = [
+    ...goneIds,
+    ...propertiesOf(game, ownerId).sort((a, b) => Number(isBlockedByBuildings(game, a)) - Number(isBlockedByBuildings(game, b))),
+  ];
+  const cards = [...goneCards, ...owner.heldCards];
   const inputId = `dinheiro-${ownerId}`;
   return (
     <fieldset className="min-w-0">
@@ -74,20 +80,23 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
       <ul className="rolagem mt-3 space-y-1 sm:max-h-60 sm:overflow-y-auto sm:pr-1">
         {ids.map((id) => {
           const title = getTitle(id);
-          const blocked = isBlockedByBuildings(game, id);
+          const isGone = goneIds.includes(id);
+          const blocked = !isGone && isBlockedByBuildings(game, id);
+          const isChosen = side.propertyIds.includes(id);
           const { mortgaged } = game.properties[id]!;
           return (
             <li key={id}>
               <label
                 className={`flex min-h-10 items-center gap-2.5 rounded-md border-2 px-2 leading-tight toque:min-h-12 font-semibold ${
-                  side.propertyIds.includes(id) ? 'border-tinta bg-ouro/35' : 'border-papel-sombra'
-                } ${blocked ? 'opacity-55' : 'cursor-pointer'}`}
+                  isChosen ? 'border-tinta bg-ouro/35' : 'border-papel-sombra'
+                } ${blocked && !isChosen ? 'opacity-55' : 'cursor-pointer'}`}
               >
                 <input
                   type="checkbox"
                   className="size-4 accent-cobalto toque:size-5"
-                  checked={side.propertyIds.includes(id)}
-                  disabled={blocked}
+                  checked={isChosen}
+                  // Marcado antes de as construções aparecerem, ainda precisa poder ser desmarcado.
+                  disabled={blocked && !isChosen}
                   onChange={() => onChange({ ...side, propertyIds: toggle(side.propertyIds, id) })}
                 />
                 {title.kind === 'LAND' && (
@@ -97,7 +106,8 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
                 )}
                 <span className="flex-1">
                   {title.name}
-                  {mortgaged && <span className="block text-xs text-coral">Hipotecado</span>}
+                  {isGone && <span className="block text-xs text-coral">Não está mais com {owner.name}</span>}
+                  {mortgaged && !isGone && <span className="block text-xs text-coral">Hipotecado</span>}
                   {blocked && <span className="block text-xs">Grupo com construções</span>}
                 </span>
                 <span className="dinheiro text-sm text-tinta-media">{formatMoney(title.price)}</span>
@@ -105,7 +115,7 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
             </li>
           );
         })}
-        {owner.heldCards.map((id) => (
+        {cards.map((id) => (
           <li key={id}>
             <label
               className={`flex min-h-10 cursor-pointer items-center toque:min-h-12 gap-2.5 rounded-md border-2 px-2 font-semibold ${
@@ -119,11 +129,14 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
                 onChange={() => onChange({ ...side, cardIds: toggle(side.cardIds, id) })}
               />
               <KeyRound className="size-4" aria-hidden="true" />
-              Carta {getCard(id).name}
+              <span>
+                Carta {getCard(id).name}
+                {goneCards.includes(id) && <span className="block text-xs text-coral">Não está mais com {owner.name}</span>}
+              </span>
             </label>
           </li>
         ))}
-        {ids.length + owner.heldCards.length === 0 && (
+        {ids.length + cards.length === 0 && (
           <li className="text-sm text-tinta-media">Sem títulos nem cartas. Só dinheiro.</li>
         )}
       </ul>

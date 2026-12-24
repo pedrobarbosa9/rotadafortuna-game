@@ -3,6 +3,7 @@ import { announcementFor } from '../features/history/announcement';
 import { reportCrash } from './crashReport';
 import { playSound, soundAfter, soundOf } from './sound';
 import { EMPTY_SCENE, announce, getState, setScene, setState } from './store';
+import { vibrateFor } from './vibration';
 
 const TIMING = {
   diceRoll: 900,
@@ -130,7 +131,11 @@ async function playQueue(own: number): Promise<void> {
 function commit({ state, highlights }: GameUpdate, more: boolean): void {
   const { scene, game, local, session } = getState();
   // Com mais jogadas na fila, só a última diz o que a pessoa precisa fazer agora. No replay, ninguém precisa de nada.
-  if (!more && !local && session) playSound(soundAfter(game, state, session.playerId));
+  if (!more && !local && session) {
+    const sound = soundAfter(game, state, session.playerId);
+    playSound(sound);
+    vibrateFor(sound);
+  }
   setState({
     game: state,
     highlights,

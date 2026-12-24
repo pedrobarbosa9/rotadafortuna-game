@@ -59,10 +59,12 @@ for (const [name, block] of [
     await bia!.getByLabel('Recebeu um convite?').fill(code);
     await bia!.getByRole('button', { name: 'Entrar em partida' }).click();
     await bia!.getByRole('button', { name: 'Estou pronto' }).click();
+    // Antes de a confirmação chegar, iniciar pediria um segundo clique.
+    await expect(ana!.getByText('Todo mundo pronto.')).toBeVisible();
     await ana!.getByRole('button', { name: 'Iniciar partida' }).click();
     for (const page of [ana!, bia!]) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
-    const canRoll = await Promise.all([ana!, bia!].map((page) => page.getByRole('button', { name: 'Lançar dados' }).count()));
-    expect(canRoll.sort()).toEqual([0, 1]);
+    const canRoll = (): Promise<number[]> => Promise.all([ana!, bia!].map((page) => page.getByRole('button', { name: 'Lançar dados' }).count()));
+    await expect.poll(async () => (await canRoll()).sort()).toEqual([0, 1]);
     expect(failures).toEqual([]);
   });
 }

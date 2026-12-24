@@ -179,7 +179,7 @@ Apagar uma sala leva tudo o que está ligado a ela. O código e os apelidos só 
 
 **Quem é esperado.** `GameService` anota em `room.waiting` quem precisa agir e desde quando, e soma a espera em `member.waitedMs` até a pessoa agir. Fica na memória, como a presença: não é regra do jogo, e um reinício só recomeça a conta.
 
-**Limpeza.** A cada dez minutos saem as salas paradas há mais de `ROOM_RETENTION_DAYS` e, bem antes, os lobbies em que nenhuma partida começou, depois de 24 horas. Uma sala com gente dentro nunca é apagada. O que sai do banco some também do disco: o `secure_delete` sobrescreve as páginas, e `eraseTraces` esvazia o `-wal`, que ainda teria a versão anterior delas. Um backup tirado antes disso já sai sem os dados apagados. Uma migração que recrie uma tabela não passa por isso: rode `VACUUM` depois dela.
+**Limpeza.** A cada dez minutos saem as salas paradas há mais de `ROOM_RETENTION_DAYS` e, bem antes, os lobbies em que nenhuma partida começou, depois de 24 horas. Uma sala com gente dentro nunca é apagada, e uma vazia que ainda esteja na memória sai dela junto (`RoomStore.expireRooms`). O que sai do banco some também do disco: o `secure_delete` sobrescreve as páginas, e `eraseTraces` esvazia o `-wal`, que ainda teria a versão anterior delas. Um backup tirado antes disso já sai sem os dados apagados. Uma migração que recrie uma tabela não passa por isso: rode `VACUUM` depois dela.
 
 **Desligamento.** A ordem em `Gateway.close` importa: responder o que está na fila, enviar o que falta, fechar as conexões, gravar as ausências e só então descartar as salas. Quem não responde ao pedido de fechar, como um celular de tela bloqueada, tem 1 segundo e depois é cortado. O `close()` do Socket.IO sozinho jogaria fora as últimas respostas. O descarte entra na fila de cada sala como última tarefa, para nenhum prazo voltar a ser agendado.
 
@@ -224,7 +224,8 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 | `services/client.ts` | Socket, sessão e envio de ações |
 | `services/store.ts` | Estado da página |
 | `services/presenter.ts` | Fila que encena os eventos e alcança o estado oficial |
-| `services/preferences.ts`, `sound.ts`, `notices.ts` | O que vale só neste aparelho: som, padrões realçados e avisos |
+| `services/preferences.ts`, `sound.ts`, `vibration.ts`, `keepAwake.ts`, `notices.ts` | O que vale só neste aparelho: som, padrões realçados, vibração, tela acesa e avisos |
+| `services/storage.ts` | O armazenamento do navegador, que pode estar bloqueado ou cheio. Ninguém usa `localStorage` direto |
 | `worker/` | O service worker e a parte do build que gera a lista de arquivos e o manifesto |
 | `features/` | Tabuleiro, palco, títulos, negociação, histórico... |
 | `pages/` | Início, entrada, lobby e mesa |
@@ -234,6 +235,10 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 **Partida sem servidor.** O replay e "Aprender jogando" usam a mesma mesa com `store.local` preenchido. As ações vão para o mecanismo que já está na página, e não para o socket. A sala em que a pessoa estava continua guardada e volta ao fechar.
 
 **Abrir sem rede.** O service worker guarda a página e os arquivos do build. Se o servidor não responde em 4 segundos, ele entrega a guardada, que mostra "Sem conexão com o servidor" e tenta voltar. Nada do jogo é guardado. Em `npm run dev` ele não é registrado. Cada build muda o nome do depósito, e o anterior é apagado quando o novo assume.
+
+**Um acontecimento que não dá para encenar** (de um servidor mais novo que a página, ou por um defeito) não para a fila: a página avisa o servidor, desiste da animação e mostra o estado oficial.
+
+**Tela acesa.** No celular, `keepAwake.ts` pede ao sistema para não apagar a tela enquanto a partida corre, porque com ela apagada a conexão é cortada. Solta no fim, na eliminação, com a página fora da frente e depois de dez minutos sem nada acontecer. Só existe em `https` e em `localhost`: pela rede local, em `http`, o navegador não oferece.
 
 **Leilão tem pressa.** Se um leilão já corre no servidor, o `presenter` abandona a animação em curso: ninguém perde tempo de lance lendo a carta de outra pessoa.
 

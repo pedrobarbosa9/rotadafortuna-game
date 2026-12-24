@@ -19,7 +19,11 @@ const REMOVALS: Record<RemovalReason, string> = {
   CLOSED: 'Todos saíram, e a sala acabou.',
 };
 
-type Lookup = { status: 'loading' } | { status: 'found'; preview: RoomPreview } | { status: 'error'; message: string };
+type Lookup =
+  | { status: 'loading' }
+  | { status: 'found'; preview: RoomPreview }
+  /** `isFinal`: o servidor respondeu que a sala não existe, e insistir não muda nada. */
+  | { status: 'error'; message: string; isFinal: boolean };
 
 /** Quem chega pelo link vê a mesa antes de entrar: quem está, que regras valem, se há vaga. */
 export function JoinPage({ code }: { code: string }) {
@@ -38,7 +42,8 @@ export function JoinPage({ code }: { code: string }) {
       .then((preview) => active && setLookup({ status: 'found', preview }))
       .catch((error: unknown) => {
         const message = error instanceof RequestError ? error.message : 'Não foi possível abrir a sala.';
-        if (active) setLookup({ status: 'error', message });
+        const isFinal = error instanceof RequestError && (error.code === 'ROOM_NOT_FOUND' || error.code === 'INVALID_PAYLOAD');
+        if (active) setLookup({ status: 'error', message, isFinal });
       });
     return () => {
       active = false;
@@ -50,10 +55,26 @@ export function JoinPage({ code }: { code: string }) {
     return (
       <CardPage>
         <h1 className="text-2xl font-extrabold">Sala {code}</h1>
-        <p className="mt-2 leading-snug">{lookup.message}</p>
-        <button type="button" className="botao botao-ouro mt-4" onClick={() => navigate('/')}>
-          Ir para o início
-        </button>
+        <p className="mt-2 leading-snug" role="alert">
+          {lookup.message}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          {!lookup.isFinal && (
+            <button
+              type="button"
+              className="botao botao-ouro"
+              onClick={() => {
+                setLookup({ status: 'loading' });
+                setAttempt((count) => count + 1);
+              }}
+            >
+              Tentar de novo
+            </button>
+          )}
+          <button type="button" className={`botao ${lookup.isFinal ? 'botao-ouro' : 'botao-papel'}`} onClick={() => navigate('/')}>
+            Ir para o início
+          </button>
+        </div>
       </CardPage>
     );
   }

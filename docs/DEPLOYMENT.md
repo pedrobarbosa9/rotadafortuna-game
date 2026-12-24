@@ -22,7 +22,7 @@ Um único servidor Node com **disco persistente**, SQLite e um proxy com HTTPS n
 | Tratamento de erros | O jogador recebe mensagem pronta; o detalhe fica no log | Nada |
 | Segurança das salas | Código de 6 caracteres (729 milhões de combinações) com limite de tentativas por IP; token de 256 bits guardado só como hash; 60 conexões simultâneas por IP | Nada. Contra inundação de verdade, o proxy ainda é a primeira barreira |
 | Métricas | `GET /metrics`, no formato do Prometheus ([abaixo](#métricas)) | Apontar um coletor, se quiser gráficos |
-| Cabeçalhos de segurança | O jogo manda a política de conteúdo, `nosniff`, `no-referrer`, a recusa de câmera, microfone e localização, e `noindex` nos convites antigos. `robots.txt` também é dele | HSTS e `X-Frame-Options` ficam com o proxy (o kit de `deploy/` já os tem) |
+| Cabeçalhos de segurança | O jogo manda a política de conteúdo (só conversa com o próprio endereço, e nenhum formulário tem destino), o isolamento de outras origens, `nosniff`, `no-referrer`, a recusa de câmera, microfone e localização, e `noindex` nos convites antigos. `robots.txt` também é dele | HSTS e `X-Frame-Options` ficam com o proxy (o kit de `deploy/` já os tem) |
 | Verificação de saúde | `GET /api/health` pede ao banco a vez de gravar, sem alterar nada: 200 se responder, 503 se falhar ou demorar mais de 2 segundos | Apontar o monitor para ela |
 | Várias instâncias | **Não suportado** | Ver abaixo |
 

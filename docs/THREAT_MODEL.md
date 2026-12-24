@@ -29,6 +29,7 @@ As letras são do STRIDE: **S** se passar por outro, **T** adulterar, **R** nega
 | R | "Não fui eu" | Cada ação executada fica gravada com quem a pediu, e o histórico é da mesa inteira |
 | I | Pedir o replay no meio da partida, que diria os sorteios | Só depois do fim |
 | I | Receber a ordem dos baralhos ou o token alheio | `toPublicState` e `RoomView`. Todo teste de servidor confere cada aviso contra um esquema que recusa campo a mais |
+| D | Uma conexão ocupando vários lugares, para prender salas na memória | Ela ocupa só o último que pediu. O anterior é solto na hora |
 | D | Mensagem enorme, enxurrada, conexão muda, conexão que não lê o que recebe | 16 KB por mensagem, frequência por conexão, 60 conexões por endereço, contagem antes do jogo, e quem acumula 64 mensagens sem receber é desconectado |
 | E | Usar um comando do anfitrião | `NOT_HOST`, conferido na fila da sala |
 
@@ -37,6 +38,7 @@ As letras são do STRIDE: **S** se passar por outro, **T** adulterar, **R** nega
 | | Ameaça | Defesa |
 | --- | --- | --- |
 | T | Injetar código na página | Política de conteúdo sem código embutido nem de fora; o React escapa todo texto; apelidos sem caractere de controle |
+| I | Código injetado mandar o token para fora | A página só pode se conectar ao endereço que a entregou (`connect-src` com o próprio host, e não `ws:` inteiro), e formulários não têm destino |
 | T | Abrir o jogo dentro de outro site para roubar cliques | `frame-ancestors 'none'` |
 | I | Erro que mostra a pilha | `plainErrors`: o detalhe fica no log |
 | I | Ler `/metrics` de fora | Sem token, só esta máquina, e nunca através de um proxy ou túnel. Com `METRICS_TOKEN`, ele é exigido de todos. Quem não pode vê o 404 de um endereço que não existe |

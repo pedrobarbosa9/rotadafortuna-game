@@ -1,15 +1,17 @@
 import { useEffect, useId, useState } from 'react';
 import { Modal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
+import { canKeepAwake } from '../../services/keepAwake';
 import { noticesProblem, turnNoticesOff, turnNoticesOn } from '../../services/notices';
 import { setPreferences, usePreferences } from '../../services/preferences';
 import { playSound, wakeSound } from '../../services/sound';
 import { useClient } from '../../services/store';
+import { canVibrate, vibrateFor } from '../../services/vibration';
 import { HintSettings } from '../help/HintSettings';
 
 /** O que muda só neste aparelho. */
 export function PreferencesModal({ onClose }: { onClose: () => void }) {
-  const { sound, boldPatterns } = usePreferences();
+  const { sound, boldPatterns, keepAwake, vibration } = usePreferences();
   const hasSeat = useClient((state) => state.session !== null);
   return (
     <Modal title="Preferências" onClose={onClose} width="28rem">
@@ -33,6 +35,25 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
             isOn={boldPatterns}
             onChange={(isOn) => setPreferences({ boldPatterns: isOn })}
           />
+          {canVibrate() && (
+            <Toggle
+              label="Vibrar"
+              text="Na sua vez, em um leilão e em uma dívida."
+              isOn={vibration}
+              onChange={(isOn) => {
+                setPreferences({ vibration: isOn });
+                vibrateFor('vez');
+              }}
+            />
+          )}
+          {canKeepAwake() && (
+            <Toggle
+              label="Manter a tela acesa"
+              text="Durante a partida. Com a tela apagada, o celular corta a conexão com a mesa."
+              isOn={keepAwake}
+              onChange={(isOn) => setPreferences({ keepAwake: isOn })}
+            />
+          )}
           {hasSeat && <NoticesToggle />}
         </div>
         <HintSettings />

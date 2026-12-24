@@ -7,6 +7,7 @@ import { App } from './App';
 import { CrashScreen } from './components/CrashScreen';
 import { adoptOldLink } from './hooks/useRoute';
 import { watchCrashes } from './services/crashReport';
+import { watchKeepAwake } from './services/keepAwake';
 import { watchKeyboard } from './services/keyboard';
 import { registerWorker, watchNotices } from './services/notices';
 import { applyPatterns } from './services/preferences';
@@ -18,6 +19,7 @@ watchKeyboard();
 applyPatterns();
 watchSound();
 watchNotices();
+watchKeepAwake();
 registerWorker();
 
 createRoot(document.getElementById('root')!).render(

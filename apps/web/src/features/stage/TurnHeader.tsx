@@ -68,13 +68,13 @@ const IMPORTANT: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
 export function RecentSummary({ count }: { count: number }) {
   const game = useGame();
   const history = useClient((state) => state.history);
-  const lines = history
-    .filter((event) => IMPORTANT.has(event.type))
-    .flatMap((event) => {
-      const line = describeEvent(event, game);
-      return line ? [{ seq: event.seq, text: line.text }] : [];
-    })
-    .slice(-count);
+  // Do fim para o começo: o histórico tem centenas de linhas, e a cada acontecimento só as últimas interessam.
+  const lines: { seq: number; text: string }[] = [];
+  for (let i = history.length - 1; i >= 0 && lines.length < count; i--) {
+    const event = history[i]!;
+    const line = IMPORTANT.has(event.type) ? describeEvent(event, game) : null;
+    if (line) lines.unshift({ seq: event.seq, text: line.text });
+  }
   return (
     <ul className="so-com-espaco space-y-0.5 px-2 text-center text-xs leading-snug text-white/90 sm:text-sm" aria-label="Resumo da rodada">
       {lines.map(({ seq, text }, index) => (

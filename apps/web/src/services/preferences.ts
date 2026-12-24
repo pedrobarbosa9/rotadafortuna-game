@@ -10,16 +10,20 @@ export interface Preferences {
   boldPatterns: boolean;
   /** A pessoa pediu avisos fora da tela: cada sala nova a inscreve de novo. */
   notices: boolean;
+  /** Celular: a tela não se apaga durante a partida. */
+  keepAwake: boolean;
+  /** Celular: vibra quando a mesa passa a esperar por esta pessoa. */
+  vibration: boolean;
 }
 
 const KEY = `${BRAND.storagePrefix}:preferencias`;
-const DEFAULTS: Preferences = { sound: false, boldPatterns: false, notices: false };
+const DEFAULTS: Preferences = { sound: false, boldPatterns: false, notices: false, keepAwake: true, vibration: true };
 
 function read(): Preferences {
   try {
     const saved = JSON.parse(browserStore.get(KEY) ?? '{}') as Record<string, unknown>;
-    const isOn = (key: keyof Preferences): boolean => (typeof saved[key] === 'boolean' ? saved[key] : DEFAULTS[key]);
-    return { sound: isOn('sound'), boldPatterns: isOn('boldPatterns'), notices: isOn('notices') };
+    const known = Object.entries(DEFAULTS).map(([key, value]) => [key, typeof saved[key] === 'boolean' ? saved[key] : value]);
+    return Object.fromEntries(known) as Preferences;
   } catch {
     return DEFAULTS;
   }
@@ -42,12 +46,9 @@ export function applyPatterns(): void {
   document.documentElement.toggleAttribute('data-padroes-fortes', current.boldPatterns);
 }
 
-export function usePreferences(): Preferences {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => current,
-  );
+export function watchPreferences(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
+
+export const usePreferences = (): Preferences => useSyncExternalStore(watchPreferences, () => current);

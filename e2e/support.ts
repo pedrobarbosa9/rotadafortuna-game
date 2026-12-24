@@ -57,7 +57,8 @@ export class Player {
   /** Abandona a partida pelo botão da sala, confirmando na janela. */
   async abandon(): Promise<void> {
     await this.button('Abandonar').click();
-    await this.page.getByRole('dialog').getByRole('button', { name: 'Abandonar', exact: true }).click();
+    // No celular o botão da sala também está em uma janela, atrás desta.
+    await this.page.getByRole('dialog', { name: 'Abandonar a partida?' }).getByRole('button', { name: 'Abandonar', exact: true }).last().click();
   }
 
   async endTurn(): Promise<void> {

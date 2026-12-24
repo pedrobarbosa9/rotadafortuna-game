@@ -1,23 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { exitOf, spread, stagger, worthAt, worthPath, worthScale } from '../src/features/replay/worthPlot';
+import { exitOf, heightOf, spread, stagger, worthAt, worthPath, worthScale } from '../src/features/replay/worthPlot';
 
 describe('gráfico do patrimônio', () => {
   it('marca de uma a três linhas redondas, sempre abaixo do topo', () => {
-    for (const highest of [1, 90_000, 400_000, 1_500_000, 3_999_999, 4_000_000, 27_350_000, 180_000_000]) {
-      const { top, ticks } = worthScale({ a: [0, highest], b: [highest / 2] });
-      expect(top).toBeGreaterThan(highest);
-      expect(ticks.length, String(highest)).toBeLessThanOrEqual(3);
-      expect(ticks.length, String(highest)).toBeGreaterThanOrEqual(highest >= 100_000 ? 1 : 0);
-      for (const tick of ticks) expect(tick % 100_000).toBe(0);
+    for (const highest of [90_000, 400_000, 1_500_000, 3_999_999, 4_000_000, 27_350_000, 180_000_000]) {
+      for (const lowest of [0, highest * 0.3, highest * 0.6, highest * 0.95].map(Math.floor)) {
+        const { base, top, ticks } = worthScale({ a: [lowest, highest], b: [highest] });
+        const what = `${lowest} a ${highest}`;
+        expect(top, what).toBeGreaterThan(highest);
+        expect(base, what).toBeLessThanOrEqual(lowest);
+        expect(ticks.length, what).toBeLessThanOrEqual(3);
+        expect(ticks.length, what).toBeGreaterThanOrEqual(highest - lowest >= 20_000 ? 1 : 0);
+        for (const tick of [base, ...ticks]) expect(tick % 10_000, what).toBe(0);
+      }
     }
   });
 
-  it('o traço vai da esquerda à direita, com o zero embaixo, e não repete pontos parados', () => {
-    expect(worthPath([0, 50, 100], 2, 100, 1_000, 80)).toBe('M0 80L500 40L1000 0');
-    expect(worthPath([50, 50, 50, 50, 100], 4, 100, 1_000, 80)).toBe('M0 40L750 40L1000 0');
+  it('parte do zero se alguém caiu a zero, e de perto dos valores se todos estão juntos', () => {
+    expect(worthScale({ a: [1_500_000, 3_000_000], b: [1_500_000, 0] }).base).toBe(0);
+    expect(worthScale({ a: [1_500_000, 1_660_000], b: [1_500_000, 1_410_000] })).toMatchObject({ base: 1_400_000, ticks: [1_500_000, 1_600_000] });
+    // Todos iguais: a linha continua dentro do desenho.
+    const flat = worthScale({ a: [1_500_000], b: [1_500_000] });
+    expect(heightOf(1_500_000, flat, 80)).toBeGreaterThanOrEqual(0);
+    expect(heightOf(1_500_000, flat, 80)).toBeLessThanOrEqual(80);
+  });
+
+  it('o traço vai da esquerda à direita, com a base embaixo, e não repete pontos parados', () => {
+    const scale = { base: 0, top: 100, ticks: [] };
+    expect(worthPath([0, 50, 100], 2, scale, 1_000, 80)).toBe('M0 80L500 40L1000 0');
+    expect(worthPath([50, 50, 50, 50, 100], 4, scale, 1_000, 80)).toBe('M0 40L750 40L1000 0');
+    expect(worthPath([50, 100], 1, { ...scale, base: 50 }, 1_000, 80)).toBe('M0 80L1000 0');
     // Quem saiu no meio para no meio.
-    expect(worthPath([100, 0], 4, 100, 1_000, 80)).toBe('M0 0L250 80');
-    expect(worthPath([100], 0, 100, 1_000, 80)).toBe('M0 0');
+    expect(worthPath([100, 0], 4, scale, 1_000, 80)).toBe('M0 0L250 80');
+    expect(worthPath([100], 0, scale, 1_000, 80)).toBe('M0 0');
   });
 
   it('diz o valor de cada jogada, e nada a partir da saída, mesmo na última jogada', () => {

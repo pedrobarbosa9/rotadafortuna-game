@@ -4,7 +4,7 @@ import { PLAYER_HEX } from '../../components/art/palette';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { useGame } from '../../hooks/useGame';
 import type { WorthLines } from '../../services/store';
-import { exitOf, spread, stagger, worthAt, worthPath, worthScale } from './worthPlot';
+import { exitOf, heightOf, spread, stagger, worthAt, worthPath, worthScale } from './worthPlot';
 
 /** Coordenadas do desenho. Na tela ele estica até a largura que houver, e os traços não engrossam. */
 const WIDTH = 1_000;
@@ -39,13 +39,13 @@ export function WorthChart({ worth, last, turnStarts, position, onPick, height, 
   const { order, players } = useGame();
   const [hovered, setHovered] = useState<number | null>(null);
   const [focusId, setFocusId] = useState<PlayerId | null>(null);
-  const { top, ticks } = useMemo(() => worthScale(worth), [worth]);
+  const scale = useMemo(() => worthScale(worth), [worth]);
   const lines = useMemo(
-    () => order.map((id) => ({ id, path: worthPath(worth[id] ?? [], last, top, WIDTH, height) })),
-    [order, worth, last, top, height],
+    () => order.map((id) => ({ id, path: worthPath(worth[id] ?? [], last, scale, WIDTH, height) })),
+    [order, worth, last, scale, height],
   );
   const shown = hovered ?? position;
-  const y = (value: number): number => height - (value / top) * height;
+  const y = (value: number): number => heightOf(value, scale, height);
 
   const x = (at: number): string => `${(at / Math.max(last, 1)) * 100}%`;
 
@@ -87,9 +87,11 @@ export function WorthChart({ worth, last, turnStarts, position, onPick, height, 
           }}
           onPointerLeave={() => setHovered(null)}
         >
-          {[0, ...ticks].map((tick) => (
+          {[scale.base, ...scale.ticks].map((tick, i) => (
             <div key={tick} className="absolute inset-x-0 border-t border-mesa-linha" style={{ top: y(tick) }}>
-              {tick > 0 && <span className="absolute top-0 left-0 text-[0.65rem] leading-tight text-nevoa">{formatMoneyShort(tick)}</span>}
+              {tick > 0 && (
+                <span className={`absolute left-0 text-[0.65rem] leading-tight text-nevoa ${i === 0 ? 'bottom-0' : 'top-0'}`}>{formatMoneyShort(tick)}</span>
+              )}
             </div>
           ))}
           <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" aria-hidden="true">

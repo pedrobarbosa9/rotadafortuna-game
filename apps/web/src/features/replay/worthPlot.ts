@@ -2,15 +2,30 @@ import type { Money, PlayerId } from '@rota/shared';
 import type { WorthLines } from '../../services/store';
 
 /** Passos de grade que se leem sem conta, em milhares. */
-const STEPS = [100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000].map((thousands) => thousands * 1_000);
+const STEPS = [20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000].map((thousands) => thousands * 1_000);
 
-/** O topo do gráfico e as linhas de apoio: no máximo três, em valores redondos. */
-export function worthScale(worth: WorthLines): { top: Money; ticks: Money[] } {
-  const highest = Math.max(1, ...Object.values(worth).map((line) => line.reduce((a, b) => Math.max(a, b), 0)));
-  const step = STEPS.find((candidate) => highest / candidate < 4) ?? highest;
-  const ticks = Array.from({ length: Math.floor(highest / step) }, (_, i) => (i + 1) * step);
+export interface WorthScale {
+  base: Money;
+  top: Money;
+  /** Linhas de apoio acima da base: no máximo três, em valores redondos. */
+  ticks: Money[];
+}
+
+/**
+ * De onde a onde vai o gráfico. Parte do zero quando alguém chegou a zero ou perto disso. Em uma partida curta todos
+ * estão perto do dinheiro inicial, e do zero as linhas se amontoariam no topo: aí a base sobe, e aparece escrita.
+ */
+export function worthScale(worth: WorthLines): WorthScale {
+  const values = Object.values(worth).flat();
+  const highest = values.reduce((a, b) => Math.max(a, b), 1);
+  const lowest = values.reduce((a, b) => Math.min(a, b), highest);
+  const stepFor = (range: Money): Money => STEPS.find((step) => range / step < 4) ?? range;
+  const near = stepFor(highest - lowest);
+  const base = lowest > highest / 2 ? Math.floor(lowest / near) * near : 0;
+  const step = stepFor(highest - base);
+  const ticks = Array.from({ length: Math.floor((highest - base) / step) }, (_, i) => base + (i + 1) * step);
   // Uma folga acima da linha mais alta, para o traço não encostar na borda.
-  return { top: highest * 1.06, ticks };
+  return { base, top: base + (highest - base) * 1.06 + 1, ticks };
 }
 
 /** A posição em que alguém saiu da partida, onde a lista dela acaba em zero. Null para quem foi até o fim. */
@@ -24,9 +39,12 @@ export function worthAt(worth: WorthLines, playerId: PlayerId, position: number)
   return position === exitOf(line) ? null : (line[position] ?? null);
 }
 
+/** A distância do topo, em uma área de `height`. */
+export const heightOf = (value: Money, { base, top }: WorthScale, height: number): number => height - ((value - base) / (top - base)) * height;
+
 /** O traço de uma pessoa em uma área de `width` por `height`. Repetidos no meio de uma reta não mudam o desenho. */
-export function worthPath(line: readonly Money[], last: number, top: Money, width: number, height: number): string {
-  const point = (value: Money, i: number): string => `${round((i / Math.max(last, 1)) * width)} ${round(height - (value / top) * height)}`;
+export function worthPath(line: readonly Money[], last: number, scale: WorthScale, width: number, height: number): string {
+  const point = (value: Money, i: number): string => `${round((i / Math.max(last, 1)) * width)} ${round(heightOf(value, scale, height))}`;
   return line
     .flatMap((value, i) => (i > 0 && i < line.length - 1 && line[i - 1] === value && line[i + 1] === value ? [] : [point(value, i)]))
     .map((at, i) => `${i === 0 ? 'M' : 'L'}${at}`)

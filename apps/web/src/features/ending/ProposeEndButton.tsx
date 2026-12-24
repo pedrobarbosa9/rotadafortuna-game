@@ -34,6 +34,7 @@ export function ProposeEndButton() {
           text={`Se a mesa inteira concordar, a partida acaba na hora e vence quem tem o maior patrimônio. ${standingText(game, myId)}`}
           confirmLabel="Propor à mesa"
           cancelLabel="Continuar jogando"
+          isHarmless
           onClose={() => setIsAsking(false)}
           onConfirm={() => {
             setIsAsking(false);

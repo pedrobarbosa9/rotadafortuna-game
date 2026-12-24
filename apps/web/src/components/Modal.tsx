@@ -68,12 +68,14 @@ interface ConfirmProps {
   text: string;
   confirmLabel: string;
   cancelLabel: string;
+  /** Só pergunta antes, sem nada a perder: sai do vermelho de perigo. */
+  isHarmless?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
 
 /** Para ações que não têm volta. */
-export function ConfirmModal({ title, text, confirmLabel, cancelLabel, onConfirm, onClose }: ConfirmProps) {
+export function ConfirmModal({ title, text, confirmLabel, cancelLabel, isHarmless = false, onConfirm, onClose }: ConfirmProps) {
   return (
     <Modal title={title} onClose={onClose} width="26rem">
       <p className="px-5 pt-2 leading-snug text-tinta-media">{text}</p>
@@ -81,7 +83,7 @@ export function ConfirmModal({ title, text, confirmLabel, cancelLabel, onConfirm
         <button type="button" className="botao botao-papel" onClick={onClose}>
           {cancelLabel}
         </button>
-        <button type="button" className="botao botao-coral" onClick={onConfirm}>
+        <button type="button" className={`botao ${isHarmless ? 'botao-ouro' : 'botao-coral'}`} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>

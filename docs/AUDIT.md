@@ -400,3 +400,5 @@ O teto fica perto de 330 jogadas por segundo, com espera de 0,2 s na mediana. O 
 | `npm run test:visual` | Três imagens refeitas pelas mudanças de propósito (aluguel na lista, "Encerrar por acordo"), conferidas a olho |
 | `npm run test:property -- --num-runs 3000` | As oito propriedades, sem falha, já com a proposta de encerrar |
 | Mutação em `rules/ending.ts` | 59 de 59 estragos percebidos |
+
+No Galaxy A55, com toques de verdade: seis turnos contra bots com as animações rápidas, a proposta de encerrar aceita pelos bots, o gráfico pronto em meio segundo e arrastado com o dedo sem rolar a página, e o replay com ele aberto. O código chegou em brotli, e nenhum erro na página. Dali veio o eixo que não parte sempre do zero: em uma partida curta, as linhas ficavam todas juntas no topo.

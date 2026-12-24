@@ -27,19 +27,19 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `cards` | Cada tipo de efeito, descarte e reembaralhamento |
 | `trade` | Atomicidade, hipotecados, propostas que perdem a validade, aviso de grupo completo |
 | `auction` | Lances, tempo que diminui, quem não tem saldo, desistência, abandono |
-| `timeout` | Prazo da decisão: o que renova, o que pausa e como o jogo conclui o turno em cada fase |
-| `endgame` | Tempo, patrimônio, desempate, abandono |
+| `timeout` | Prazo da decisão: quanto cada uma tem, o que pausa, o turno mais longo possível e como o jogo conclui o turno em cada fase |
+| `endgame` | Tempo, patrimônio, desempate, dívida em aberto no fim (esperar não compensa), abandono |
 | `highlights` | Escolha do que marcou a partida |
 | `simulation` | Partidas inteiras com bots razoáveis e com jogadas aleatórias |
 | `referee`, `refereeAuction` | Um juiz que não usa o código das regras relê os eventos de 360 partidas, um arquivo por modo, e compara cada cobrança, movimento, posse e fim de leilão com o texto do RULEBOOK |
-| `refereeTimers` | O mesmo juiz em 120 partidas com relógio e gente que perde o prazo, e em sete situações raras montadas à mão: falência coletiva fora da vez, grupo com hotel sem casas no banco, terceira falha na detenção sem saldo, fim do tempo com dívida e com leilão |
+| `refereeTimers` | O mesmo juiz em 120 partidas com relógio e gente que perde o prazo, e em dez situações raras montadas à mão: falência coletiva fora da vez, grupo com hotel sem casas no banco, terceira falha na detenção sem saldo, fim do tempo com dívida e com leilão |
 
 ### Servidor: `apps/server/test`
 
 Sockets reais e um banco temporário por teste.
 
 - `rooms`: criar, entrar, sala cheia, cor repetida, anfitrião, tirar alguém do lobby, lobby esquecido que some em 24 horas (e o que não some), origem, limites de frequência
-- `game`: compra e aluguel sincronizados, fora do turno, comando repetido, clique duplo, reconexão, troca de aba, abandono, pessoa conectada e parada, prazo da decisão, reinício do servidor
+- `game`: compra e aluguel sincronizados, fora do turno, comando repetido, clique duplo, reconexão, troca de aba, abandono, pessoa conectada e parada, prazo da decisão, fim do tempo com três dívidas da mesma carta e duas falências, reinício do servidor
 - `restore`: backup e restauração com o programa de verdade, sobre `-wal` e `-shm` mais novos deixados por um processo morto à força; desfazer a restauração; jogo ligado, cópia inválida e banco danificado
 - `lint`: a regra que proíbe escrita no banco fora de transação continua acusando
 - `fullGame`: partidas completas pela rede, com todos os clientes e o banco idênticos no final
@@ -47,10 +47,10 @@ Sockets reais e um banco temporário por teste.
 - `recovery`: gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
 - `attack`: um participante falando direto com o socket, com dados adulterados, fora da vez e da fase
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios
-- `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir
+- `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir; apelidos apagados que somem do arquivo e do `-wal`, sem travar o jogo nem mexer na espera das outras salas; backup tirado com o `-wal` ainda cheio
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
-- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, aviso de erro na página (sem o código da sala) e seus limites, logs sem token nem hash
+- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, `db:check` com partidas boas, estragadas e de versão futura, aviso de erro na página (sem o código da sala) e seus limites, logs sem token nem hash
 - `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória, inclusive uma que passou por um servidor mais velho que ela; formato que muda sem a versão subir; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
 - `sleep`: o computador do servidor dorme com a partida, a decisão ou o leilão correndo, com gente fora da sala e com o banco falhando ao acordar; hora do sistema atrasada; pausa curta que não é sono. O sono aqui é um salto na hora
 - `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia falhar
@@ -63,6 +63,7 @@ Sockets reais e um banco temporário por teste.
 
 - `geometry`: percurso no perímetro, sentido horário, peões sem sobreposição, medidas iguais às de `board.css`
 - `describeEvent`: toda frase do histórico completa, conferida contra partidas simuladas
+- `tabTitle`: a quem o título da aba chama, na vez, em dívida fora da vez, no leilão e com proposta
 
 ### Navegador: `e2e`
 
@@ -79,7 +80,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
-- `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
+- `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, título da aba, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `full-match` (separado): do lobby à vitória
 

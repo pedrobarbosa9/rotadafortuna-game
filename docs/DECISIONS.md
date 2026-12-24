@@ -54,6 +54,9 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 48 | Ao fechar a janela do terminal no Windows, o servidor se desliga direito. No Linux esse sinal fica com o comportamento padrão | Tratá-lo lá desligaria o jogo de quem o deixou rodando com `nohup` |
 | 49 | Qualquer mudança no formato da partida sobe a versão, mesmo a que um valor padrão resolveria | O servidor antigo passa a recusar a partida nova em vez de estragá-la. O custo é ela só abrir de novo quando a versão nova voltar |
 | 50 | Mais de 5 segundos sem o servidor olhar a hora contam como sono, e o tempo é devolvido | Não dá para distinguir sono de um travamento longo, e nos dois ninguém conseguia jogar. Menos que isso pode ser só o servidor ocupado |
+| 51 | O mínimo de 30 segundos por decisão é uma constante do mecanismo, e não um parâmetro gravado na partida | Vale também para as partidas em andamento, e o formato gravado não muda: dá para voltar à versão anterior sem perder nenhuma |
+| 52 | Depois de um leilão restam 30 segundos, e não o que sobrava antes dele | Guardar a sobra mudaria o formato gravado. Quem está na vez pode construir antes de lançar os dados, com o prazo cheio |
+| 53 | SQLite com `secure_delete`, e o `-wal` esvaziado depois de cada limpeza que apaga algo | Sem os dois, o apelido apagado continuava legível no arquivo e nas cópias. Se o banco estiver em uso, a limpeza não espera: parar o jogo por segundos seria pior que tentar de novo em 10 minutos. Ela usa uma conexão própria, para não tirar a espera das jogadas |
 
 ## Vulnerabilidades de dependências
 

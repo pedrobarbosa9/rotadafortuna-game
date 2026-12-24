@@ -74,6 +74,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     gateway.store.evictIdle(IDLE_ROOM_MS);
     await gateway.store.expireLobbies(LOBBY_RETENTION_MS);
     await repository.deleteStaleRooms(config.roomRetentionDays);
+    await repository.eraseTraces();
   };
   await sweep();
   let sweeping = Promise.resolve();

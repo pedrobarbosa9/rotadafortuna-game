@@ -1,5 +1,5 @@
 import { execFile, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -336,6 +336,58 @@ describe('backup', () => {
     const target = `${server.databaseFile}.copia`;
     await backup(target);
     await expect(backup(target)).rejects.toThrow(/Já existe um arquivo/);
+  });
+});
+
+describe('conferir as partidas antes de atualizar', () => {
+  const run = promisify(execFile);
+  const check = (...args: string[]): Promise<{ stdout: string }> =>
+    run(process.execPath, ['--import', 'tsx', resolve(ROOT, 'scripts/check-games.mjs'), ...args], {
+      cwd: ROOT,
+      env: { ...process.env, DATABASE_URL: `file:${server.databaseFile}` },
+    });
+
+  it('com o jogo ligado, diz que todas abrem, inclusive as de formato antigo', async () => {
+    server = await new TestServer().start();
+    expect((await check()).stdout).toBe('Não há partidas gravadas.\n');
+    await startTable(server, ['Ana', 'Bia']);
+    await startTable(server, ['Caio', 'Duda']);
+    const db = new Database(server.databaseFile);
+    db.exec("UPDATE Game SET state = json_set(state, '$.schemaVersion', 1)");
+    db.close();
+    expect((await check()).stdout).toBe('As 2 partidas gravadas abrem nesta versão.\n');
+  });
+
+  it('acusa a sala de cada partida que não abriria, sem alterar nada nem mostrar apelidos', async () => {
+    server = await new TestServer().start();
+    const { code: broken } = await startTable(server, ['Ana', 'Bia']);
+    const { code: future } = await startTable(server, ['Caio', 'Duda']);
+    const { code: healthy } = await startTable(server, ['Enzo', 'Fabi']);
+    await server.close();
+    const db = new Database(server.databaseFile);
+    const change = db.prepare(
+      'UPDATE Game SET state = json_set(state, ?, ?) WHERE roomId = (SELECT id FROM Room WHERE code = ?)',
+    );
+    change.run('$.bank.cash', 1, broken);
+    change.run('$.schemaVersion', 99, future);
+    db.close();
+    const before = readFileSync(server.databaseFile);
+
+    const { code, stderr } = (await check().catch((error: unknown) => error)) as { code: number; stderr: string };
+    expect(code).toBe(1);
+    expect(stderr).toMatch(/^2 de 3 partida/);
+    expect(stderr).toContain(`sala ${broken}: `);
+    expect(stderr).toContain(`sala ${future}: `);
+    expect(stderr).not.toContain(healthy);
+    expect(stderr).not.toMatch(/Ana|Bia|Caio|Duda/);
+    expect(readFileSync(server.databaseFile).equals(before)).toBe(true);
+    await server.start();
+  });
+
+  it('lê também uma cópia, e explica quando não há o que ler', async () => {
+    server = await new TestServer().start();
+    await expect(check('nao-existe.db')).rejects.toThrow(/Não há banco em/);
+    await expect(check(resolve(ROOT, 'package.json'))).rejects.toThrow(/não pôde ser lido/);
   });
 });
 

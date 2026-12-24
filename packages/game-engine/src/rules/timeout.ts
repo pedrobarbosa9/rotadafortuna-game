@@ -1,19 +1,22 @@
-import type { GameActionType, GameState, Money, PlayerId, PropertyId } from '@rota/shared';
+import type { GameActionType, GameState, PlayerId } from '@rota/shared';
 import type { Draft } from '../core/draft';
-import { buildingSaleValue, getPlayer, mortgageValue, propertiesOf } from '../core/selectors';
-import { createTimer } from '../core/timer';
-import { GROUPS, LANDS } from '../data/titles';
-import { checkLiquidateGroup, checkSellBuilding, liquidateGroup, sellBuilding } from './building';
-import { payBail, payDebt, unpayableAmount } from './debt';
-import { declareBankruptcy } from './elimination';
+import { getPlayer } from '../core/selectors';
+import { createTimer, timeLeft } from '../core/timer';
+import { payBail } from './debt';
 import { mustPayBail, spendJailPass } from './jail';
-import { checkMortgage, mortgage } from './mortgage';
+import { workOffDebt } from './liquidation';
 import { actingPlayerId } from './permissions';
 import { declinePurchase, endTurn, roll, settle } from './turn';
 
 /**
- * As decisões do turno, que renovam o prazo. Gestão e negociação ficam de fora de propósito: quem está na frente
- * seguraria o relógio da partida hipotecando um título por vez.
+ * Quanto sobra, no mínimo, para cada decisão depois da primeira do turno. Não fica nos parâmetros da partida para
+ * valer também nas que já estão em andamento.
+ */
+export const MIN_DECISION_MS = 30_000;
+
+/**
+ * As decisões do turno, que garantem o tempo mínimo para a seguinte. Gestão e negociação ficam de fora de propósito:
+ * quem está na frente seguraria o relógio da partida hipotecando um título por vez.
  */
 const TURN_DECISIONS: ReadonlySet<GameActionType> = new Set<GameActionType>([
   'ROLL',
@@ -27,17 +30,25 @@ const TURN_DECISIONS: ReadonlySet<GameActionType> = new Set<GameActionType>([
 ]);
 
 /** Prazo cheio para quem precisa decidir agora. Sem relógio de partida, ninguém tem prazo. */
-export function renewTurnTimer({ state, now }: Draft): void {
+export function renewTurnTimer({ state, now }: Draft, durationMs = state.ruleset.economy.decisionMs): void {
   const hasDeadline = state.clock !== null && actingPlayerId(state) !== null;
-  state.turnTimer = hasDeadline ? createTimer(state.ruleset.economy.decisionMs, now) : null;
+  state.turnTimer = hasDeadline ? createTimer(durationMs, now) : null;
 }
 
-/** Depois de cada transição: renova se mudou quem decide, se o turno passou ou se uma decisão foi tomada. */
+/**
+ * Depois de cada transição. O prazo é cheio quando o turno passa ou outra pessoa precisa decidir. As decisões
+ * seguintes da mesma pessoa usam o que sobrou, com um mínimo: um prazo cheio para cada uma deixaria quem lidera
+ * segurar a vez por vários minutos.
+ */
 export function syncTurnTimer(draft: Draft, before: GameState, action?: GameActionType): void {
-  const { state } = draft;
-  const isSameWait = state.turn === before.turn && actingPlayerId(state) === actingPlayerId(before);
-  const isDecision = action !== undefined && TURN_DECISIONS.has(action);
-  if (!isSameWait || isDecision || state.turnTimer === null) renewTurnTimer(draft);
+  const { state, now } = draft;
+  const isSameTurn = state.turn === before.turn;
+  // O leilão foi pedido por quem está na vez: não pode ser um jeito de ganhar um prazo novo.
+  if (isSameTurn && before.phase === 'AUCTION') return renewTurnTimer(draft, MIN_DECISION_MS);
+  if (!isSameTurn || actingPlayerId(state) !== actingPlayerId(before) || !state.turnTimer) return renewTurnTimer(draft);
+  if (action && TURN_DECISIONS.has(action)) {
+    renewTurnTimer(draft, Math.max(MIN_DECISION_MS, timeLeft(state.turnTimer, now)));
+  }
 }
 
 /**
@@ -71,35 +82,4 @@ function takeMandatoryStep(draft: Draft, playerId: PlayerId): void {
     default:
       return endTurn(draft, playerId);
   }
-}
-
-/** Um passo para quitar: paga, levanta parte do dinheiro ou, se nem vendendo tudo daria, declara a falência. */
-function workOffDebt(draft: Draft, playerId: PlayerId): void {
-  const { state } = draft;
-  const missing = state.debts[0]!.amount - getPlayer(state, playerId).cash;
-  if (missing <= 0) return payDebt(draft, playerId);
-  if (unpayableAmount(state, playerId) > 0) return declareBankruptcy(draft, playerId);
-
-  const owned = propertiesOf(state, playerId);
-  const toMortgage = leastThatCovers(
-    owned.filter((id) => checkMortgage(state, playerId, id) === null),
-    (id) => mortgageValue(state, id),
-    missing,
-  );
-  if (toMortgage) return mortgage(draft, playerId, toMortgage);
-  const saleValue = (id: PropertyId): Money => buildingSaleValue(state, LANDS.find((land) => land.id === id)!);
-  const toSell = leastThatCovers(
-    owned.filter((id) => checkSellBuilding(state, playerId, id) === null),
-    saleValue,
-    missing,
-  );
-  if (toSell) return sellBuilding(draft, playerId, toSell);
-  // Só hotéis, e sem casas no banco para trocar por eles: resta vender um grupo inteiro.
-  liquidateGroup(draft, playerId, GROUPS.find(({ id }) => checkLiquidateGroup(state, playerId, id) === null)!.id);
-}
-
-/** O mais barato que resolve sozinho. Se nenhum resolve, o mais caro, para perder o menor número de bens. */
-function leastThatCovers(ids: PropertyId[], valueOf: (id: PropertyId) => Money, missing: Money): PropertyId | undefined {
-  const ascending = [...ids].sort((a, b) => valueOf(a) - valueOf(b));
-  return ascending.find((id) => valueOf(id) >= missing) ?? ascending.at(-1);
 }

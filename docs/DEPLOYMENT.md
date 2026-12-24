@@ -109,6 +109,8 @@ Filas, salas e relógios vivem na memória do processo. Duas instâncias no mesm
 
 Por isso, ao atualizar, **desligue a versão antiga antes de ligar a nova**. Muitas hospedagens fazem o contrário por padrão ("rolling" ou "zero downtime"). A pausa é de segundos e as telas reconectam sozinhas.
 
+**Antes de atualizar**, com o código novo já baixado e `npm install` feito, rode `npm run db:check`. Ele abre cada partida gravada como o servidor novo abriria e lista as salas que falhariam. Só lê, e pode rodar com o jogo ligado. Aceita também uma cópia: `npm run db:check -- caminho/da/copia.db`. Precisa das dependências de desenvolvimento, que o kit de `deploy/` retira da versão instalada: lá, rode-o na sua máquina, sobre uma cópia do banco.
+
 Partidas em andamento atravessam a atualização. **Voltar a uma versão anterior** pode não funcionar: se o formato da partida tiver mudado, o servidor antigo recusa abri-la, sem estragar nada, até a versão nova voltar.
 
 ## Backup

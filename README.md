@@ -47,6 +47,7 @@ O terminal mostra o endereço para os outros aparelhos. O passo a passo, com fir
 | `npm run start:log` | O mesmo que `npm start`, guardando em `data/logs` o que o servidor escreve e por que ele parou |
 | `npm run db:backup` | Copia o banco, mesmo com o servidor ligado |
 | `npm run db:restore -- copia.db` | Volta o banco para uma cópia, com o jogo desligado |
+| `npm run db:check` | Antes de atualizar: diz se as partidas gravadas abrem nesta versão, sem alterar nada |
 
 ## Configuração
 

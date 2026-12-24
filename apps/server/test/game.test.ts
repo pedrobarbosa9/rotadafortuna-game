@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import type { GameEvent, Session } from '@rota/shared';
+import type { GameEvent, GameState, Session } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TestServer, inSync, pause, startTable, until, type TestClient } from './harness';
 
@@ -267,11 +267,12 @@ describe('reconexão', () => {
 describe('prazo da decisão, no modo com tempo', () => {
   const timed = { maxPlayers: 6, rulesetId: 'tradicional', timeLimitMinutes: 20 };
 
-  /** Religa o servidor com pouco tempo sobrando para quem decide. */
-  async function almostOut(seats: TestClient[], code: string, ms: number): Promise<TestClient[]> {
+  /** Religa o servidor com a partida gravada de outro jeito, e todos voltam. */
+  async function rewritten(seats: TestClient[], code: string, change: (saved: GameState) => void): Promise<TestClient[]> {
     await server.close();
-    const saved = JSON.parse(server.savedJson());
-    server.rewriteGame(JSON.stringify({ ...saved, turnTimer: { remainingMs: ms, runningSince: null } }));
+    const saved = server.savedGame();
+    change(saved);
+    server.rewriteGame(JSON.stringify(saved));
     await server.start();
     const back: TestClient[] = [];
     for (const { token } of seats) {
@@ -281,6 +282,10 @@ describe('prazo da decisão, no modo com tempo', () => {
     }
     return back;
   }
+
+  /** Religa o servidor com pouco tempo sobrando para quem decide. */
+  const almostOut = (seats: TestClient[], code: string, ms: number): Promise<TestClient[]> =>
+    rewritten(seats, code, (saved) => void (saved.turnTimer = { remainingMs: ms, runningSince: null }));
 
   it('o jogo conclui o turno de quem não decide, e a espera soma até a mesa poder seguir', async () => {
     await server.stop();
@@ -304,6 +309,46 @@ describe('prazo da decisão, no modo com tempo', () => {
     expect(bia!.idleAt! - Date.now()).toBeLessThan(130);
     await pause(130);
     await bia!.ok('player:remove-absent', { playerId: ana!.playerId });
+    expect(server.audit()).toEqual([]);
+  });
+
+  it('o tempo da partida acaba com três pessoas devendo a mesma carta: uma hipoteca e duas vão à falência', async () => {
+    const cash = 140_000;
+    const { code, seats } = await startTable(server, ['Ana', 'Bia', 'Caio', 'Duda'], timed);
+    let table = await rewritten(seats, code, (saved) => {
+      // Antes da Barra (140 mil), da Malha Fina (120 mil) duas vezes e da carta.
+      saved.order.forEach((id, i) => Object.assign(saved.players[id]!, { cash, position: [6, 35, 35, 15][i] }));
+      saved.bank.cash += 4 * (saved.ruleset.economy.startingCash - cash);
+      const { draw } = saved.decks.OPORTUNIDADE;
+      draw.unshift(...draw.splice(draw.indexOf('op-bolao'), 1));
+      server.rewriteStartingCash(cash);
+    });
+    for (const [i, player] of table.entries()) {
+      server.dice.next(1, 2);
+      await player.act({ type: 'ROLL' });
+      if (i === 0) await player.act({ type: 'BUY' });
+      if (i < 3) await player.act({ type: 'END_TURN' });
+      await inSync(...table);
+    }
+    const [buyer, taxed, taxedToo, lucky] = table.map(({ playerId }) => playerId);
+    expect(table[0]!.game!.debts.map(({ debtorId }) => debtorId)).toEqual([buyer, taxed, taxedToo]);
+
+    const before = server.savedEvents().length;
+    table = await rewritten(table, code, (saved) => void (saved.clock = { remainingMs: 200, runningSince: null }));
+    await until(() => table.every((client) => client.game!.phase === 'GAME_OVER'), 'fim do tempo');
+    const ending = server.savedEvents().slice(before);
+    expect(ending.map(({ type }) => type).filter((type) => type !== 'MONEY' && type !== 'DEBT_PENDING')).toEqual([
+      'MORTGAGED',
+      'PLAYER_ELIMINATED',
+      'PLAYER_ELIMINATED',
+      'GAME_OVER',
+    ]);
+    const { players, debts, result } = server.savedGame();
+    expect(debts).toEqual([]);
+    expect(result).toMatchObject({ winnerId: lucky, reason: 'TIME_UP' });
+    expect(result!.standings.map(({ playerId }) => playerId)).toEqual([lucky, buyer, taxedToo, taxed]);
+    expect(players[lucky!]!.cash).toBe(cash + 30_000 + 2 * (cash - 120_000));
+    expect(players[buyer!]!.cash).toBe(140_000 / 2 - 30_000);
     expect(server.audit()).toEqual([]);
   });
 

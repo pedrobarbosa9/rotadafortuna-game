@@ -19,6 +19,7 @@ npm run docs:economy           atualiza as tabelas de docs/ECONOMY.md
 npm run db:migrate             nova migração após mudar prisma/schema.prisma
 npm run db:backup              cópia do banco, mesmo com o servidor ligado
 npm run db:restore -- x.db     volta para uma cópia, com o servidor desligado
+npm run db:check               diz se as partidas gravadas abrem nesta versão, sem alterar nada
 ```
 
 Um teste só: `npx vitest run packages/game-engine/test/jail.test.ts`

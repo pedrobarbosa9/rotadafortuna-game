@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timeLeft } from '../src';
+import { MIN_DECISION_MS, timeLeft } from '../src';
 import { TestGame, type TestGameOptions } from '../src/testing';
 import { CASH } from './helpers';
 
@@ -16,20 +16,44 @@ describe('prazo de cada decisão, no modo com tempo', () => {
     expect(game.system({ type: 'TURN_TIMEOUT' }).state).toMatchObject({ phase: 'WAITING_FOR_ROLL', currentPlayerId: 'a' });
   });
 
-  it('dura 90 segundos e recomeça a cada decisão do turno', () => {
+  it('são 90 segundos para a primeira decisão; as seguintes usam o que sobrou, com pelo menos 30', () => {
     const game = timed();
     expect(left(game)).toBe(LIMIT);
-    game.now += 60_000;
+    game.now += 20_000;
     game.roll('a', 1, 2);
-    expect(left(game)).toBe(LIMIT);
+    expect(left(game)).toBe(70_000);
     game.now += 60_000;
     expect(game.act('a', { type: 'BUY' }).state.phase).toBe('PROPERTY_MANAGEMENT');
-    expect(left(game)).toBe(LIMIT);
-    game.now += LIMIT - 1;
+    expect(left(game)).toBe(MIN_DECISION_MS);
+    game.now += MIN_DECISION_MS - 1;
     expect(game.system({ type: 'TURN_TIMEOUT' }).state.currentPlayerId).toBe('a');
     game.now += 1;
     expect(game.system({ type: 'TURN_TIMEOUT' }).state.currentPlayerId).toBe('b');
     expect(left(game)).toBe(LIMIT);
+  });
+
+  it.each([
+    ['sem dupla', 'tradicional', [[1, 2]], 150],
+    ['sem dupla, com leilão', 'leilao', [[1, 2]], 170],
+    // As três paradas são em títulos livres: não há turno com mais decisões.
+    ['com duas duplas', 'tradicional', [[2, 2], [2, 2], [1, 2]], 270],
+    ['com duas duplas e três leilões', 'leilao', [[2, 2], [2, 2], [1, 2]], 330],
+  ] as const)('ninguém segura a vez decidindo sempre no último instante: %s', (_what, ruleset, rolls, seconds) => {
+    const game = timed({ players: 3, ruleset });
+    const start = game.now;
+    const waitUntilTheEnd = (): void => void (game.now += left(game) - 1);
+    for (const [first, second] of rolls) {
+      waitUntilTheEnd();
+      game.roll('a', first, second);
+      waitUntilTheEnd();
+      game.act('a', { type: 'DECLINE_PURCHASE' });
+      if (!game.state.auction) continue;
+      game.now += 20_000;
+      game.system({ type: 'AUCTION_TIMEOUT' });
+    }
+    waitUntilTheEnd();
+    expect(game.act('a', { type: 'END_TURN' }).state.currentPlayerId).toBe('b');
+    expect(Math.ceil((game.now - start) / 1_000)).toBe(seconds);
   });
 
   it('gestão e negociação não renovam: quem lidera não segura o relógio hipotecando um título por vez', () => {
@@ -62,13 +86,13 @@ describe('prazo de cada decisão, no modo com tempo', () => {
     expect(left(game)).toBe(50_000);
   });
 
-  it('no leilão ninguém tem prazo próprio, e quem recusou ganha um novo quando ele acaba', () => {
+  it('no leilão ninguém tem prazo próprio, e recusar a compra não rende um prazo cheio quando ele acaba', () => {
     const game = timed({ ruleset: 'leilao' }).roll('a', 1, 2).act('a', { type: 'DECLINE_PURCHASE' });
     expect(game.state.turnTimer).toBeNull();
     game.now += 20_000;
     game.system({ type: 'AUCTION_TIMEOUT' });
     expect(game.state.phase).toBe('PROPERTY_MANAGEMENT');
-    expect(left(game)).toBe(LIMIT);
+    expect(left(game)).toBe(MIN_DECISION_MS);
   });
 
   it('acaba junto com a partida', () => {
@@ -136,9 +160,13 @@ describe('turno concluído pelo jogo', () => {
     expect(game.state.currentPlayerId).toBe('b');
   });
 
-  it('dívida de quem não está na vez: resolve só a dela, e o turno continua com quem jogava', () => {
-    const game = timed({ players: 3 }).setCash('b', 0).give('b', 'saci').stackCard('op-bolao').place('a', 15).roll('a', 1, 2);
+  it('dívida de quem não está na vez: tem o próprio prazo, resolve só a dela, e o turno continua com quem jogava', () => {
+    const game = timed({ players: 3 }).setCash('b', 0).give('b', 'saci').stackCard('op-bolao').place('a', 15);
+    game.now += 80_000;
+    game.roll('a', 1, 2);
     expect(game.state.debts[0]!.debtorId).toBe('b');
+    // Quem tirou a carta só teria mais 30 segundos. A dívida é de outra pessoa, que acabou de saber dela.
+    expect(left(game)).toBe(LIMIT);
     game.runOut();
     expect(game.lastEvents[0]).toMatchObject({ type: 'TURN_TIMED_OUT', playerId: 'b' });
     expect(game.property('saci').mortgaged).toBe(true);

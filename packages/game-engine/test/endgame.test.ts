@@ -35,13 +35,43 @@ describe('modo com tempo', () => {
     expect(game.system({ type: 'TIME_UP' }).state.result!.winnerId).toBe('b');
   });
 
-  it('quita dívida em aberto até onde o saldo alcança', () => {
-    const game = new TestGame({ timeLimitMs: MINUTE }).setCash('a', 100_000).give('a', 'urca');
-    game.giveGroup('b', 'salvador', 5).roll('a', 3, 4);
-    game.now += MINUTE;
-    game.system({ type: 'TIME_UP' });
+  /** "a" deve 500 mil a "b", tem 100 mil em caixa e bens que cobrem o resto. Sem pagar, seria a pessoa mais rica. */
+  const inDebt = (): TestGame => {
+    const game = new TestGame({ players: 3, timeLimitMs: 5 * MINUTE }).setCash('a', 100_000).setCash('b', 300_000).setCash('c', 1_000_000);
+    game.give('a', 'lago-sul', 'asa-sul', 'urca', 'vila-madalena', 'batel').give('c', 'boa-viagem');
+    return game.giveGroup('b', 'salvador', 5).roll('a', 3, 4);
+  };
+  const timeUp = (game: TestGame): TestGame => {
+    game.now += 5 * MINUTE;
+    return game.system({ type: 'TIME_UP' });
+  };
+  const worth = (game: TestGame): number[] => ['a', 'b', 'c'].map((id) => netWorth(game.state, id));
+
+  it('esperar o relógio com uma dívida dá no mesmo que perder o prazo e deixar o jogo quitar', () => {
+    const waited = timeUp(inDebt());
+    expect(waited.player('b').cash).toBe(300_000 + 500_000);
+    expect(waited.state.result).toMatchObject({ winnerId: 'b', reason: 'TIME_UP' });
+    expect(worth(waited)).toEqual(worth(timeUp(inDebt().runOut())));
+  });
+
+  it('trocar o caixa por um título antes do fim não deixa o credor sem receber', () => {
+    const game = inDebt();
+    const side = { cash: 0, propertyIds: [] as string[], cardIds: [] };
+    game.act('a', {
+      type: 'PROPOSE_TRADE',
+      toId: 'c',
+      offer: { ...side, cash: 100_000 },
+      request: { ...side, propertyIds: ['boa-viagem'] },
+      acknowledgeMortgages: false,
+    });
+    game.act('c', { type: 'ACCEPT_TRADE', tradeId: game.state.trades[0]!.id, acknowledgeMortgages: false });
     expect(game.player('a').cash).toBe(0);
-    expect(game.player('b').cash).toBe(CASH + 100_000);
+    expect(timeUp(game).player('b').cash).toBe(300_000 + 500_000);
+    expect(game.state.result!.winnerId).toBe('b');
+  });
+
+  it('o aluguel quitado no fim entra nas estatísticas, como qualquer outro', () => {
+    expect(timeUp(inDebt()).player('b').stats.rentReceived).toBe(500_000);
   });
 
   it('o tempo pausado não conta', () => {

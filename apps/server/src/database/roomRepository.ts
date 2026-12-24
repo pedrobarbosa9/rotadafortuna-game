@@ -3,7 +3,7 @@ import type { GameEvent, GameState, Pawn, PlayerColor, PlayerId, RoomStatus } fr
 import { RECENT_EVENTS, Room, type Member } from '../rooms/room';
 import { AppError } from '../services/errors';
 import { logError } from '../services/log';
-import type { Database } from './client';
+import { emptyWriteAheadLog, type Database } from './client';
 import { UnreadableGameError, hydrateGameState, hydrateSettings } from './gameState';
 
 const DAY_MS = 86_400_000;
@@ -45,6 +45,9 @@ export const commandKey = (playerId: PlayerId, requestId: string): string => `${
  * função: o Prisma executa uma lista de um item sem abrir transação.
  */
 export class RoomRepository {
+  /** Algo foi apagado e ainda pode ser lido no `-wal`. Começa ligado: o servidor pode ter caído antes de esvaziá-lo. */
+  private hasTraces = true;
+
   constructor(private readonly db: Database) {}
 
   /**
@@ -89,6 +92,7 @@ export class RoomRepository {
 
   async deleteRoom(roomId: string): Promise<void> {
     await this.db.$transaction((tx) => tx.room.deleteMany({ where: { id: roomId } }));
+    this.hasTraces = true;
   }
 
   async createGame(roomId: string, state: GameState, events: GameEvent[]): Promise<void> {
@@ -216,6 +220,15 @@ export class RoomRepository {
         where: { updatedAt: { lt: cutoff }, games: { none: { updatedAt: { gte: cutoff } } } },
       }),
     );
+    if (count > 0) this.hasTraces = true;
     return count;
+  }
+
+  /** Completa o que foi apagado. Se não der agora, a próxima limpeza tenta de novo. */
+  async eraseTraces(): Promise<void> {
+    if (!this.hasTraces) return;
+    // Antes de esperar: uma sala apagada nesse meio tempo volta a marcar, e isso não pode se perder.
+    this.hasTraces = false;
+    if (!(await emptyWriteAheadLog(this.db))) this.hasTraces = true;
   }
 }

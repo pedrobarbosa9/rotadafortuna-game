@@ -105,18 +105,12 @@ export class Referee {
   expire(deadline: Deadline): void {
     this.expired = deadline;
     if (deadline !== 'GAME') return;
-    // Seção 14: a partida para na hora. Só as dívidas abertas ainda são pagas, até onde o saldo alcança.
-    const cash = new Map([...this.seats].map(([id, seat]) => [id, seat.cash]));
-    for (const { from, to, amount, reason } of this.owed) {
-      const paid = Math.min(cash.get(from)!, amount);
-      if (paid < amount) this.rarities.push('tempo acabou com dívida maior que o saldo');
-      cash.set(from, cash.get(from)! - paid);
-      if (to !== 'BANK') cash.set(to, cash.get(to)! + paid);
-      this.expectMoney(from, to, paid, reason);
-    }
+    // Seção 14: a partida para na hora. Só as dívidas abertas ainda são resolvidas, sem nada por vontade de ninguém.
+    if (this.isPending) this.rarities.push('tempo acabou com dívida maior que o saldo');
     if (this.auction) this.rarities.push('tempo acabou durante um leilão');
-    Object.assign(this, { owed: [], isPending: false, offer: null, auction: null });
-    this.next.push({ type: 'GAME_OVER' });
+    this.forced = this.acting;
+    Object.assign(this, { offer: null, auction: null });
+    if (!this.isPending) this.next.push({ type: 'GAME_OVER' });
   }
 
   private get acting(): PlayerId | null {
@@ -646,6 +640,7 @@ export class Referee {
           );
         const { reason, standings, winnerId } = event.result;
         if ((reason === 'TIME_UP') !== (this.expired === 'GAME')) this.fail(event, 'motivo do fim errado');
+        if (reason === 'TIME_UP' && this.owed.length > 0) this.fail(event, 'o tempo acabou e ainda havia dívida');
         if (reason === 'LAST_STANDING' && (alive.length !== 1 || alive[0] !== winnerId)) this.fail(event, 'vencedor errado');
         if (standings.length !== this.order.length) this.fail(event, 'classificação incompleta');
         for (const { playerId, netWorth } of standings) {

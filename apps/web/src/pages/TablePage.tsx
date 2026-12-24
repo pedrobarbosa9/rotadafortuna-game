@@ -1,4 +1,3 @@
-import { actingPlayerId } from '@rota/game-engine';
 import { BRAND, type BoardSpace, type PlayerId } from '@rota/shared';
 import { Handshake } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -16,6 +15,7 @@ import { RecentSummary, TableDice, TurnPlate } from '../features/stage/TurnHeade
 import { MobileTable, type TableProps } from '../features/table/MobileTable';
 import { RoomInfo } from '../features/table/RoomInfo';
 import { TableBoard } from '../features/table/TableBoard';
+import { tabTitle } from '../features/table/tabTitle';
 import { Portfolio } from '../features/titles/Portfolio';
 import { SpaceModal } from '../features/titles/SpaceModal';
 import { TradeBuilder, type TradeDraft } from '../features/trade/TradeBuilder';
@@ -61,14 +61,13 @@ export function TablePage() {
     openTrade,
     showResult: () => setHidResult(false),
   };
-  const isMyTurn = actingPlayerId(game) === myId;
-  // Quem deixou a partida em outra aba percebe pela barra do navegador.
+  const title = tabTitle(game, myId);
   useEffect(() => {
-    document.title = isMyTurn ? `Sua vez! ${BRAND.name}` : BRAND.name;
+    document.title = title;
     return () => {
       document.title = BRAND.name;
     };
-  }, [isMyTurn]);
+  }, [title]);
 
   const showVictory = game.phase === 'GAME_OVER' && !busy && !hidResult;
 

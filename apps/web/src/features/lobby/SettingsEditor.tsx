@@ -1,4 +1,4 @@
-import { RULESETS } from '@rota/game-engine';
+import { MIN_DECISION_MS, RULESETS } from '@rota/game-engine';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -54,7 +54,7 @@ export function SettingsEditor({ settings, isHost, playerCount }: SettingsEditor
       <p className="mt-1.5 text-sm leading-snug text-tinta-media">
         {settings.timeLimitMinutes === null
           ? 'Vence a última pessoa que não falir.'
-          : `Quando o tempo acabar, vence o maior patrimônio. Construções contam por ${economy.buildingSalePercent}% do que custaram, e cada decisão tem ${economy.decisionMs / 1000} segundos.`}
+          : `Quando o tempo acabar, as dívidas são pagas e vence o maior patrimônio, com construções a ${economy.buildingSalePercent}% do que custaram. A primeira decisão do turno tem ${economy.decisionMs / 1000} segundos; as outras usam o que sobrar, com pelo menos ${MIN_DECISION_MS / 1000}.${settings.rulesetId === 'leilao' ? ` Depois de um leilão, são sempre ${MIN_DECISION_MS / 1000}.` : ''}`}
       </p>
 
       <Choice label="Máximo de jogadores">

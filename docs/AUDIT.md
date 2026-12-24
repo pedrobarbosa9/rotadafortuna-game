@@ -210,3 +210,54 @@ O que ficou como está, por decisão: várias instâncias, métricas de latênci
 | `npm run test:e2e:partida` | Vitória em 246 turnos e 1.447 eventos, com 7 páginas atualizadas, 7 navegadores reabertos, 6 reinícios do servidor e 20 conferências sem divergência |
 
 Não testado: o computador suspenso pelo próprio Windows (o que foi congelado foi o processo) e a tarefa registrada no Agendador.
+
+# Segunda análise de 23/12/2026: regras do modo com tempo e dados apagados
+
+Outra análise feita só pela documentação. Cada ponto foi conferido no código, e os que pareciam reais foram reproduzidos em uma cópia antes de corrigir. Os dois primeiros mudam regras do modo com tempo: as dívidas são quitadas no fim, e só a primeira decisão do turno tem 90 segundos. As outras usam o que sobrou, com pelo menos 30, e depois de um leilão são sempre 30, mesmo que antes sobrasse mais.
+
+| # | Defeito | Consequência | Teste |
+| --- | --- | --- | --- |
+| 54 | No fim do tempo, a dívida em aberto era paga só com o dinheiro em caixa | Compensava dever e esperar o relógio. Quem trocasse o caixa por um título antes não pagava nada | `endgame`, `refereeTimers` |
+| 55 | Cada decisão do turno tinha 90 segundos próprios | Quem lidera podia segurar a vez por 4 minutos e meio em um turno comum, e por mais de 10 com duas duplas | `timeout` |
+| 56 | Apagar uma sala só marcava o espaço como livre no arquivo do banco | Os apelidos continuavam legíveis no banco e nas cópias, e a página promete que somem em 30 dias | `database` |
+
+O que não se confirmou:
+
+- **Uma pessoa só queimar o relógio no leilão.** Ninguém cobre o próprio lance: sozinha, ela gasta no máximo 29 segundos.
+- **As cartas causarem as partidas sem fim.** Com os dois baralhos equilibrados, terminam 92%, contra 91% hoje.
+- **A limpeza ou a verificação de saúde pesarem no banco.** Apagar 100 salas com 150 mil eventos levou 0,3 segundo, e 500 sondagens juntas, 0,1.
+- **Apelidos no log de erros do banco.** Não apareceram em nenhuma das seis falhas provocadas.
+
+Ficou como está, por decisão: a compensação para quem joga por último, a confirmação de lances altos, a espera que recomeça quando a pessoa volta à sala e os testes de navegador fora do GitHub.
+
+## Provas
+
+| Verificação | Resultado |
+| --- | --- |
+| Turno mais longo possível, decidindo sempre no último instante | Comum: de 4,5 para 2,5 minutos. Com duas duplas e três títulos livres: de 10,5 para 4,5 |
+| 400 partidas com tempo gravadas no meio, metade nesta versão e metade na anterior, abertas na outra | Todas abrem e vão até o fim. O formato gravado não mudou |
+| Limpeza com outro programa lendo o banco | Não espera, e termina na vez seguinte. Esperando, o jogo pararia por 5 segundos |
+| Cada proteção do apagamento retirada de propósito | Os testes acusam as três |
+| Tipos, lint, `npm test` e build, em uma cópia | Sem erros, 516 testes |
+| `npm run test:e2e`, em uma cópia | 106 de 106: 93 em Chromium e 13 em WebKit |
+| `npm run test:e2e:partida` | Vitória em 355 turnos e 1.834 eventos, com 10 páginas atualizadas, 10 navegadores reabertos, 9 reinícios do servidor e 29 conferências sem divergência. Feito antes da revisão abaixo |
+| A mesma partida pela interface, em uma cópia adaptada para 20 minutos com leilão | O tempo acabou no turno 131, com uma dívida em aberto que levou à falência. 5 leilões, 7 turnos concluídos pelo jogo, 3 reinícios do servidor e 10 conferências sem divergência |
+
+Não testado: uma partida longa com pessoas de verdade no modo com tempo, túnel real da Cloudflare e aparelho Android físico com estas mudanças.
+
+## Revisão antes de publicar
+
+Uma segunda passada sobre as três correções achou um defeito na terceira, que não chegou a ser publicado. A limpeza zerava por um instante a espera da conexão que todas as salas usam. Se outro programa estivesse gravando no banco nesse instante, a jogada de outra sala era recusada: 6 vezes em 12 rodadas montadas para isso. Agora a limpeza usa uma conexão própria, e foram 0 em 77.
+
+| Verificação | Resultado |
+| --- | --- |
+| Backup tirado logo após a limpeza, com outro programa impedindo de esvaziar o `-wal` | A cópia sai sem nenhum apelido apagado, embora o `-wal` ainda os tenha |
+| Aviso de prazo depois de um leilão ou de uma primeira decisão demorada | Aparece já em 30 segundos, sem animação e sem ser falado pelo leitor de tela. Ficou como está: é o tempo que a pessoa tem |
+| Dívida de outra pessoa no meio do turno | Ela tem 90 segundos próprios, mesmo que a quem tirou a carta só restassem 30. Depois, quem está na vez recebe outros 90 |
+| 20 partidas de 20 minutos com leilão entre bots, no servidor real com o relógio acelerado | Todas acabam no tempo certo, com o banco conferindo. Quatro com dívida em aberto no fim |
+| Páginas abertas na versão anterior com o servidor trocado no meio da partida, e o contrário | Leilão, prazo e fim do tempo com dívida seguem as regras do servidor que está no ar, sem recarregar e sem erro |
+| Prazo que falha porque o banco não grava | Tenta de novo a cada 1,5 segundo, sem intervalo crescente, com um registro no log por tentativa e por sala. Com o banco de volta, seguiu em 1,2 segundo |
+
+Conhecido e deixado como está: se o banco falhar bem na hora em que alguém volta à sala, os relógios ficam parados até a próxima jogada.
+
+Entraram também dois itens pedidos na revisão: o título da aba, que só avisava a vez, agora chama para o leilão e para uma proposta recebida; e `npm run db:check` diz, antes de atualizar, se todas as partidas gravadas abrem na versão nova.

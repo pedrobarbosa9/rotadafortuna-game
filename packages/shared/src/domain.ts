@@ -111,7 +111,7 @@ export interface EconomyConfig {
   hotelStock: number;
   maxJailAttempts: number;
   doublesToJail: number;
-  /** Modo com tempo: quanto cada decisão do turno pode demorar antes de o jogo concluí-lo. */
+  /** Modo com tempo: quanto a primeira decisão do turno pode demorar antes de o jogo concluí-lo. As outras usam o que sobrar. */
   decisionMs: number;
   auction: {
     openingBid: Money;

@@ -63,6 +63,28 @@ test('desistir da contraproposta mantém a original; enviá-la substitui', async
   }
 });
 
+test('o título da aba chama para a vez, o leilão e a proposta', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.button('Com leilão').click());
+  const [a, b] = [table.seats[0]!, table.seats[1]!];
+  await expect(a.page).toHaveTitle('Sua vez! Rota da Fortuna');
+  await expect(b.page).toHaveTitle('Rota da Fortuna');
+  await a.roll(3, 4);
+  await a.button('Mandar a leilão').click();
+  await expect(a.page).toHaveTitle('Leilão! Rota da Fortuna');
+  await expect(b.page).toHaveTitle('Leilão! Rota da Fortuna');
+  await b.page.getByLabel('Outro valor, em mil').fill('75');
+  await b.button('Dar lance').click();
+  await expect(b.page).toHaveTitle('Rota da Fortuna');
+  await a.button('Sair do leilão').click();
+  await expect(a.page).toHaveTitle('Sua vez! Rota da Fortuna');
+
+  await table.arrange({ properties: { barra: { owner: a.name } } });
+  await offer(a, 'Barra', '200');
+  await expect(b.page).toHaveTitle('Proposta para você! Rota da Fortuna');
+  await b.button('Recusar').click();
+  await expect(b.page).toHaveTitle('Rota da Fortuna');
+});
+
 test('a ciência de hipoteca precisa ser refeita quando os termos mudam', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia']);
   const [a, b] = [table.seats[0]!, table.seats[1]!];

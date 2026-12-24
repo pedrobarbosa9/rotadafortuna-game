@@ -12,6 +12,7 @@ export { unpayableAmount } from './rules/debt';
 export { rankPlayers } from './rules/endgame';
 export { mustPayBail } from './rules/jail';
 export { actingPlayerId } from './rules/permissions';
+export { MIN_DECISION_MS } from './rules/timeout';
 export { companyMultiplier, rentFor } from './rules/rent';
 export { MAX_OPEN_TRADES_PER_PLAYER, checkTradeTerms, groupsCompletedByTrade, tradeFees } from './rules/trade';
 export * from './applyAction';

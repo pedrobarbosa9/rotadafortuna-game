@@ -101,10 +101,14 @@ export class TestServer {
     return this.server.sweep();
   }
 
-  /** Faz a sala parecer parada desde então. */
+  /** Faz a sala, com as partidas dela, parecer parada desde então. */
   ageRoom(code: string, hours: number): void {
     const db = new Database(this.databaseFile);
-    db.prepare('UPDATE Room SET updatedAt = ? WHERE code = ?').run(new Date(Date.now() - hours * 3_600_000).toISOString(), code);
+    // Regravar a linha deixaria a versão anterior dela no arquivo, coisa que o servidor não faz.
+    db.pragma('secure_delete = ON');
+    const since = new Date(Date.now() - hours * 3_600_000).toISOString();
+    db.prepare('UPDATE Room SET updatedAt = ? WHERE code = ?').run(since, code);
+    db.prepare('UPDATE Game SET updatedAt = ? WHERE roomId = (SELECT id FROM Room WHERE code = ?)').run(since, code);
     db.close();
   }
 
@@ -129,6 +133,13 @@ export class TestServer {
   rewriteGame(json: string): void {
     const db = new Database(this.databaseFile);
     db.prepare('UPDATE Game SET state = ?').run(json);
+    db.close();
+  }
+
+  /** Quanto cada um recebeu no início, segundo o histórico. Sem isto, a auditoria acusaria um saldo montado pelo teste. */
+  rewriteStartingCash(startingCash: number): void {
+    const db = new Database(this.databaseFile);
+    db.prepare("UPDATE GameEvent SET payload = json_set(payload, '$.startingCash', ?) WHERE type = 'GAME_STARTED'").run(startingCash);
     db.close();
   }
 

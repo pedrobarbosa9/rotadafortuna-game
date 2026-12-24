@@ -107,7 +107,7 @@ describe('bordas raras, segundo o juiz', () => {
     expect(game.state.currentPlayerId).toBe('b');
   });
 
-  it('o tempo acaba com dívida: o credor leva o que há em caixa, e o patrimônio decide', () => {
+  it('o tempo acaba com dívida que nem vendendo tudo se paga: falência, e o credor fica com o que havia', () => {
     const game = new JudgedGame({ players: 3, timeLimitMs: MINUTE }).giveGroup('b', 'salvador', 5).setCash('a', 90_000);
     game.give('a', 'lago-sul').place('a', 0).judged();
     game.play('a', { type: 'ROLL' }, 3, 4);
@@ -115,18 +115,53 @@ describe('bordas raras, segundo o juiz', () => {
     game.now += MINUTE;
     game.expire('GAME');
     expect(game.rarities).toEqual(['tempo acabou com dívida maior que o saldo']);
-    expect(game.player('a').cash).toBe(0);
+    expect(game.player('a')).toMatchObject({ status: 'BANKRUPT', cash: 0 });
     expect(game.player('b').cash).toBe(1_500_000 + 90_000);
+    expect(game.property('lago-sul').ownerId).toBe('b');
     expect(game.state.result).toMatchObject({ winnerId: 'b', reason: 'TIME_UP' });
   });
 
-  it('o tempo acaba com várias dívidas da mesma carta: valem na ordem de jogada, até o dinheiro acabar', () => {
+  it('o tempo acaba com várias dívidas da mesma carta: hipoteca o que precisa e paga a todos', () => {
     const game = new JudgedGame({ players: 4, timeLimitMs: MINUTE }).setCash('a', 40_000).give('a', 'saci');
     game.stackCard('co-churrasco').place('a', 9).judged();
     game.play('a', { type: 'ROLL' }, 1, 2);
     game.now += MINUTE;
     game.expire('GAME');
-    expect(['b', 'c', 'd'].map((id) => game.player(id).cash - 1_500_000)).toEqual([25_000, 15_000, 0]);
+    expect(['b', 'c', 'd'].map((id) => game.player(id).cash - 1_500_000)).toEqual([25_000, 25_000, 25_000]);
+    expect(game.player('a').cash).toBe(40_000 + 80_000 - 75_000);
+    expect(game.property('saci').mortgaged).toBe(true);
+  });
+
+  it('o tempo acaba com duas pessoas devendo a mesma carta: uma hipoteca, a outra vai à falência', () => {
+    const game = new JudgedGame({ players: 4, timeLimitMs: MINUTE }).setCash('b', 0).give('b', 'saci').setCash('c', 10_000);
+    game.stackCard('op-bolao').place('a', 15).judged();
+    game.play('a', { type: 'ROLL' }, 1, 2);
+    game.now += MINUTE;
+    game.expire('GAME');
+    expect(game.player('a').cash).toBe(1_500_000 + 30_000 + 10_000 + 30_000);
+    expect(game.player('b')).toMatchObject({ status: 'ACTIVE', cash: 80_000 - 30_000 });
+    expect(game.player('c').status).toBe('BANKRUPT');
+    expect(game.state.result).toMatchObject({ winnerId: 'a', reason: 'TIME_UP' });
+  });
+
+  it('o tempo acaba com a mesma carta levando duas pessoas à falência, uma depois da outra', () => {
+    const game = new JudgedGame({ players: 4, timeLimitMs: MINUTE }).setCash('b', 0).give('b', 'saci').setCash('c', 20_000).setCash('d', 5_000);
+    game.stackCard('op-bolao').place('a', 15).judged();
+    game.play('a', { type: 'ROLL' }, 1, 2);
+    game.now += MINUTE;
+    game.expire('GAME');
+    expect(game.player('a').cash).toBe(1_500_000 + 30_000 + 20_000 + 5_000);
+    expect(['b', 'c', 'd'].map((id) => game.player(id).status)).toEqual(['ACTIVE', 'BANKRUPT', 'BANKRUPT']);
+    expect(game.state.result!.standings.map(({ playerId }) => playerId)).toEqual(['a', 'b', 'd', 'c']);
+  });
+
+  it('o tempo acaba com só duas pessoas e uma falência: o motivo do fim continua sendo o tempo', () => {
+    const game = new JudgedGame({ players: 2, timeLimitMs: MINUTE }).giveGroup('b', 'salvador', 5).setCash('a', 0).judged();
+    game.play('a', { type: 'ROLL' }, 3, 4);
+    game.now += MINUTE;
+    game.expire('GAME');
+    expect(game.state.result).toMatchObject({ winnerId: 'b', reason: 'TIME_UP' });
+    expect(game.state.result!.standings.map(({ playerId }) => playerId)).toEqual(['b', 'a']);
   });
 
   it('o tempo acaba no meio de um leilão: o maior lance não vale e o título fica sem dono', () => {

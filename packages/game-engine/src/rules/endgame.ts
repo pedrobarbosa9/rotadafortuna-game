@@ -2,6 +2,7 @@ import type { GameOverReason, GameView, Standing } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { buildingTotals, getPlayer, netWorth, propertiesOf } from '../core/selectors';
 import { getTitle } from '../data/titles';
+import { workOffAllDebts } from './liquidation';
 
 function summarize(state: GameView, playerId: string): Omit<Standing, 'place'> {
   const titles = propertiesOf(state, playerId).map(getTitle);
@@ -50,11 +51,11 @@ export function finishGame(draft: Draft, reason: GameOverReason): void {
   draft.emit({ type: 'GAME_OVER', result: state.result });
 }
 
-/** Fim do tempo: dívidas em aberto são pagas até onde o saldo alcança, e só então se classifica. */
+/**
+ * Fim do tempo: as dívidas em aberto são quitadas como quando o prazo da decisão acaba, e só então se classifica.
+ * Se valesse só o saldo em caixa, quem deve ganharia mais esperando o relógio do que pagando.
+ */
 export function finishByTime(draft: Draft): void {
-  for (const debt of draft.state.debts) {
-    const available = Math.min(getPlayer(draft.state, debt.debtorId).cash, debt.amount);
-    draft.transfer(debt.debtorId, debt.creditorId, available, debt.reason, debt.propertyId);
-  }
+  workOffAllDebts(draft);
   finishGame(draft, 'TIME_UP');
 }

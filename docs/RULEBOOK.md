@@ -158,20 +158,24 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 **Tradicional:** vence quem restar.
 
-**Com tempo: prazo de cada decisão.** Lançar os dados, comprar ou recusar, sair da detenção, pagar e encerrar têm 90 segundos cada. Sem isso, quem está na frente seguraria a vez até o relógio acabar.
+**Com tempo: prazo de cada decisão.** Lançar os dados, comprar ou recusar, sair da detenção, pagar e encerrar têm prazo. A primeira decisão do turno tem 90 segundos. As seguintes usam o que sobrou, com pelo menos 30. Sem isso, quem está na frente seguraria a vez até o relógio acabar.
 
-- **Decisão:** construir, vender, hipotecar, resgatar e negociar não renovam o prazo. Do contrário bastaria hipotecar um título por vez.
+- **Decisão:** cada decisão já teve 90 segundos próprios. Decidindo sempre no último instante, um turno comum chegava a 4 minutos e meio. Agora chega a 2 e meio.
+- **Decisão:** construir, vender, hipotecar, resgatar e negociar não mexem no prazo. Do contrário bastaria hipotecar um título por vez.
 - **Decisão:** acabado o prazo, o jogo conclui o turno pelo caminho obrigatório, sem gastar nada por vontade da pessoa: lança os dados que faltam, recusa a compra e encerra. Na detenção tenta a dupla; esgotadas as tentativas, usa a carta de saída ou paga a fiança.
 - **Decisão:** com dívida, paga se houver saldo. Se não, hipoteca e só depois vende construções, sempre o mais barato que cubra o que falta ou, se nenhum cobre sozinho, o mais caro. Se nem tudo bastaria, declara a falência.
-- Recusar no modo com leilão abre o leilão normalmente. Quando ele acaba, a pessoa tem um prazo novo.
+- Recusar no modo com leilão abre o leilão normalmente. Quando ele acaba, a pessoa da vez tem sempre 30 segundos, mesmo que antes dele sobrasse mais.
+- Se outra pessoa precisar resolver uma dívida no meio do turno, ela tem 90 segundos, e quem está na vez recebe outros 90 depois.
 - No modo sem relógio não há prazo. Vale a espera da seção 13.
 
-**Com tempo: fim.** Ao fim do prazo da partida ela para na hora. Dívidas em aberto são pagas até onde o saldo alcança, compra ou leilão pendentes são ignorados (o maior lance não vale) e os ativos são ordenados pelo patrimônio:
+**Com tempo: fim.** Ao fim do prazo da partida ela para na hora. Compra ou leilão pendentes são ignorados (o maior lance não vale), as dívidas em aberto são quitadas e os ativos são ordenados pelo patrimônio:
 
 - dinheiro em caixa
 - \+ preço de compra de cada título livre
 - \+ preço menos custo de resgate de cada título hipotecado
 - \+ valor de venda ao banco das construções (metade do custo)
+
+**Decisão:** as dívidas do fim são quitadas uma a uma, como quando o prazo da decisão acaba: paga, hipoteca, vende construções ou, se nem tudo bastaria, vai à falência. Já se cobrou só o que havia em caixa, e aí compensava dever e esperar o relógio, ou trocar o dinheiro por um título antes do fim.
 
 **Desempate:** mais dinheiro; depois mais títulos; depois quem joga mais tarde na ordem, por ter tido menos turnos.
 

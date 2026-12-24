@@ -42,7 +42,7 @@ export function ActionPanel({ onTrade, onShowResult, onManage }: ActionPanelProp
   }
   // Uma negociação pode animar no meio de uma decisão; o painel continua, só que travado.
   if (game.phase === 'AUCTION') return <AuctionPanel />;
-  if (actingPlayerId(game) !== myId) return busy ? null : <WaitingPanel />;
+  if (actingPlayerId(game) !== myId) return <WaitingPanel busy={busy} />;
 
   switch (game.phase) {
     case 'DEBT_RESOLUTION':

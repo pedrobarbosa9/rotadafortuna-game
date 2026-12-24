@@ -1,5 +1,5 @@
-import { BOARD, COMPANIES, GROUPS, landsOfGroup, ownsGroup, propertiesOf } from '@rota/game-engine';
-import type { BoardSpace, PlayerId, PublicGameState, Title } from '@rota/shared';
+import { BOARD, COMPANIES, GROUPS, landsOfGroup, ownsGroup, propertiesOf, rentFor } from '@rota/game-engine';
+import { formatMoneyShort, type BoardSpace, type PlayerId, type PublicGameState, type Title } from '@rota/shared';
 import { Buildings, buildingLabel } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
 import { GROUP_COLORS } from '../../components/art/palette';
@@ -65,6 +65,11 @@ export function Portfolio({ game, playerId, onSelect, emptyText }: PortfolioProp
   );
 }
 
+/** Quanto o título rende agora, com as construções e o grupo que ele tem. A taxa das empresas multiplica os dados. */
+function rentText(game: PublicGameState, { id, kind }: Title): string {
+  return kind === 'COMPANY' ? `${formatMoneyShort(rentFor(game, id, 1))} por ponto` : `aluguel ${formatMoneyShort(rentFor(game, id, 0))}`;
+}
+
 function TitleRow({
   title,
   game,
@@ -85,7 +90,10 @@ function TitleRow({
         className="flex min-h-8 w-full items-center toque:min-h-11 gap-2 px-2.5 py-0.5 text-left leading-tight font-semibold hover:bg-papel-sombra"
       >
         {title.kind === 'COMPANY' && <CompanyIcon id={title.id} className="size-4 shrink-0" />}
-        <span className={`flex-1 ${mortgaged ? 'opacity-60' : ''}`}>{title.name}</span>
+        <span className={`flex-1 ${mortgaged ? 'opacity-60' : ''}`}>
+          {title.name}
+          {!mortgaged && <span className="block text-xs text-tinta-media">{rentText(game, title)}</span>}
+        </span>
         {mortgaged && <span className="rounded-sm bg-coral px-1.5 text-xs font-bold text-white">Hipotecado</span>}
         {level > 0 && (
           <span className="flex shrink-0" aria-label={buildingLabel(level)}>

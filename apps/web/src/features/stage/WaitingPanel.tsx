@@ -7,6 +7,7 @@ import { useGame, useMyId } from '../../hooks/useGame';
 import { useServerNow } from '../../hooks/useNow';
 import { letBotPlay, removeAbsent } from '../../services/client';
 import { useClient } from '../../services/store';
+import { turnQueueText } from './turnQueue';
 
 function activity(game: PublicGameState, name: string): string {
   switch (game.phase) {
@@ -101,7 +102,8 @@ function IdleNotice({ playerId, name }: { playerId: string; name: string }) {
   );
 }
 
-export function WaitingPanel() {
+/** `busy`: a mesa ainda anima o que os outros fizeram. O quanto falta para a vez fica na tela; o resto espera. */
+export function WaitingPanel({ busy }: { busy: boolean }) {
   const game = useGame();
   const myId = useMyId();
   const actingId = actingPlayerId(game);
@@ -112,6 +114,17 @@ export function WaitingPanel() {
   const isWatching = useClient((state) => state.watching !== null);
   if (!acting) return null;
   const isAway = seat !== undefined && !seat.connected && !seat.playedByBot;
+  const queue = turnQueueText(game, myId);
+  if (busy) {
+    if (isWatching || !queue) return null;
+    // O texto continua ocupando a linha: a de baixo não pode pular a cada animação.
+    return (
+      <div className="text-center">
+        <p className="invisible text-lg font-semibold">{activity(game, acting.name)}</p>
+        <p className="mt-1 text-sm text-white/85">{queue}</p>
+      </div>
+    );
+  }
   if (isWatching) {
     return (
       <div className="text-center">
@@ -127,9 +140,7 @@ export function WaitingPanel() {
   return (
     <div className="text-center">
       <p className="text-lg font-semibold">{activity(game, acting.name)}</p>
-      {game.players[myId]?.status !== 'ACTIVE' && (
-        <p className="mt-1 text-sm text-white/85">Você está assistindo ao restante da partida.</p>
-      )}
+      <p className="mt-1 text-sm text-white/85">{queue ?? 'Você está assistindo ao restante da partida.'}</p>
     </div>
   );
 }

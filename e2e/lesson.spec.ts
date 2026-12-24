@@ -37,7 +37,7 @@ test('aprender jogando: do primeiro lance à fiança, mesmo com o servidor fora 
   await takeLesson(page, async () => {
     await page.context().setOffline(true);
     await page.screenshot({ path: test.info().outputPath('licao.png') });
-    await click(page, 'Umarizal');
+    await click(page, /^Umarizal aluguel/);
     await click(page, /^Construir casa/);
     await click(page, 'Fechar');
   });
@@ -51,7 +51,7 @@ test.describe('no celular', () => {
   test('a lição cabe na tela, e se pode sair dela a qualquer momento', async ({ page }) => {
     await takeLesson(page, async () => {
       await click(page, 'Administrar');
-      await click(page, 'Umarizal');
+      await click(page, /^Umarizal aluguel/);
       await click(page, /^Construir casa/);
       await page.getByRole('dialog').last().getByRole('button', { name: 'Fechar' }).click();
       await page.getByRole('dialog').last().getByRole('button', { name: 'Fechar' }).click();

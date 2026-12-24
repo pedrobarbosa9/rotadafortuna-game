@@ -21,7 +21,7 @@ const isAboveDialog = (page: Page, text: string): Promise<boolean> =>
 test('o motivo de uma recusa aparece à frente da janela aberta', async ({ page }) => {
   // Na lição, só a jogada pedida acontece: é a recusa mais fácil de provocar com uma janela aberta.
   await page.goto('/#/aprender');
-  await page.getByRole('button', { name: 'Cidade Velha', exact: true }).click();
+  await page.getByRole('button', { name: /^Cidade Velha aluguel/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Hipotecar/ }).click();
   await page.waitForTimeout(400);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmar?' }).click();
@@ -101,6 +101,21 @@ test('o título da aba chama para a vez, o leilão e a proposta', async ({ brows
   await expect(b.page).toHaveTitle('Proposta para você! Rota da Fortuna');
   await b.button('Recusar').click();
   await expect(b.page).toHaveTitle('Rota da Fortuna');
+});
+
+test('quem espera sabe quanto falta para a própria vez, também enquanto a mesa se mexe', async ({ browser }) => {
+  const { seats } = await startTable(browser, ['Ana', 'Bia', 'Caio']);
+  const [first, second, third] = seats as [Player, Player, Player];
+  await expect(second.page.getByText('A próxima vez é sua.')).toBeVisible();
+  const queue = third.page.getByText('Sua vez chega em 2 turnos.');
+  const before = await queue.boundingBox();
+  await nextDice(1, 2);
+  await first.button('Lançar dados').click();
+  // Com os dados rolando, só a frase do que a pessoa faz sai da tela. A de baixo não pula.
+  await expect(third.page.getByText(`${first.name} vai lançar os dados.`)).toBeHidden();
+  expect(await queue.boundingBox()).toEqual(before);
+  await expect(third.page.getByText(/decide se compra/)).toBeVisible();
+  await expect(queue).toBeVisible();
 });
 
 test('a ciência de hipoteca precisa ser refeita quando os termos mudam', async ({ browser }) => {

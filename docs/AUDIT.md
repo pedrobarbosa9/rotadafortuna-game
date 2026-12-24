@@ -402,3 +402,10 @@ O teto fica perto de 330 jogadas por segundo, com espera de 0,2 s na mediana. O 
 | Mutação em `rules/ending.ts` | 59 de 59 estragos percebidos |
 
 No Galaxy A55, com toques de verdade: seis turnos contra bots com as animações rápidas, a proposta de encerrar aceita pelos bots, o gráfico pronto em meio segundo e arrastado com o dedo sem rolar a página, e o replay com ele aberto. O código chegou em brotli, e nenhum erro na página. Dali veio o eixo que não parte sempre do zero: em uma partida curta, as linhas ficavam todas juntas no topo.
+
+## Cliques ao acaso e memória, com as novidades
+
+| Verificação | Resultado |
+| --- | --- |
+| Um "macaco" em duas telas da mesma mesa, com bots, quedas e recargas: 18.800 cliques em três partidas, no Chromium e no motor do Safari | Nenhum erro de página, texto estranho, transbordo ou mesa parada |
+| Página: 15 vezes seguidas o fim por acordo, o gráfico, o replay e a revanche | De 5,8 a 6,6 MB, parando de crescer na nona; os mesmos 308 ouvintes |

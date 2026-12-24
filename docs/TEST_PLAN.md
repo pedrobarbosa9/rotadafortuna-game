@@ -63,7 +63,7 @@ Sockets reais e um banco temporário por teste.
 - `lint`: a regra que proíbe escrita no banco fora de transação continua acusando
 - `fullGame`: partidas completas pela rede, com todos os clientes e o banco idênticos no final
 - `races`: uma conexão que pede dois lugares de uma vez; disputas por vaga, apelido, título e dinheiro; quedas em cada instante de uma entrada. Roda com o banco local e com um banco lento
-- `recovery`: relógios e anfitrião que se acertam sozinhos depois que o banco volta, gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
+- `recovery`: relógios e anfitrião que se acertam sozinhos depois que o banco volta, gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco; a proposta de encerrar atravessando um reinício e uma resposta perdida
 - `attack`: um participante falando direto com o socket, com dados adulterados, fora da vez e da fase
 - `fuzz`: cada campo de cada mensagem trocado por lixo (tipo errado, texto gigante, `NaN`, infinito, negativo, fração, `null`, campo a mais), misturas sorteadas, eventos inexistentes ou sem resposta e pacotes crus. O servidor recusa com uma frase, não conta nada de dentro, e a mesma conexão segue jogando
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios

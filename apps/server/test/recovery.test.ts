@@ -273,3 +273,54 @@ describe('duas instâncias por engano no mesmo banco', () => {
     }
   });
 });
+
+describe('proposta de encerrar', () => {
+  it('atravessa o reinício, espera quem caiu, e o fim fica gravado uma vez só', async () => {
+    const { code, seats } = await startTable(server, ['Ana', 'Bia', 'Caio']);
+    const tokens = seats.map(({ token }) => token);
+    const agree = (client: TestClient): object =>
+      client.command({ type: 'ANSWER_END', proposalId: client.game!.ending!.id, agrees: true });
+    await seats[0]!.act({ type: 'PROPOSE_END' });
+    await inSync(...seats);
+    await seats[1]!.ok('game:action', agree(seats[1]!));
+
+    await server.restart();
+    const [first, third] = [await server.client(), await server.client()];
+    await first.resume(code, tokens[0]!);
+    expect(first.game!.ending!.votes).toEqual([seats[0]!.playerId, seats[1]!.playerId]);
+    // Quem caiu não concordou: a mesa não encerra por ela.
+    await pause(150);
+    expect(first.game!.phase).not.toBe('GAME_OVER');
+
+    await third.resume(code, tokens[2]!);
+    server.database.loseNextReply('saveTransition');
+    const command = agree(third);
+    await Promise.all([third.ok('game:action', command), third.ok('game:action', command)]);
+    await until(() => first.game!.phase === 'GAME_OVER', 'o fim por acordo');
+    expect(first.game!.result!.reason).toBe('AGREEMENT');
+    expect(server.savedEvents().filter(({ type }) => type === 'GAME_OVER')).toHaveLength(1);
+    expect(server.audit()).toEqual([]);
+    expect(server.replayProblems()).toEqual([]);
+    // Depois do fim, ninguém mais vota nem propõe.
+    expect(await first.refused('game:action', first.command({ type: 'PROPOSE_END' }))).toBe('RULE');
+  });
+
+  it('quem está fora da partida não vota: nem quem assiste, nem quem saiu', async () => {
+    const { code, seats } = await startTable(server, ['Ana', 'Bia', 'Caio'], settingsWith({ allowsSpectators: true }));
+    const [ana, bia, caio] = seats as [TestClient, TestClient, TestClient];
+    await ana.act({ type: 'PROPOSE_END' });
+    await inSync(...seats);
+    const { ending, id: gameId } = ana.game!;
+    const answer = { gameId, requestId: crypto.randomUUID(), action: { type: 'ANSWER_END', proposalId: ending!.id, agrees: false } };
+    const spectator = await server.client();
+    await spectator.ok('room:spectate', { code });
+    expect(await spectator.refused('game:action', answer)).toBe('NOT_IN_ROOM');
+    await caio.ok('room:leave');
+    expect(await caio.refused('game:action', answer)).toBe('NOT_IN_ROOM');
+    await until(() => bia.game!.players[caio.playerId]!.status !== 'ACTIVE', 'a saída aparecer');
+    expect(bia.game!.ending).toEqual(ending);
+    // O voto de outra pessoa não se manda: a identidade é a da conexão, e um campo a mais é recusado.
+    const forged = { ...answer, action: { ...answer.action, playerId: bia.playerId } };
+    expect(await ana.refused('game:action', forged)).toBe('INVALID_PAYLOAD');
+  });
+});

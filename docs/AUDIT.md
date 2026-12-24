@@ -295,5 +295,7 @@ Ficou como está, por decisão: compensação para quem joga por último e um mo
 | `db:stats` contra uma contagem independente de 24 partidas simuladas | Todos os números iguais |
 | Tipos, lint, `npm test` e build, em uma cópia | Sem erros, 526 testes |
 | `npm run test:e2e`, em uma cópia | 108 de 108: 95 em Chromium e 13 em WebKit |
+| `npm run test:e2e:partida` | Vitória em 690 turnos e 3.315 eventos, com 19 páginas atualizadas, 19 navegadores reabertos, 19 reinícios do servidor e 57 conferências sem divergência |
+| Testes no navegador dentro do GitHub | 17 de 17, em 2 minutos e meio |
 
 Não testado: o QR Code com a câmera de um celular, estas telas em um aparelho físico, o túnel real da Cloudflare e uma pessoa que nunca jogou lendo as regras.

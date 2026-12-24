@@ -26,7 +26,7 @@ Nada disso impede jogar em casa.
 | --- | --- |
 | Regras e dinheiro | Um juiz independente relê 480 partidas simuladas. Invariantes conferidos a cada jogada, também no jogo real |
 | Quedas, disputas e reinícios | Testes com banco lento, banco que falha, processo morto e duas instâncias |
-| Partida inteira pela interface | Do lobby à vitória, com páginas recarregadas, navegadores reabertos e reinícios do servidor. A última foi antes das mudanças de tela de 23/12/2026 |
+| Partida inteira pela interface | Do lobby à vitória, com páginas recarregadas, navegadores reabertos e reinícios do servidor. A última, em 23/12/2026, teve 690 turnos |
 | Backup e restauração | O programa de verdade, com o banco danificado e com o jogo ligado |
 | Voltar para a versão anterior | Partidas gravadas por uma abertas na outra, nos dois sentidos |
 | Acessibilidade | Regras automáticas da WCAG 2.1 AA em todas as telas. Nenhuma pessoa com leitor de tela testou |

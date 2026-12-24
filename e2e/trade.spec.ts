@@ -70,6 +70,11 @@ test('um clique duplo em "Aceitar" não fecha negócio nenhum, nem o da proposta
   await offer(caio, /Urca/, '10');
   await expect(ana.page.getByText(`${caio.name} quer negociar`)).toBeVisible();
 
+  // As duas rolam em um espaço só delas: a página não cresce, e o resto da coluna continua à vista.
+  await expect(ana.page.getByRole('heading', { name: '2 propostas para você' })).toBeInViewport();
+  for (const name of [/^Meus títulos/, 'Histórico']) await expect(ana.page.getByRole('heading', { name })).toBeInViewport({ ratio: 1 });
+  expect(await ana.page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+
   const accept = ana.page.getByRole('button', { name: 'Aceitar' });
   await accept.first().dblclick();
   await expect(ana.button('Confirmar?')).toBeVisible();

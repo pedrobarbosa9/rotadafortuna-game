@@ -127,6 +127,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
   const [isReacting, setIsReacting] = useState(false);
   // Quem só assiste acompanha os títulos de quem está jogando.
   const shown = game.players[myId] ?? game.players[game.currentPlayerId]!;
+  const offers = game.trades.filter(({ toId }) => toId === myId).length;
   return (
     <main className="grid h-dvh grid-cols-[minmax(15rem,18rem)_auto_minmax(16rem,21rem)] justify-center gap-4 p-3">
       <aside className="flex min-h-0 flex-col gap-4 pt-1">
@@ -159,8 +160,12 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
       </section>
 
       <aside className="flex min-h-0 flex-col gap-3 pt-1">
-        <EndingNotice />
-        <TradeOffers onCounter={openTrade} />
+        {/* O que pede resposta rola aqui dentro. Solto, duas propostas já levavam os títulos e o histórico para fora da tela. */}
+        <div className="rolagem max-h-[56%] shrink-0 space-y-2 overflow-y-auto empty:hidden">
+          <EndingNotice />
+          {offers > 1 && <h2 className="text-lg font-extrabold">{offers} propostas para você</h2>}
+          <TradeOffers onCounter={openTrade} />
+        </div>
         <section className="flex max-h-[52%] min-h-0 flex-col">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-1 text-lg font-extrabold">
@@ -178,7 +183,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
             <Portfolio game={game} playerId={shown.id} onSelect={openSpace} emptyText={shown.id === myId ? NO_TITLES : 'Ainda não tem títulos.'} />
           </div>
         </section>
-        <section className="flex min-h-0 flex-1 flex-col border-t-2 border-mesa-linha pt-3">
+        <section className="flex min-h-28 flex-1 flex-col border-t-2 border-mesa-linha pt-3">
           <h2 className="mb-1 text-lg font-extrabold">Histórico</h2>
           <HistoryPanel className="min-h-0 flex-1" />
         </section>

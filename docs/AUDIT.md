@@ -371,6 +371,7 @@ Não testado: a vibração sentida na mão (o teste confere o que a página pede
 | 76 | O gráfico dava como "Fora" quem chegava ao fim com patrimônio zero | Dizia que saiu quem jogou até o fim | `worthPlot`, `replay` |
 | 77 | No celular, o relógio da partida com tempo só aparecia com a janela "Sala" aberta | A partida acabava sem que ninguém esperasse | `clockTime`, `rules` (e2e) |
 | 78 | No celular, com um painel alto, "Decida em 25 s…" saía sem fundo por cima do tabuleiro e dos saldos | Ilegível justo quando o prazo estava acabando | conferido em fotos |
+| 79 | No computador, duas propostas recebidas já empurravam "Meus títulos", "Negociar" e o histórico para fora da tela; com quinze, a página tinha sete telas de altura | O tabuleiro saía da vista ao rolar | `trade` (e2e) |
 
 O que melhorou sem ser defeito:
 

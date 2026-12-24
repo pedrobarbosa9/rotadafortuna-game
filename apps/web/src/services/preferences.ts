@@ -8,6 +8,8 @@ export interface Preferences {
   sound: boolean;
   /** Motivos dos grupos bem mais fortes, para quem não separa as cores. */
   boldPatterns: boolean;
+  /** Dados e peões na metade do tempo, só nesta tela. Os outros veem no ritmo deles. */
+  fastMotion: boolean;
   /** A pessoa pediu avisos fora da tela: cada sala nova a inscreve de novo. */
   notices: boolean;
   /** Celular: a tela não se apaga durante a partida. */
@@ -17,7 +19,7 @@ export interface Preferences {
 }
 
 const KEY = `${BRAND.storagePrefix}:preferencias`;
-const DEFAULTS: Preferences = { sound: false, boldPatterns: false, notices: false, keepAwake: true, vibration: true };
+const DEFAULTS: Preferences = { sound: false, boldPatterns: false, fastMotion: false, notices: false, keepAwake: true, vibration: true };
 
 function read(): Preferences {
   try {

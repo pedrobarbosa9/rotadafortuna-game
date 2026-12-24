@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { sentNotices, startTable } from './support';
+import { nextDice, sentNotices, startTable } from './support';
 
 const ready = (page: Page): Promise<unknown> => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 const askedCount = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { asked: number }).asked);
@@ -126,6 +126,30 @@ test('as preferências ficam guardadas no aparelho, e o som só existe depois de
   await expect(sound).toHaveAttribute('aria-checked', 'true');
   await sound.click();
   await expect(sound).toHaveAttribute('aria-checked', 'false');
+});
+
+test('com animações rápidas a decisão chega antes, e a carta continua na tela para ser lida', async ({ browser }) => {
+  const { seats } = await startTable(browser, ['Ana', 'Bia']);
+  const [first, second] = [seats[0]!, seats[1]!];
+  await first.button('Preferências').click();
+  await first.page.getByRole('switch', { name: 'Animações rápidas' }).click();
+  await first.button('Fechar').click();
+
+  await nextDice(1, 2);
+  const start = Date.now();
+  await first.button('Lançar dados').click();
+  await expect(first.button('Comprar')).toBeEnabled();
+  // No ritmo de sempre são 2,1 segundos.
+  expect(Date.now() - start).toBeLessThan(1_700);
+
+  await first.button('Comprar').click();
+  await first.endTurn();
+  await nextDice(1, 1);
+  await second.button('Lançar dados').click();
+  const reading = first.button(`Carta de ${second.name}. Continuar`);
+  await expect(reading).toBeVisible();
+  await first.page.waitForTimeout(4_500);
+  await expect(reading).toBeVisible();
 });
 
 test('o realce deixa o motivo dos grupos mais forte no tabuleiro', async ({ browser }) => {

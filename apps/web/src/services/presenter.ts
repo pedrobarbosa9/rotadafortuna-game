@@ -1,6 +1,7 @@
 import type { GameEvent, GameUpdate, Highlights, PublicGameState } from '@rota/shared';
 import { announcementFor } from '../features/history/announcement';
 import { reportCrash } from './crashReport';
+import { getPreferences } from './preferences';
 import { playSound, soundAfter, soundOf } from './sound';
 import { EMPTY_SCENE, announce, getState, setScene, setState } from './store';
 import { vibrateFor } from './vibration';
@@ -31,8 +32,9 @@ let epoch = 0;
 let skipWait: (() => void) | null = null;
 let rollId = 0;
 let floatId = 0;
-/** Quantas vezes mais rápido que o normal. Só a repetição de uma partida muda isto. */
+/** Quantas vezes mais rápido que o normal a repetição de uma partida é mostrada. */
 let pace = 1;
+const FAST_MOTION = 2;
 
 export const setPace = (value: number): void => {
   pace = value;
@@ -110,6 +112,8 @@ async function playQueue(own: number): Promise<void> {
   running = true;
   while (queue.length > 0) {
     const update = queue[0]!;
+    // O CSS divide por isto as durações dele. Sem isso, o peão andaria com o dado ainda girando.
+    document.documentElement.style.setProperty('--ritmo', String(speedNow()));
     if (update.events.length > 0) setScene({ busy: true });
     for (const event of update.events) {
       // Antes da animação: a carta fica segundos na tela, e quem ouve não pode saber dela só no fim.
@@ -151,7 +155,15 @@ function commit({ state, highlights }: GameUpdate, more: boolean): void {
   });
 }
 
-function wait(ms: number): Promise<void> {
+const isReplay = (): boolean => getState().local?.kind === 'replay';
+
+const speedNow = (): number => (isReplay() ? pace : getPreferences().fastMotion ? FAST_MOTION : 1);
+
+/** Quem pediu pressa não lê mais depressa: ela vale para o movimento, e não para as cartas. */
+const wait = (ms: number): Promise<void> => pause(ms / speedNow());
+const readingWait = (): Promise<void> => pause(isReplay() ? TIMING.cardInReplay / pace : TIMING.card);
+
+function pause(ms: number): Promise<void> {
   if (document.hidden || isBehind()) return Promise.resolve();
   return new Promise((done) => {
     const finish = (): void => {
@@ -159,7 +171,7 @@ function wait(ms: number): Promise<void> {
       skipWait = null;
       done();
     };
-    const timer = setTimeout(finish, ms / pace);
+    const timer = setTimeout(finish, ms);
     skipWait = finish;
   });
 }
@@ -181,7 +193,7 @@ async function play(event: GameEvent, own: number): Promise<void> {
 
     case 'CARD_DRAWN':
       setScene({ card: { cardId: event.cardId, playerId: event.playerId } });
-      await wait(getState().local?.kind === 'replay' ? TIMING.cardInReplay : TIMING.card);
+      await readingWait();
       if (epoch === own) setScene({ card: null });
       return;
 

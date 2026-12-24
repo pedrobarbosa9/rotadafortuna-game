@@ -122,6 +122,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 116 | No gráfico, cada linha termina no peão da pessoa, e tocar um nome destaca a linha | As cores dos peões são a identidade de cada um e não mudam, mas duas delas ficam parecidas para quem não distingue verde de vermelho. O peão tem forma própria |
 | 117 | "Sua vez chega em 3 turnos" conta turnos, e não tempo | Uma dupla repete a vez de alguém sem mudar a ordem, e ninguém sabe quanto o outro vai pensar. Prometer minutos seria inventar |
 | 118 | O código e o estilo da página são comprimidos no build, e o servidor só escolhe a versão que o navegador entende | Eram 690 KB na primeira visita, e são uns 180 KB. Comprimir a cada pedido gastaria o processador do jogo, e pediria uma dependência. A página em si é pequena e continua sem compressão |
+| 119 | "Animações rápidas" acelera dados e peões, e não as cartas, e só na tela de quem ligou | Cada tela encena a jogada por conta própria: a de um não apressa a dos outros. Uma carta precisa do tempo de ser lida, e já pode ser dispensada com um toque |
 
 ## Vulnerabilidades de dependências
 

@@ -11,7 +11,7 @@
   height: 100%;
   transform-style: preserve-3d;
   transform: rotateX(-16deg) rotateY(20deg) rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform 850ms cubic-bezier(0.18, 0.75, 0.25, 1.05);
+  transition: transform calc(850ms / var(--ritmo, 1)) cubic-bezier(0.18, 0.75, 0.25, 1.05);
 }
 .dado-face {
   position: absolute;

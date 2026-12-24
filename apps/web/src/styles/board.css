@@ -270,7 +270,7 @@
   margin: calc(var(--tamanho) * var(--aumento, 1) * -0.5cqw) 0 0 calc(var(--tamanho) * var(--aumento, 1) * -0.5cqw);
   transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1cqw));
   transition:
-    transform var(--passo, 170ms) ease-in-out,
+    transform calc(var(--passo, 170ms) / var(--ritmo, 1)) ease-in-out,
     width 150ms,
     height 150ms;
   filter: drop-shadow(0 0.35cqw 0.2cqw rgb(6 15 34 / 0.45));

@@ -11,7 +11,7 @@ import { HintSettings } from '../help/HintSettings';
 
 /** O que muda só neste aparelho. */
 export function PreferencesModal({ onClose }: { onClose: () => void }) {
-  const { sound, boldPatterns, keepAwake, vibration } = usePreferences();
+  const { sound, boldPatterns, fastMotion, keepAwake, vibration } = usePreferences();
   const hasSeat = useClient((state) => state.session !== null);
   return (
     <Modal title="Preferências" onClose={onClose} width="28rem">
@@ -34,6 +34,12 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
             text="Deixa bem mais forte o desenho de cada grupo, para não depender da cor."
             isOn={boldPatterns}
             onChange={(isOn) => setPreferences({ boldPatterns: isOn })}
+          />
+          <Toggle
+            label="Animações rápidas"
+            text="Dados e peões na metade do tempo. As cartas continuam na tela até dar para ler."
+            isOn={fastMotion}
+            onChange={(isOn) => setPreferences({ fastMotion: isOn })}
           />
           {canVibrate() && (
             <Toggle

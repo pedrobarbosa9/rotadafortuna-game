@@ -118,3 +118,14 @@ describe('aluguel de empresas', () => {
     expect(rentFor(game.state, 'saci', 6)).toBe(6 * 2_500);
   });
 });
+
+describe('cair no próprio título', () => {
+  it('não cobra nada nem aparece no histórico, livre ou hipotecado', () => {
+    const own = new TestGame().give('a', 'umarizal').roll('a', 1, 2);
+    expect(own.lastEvents.map(({ type }) => type)).toEqual(['DICE_ROLLED', 'PLAYER_MOVED']);
+    expect(own.player('a')).toMatchObject({ cash: CASH, stats: { rentPaid: 0, rentReceived: 0 } });
+
+    const mortgaged = new TestGame().give('a', 'umarizal').mortgaged('umarizal').roll('a', 1, 2);
+    expect(mortgaged.has('RENT_SKIPPED')).toBe(false);
+  });
+});

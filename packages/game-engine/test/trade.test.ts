@@ -153,3 +153,40 @@ describe('negociação', () => {
     expectRule('INVALID_TRADE', () => game.act('a', offer));
   });
 });
+
+describe('mais de uma proposta aberta', () => {
+  const twoOffers = (): TestGame =>
+    new TestGame({ players: 3 })
+      .give('a', 'saci', 'urca')
+      .give('b', 'barra')
+      .act('a', propose({ propertyIds: ['saci'] }, { cash: 50_000 }))
+      .act('a', propose({ propertyIds: ['urca'] }, { cash: 70_000 }, { toId: 'c' }));
+
+  it('cada resposta vale para a proposta que ela cita', () => {
+    const game = twoOffers();
+    const [first, second] = game.state.trades.map(({ id }) => id);
+    game.act('c', accept(false, second));
+    expect([game.property('urca').ownerId, game.property('saci').ownerId]).toEqual(['c', 'a']);
+    expect(game.state.trades.map(({ id }) => id)).toEqual([first]);
+    // Quem a recebeu é que responde: a proposta da "b" não é da "c".
+    expect(() => game.act('c', { type: 'DECLINE_TRADE', tradeId: first! })).toThrow();
+    game.act('b', { type: 'DECLINE_TRADE', tradeId: first! });
+    expect(game.state.trades).toEqual([]);
+  });
+
+  it('um negócio fechado some da lista sem parecer que caiu', () => {
+    const game = twoOffers();
+    game.act('b', accept(false, game.state.trades[0]!.id));
+    expect(game.has('TRADE_ACCEPTED')).toBe(true);
+    expect(game.has('TRADE_CLOSED')).toBe(false);
+  });
+
+  it('não se propõe a quem saiu nem o que não se tem', () => {
+    const game = twoOffers().setCash('a', 40_000);
+    expect(() => game.act('a', propose({ cash: 50_000 }, { propertyIds: ['barra'] }))).toThrow(/não tem saldo para essa proposta/);
+    // Nem contando com o dinheiro que viria de volta na mesma troca.
+    expect(() => game.act('a', propose({ cash: 50_000 }, { cash: 20_000, propertyIds: ['barra'] }))).toThrow(/não tem saldo para essa proposta/);
+    game.system({ type: 'ABANDON', playerId: 'c' });
+    expect(() => game.act('a', propose({ propertyIds: ['saci'] }, { cash: 1_000 }, { toId: 'c' }))).toThrow(/não está mais/);
+  });
+});

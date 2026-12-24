@@ -175,8 +175,8 @@ Cobertura diz que uma linha rodou, e não que alguém notaria um erro nela. `npm
 O jogo roda em SQLite. `npm run test:postgres` roda `recovery`, `races`, `database` e `legacy` em um PostgreSQL, indicado em `TEST_POSTGRES_URL`, para que nada no servidor passe a contar com o SQLite sem que se perceba. Cada teste usa um esquema próprio, criado a partir de `prisma/schema.prisma` e apagado no fim. Use um banco vazio.
 
 - Os testes sobre o arquivo do SQLite (`-wal`, apagar de verdade, gravar no disco antes de seguir) são pulados.
-- **O que foi conferido:** os quatro arquivos passaram neste computador contra o PGlite, um PostgreSQL compilado para rodar dentro do Node, com uma conexão só.
-- **O que falta:** a tarefa do GitHub, com o PostgreSQL 16 de verdade e várias conexões, só roda depois de um envio.
+- **O que foi conferido:** em 24/12/2026, os quatro arquivos passaram no GitHub com o PostgreSQL 16 e várias conexões (85 testes, 5 pulados).
+- **O que falta:** o jogo inteiro, com o servidor de verdade, nunca rodou nele.
 
 ## Celular Android de verdade
 

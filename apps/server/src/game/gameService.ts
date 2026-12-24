@@ -33,8 +33,8 @@ const MINUTE_MS = 60_000;
 const HISTORY_PAGE = 80;
 /** Folga para o setTimeout não disparar um instante antes do prazo. */
 const DEADLINE_MARGIN_MS = 10;
-/** Um prazo que não pôde ser gravado é tentado de novo: sem isso a partida ficaria parada nele. */
-const DEADLINE_RETRY_MS = 1_500;
+/** Um relógio que não pôde ser gravado é tentado de novo: sem isso a partida ficaria parada nele. */
+const CLOCK_RETRY_MS = 1_500;
 
 /**
  * Liga o mecanismo de regras ao mundo: relógio, aleatoriedade, gravação e transmissão.
@@ -94,8 +94,19 @@ export class GameService {
     await this.applySystem(room, { type: 'ABANDON', playerId });
   }
 
-  /** Chamado quando alguém conecta ou cai: pausa ou retoma os relógios conforme a presença. */
+  /**
+   * Chamado quando alguém conecta ou cai: pausa ou retoma os relógios conforme a presença. Nunca lança erro: estar
+   * conectado é um fato, e não pode ser desfeito porque o relógio não foi gravado. Ele é acertado assim que der.
+   */
   async syncTimers(room: Room): Promise<void> {
+    try {
+      await this.matchPresence(room);
+    } catch (error) {
+      this.retryClock(room, error);
+    }
+  }
+
+  private async matchPresence(room: Room): Promise<void> {
     await this.reconcileIfNeeded(room);
     if (!room.game || room.status !== 'PLAYING') return;
     const synced = this.withTimers(room, { state: room.game, events: [] });
@@ -191,7 +202,7 @@ export class GameService {
     try {
       room.highlights = await this.repository.highlights(state.id);
     } catch (error) {
-      logError('destaques', error, { room: room.code, game: state.id });
+      logError('destaques', error, { room: room.id, game: state.id });
     }
   }
 
@@ -248,24 +259,28 @@ export class GameService {
   }
 
   private schedule(room: Room): void {
-    if (room.deadlineTimer) clearTimeout(room.deadlineTimer);
-    room.deadlineTimer = null;
+    room.clockFailure = null;
     const deadline = this.nextDeadline(room);
-    if (deadline === null) return;
-    this.arm(room, Math.max(0, deadline - Date.now()) + DEADLINE_MARGIN_MS);
+    this.arm(room, deadline === null ? null : Math.max(0, deadline - Date.now()) + DEADLINE_MARGIN_MS);
   }
 
-  private arm(room: Room, delayMs: number): void {
-    if (room.isDiscarded) return;
+  /** Só um alarme por sala. `null` apenas desliga o que houver. */
+  private arm(room: Room, delayMs: number | null): void {
+    if (room.deadlineTimer) clearTimeout(room.deadlineTimer);
+    room.deadlineTimer = null;
+    if (delayMs === null || room.isDiscarded) return;
     room.deadlineTimer = setTimeout(() => {
       this.clock.check();
-      room.queue
-        .run(() => this.onDeadline(room))
-        .catch((error: unknown) => {
-          logError('prazo', error, { room: room.code, game: room.game?.id });
-          this.arm(room, DEADLINE_RETRY_MS);
-        });
+      room.queue.run(() => this.onDeadline(room)).catch((error: unknown) => this.retryClock(room, error));
     }, delayMs);
+  }
+
+  /** Com o banco fora do ar por horas, cada sala registraria milhares de falhas iguais: vai para o log só a primeira. */
+  private retryClock(room: Room, error: unknown): void {
+    const failure = String(error);
+    if (failure !== room.clockFailure) logError('relógio', error, { room: room.id, game: room.game?.id });
+    room.clockFailure = failure;
+    this.arm(room, CLOCK_RETRY_MS);
   }
 
   private nextDeadline(room: Room): number | null {
@@ -279,7 +294,9 @@ export class GameService {
 
   private async onDeadline(room: Room): Promise<void> {
     if (room.isDiscarded) return;
-    await this.reconcileIfNeeded(room);
+    // Uma queda ou volta pode não ter sido gravada: o prazo de quem está fora não pode vencer.
+    await this.matchPresence(room);
+    if (room.status !== 'PLAYING') return this.schedule(room);
     const isDue = (timer: GameState['clock'] | undefined): boolean => {
       const deadline = timer ? deadlineOf(timer) : null;
       return deadline !== null && Date.now() >= deadline;

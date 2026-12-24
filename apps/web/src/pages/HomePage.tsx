@@ -3,6 +3,7 @@ import { BRAND, NAME_MAX_LENGTH, formatMoney } from '@rota/shared';
 import { useState, type FormEvent } from 'react';
 import { Logo } from '../components/art/Logo';
 import { PrivacyNote } from '../components/PrivacyNote';
+import { HelpButton } from '../features/help/HelpButton';
 import { PosterBoard } from '../features/home/PosterBoard';
 import { useAsync } from '../hooks/useAsync';
 import { navigate, roomPath } from '../hooks/useRoute';
@@ -130,6 +131,7 @@ export function HomePage() {
               </li>
             ))}
           </ol>
+          <HelpButton economy={economy} className="botao botao-mesa mt-6" label="Ver as regras" />
           <p className="mt-10 text-sm text-nevoa">
             {BRAND.name}, versão {BRAND.version}. Créditos, empresas e personagens são fictícios.
           </p>

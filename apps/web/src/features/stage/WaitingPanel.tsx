@@ -1,5 +1,6 @@
 import { actingPlayerId, getTitle } from '@rota/game-engine';
 import { formatMoney, type PublicGameState } from '@rota/shared';
+import { ConfirmTap } from '../../components/ConfirmTap';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useServerNow } from '../../hooks/useNow';
@@ -26,6 +27,11 @@ const clock = (ms: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
+/** A escolha é de qualquer participante e não tem volta: o texto diz isso, e o botão pede dois cliques. */
+function CanSkip({ name }: { name: string }) {
+  return `Vocês podem continuar esperando ou seguir em frente. Nesse caso, ${name} sai da partida de vez, e os bens voltam ao banco.`;
+}
+
 /** Quem caiu não é jogado por ninguém. Passado o prazo, a mesa pode decidir seguir sem a pessoa. */
 export function AbsentNotice({ playerId, name }: { playerId: string; name: string }) {
   const removableAt = useClient(
@@ -41,17 +47,16 @@ export function AbsentNotice({ playerId, name }: { playerId: string; name: strin
       <p className="mt-1 text-sm leading-snug text-tinta-media">
         {left > 0
           ? `O lugar fica guardado. Em ${clock(left)} vocês poderão seguir sem essa pessoa.`
-          : 'Vocês podem continuar esperando ou seguir em frente. Os bens voltam ao banco.'}
+          : <CanSkip name={name} />}
       </p>
       {left <= 0 && (
-        <button
-          type="button"
+        <ConfirmTap
           className="botao botao-coral botao-compacto mt-3"
           disabled={pending}
-          onClick={() => run(() => removeAbsent(playerId))}
+          onConfirm={() => run(() => removeAbsent(playerId))}
         >
           Seguir sem {name}
-        </button>
+        </ConfirmTap>
       )}
     </div>
   );
@@ -64,16 +69,15 @@ function IdleNotice({ playerId, name }: { playerId: string; name: string }) {
     <div className="sobre-papel w-full max-w-sm rounded-xl border-2 border-tinta bg-papel p-4 text-center text-tinta">
       <p className="font-bold">{name} está sem agir</p>
       <p className="mt-1 text-sm leading-snug text-tinta-media">
-        Vocês podem continuar esperando ou seguir em frente. Os bens voltam ao banco.
+        <CanSkip name={name} />
       </p>
-      <button
-        type="button"
+      <ConfirmTap
         className="botao botao-coral botao-compacto mt-3"
         disabled={pending}
-        onClick={() => run(() => removeAbsent(playerId))}
+        onConfirm={() => run(() => removeAbsent(playerId))}
       >
         Seguir sem {name}
-      </button>
+      </ConfirmTap>
     </div>
   );
 }

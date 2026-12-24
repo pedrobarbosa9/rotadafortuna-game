@@ -2,6 +2,7 @@ import { getCard, getGroup, getTitle } from '@rota/game-engine';
 import {
   formatMoney,
   type GameEvent,
+  type Money,
   type MoneyReason,
   type Party,
   type PlayerId,
@@ -10,6 +11,7 @@ import {
   type Trade,
   type TradeSide,
 } from '@rota/shared';
+import { rentReason } from '../titles/rentReason';
 
 export interface EventLine {
   text: string;
@@ -41,6 +43,17 @@ const SILENT_REASONS: ReadonlySet<MoneyReason> = new Set<MoneyReason>([
   'BANKRUPTCY',
 ]);
 
+/** ", com 2 casas", para quem não viu a cobrança entender o valor. */
+function withRentReason(id: PropertyId, amount: Money): string {
+  const reason = rentReason(id, amount);
+  return reason ? `, ${reason}` : '';
+}
+
+function buildCost(id: PropertyId): string {
+  const land = getTitle(id);
+  return land.kind === 'LAND' ? ` por ${formatMoney(land.buildCost)}` : '';
+}
+
 function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming): string {
   const { from, to, propertyId } = event;
   const amount = formatMoney(event.amount);
@@ -48,7 +61,7 @@ function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming): 
     case 'SALARY':
       return `${name(to)} passou pelo Início e recebeu ${amount}.`;
     case 'RENT':
-      return `${name(from)} pagou ${amount} de aluguel a ${name(to)} por ${title(propertyId!)}.`;
+      return `${name(from)} pagou ${amount} de aluguel a ${name(to)} por ${title(propertyId!)}${withRentReason(propertyId!, event.amount)}.`;
     case 'TAX':
       return `${name(from)} caiu na malha fina e pagou ${amount}.`;
     case 'BONUS':
@@ -129,7 +142,7 @@ export function describeEvent(event: GameEvent, players: Players): EventLine | n
     }
     case 'BUILT': {
       const what = event.level === 5 ? 'um hotel' : 'uma casa';
-      return line(event.playerId, `${name(event.playerId)} construiu ${what} em ${title(event.propertyId)}.`);
+      return line(event.playerId, `${name(event.playerId)} construiu ${what} em ${title(event.propertyId)}${buildCost(event.propertyId)}.`);
     }
     case 'BUILDING_SOLD': {
       const what = event.level === 4 ? 'o hotel' : 'uma casa';

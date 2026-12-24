@@ -4,7 +4,7 @@
 # Uso: sudo check-logs.sh [opções]
 #
 #   --errors          só erros
-#   --area NOME       só uma área: "erro interno", "saúde", "partida ilegível", "prazo"...
+#   --area NOME       só uma área: "erro interno", "saúde", "partida ilegível", "relógio"...
 #   --minutes N       dos últimos N minutos (padrão: 60)
 #   --follow          continua mostrando o que chegar (Ctrl+C para sair)
 #   --detail          inclui a pilha completa de cada erro
@@ -14,8 +14,7 @@
 #   sudo check-logs.sh --errors --minutes 1440
 #   sudo check-logs.sh --area "erro interno" --detail
 #
-# CUIDADO: o código da sala aparece aqui, e ele é o convite. Quem o tiver pode entrar em uma sala que ainda
-# está no lobby. Apague os códigos antes de mostrar estas linhas a alguém.
+# A sala aparece pelo número interno, e não pelo código que serve de convite.
 set -euo pipefail
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh"
 

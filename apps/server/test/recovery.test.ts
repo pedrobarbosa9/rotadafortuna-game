@@ -2,7 +2,7 @@ import type { Session } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startServer } from '../src/app';
 import { loadConfig } from '../src/config';
-import { TestServer, inSync, pause, startTable, until } from './harness';
+import { TestServer, inSync, pause, startTable, until, type TestClient } from './harness';
 
 const CASH = 1_500_000;
 let server: TestServer;
@@ -81,6 +81,44 @@ describe('falha ao gravar', () => {
     await until(() => first.game!.auction === null, 'fim do leilão apesar da falha', 28_000);
     expect(first.game!.properties['rio-vermelho']!.ownerId).toBe(second.playerId);
   }, 35_000);
+});
+
+describe('falha ao gravar uma mudança de presença se conserta sem ninguém jogar', () => {
+  const TIMED = { ...AUCTION, timeLimitMinutes: 20 };
+  const isRunning = (client: TestClient): boolean => client.game!.clock!.runningSince !== null;
+
+  it('na volta de quem tem a vez, o relógio volta a correr, e uma queda longa é registrada uma vez só', async () => {
+    const { code, seats } = await startTable(server, ['Ana', 'Bia'], TIMED);
+    const [first, second] = [seats[0]!, seats[1]!];
+    first.socket.disconnect();
+    await until(() => !isRunning(second), 'o relógio parar');
+    vi.mocked(console.error).mockClear();
+    for (let i = 0; i < 3; i++) server.database.failNext('saveTransition');
+    const back = await server.client();
+    await back.resume(code, first.token);
+    await until(() => isRunning(back) && isRunning(second), 'o relógio voltar', 8_000);
+    expect(back.game!.turnTimer!.runningSince).not.toBeNull();
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(server.audit()).toEqual([]);
+  }, 12_000);
+
+  it('na queda de quem tem a vez, o relógio para, e ninguém joga por essa pessoa', async () => {
+    const { seats } = await startTable(server, ['Ana', 'Bia'], TIMED);
+    const [first, second] = [seats[0]!, seats[1]!];
+    server.database.failNext('saveTransition');
+    first.socket.disconnect();
+    await until(() => !isRunning(second), 'o relógio parar', 5_000);
+    expect(second.game).toMatchObject({ phase: 'WAITING_FOR_ROLL', currentPlayerId: first.playerId });
+  });
+
+  it('na queda do anfitrião, o cargo passa a quem ficou', async () => {
+    const { seats } = await startTable(server, ['Ana', 'Bia']);
+    const isHost = (client: TestClient): boolean => client.room!.hostId === client.playerId;
+    const [host, guest] = [seats.find(isHost)!, seats.find((client) => !isHost(client))!];
+    server.database.failNext('saveRoom');
+    host.socket.disconnect();
+    await until(() => isHost(guest), 'o cargo passar', 2_000);
+  });
 });
 
 describe('gravou, mas a confirmação se perdeu', () => {

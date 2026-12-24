@@ -30,6 +30,23 @@ jobs:
       - run: npm run db:generate
       - run: npm run check
 
+  # O essencial em um navegador de verdade: entrar, jogar, cair, voltar e terminar. A bateria inteira leva muito mais
+  # e roda no computador antes de cada envio (docs/TEST_PLAN.md).
+  browser:
+    name: Partidas no navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test --project=chromium acceptance rooms rules
+
   # Separado: uma falha recém-publicada em um pacote não pode esconder se o código está bom.
   audit:
     name: Falhas conhecidas nas dependências

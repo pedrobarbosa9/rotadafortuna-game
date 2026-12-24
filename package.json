@@ -31,7 +31,8 @@
     "db:deploy": "node scripts/migrate.mjs",
     "db:backup": "node scripts/backup.mjs",
     "db:restore": "node scripts/restore.mjs",
-    "db:check": "tsx scripts/check-games.mjs"
+    "db:check": "tsx scripts/check-games.mjs",
+    "db:stats": "tsx scripts/match-stats.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

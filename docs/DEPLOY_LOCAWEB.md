@@ -126,7 +126,7 @@ journalctl -u rota-healthcheck -n 5
 systemctl list-timers 'rota-*'
 ```
 
-O log traz o código da sala, que também é o convite. Apague-o antes de mostrar o log a alguém.
+O log identifica a sala por um número interno, sem o código que serve de convite.
 
 A cada 3 minutos a VPS confere o jogo, os erros novos, o certificado e o disco. Para ser avisado, ponha o endereço de um webhook (Discord, Slack) em `ALERT_WEBHOOK_URL`. Ele é um segredo e só recebe o tipo do problema.
 

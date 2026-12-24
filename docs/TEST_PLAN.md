@@ -8,6 +8,8 @@
 | `npm run simulate -- 150` | Equilíbrio econômico com bots |
 | `npm run check` | Tipos, lint, testes e build |
 
+No GitHub rodam o `npm run check` e, no navegador, só `acceptance`, `rooms` e `rules`. O resto roda aqui, antes de enviar.
+
 Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install chromium webkit`.
 
 ## Camadas
@@ -44,13 +46,13 @@ Sockets reais e um banco temporário por teste.
 - `lint`: a regra que proíbe escrita no banco fora de transação continua acusando
 - `fullGame`: partidas completas pela rede, com todos os clientes e o banco idênticos no final
 - `races`: disputas por vaga, apelido, título e dinheiro; quedas em cada instante de uma entrada. Roda com o banco local e com um banco lento
-- `recovery`: gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
+- `recovery`: relógios e anfitrião que se acertam sozinhos depois que o banco volta, gravação que falha, confirmação que se perde, queda na compra e na negociação, reinício no leilão, duas instâncias no mesmo banco
 - `attack`: um participante falando direto com o socket, com dados adulterados, fora da vez e da fase
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios
 - `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir; apelidos apagados que somem do arquivo e do `-wal`, sem travar o jogo nem mexer na espera das outras salas; backup tirado com o `-wal` ainda cheio
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
-- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, `db:check` com partidas boas, estragadas e de versão futura, aviso de erro na página (sem o código da sala) e seus limites, logs sem token nem hash
+- `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log, backup, `db:check` com partidas boas, estragadas e de versão futura, `db:stats` sem apelidos nem códigos, aviso de erro na página (sem o código da sala) e seus limites, logs sem token, hash nem código da sala
 - `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória, inclusive uma que passou por um servidor mais velho que ela; formato que muda sem a versão subir; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
 - `sleep`: o computador do servidor dorme com a partida, a decisão ou o leilão correndo, com gente fora da sala e com o banco falhando ao acordar; hora do sistema atrasada; pausa curta que não é sono. O sono aqui é um salto na hora
 - `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia falhar
@@ -63,6 +65,7 @@ Sockets reais e um banco temporário por teste.
 
 - `geometry`: percurso no perímetro, sentido horário, peões sem sobreposição, medidas iguais às de `board.css`
 - `describeEvent`: toda frase do histórico completa, conferida contra partidas simuladas
+- `rentReason`: o valor do aluguel diz sozinho o que havia no terreno, em todos os bairros
 - `tabTitle`: a quem o título da aba chama, na vez, em dívida fora da vez, no leilão e com proposta
 
 ### Navegador: `e2e`
@@ -70,7 +73,7 @@ Sockets reais e um banco temporário por teste.
 Cada jogador em um contexto isolado, como se fosse outro aparelho.
 
 - `acceptance`: os 20 passos da seção 26 da especificação
-- `rooms`: lobby, convite, seis jogadores, queda, reinício, segunda aba
+- `rooms`: lobby, convite, início com alguém sem confirmar, regras do jogo, seis jogadores, queda, reinício, segunda aba
 - `economy`: hotel, insistir no clique depois de construir, confirmação de venda e hipoteca, negociação, leilão, detenção, falência, nova partida
 - `interface`: celular, teclado, movimento reduzido (peão e botões que pedem confirmação), console limpo
 - `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Em quatro formatos: vender construções até o grupo inteiro com hotel, sair da detenção (fiança, dupla e carta) e resolver dívida até pagar e até falir. Recusa botões com menos de 44 px, cobertos ou fora da tela
@@ -79,7 +82,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
-- `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
+- `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, título da aba, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `full-match` (separado): do lobby à vitória

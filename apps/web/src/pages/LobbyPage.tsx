@@ -1,10 +1,12 @@
 import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
-import { Check, Copy, Crown, LogOut, WifiOff } from 'lucide-react';
+import { Check, Copy, Crown, LogOut, QrCode, WifiOff } from 'lucide-react';
+import { useState } from 'react';
 import { ConfirmTap } from '../components/ConfirmTap';
 import { Logo } from '../components/art/Logo';
 import { PawnIcon } from '../components/art/PawnIcon';
 import { PLAYER_HEX } from '../components/art/palette';
 import { ColorNotice } from '../features/lobby/ColorNotice';
+import { InviteQr } from '../features/lobby/InviteQr';
 import { PieceEditor } from '../features/lobby/PieceEditor';
 import { SettingsEditor } from '../features/lobby/SettingsEditor';
 import { useAsync } from '../hooks/useAsync';
@@ -14,6 +16,7 @@ import { copyInvite } from '../services/share';
 
 export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
   const { pending, run } = useAsync();
+  const [isShowingQr, setIsShowingQr] = useState(false);
   const me = room.players.find((player) => player.id === myId);
   if (!me) return null;
 
@@ -54,11 +57,18 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
               <p className="text-4xl font-extrabold tracking-[0.1em] sm:text-5xl sm:tracking-[0.12em]" data-codigo={room.code}>
                 {room.code}
               </p>
-              <button type="button" className="botao botao-papel" onClick={() => void copyInvite(room.code)}>
-                <Copy className="size-4" aria-hidden="true" />
-                Copiar convite
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="botao botao-papel" onClick={() => void copyInvite(room.code)}>
+                  <Copy className="size-4" aria-hidden="true" />
+                  Copiar convite
+                </button>
+                <button type="button" className="botao botao-papel" onClick={() => setIsShowingQr(true)}>
+                  <QrCode className="size-4" aria-hidden="true" />
+                  QR Code
+                </button>
+              </div>
             </div>
+            {isShowingQr && <InviteQr code={room.code} onClose={() => setIsShowingQr(false)} />}
           </section>
 
           <section aria-label="Participantes">
@@ -91,14 +101,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
           <section className="sticky bottom-0 z-10 order-last -mx-4 border-t-2 border-mesa-linha bg-mesa-alta px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:rounded-xl sm:border-0 sm:p-5 lg:static">
             {isHost ? (
               <>
-                <button
-                  type="button"
-                  className="botao botao-ouro min-h-13 w-full text-lg"
-                  disabled={pending || missing > 0}
-                  onClick={() => run(startGame)}
-                >
-                  Iniciar partida
-                </button>
+                <StartButton asksFirst={waitingFor.length > 0} disabled={pending || missing > 0} onStart={() => run(startGame)} />
                 <p className="mt-2 text-center text-sm leading-snug text-nevoa sm:mt-3" role="status">
                   {missing > 0
                     ? 'Convide pelo menos mais uma pessoa para começar.'
@@ -133,6 +136,29 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
         </div>
       </div>
     </main>
+  );
+}
+
+interface StartButtonProps {
+  asksFirst: boolean;
+  disabled: boolean;
+  onStart: () => void;
+}
+
+/** Depois de iniciada, a partida não aceita mais ninguém: com alguém ainda se arrumando, pede um segundo clique. */
+function StartButton({ asksFirst, disabled, onStart }: StartButtonProps) {
+  const className = 'botao botao-ouro min-h-13 w-full text-lg';
+  if (asksFirst) {
+    return (
+      <ConfirmTap className={className} disabled={disabled} onConfirm={onStart}>
+        Iniciar partida
+      </ConfirmTap>
+    );
+  }
+  return (
+    <button type="button" className={className} disabled={disabled} onClick={onStart}>
+      Iniciar partida
+    </button>
   );
 }
 

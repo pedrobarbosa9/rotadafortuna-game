@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { TITLES } from '@rota/game-engine';
 import type { Ack, GameAction, GameEvent, NewSession } from '@rota/shared';
 import Database from 'better-sqlite3';
 import { io, type Socket } from 'socket.io-client';
@@ -376,8 +377,8 @@ describe('conferir as partidas antes de atualizar', () => {
     const { code, stderr } = (await check().catch((error: unknown) => error)) as { code: number; stderr: string };
     expect(code).toBe(1);
     expect(stderr).toMatch(/^2 de 3 partida/);
-    expect(stderr).toContain(`sala ${broken}: `);
-    expect(stderr).toContain(`sala ${future}: `);
+    expect(stderr).toContain(`sala ${broken}, partida `);
+    expect(stderr).toContain(`sala ${future}, partida `);
     expect(stderr).not.toContain(healthy);
     expect(stderr).not.toMatch(/Ana|Bia|Caio|Duda/);
     expect(readFileSync(server.databaseFile).equals(before)).toBe(true);
@@ -388,6 +389,67 @@ describe('conferir as partidas antes de atualizar', () => {
     server = await new TestServer().start();
     await expect(check('nao-existe.db')).rejects.toThrow(/Não há banco em/);
     await expect(check(resolve(ROOT, 'package.json'))).rejects.toThrow(/não pôde ser lido/);
+  });
+});
+
+describe('estatísticas das partidas', () => {
+  const stats = async (...args: string[]): Promise<string> => {
+    const { stdout } = await promisify(execFile)(process.execPath, ['--import', 'tsx', resolve(ROOT, 'scripts/match-stats.mjs'), ...args], {
+      cwd: ROOT,
+      env: { ...process.env, DATABASE_URL: `file:${server.databaseFile}` },
+    });
+    return stdout;
+  };
+
+  it('com o jogo ligado, resume só as terminadas, sem apelido, código nem gravação', async () => {
+    server = await new TestServer().start();
+    expect(await stats()).toBe('Nenhuma partida terminada no banco.\n');
+
+    const { code, seats } = await startTable(server, ['Ana', 'Bia', 'Caio']);
+    const { code: open } = await startTable(server, ['Duda', 'Enzo']);
+    const [first, second, third] = [seats[0]!, seats[1]!, seats[2]!];
+    server.dice.next(1, 2);
+    await first.act({ type: 'ROLL' });
+    await first.act({ type: 'BUY' });
+    await first.ok('room:leave');
+    await second.ok('room:leave');
+    await until(() => third.game?.phase === 'GAME_OVER', 'fim da partida');
+    const before = readFileSync(server.databaseFile);
+
+    const text = await stats();
+    expect(text).toContain('3 jogadores, modo tradicional, restou um: 1 partida(s)');
+    // Os bens de quem saiu voltaram ao banco.
+    expect(text).toContain(`Títulos livres no fim: ${TITLES.length}.`);
+    expect(text).toContain('Primeiro grupo completo: nunca');
+    expect(text).toContain('0 falência(s), 2 abandono(s)');
+    expect(text).toContain('Vitórias por ordem de jogada: 0 0 1');
+    expect(text).toContain('1 partida(s) sem fim ficaram de fora.');
+    for (const secret of [code, open, 'Ana', 'Bia', 'Caio', 'Duda', 'Enzo']) expect(text).not.toContain(secret);
+    expect(readFileSync(server.databaseFile).equals(before)).toBe(true);
+  });
+
+  it('encontra o turno em que o primeiro grupo se completou, também por negócio', async () => {
+    server = await new TestServer().start();
+    const { seats } = await startTable(server, ['Ana', 'Bia']);
+    const [first, second] = [seats[0]!, seats[1]!];
+    await first.ok('room:leave');
+    await until(() => second.game?.phase === 'GAME_OVER', 'fim da partida');
+
+    // Acrescenta ao registro as duas compras e o negócio, sem depender de onde os peões cairiam.
+    const [a, b] = [first.playerId, second.playerId];
+    const nothing = { propertyIds: [], cash: 0, cardIds: [] };
+    const db = new Database(server.databaseFile);
+    const add = db.prepare("INSERT INTO GameEvent (gameId, seq, type, payload, at) SELECT id, ?, '', ?, updatedAt FROM Game");
+    [
+      { type: 'TURN_STARTED', playerId: a, turn: 6 },
+      { type: 'PROPERTY_BOUGHT', playerId: a, propertyId: 'cidade-velha', price: 70_000 },
+      { type: 'TURN_STARTED', playerId: b, turn: 7 },
+      { type: 'PROPERTY_BOUGHT', playerId: b, propertyId: 'umarizal', price: 90_000 },
+      { type: 'TURN_STARTED', playerId: a, turn: 8 },
+      { type: 'TRADE_ACCEPTED', trade: { fromId: a, toId: b, offer: { ...nothing, cash: 90_000 }, request: { ...nothing, propertyIds: ['umarizal'] } } },
+    ].forEach((event, i) => add.run(1_000 + i, JSON.stringify(event)));
+    db.close();
+    expect(await stats()).toContain('Primeiro grupo completo: turno 8\n');
   });
 });
 
@@ -450,7 +512,7 @@ describe('registro de erros', () => {
   it('em JSON é uma linha por registro, com o contexto', () => {
     const line = formatLog(
       'json',
-      { level: 'error', area: 'erro interno', message: 'quebrou', detail: 'linha 1\nlinha 2', room: 'ABC234', event: 'game:action' },
+      { level: 'error', area: 'erro interno', message: 'quebrou', detail: 'linha 1\nlinha 2', room: 'id-da-sala', event: 'game:action' },
       new Date('2026-12-20T10:00:00Z'),
     );
     expect(line).not.toContain('\n');
@@ -460,7 +522,7 @@ describe('registro de erros', () => {
       area: 'erro interno',
       message: 'quebrou',
       detail: 'linha 1\nlinha 2',
-      room: 'ABC234',
+      room: 'id-da-sala',
       event: 'game:action',
     });
   });
@@ -477,7 +539,7 @@ describe('registro de erros', () => {
     }
   });
 
-  it.each(['text', 'json'] as const)('em %s o erro interno diz a sala e o evento, e o jogador só vê a mensagem pronta', async (format) => {
+  it.each(['text', 'json'] as const)('em %s o erro interno diz a sala e o evento, mas não o código dela, que é o convite, e o jogador só vê a mensagem pronta', async (format) => {
     server = await new TestServer().start();
     setLogFormat(format);
     const [ana, bia] = [await server.client(), await server.client()];
@@ -488,10 +550,14 @@ describe('registro de erros', () => {
     expect(ack).toEqual({ ok: false, error: { code: 'INTERNAL', message: expect.stringContaining('Algo falhou no servidor') } });
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('erro interno');
-    expect(errors[0]).toContain(code);
+    const db = new Database(server.databaseFile, { readonly: true });
+    const room = db.prepare('SELECT id FROM Room').pluck().get() as string;
+    db.close();
+    expect(errors[0]).toContain(room);
+    expect(errors[0]).not.toContain(code);
     expect(errors[0]).toContain('room:join');
     expect(errors[0]).not.toContain(ana.token);
-    if (format === 'json') expect(JSON.parse(errors[0]!)).toMatchObject({ level: 'error', area: 'erro interno', room: code });
+    if (format === 'json') expect(JSON.parse(errors[0]!)).toMatchObject({ level: 'error', area: 'erro interno', room });
     else expect(errors[0]).toMatch(/^\[erro interno\]/);
   });
 });

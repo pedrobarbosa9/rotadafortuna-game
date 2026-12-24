@@ -57,6 +57,12 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 51 | O mínimo de 30 segundos por decisão é uma constante do mecanismo, e não um parâmetro gravado na partida | Vale também para as partidas em andamento, e o formato gravado não muda: dá para voltar à versão anterior sem perder nenhuma |
 | 52 | Depois de um leilão restam 30 segundos, e não o que sobrava antes dele | Guardar a sobra mudaria o formato gravado. Quem está na vez pode construir antes de lançar os dados, com o prazo cheio |
 | 53 | SQLite com `secure_delete`, e o `-wal` esvaziado depois de cada limpeza que apaga algo | Sem os dois, o apelido apagado continuava legível no arquivo e nas cópias. Se o banco estiver em uso, a limpeza não espera: parar o jogo por segundos seria pior que tentar de novo em 10 minutos. Ela usa uma conexão própria, para não tirar a espera das jogadas |
+| 54 | O log identifica a sala pelo número interno, e não pelo código | O código é o convite. Embaralhá-lo exigiria uma chave para guardar, e o número interno já existe e leva à mesma sala no banco |
+| 55 | `uqr` como dependência da página, para o QR Code do convite | Escrever a correção de erros e as máscaras do QR Code seria claramente pior. É pequena, sem outras dependências, e roda no aparelho: nenhum serviço externo recebe o convite |
+| 56 | "Seguir sem" pede um segundo clique. "Iniciar partida" também, mas só com alguém sem confirmar | Um clique eliminava uma pessoa de vez. Com todos prontos, confirmar o início só atrasaria a mesa |
+| 57 | Enquanto o banco falha, o relógio da sala tenta de novo a cada 1,5 segundo, mas o log guarda só a primeira falha de cada motivo | Uma queda de uma hora escrevia 2.400 linhas iguais por sala e empurrava para fora do arquivo o que a explicava |
+| 58 | O porquê do aluguel é deduzido do valor, e não gravado | Nenhum valor se repete na mesma escritura (há teste). Gravar mudaria o formato da partida, e as antigas ficariam sem a explicação |
+| 59 | No GitHub rodam só três dos arquivos de teste no navegador | São os que cobrem entrar, jogar, cair, voltar e terminar. A bateria inteira gastaria os minutos da conta e depende de várias rodadas ao mesmo tempo para ser rápida |
 
 ## Vulnerabilidades de dependências
 

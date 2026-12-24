@@ -15,6 +15,9 @@ import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
 import { CompanyIcon } from '../board/spaceIcons';
+import { FULL_GROUP, RENT_LEVELS } from './rentReason';
+
+const capitalize = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
 
 interface Row {
   label: string;
@@ -27,16 +30,15 @@ function landRows(state: GameView, title: LandTitle): Row[] {
   const charging = ownerId !== null && !mortgaged;
   const monopoly = charging && hasActiveMonopoly(state, ownerId, title.groupId);
   const [base, ...built] = title.rents;
-  const names = ['Com 1 casa', 'Com 2 casas', 'Com 3 casas', 'Com 4 casas', 'Com hotel'];
   return [
     { label: 'Aluguel básico', value: formatMoney(base), current: charging && level === 0 && !monopoly },
     {
-      label: 'Com grupo completo',
+      label: capitalize(FULL_GROUP),
       value: formatMoney(base * state.ruleset.economy.monopolyRentMultiplier),
       current: charging && level === 0 && monopoly,
     },
     ...built.map((rent, i) => ({
-      label: names[i]!,
+      label: capitalize(RENT_LEVELS[i]!),
       value: formatMoney(rent),
       current: charging && level === i + 1,
     })),

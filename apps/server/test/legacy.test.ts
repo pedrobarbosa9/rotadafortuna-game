@@ -272,7 +272,8 @@ describe('no servidor', () => {
     expect(await ana.send('room:peek', { code })).toEqual(refusal);
     expect(server.savedJson()).toBe(bad);
     const logged = log.mock.calls.flat().join('\n');
-    expect(logged).toContain(`[partida ilegível] (sala ${code}`);
+    expect(logged).toMatch(/\[partida ilegível\] \(sala [\w-]{36}, partida [\w-]{36}\)/);
+    expect(logged).not.toContain(code);
     expect(logged).toContain('mais novo');
     expect(logged).not.toContain(token);
     // O resto do servidor segue: uma sala estragada não derruba as outras.

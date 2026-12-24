@@ -10,6 +10,7 @@ import { navigate } from '../../hooks/useRoute';
 import { leaveRoom } from '../../services/client';
 import { copyInvite } from '../../services/share';
 import { useClient } from '../../services/store';
+import { HelpButton } from '../help/HelpButton';
 
 function GameClock({ timer }: { timer: Timer }) {
   const left = Math.ceil(timeLeft(timer, useServerNow(500)) / 1000);
@@ -69,7 +70,12 @@ export function RoomInfo() {
         <LeaveButton />
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span>Modo {ruleset.name.toLowerCase()}</span>
+        <HelpButton
+          economy={ruleset.economy}
+          className="flex flex-row-reverse items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro"
+          label={`Modo ${ruleset.name.toLowerCase()}`}
+          description={`Modo ${ruleset.name.toLowerCase()}. Ver as regras`}
+        />
         {clock && <GameClock timer={clock} />}
       </div>
       {clock && <MyStanding />}

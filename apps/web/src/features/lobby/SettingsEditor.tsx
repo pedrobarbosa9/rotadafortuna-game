@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from 'react';
 import { useAsync } from '../../hooks/useAsync';
 import { updateSettings } from '../../services/client';
+import { HelpButton } from '../help/HelpButton';
 import { durationLabel } from './settingsText';
 
 interface SettingsEditorProps {
@@ -27,7 +28,10 @@ export function SettingsEditor({ settings, isHost, playerCount }: SettingsEditor
 
   return (
     <section className="sobre-papel rounded-xl bg-papel p-5 text-tinta">
-      <h2 className="text-xl font-extrabold">Regras da mesa</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-extrabold">Regras da mesa</h2>
+        <HelpButton economy={economy} className="botao botao-papel botao-compacto" />
+      </div>
       {!isHost && <p className="text-sm text-tinta-media">O anfitrião escolhe. Se algo mudar, você confirma de novo.</p>}
 
       <Choice label="Modo">
@@ -53,7 +57,7 @@ export function SettingsEditor({ settings, isHost, playerCount }: SettingsEditor
       </Choice>
       <p className="mt-1.5 text-sm leading-snug text-tinta-media">
         {settings.timeLimitMinutes === null
-          ? 'Vence a última pessoa que não falir.'
+          ? 'Vence a última pessoa que não falir. Não há hora para acabar, e pode passar de duas horas: para terminar em hora certa, escolha um tempo.'
           : `Quando o tempo acabar, as dívidas são pagas e vence o maior patrimônio, com construções a ${economy.buildingSalePercent}% do que custaram. A primeira decisão do turno tem ${economy.decisionMs / 1000} segundos; as outras usam o que sobrar, com pelo menos ${MIN_DECISION_MS / 1000}.${settings.rulesetId === 'leilao' ? ` Depois de um leilão, são sempre ${MIN_DECISION_MS / 1000}.` : ''}`}
       </p>
 

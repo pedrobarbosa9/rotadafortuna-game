@@ -130,15 +130,26 @@ export function liquidationValue(state: GameView, playerId: PlayerId): Money {
   }, 0);
 }
 
-/**
- * Patrimônio usado na classificação: dinheiro, títulos livres pelo preço de compra,
- * títulos hipotecados pelo preço menos o custo do resgate e construções pelo valor de venda ao banco.
- */
-export function netWorth(state: GameView, playerId: PlayerId): Money {
-  return propertiesOf(state, playerId).reduce((total, id) => {
+export interface Worth {
+  cash: Money;
+  /** Livres pelo preço de compra; hipotecados, pelo preço menos o custo do resgate. */
+  titles: Money;
+  /** Pelo valor de venda ao banco. */
+  buildings: Money;
+}
+
+/** De que é feito o patrimônio usado na classificação. */
+export function worthOf(state: GameView, playerId: PlayerId): Worth {
+  const worth: Worth = { cash: getPlayer(state, playerId).cash, titles: 0, buildings: 0 };
+  for (const id of propertiesOf(state, playerId)) {
     const title = getTitle(id);
-    const buildings = title.kind === 'LAND' ? buildingsWorth(state, title) : 0;
-    const debt = getProperty(state, id).mortgaged ? redeemCost(state, id) : 0;
-    return total + title.price - debt + buildings;
-  }, getPlayer(state, playerId).cash);
+    worth.titles += title.price - (getProperty(state, id).mortgaged ? redeemCost(state, id) : 0);
+    if (title.kind === 'LAND') worth.buildings += buildingsWorth(state, title);
+  }
+  return worth;
+}
+
+export function netWorth(state: GameView, playerId: PlayerId): Money {
+  const { cash, titles, buildings } = worthOf(state, playerId);
+  return cash + titles + buildings;
 }

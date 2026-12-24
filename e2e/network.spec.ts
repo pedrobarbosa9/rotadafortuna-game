@@ -53,7 +53,17 @@ test('quem hospeda usa localhost e os outros entram pelo endereço da rede local
   await guest.getByRole('button', { name: 'Copiar convite' }).click();
   await expect(guest.getByText('Convite copiado. É só colar na conversa.')).toBeVisible();
 
-  await players[0]!.button('Iniciar partida').click();
+  // Um QR Code com "localhost" levaria o celular a lugar nenhum: só aparece para quem abriu pela rede.
+  await guest.getByRole('button', { name: 'QR Code' }).click();
+  await expect(guest.getByRole('img', { name: 'QR Code do convite' })).toBeVisible();
+  await expect(guest.getByRole('dialog')).toContainText(`${lanAddress}:${GAME_PORT}, código ${code}`);
+  await guest.getByRole('button', { name: 'Fechar' }).click();
+  await host.getByRole('button', { name: 'QR Code' }).click();
+  await expect(host.getByRole('dialog')).toContainText('Abra pelo endereço de rede');
+  await expect(host.getByRole('img', { name: 'QR Code do convite' })).toHaveCount(0);
+  await host.getByRole('button', { name: 'Fechar' }).click();
+
+  await players[0]!.confirm('Iniciar partida');
   for (const { page } of players) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
   await playRounds(code, players, 6);
 
@@ -79,7 +89,7 @@ for (const [obstacle, block] of [
       code = await enter(page, name, code || undefined);
       players.push(new Player(name, page));
     }
-    await players[0]!.button('Iniciar partida').click();
+    await players[0]!.confirm('Iniciar partida');
     for (const { page } of players) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
     await playRounds(code, players, 4);
   });
@@ -111,7 +121,7 @@ test('Chrome, Edge e Firefox instalados jogam na mesma mesa', async () => {
     test.info().annotations.push({ type: 'navegadores', description: `${players.map(({ name }) => name).join(', ')}. ${missing.join(' ')}` });
     console.log(`Navegadores na mesa: ${players.map(({ name }) => name).join(', ')}. Ausentes: ${missing.join('; ') || 'nenhum'}`);
     test.skip(players.length < 2, 'É preciso ter ao menos dois navegadores instalados.');
-    await players[0]!.button('Iniciar partida').click();
+    await players[0]!.confirm('Iniciar partida');
     for (const { page } of players) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
     await playRounds(code, players, players.length * 2);
   } finally {
@@ -141,7 +151,7 @@ async function tableWithFreezer(browser: Browser): Promise<{ frozen: Player; oth
     code = await enter(page, name, code || undefined);
     players.push(new Player(name, page));
   }
-  await players[0]!.button('Iniciar partida').click();
+  await players[0]!.confirm('Iniciar partida');
   for (const { page } of players) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
   await fetch(`http://127.0.0.1:${CONTROL_PORT}/cenario`, {
     method: 'POST',

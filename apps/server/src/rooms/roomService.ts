@@ -82,14 +82,14 @@ export class RoomService {
     member.socketId = socketId;
     member.disconnectedAt = null;
     room.lastActivityAt = Date.now();
-    await this.bestEffort('anfitrião', room, () => this.ensureHost(room));
+    await this.checkHost(room);
     this.broadcaster.roomChanged(room);
     // Os outros tinham um prazo de espera que não vale mais.
     if (this.games.restartWaiting(room, member.id)) this.broadcaster.gameChanged(room, []);
     if (previous === null && room.status === 'PLAYING') {
       this.broadcaster.presence(room, member.id, 'RECONNECTED');
     }
-    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
+    await this.games.syncTimers(room);
     return { member, replacedSocketId: previous === socketId ? null : previous };
   }
 
@@ -103,7 +103,7 @@ export class RoomService {
     this.broadcaster.roomChanged(room);
     if (room.status === 'PLAYING') this.broadcaster.presence(room, playerId, 'DISCONNECTED');
     if (room.hostId === playerId) this.scheduleHostCheck(room);
-    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
+    await this.games.syncTimers(room);
   }
 
   /**
@@ -122,7 +122,7 @@ export class RoomService {
     // Só na memória, como ao carregar do banco: se a gravação a seguir falhar, os prazos ficam parados, e não vencidos.
     room.game = pauseAllTimers(room.game, from);
     this.broadcaster.gameChanged(room, []);
-    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
+    await this.games.syncTimers(room);
   }
 
   async leave(room: Room, playerId: PlayerId): Promise<void> {
@@ -150,7 +150,7 @@ export class RoomService {
     }
     this.broadcaster.roomChanged(room);
     this.broadcaster.presence(room, playerId, 'LEFT');
-    await this.bestEffort('relógio', room, () => this.games.syncTimers(room));
+    await this.games.syncTimers(room);
   }
 
   /**
@@ -261,18 +261,6 @@ export class RoomService {
     this.broadcaster.roomChanged(room);
   }
 
-  /**
-   * Para o que acompanha uma mudança de presença. Estar conectado é um fato: não pode ser desfeito
-   * porque o relógio ou o cargo não foram gravados. A próxima jogada acerta os dois.
-   */
-  private async bestEffort(what: string, room: Room, task: () => Promise<unknown>): Promise<void> {
-    try {
-      await task();
-    } catch (error) {
-      logError(what, error, { room: room.code });
-    }
-  }
-
   private newMember(name: string, socketId: string, token: string, existing: Member[]): Member {
     const taken = existing.filter((member) => !member.hasLeft);
     return {
@@ -301,15 +289,26 @@ export class RoomService {
     return (room.connected[0] ?? room.present[0])!;
   }
 
-  private scheduleHostCheck(room: Room): void {
+  private scheduleHostCheck(room: Room, isRetry = false): void {
     if (room.hostTimer) clearTimeout(room.hostTimer);
+    room.hostTimer = null;
+    if (room.isDiscarded) return;
     room.hostTimer = setTimeout(() => {
-      room.queue
-        .run(async () => {
-          if (await this.ensureHost(room)) this.broadcaster.roomChanged(room);
-        })
-        .catch((error: unknown) => logError('anfitrião', error, { room: room.code }));
+      void room.queue.run(async () => {
+        if (await this.checkHost(room, isRetry)) this.broadcaster.roomChanged(room);
+      });
     }, this.options.hostGraceMs + 10);
+  }
+
+  /** Nunca lança erro: a entrada ou a queda já aconteceu, e o cargo que não pôde ser gravado passa mais tarde. */
+  private async checkHost(room: Room, isRetry = false): Promise<boolean> {
+    try {
+      return await this.ensureHost(room);
+    } catch (error) {
+      if (!isRetry) logError('anfitrião', error, { room: room.id });
+      this.scheduleHostCheck(room, true);
+      return false;
+    }
   }
 
   /** Um F5 não custa o cargo: só transfere depois do prazo, e se houver alguém conectado. */

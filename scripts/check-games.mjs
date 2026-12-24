@@ -19,14 +19,14 @@ const problems = [];
 try {
   const db = new Database(file, { readonly: true });
   // Uma de cada vez: todas juntas na memória pesariam em um banco grande.
-  const games = db.prepare('SELECT g.state, g.phase, r.code FROM Game g JOIN Room r ON r.id = g.roomId ORDER BY g.startedAt');
-  for (const { state, phase, code } of games.iterate()) {
+  const games = db.prepare('SELECT g.id, g.state, g.phase, r.code FROM Game g JOIN Room r ON r.id = g.roomId ORDER BY g.startedAt');
+  for (const { id, state, phase, code } of games.iterate()) {
     total += 1;
     try {
       // A mesma porta por onde o servidor abre uma partida: converte, completa e confere as regras.
       hydrateGameState(state);
     } catch (error) {
-      problems.push(`sala ${code}${phase === 'GAME_OVER' ? ' (já terminada)' : ''}: ${error.message}`);
+      problems.push(`sala ${code}, partida ${id}${phase === 'GAME_OVER' ? ' (já terminada)' : ''}: ${error.message}`);
     }
   }
   db.close();

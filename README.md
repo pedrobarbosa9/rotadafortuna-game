@@ -48,6 +48,7 @@ O terminal mostra o endereço para os outros aparelhos. O passo a passo, com fir
 | `npm run db:backup` | Copia o banco, mesmo com o servidor ligado |
 | `npm run db:restore -- copia.db` | Volta o banco para uma cópia, com o jogo desligado |
 | `npm run db:check` | Antes de atualizar: diz se as partidas gravadas abrem nesta versão, sem alterar nada |
+| `npm run db:stats` | Duração, ritmo e desfecho das partidas já jogadas, sem apelidos |
 
 ## Configuração
 
@@ -55,7 +56,7 @@ Tudo tem valor padrão. Para mudar, copie `.env.example` para `.env`.
 
 As partidas ficam em `data/rota.db`. Salas paradas por 30 dias são apagadas, e lobbies em que nada começou, em 24 horas.
 
-Cada envio à `main` e cada pull request rodam `npm run check` e `npm audit` no GitHub (`.github/workflows/ci.yml`).
+Cada envio à `main` e cada pull request rodam no GitHub o `npm run check`, os testes essenciais no navegador e o `npm audit` (`.github/workflows/ci.yml`).
 
 ## Documentação
 
@@ -66,6 +67,7 @@ Cada envio à `main` e cada pull request rodam `npm run check` e `npm audit` no 
 - [Testes](docs/TEST_PLAN.md)
 - [Jogar na rede local](docs/LOCAL_NETWORK.md)
 - [Publicar na internet](docs/DEPLOYMENT.md)
+- [Pronto para usar? O que falta](docs/LAUNCH_READINESS.md)
 - [Auditoria de dezembro de 2026](docs/AUDIT.md)
 - [Decisões](docs/DECISIONS.md)
 - [Produto](docs/PRODUCT_BRIEF.md)

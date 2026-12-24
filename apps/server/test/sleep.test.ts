@@ -73,7 +73,7 @@ describe('o computador do servidor dormiu', () => {
     expect(seats[1]!.game!.turnTimer!.remainingMs).toBeGreaterThan(80_000);
   });
 
-  it('nem se o banco falhar bem nessa hora: os relógios ficam parados até a próxima jogada', async () => {
+  it('nem se o banco falhar bem nessa hora: os relógios ficam parados, e a jogada seguinte os acerta', async () => {
     const { seats } = await startTable(server, ['Ana', 'Bia'], TIMED);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     server.database.failNext('saveTransition');

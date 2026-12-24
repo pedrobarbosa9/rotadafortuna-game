@@ -41,7 +41,7 @@ test('sem relógio: quem está parado é avisado, e a mesa pode seguir sem a pes
     await expect(a.button('Encerrar turno')).toBeVisible();
     await expect(b.page.getByText(`${a.name} está sem agir`)).toBeVisible({ timeout: 10_000 });
     await expect(a.page.getByText('A mesa já pode seguir sem você')).toBeVisible();
-    await b.button(`Seguir sem ${a.name}`).click();
+    await b.confirm(`Seguir sem ${a.name}`);
 
     await expect(a.page.getByRole('alert').getByText('A mesa seguiu sem você')).toBeVisible();
     await expect(b.button('Lançar dados')).toBeVisible();

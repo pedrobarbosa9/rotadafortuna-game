@@ -4,6 +4,7 @@ export type LogFormat = 'text' | 'json';
 
 /** O que ajuda a achar a partida afetada. Nunca dados de quem joga, e nunca o conteúdo da mensagem. */
 export interface LogContext {
+  /** Identificação interna da sala, e nunca o código: ele é o convite, e um log costuma ser mostrado a outras pessoas. */
   room?: string | undefined;
   game?: string | undefined;
   /** Evento do protocolo que estava sendo atendido. */

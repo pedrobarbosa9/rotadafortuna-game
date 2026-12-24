@@ -54,7 +54,7 @@ No Windows, `Ctrl+C` funciona e fechar a janela do terminal também, mas encerra
 `LOG_FORMAT=json` escreve uma linha JSON por registro:
 
 ```json
-{"time":"2026-12-20T10:00:00.000Z","level":"error","area":"erro interno","message":"...","room":"ABC234","event":"game:action","detail":"..."}
+{"time":"2026-12-20T10:00:00.000Z","level":"error","area":"erro interno","message":"...","room":"3f0c1f0e-6f3b-4c55-9d53-0c1f2a7b8e11","event":"game:action","detail":"..."}
 ```
 
 | `area` | O que é | Alerta? |
@@ -62,12 +62,12 @@ No Windows, `Ctrl+C` funciona e fechar a janela do terminal também, mas encerra
 | `erro interno` | Defeito ao atender alguém. A pessoa viu "Algo falhou no servidor" | Sim |
 | `saúde` | O banco parou de responder. Uma linha por queda, não por consulta | Sim |
 | `partida ilegível` | Uma partida gravada não pôde ser aberta. Costuma ser um servidor mais antigo que o banco. Nada é apagado | Sim |
-| `prazo`, `relógio`, `anfitrião`, `desconexão`, `destaques`, `limpeza` | Tarefa de fundo que falhou. Prazos são tentados de novo sozinhos | Se repetir |
+| `relógio`, `anfitrião`, `desconexão`, `destaques`, `limpeza` | Tarefa de fundo que falhou. `relógio` tenta de novo a cada 1,5 segundo e só escreve a primeira falha de cada motivo: uma linha pode ser um problema que continua | Se repetir |
 | `http`, `servidor` | Página, inicialização ou um defeito que derrubou o programa | Sim |
 | `operação` | Scripts do próprio jogo. Com erro, o banco não pôde ser preparado e o servidor nem iniciou | Sim |
 | `tela` | Um erro na página de alguém: a tela quebrou e a pessoa pôde recarregar, ou um botão não fez o que devia. Quem escreve é o navegador, então não confie no texto. O código da sala é apagado | Se repetir |
 
-O código da sala aparece para você achar a partida. Ele também é o convite: quem lê os logs pode entrar em uma sala ainda no lobby.
+`room` é o número interno da sala no banco. O código que as pessoas digitam não vai para o log, porque ele é o convite. Se alguém disser em que sala houve o problema, `SELECT id FROM Room WHERE code = 'ABC234'` dá o número a procurar.
 
 ### Migrações e reinício automático
 
@@ -110,6 +110,8 @@ Filas, salas e relógios vivem na memória do processo. Duas instâncias no mesm
 Por isso, ao atualizar, **desligue a versão antiga antes de ligar a nova**. Muitas hospedagens fazem o contrário por padrão ("rolling" ou "zero downtime"). A pausa é de segundos e as telas reconectam sozinhas.
 
 **Antes de atualizar**, com o código novo já baixado e `npm install` feito, rode `npm run db:check`. Ele abre cada partida gravada como o servidor novo abriria e lista as salas que falhariam. Só lê, e pode rodar com o jogo ligado. Aceita também uma cópia: `npm run db:check -- caminho/da/copia.db`. Precisa das dependências de desenvolvimento, que o kit de `deploy/` retira da versão instalada: lá, rode-o na sua máquina, sobre uma cópia do banco.
+
+O passo a passo no Windows está em [LOCAL_NETWORK.md](LOCAL_NETWORK.md#atualizar-o-jogo).
 
 Partidas em andamento atravessam a atualização. **Voltar a uma versão anterior** pode não funcionar: se o formato da partida tiver mudado, o servidor antigo recusa abri-la, sem estragar nada, até a versão nova voltar.
 

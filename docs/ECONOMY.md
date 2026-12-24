@@ -60,6 +60,14 @@ Limites:
 - As partidas que não terminam em 3.000 turnos são impasses em que ninguém completa grupos: os bots negociam mal. Pessoas tendem a destravar isso conversando, e a opção com tempo existe para quem quer garantia de fim.
 - Os bots são razoáveis, não bons. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
 
+## Partidas de verdade
+
+`npm run db:stats` resume as partidas terminadas que estão no banco: tempo jogado, turnos, primeiro grupo completo, negócios, falências e vitórias por ordem de jogada. Compare com as tabelas acima antes de mudar um valor.
+
+- As partidas somem do banco com a limpeza, então anote o resultado de vez em quando.
+- Pausas de mais de 3 minutos entre duas jogadas contam como 3.
+- Com menos de umas 30 partidas do mesmo tipo, as vitórias por assento não dizem nada.
+
 ## Como mexer nos valores
 
 1. Altere os dados.

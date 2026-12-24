@@ -1,4 +1,4 @@
-import { buildingTotals, getCard, netWorth, propertiesOf } from '@rota/game-engine';
+import { buildingTotals, getCard, netWorth, propertiesOf, worthOf } from '@rota/game-engine';
 import { formatMoney, type BoardSpace, type PlayerId } from '@rota/shared';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
@@ -21,11 +21,16 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
   const canTrade =
     playerId !== myId && player.status === 'ACTIVE' && game.players[myId]?.status === 'ACTIVE' && game.phase !== 'GAME_OVER';
 
-  const facts = [
-    ['Em caixa', formatMoney(player.cash)],
-    ['Patrimônio', formatMoney(netWorth(game, playerId))],
-    ['Títulos', String(propertiesOf(game, playerId).length)],
-    ['Casas e hotéis', `${houses} e ${hotels}`],
+  const worth = worthOf(game, playerId);
+  const titles = propertiesOf(game, playerId);
+  const mortgaged = titles.filter((id) => game.properties[id]!.mortgaged).length;
+  const debts = game.debts.filter(({ debtorId }) => debtorId === playerId);
+  const { buildingSalePercent } = game.ruleset.economy;
+  const facts: [label: string, value: number][] = [
+    ['Em caixa', worth.cash],
+    [`Títulos: ${titles.length}${mortgaged > 0 ? `, com ${mortgaged} em hipoteca` : ''}`, worth.titles],
+    [`Casas e hotéis: ${houses} e ${hotels}`, worth.buildings],
+    ['Patrimônio', netWorth(game, playerId)],
   ];
   return (
     <Modal
@@ -39,14 +44,25 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
         </div>
       }
     >
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 px-5 py-4">
+      <dl className="px-5 pt-4">
         {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-sm text-tinta-media">{label}</dt>
-            <dd className="dinheiro text-lg leading-tight">{value}</dd>
+          <div
+            key={label}
+            className="flex items-baseline justify-between gap-3 py-0.5 last:mt-1 last:border-t-2 last:border-tinta last:pt-1.5 last:text-lg last:font-extrabold"
+          >
+            <dt>{label}</dt>
+            <dd className="dinheiro">{formatMoney(value)}</dd>
           </div>
         ))}
       </dl>
+      <p className="px-5 pt-1 pb-4 text-sm leading-snug text-tinta-media">
+        Hipotecado vale o preço menos o resgate. Construções, {buildingSalePercent}% do que custaram.
+      </p>
+      {debts.map(({ creditorId, amount }, i) => (
+        <p key={i} className="px-5 pb-4 font-bold text-coral">
+          Deve {formatMoney(amount)} {creditorId === 'BANK' ? 'ao banco' : `a ${game.players[creditorId]!.name}`}.
+        </p>
+      ))}
       {player.heldCards.length > 0 && (
         <p className="px-5 pb-4 text-sm">
           Guarda a carta {new Intl.ListFormat('pt-BR').format(player.heldCards.map((id) => getCard(id).name))}.

@@ -36,8 +36,7 @@ TimeoutStopSec=15
 Restart=on-failure
 RestartSec=3
 
-# O log vai para o journal. Ele traz o código da sala, que também é o convite: quem lê o log pode entrar
-# em uma sala que ainda está no lobby. Só root e o grupo systemd-journal o leem.
+# O log vai para o journal. Só root e o grupo systemd-journal o leem.
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=rota-da-fortuna

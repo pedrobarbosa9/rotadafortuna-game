@@ -5,6 +5,7 @@ import { ConfirmTap } from '../../components/ConfirmTap';
 import { ConfirmModal } from '../../components/Modal';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
+import { rentReason } from '../titles/rentReason';
 import { PanelShell } from './PanelShell';
 import { fundingOptions } from './fundingOptions';
 
@@ -18,12 +19,13 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
   const { payDebt, declareBankruptcy } = getTurnActions(game, me.id);
   const missing = Math.max(0, debt.amount - me.cash);
   const options = fundingOptions(game, me.id);
+  const reason = debt.propertyId && rentReason(debt.propertyId, debt.amount);
 
   return (
     <PanelShell title={`Você deve ${formatMoney(debt.amount)}`}>
       <p className="leading-snug text-tinta-media">
         O pagamento é para {creditor}
-        {debt.propertyId ? `, pelo aluguel de ${getTitle(debt.propertyId).name}` : ''}.{' '}
+        {debt.propertyId ? `, pelo aluguel de ${getTitle(debt.propertyId).name}${reason ? ` ${reason}` : ''}` : ''}.{' '}
         {missing > 0 ? (
           <strong className="text-coral">Faltam {formatMoney(missing)}.</strong>
         ) : (

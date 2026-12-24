@@ -191,7 +191,7 @@ export class RoomRepository {
   private async loadGameInto(room: Room, gameId: string): Promise<void> {
     const { state, savedAt, commands } = await this.readGame(gameId).catch((error: unknown) => {
       if (!(error instanceof UnreadableGameError)) throw error;
-      logError('partida ilegível', error, { room: room.code, game: gameId });
+      logError('partida ilegível', error, { room: room.id, game: gameId });
       throw new AppError(
         'GAME_UNREADABLE',
         'Esta partida foi salva em um formato que o servidor não consegue abrir. Ela continua guardada. Para jogar agora, crie outra sala.',

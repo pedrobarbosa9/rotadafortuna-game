@@ -40,6 +40,13 @@ export class Player {
     await this.button('Lançar dados').click();
   }
 
+  /** Dois cliques, com o intervalo de quem leu o "Confirmar?". */
+  async confirm(name: string): Promise<void> {
+    await this.button(name).click({ timeout: 15_000 });
+    await this.page.waitForTimeout(400);
+    await this.button('Confirmar?').click();
+  }
+
   async endTurn(): Promise<void> {
     await this.button('Encerrar turno').click();
   }
@@ -103,7 +110,7 @@ export async function startTable(
   const { code, players } = await openLobby(browser, names, options);
   const host = players[0]!;
   await beforeStart?.(host);
-  await host.button('Iniciar partida').click();
+  await host.confirm('Iniciar partida');
   for (const { page } of players) await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
 
   const order = await host.page

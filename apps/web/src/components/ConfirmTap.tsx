@@ -12,9 +12,9 @@ interface ConfirmTapProps {
 }
 
 /**
- * Botão para o que custa dinheiro desfazer (vender, hipotecar). O primeiro clique só arma e o segundo
- * executa, sem abrir mais uma janela. Vale também com o mouse: os botões mudam depois de cada jogada, e
- * um destes pode surgir debaixo do cursor de quem ainda está clicando no anterior.
+ * Botão para o que custa dinheiro desfazer (vender, hipotecar) ou não tem volta (seguir sem alguém). O primeiro
+ * clique só arma e o segundo executa, sem abrir mais uma janela. Vale também com o mouse: os botões mudam depois
+ * de cada jogada, e um destes pode surgir debaixo do cursor de quem ainda está clicando no anterior.
  */
 export function ConfirmTap({ className, disabled, onConfirm, children }: ConfirmTapProps) {
   const [armed, setArmed] = useState(false);

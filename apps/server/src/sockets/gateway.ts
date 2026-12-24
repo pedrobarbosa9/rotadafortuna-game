@@ -199,7 +199,7 @@ export function createGateway(
    * antiga, avisos mais novos da sala nova chegariam antes dela.
    */
   function releaseLater(socket: GameSocket, identity: SocketIdentity | undefined): void {
-    track(release(socket, identity).catch((error: unknown) => logError('desconexão', error, { room: identity?.roomCode })));
+    track(release(socket, identity).catch((error: unknown) => logError('desconexão', error, { room: store.idOf(identity?.roomCode) })));
   }
 
   io.on('connection', (socket) => {
@@ -225,16 +225,16 @@ export function createGateway(
           return;
         }
         // Quem está entrando ainda não tem sala própria: vale a do pedido, depois de validada.
-        let room = socket.data.identity?.roomCode;
+        let code = socket.data.identity?.roomCode;
         track(
           Promise.resolve()
             .then(() => {
               const payload: unknown = schema ? schema.parse(args[0]) : undefined;
-              room = (payload as { code?: string } | undefined)?.code ?? room;
+              code = (payload as { code?: string } | undefined)?.code ?? code;
               return run(payload as never);
             })
             .then((data) => respond({ ok: true, data: data ?? null }))
-            .catch((error: unknown) => respond({ ok: false, error: toAckError(error, { room, event }) })),
+            .catch((error: unknown) => respond({ ok: false, error: toAckError(error, { room: store.idOf(code), event }) })),
         );
       };
       (socket as unknown as { on(name: string, fn: RawListener): void }).on(event, listener);

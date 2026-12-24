@@ -75,7 +75,7 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Invariantes em produção.** Antes de gravar, o servidor confere a conservação do dinheiro, as peças e as cartas. Um defeito de regra vira erro no log, não uma partida corrompida.
 
-**Relógios.** O estado guarda o tempo restante e desde quando corre. O servidor agenda o próximo prazo e o pausa conforme a presença. São três: a partida, a decisão em curso (`turnTimer`, só no modo com tempo) e o leilão. Se a gravação de um prazo falhar, ele tenta de novo até conseguir. Após um reinício, o tempo fora do ar não é descontado.
+**Relógios.** O estado guarda o tempo restante e desde quando corre. O servidor agenda o próximo prazo e o pausa conforme a presença. São três: a partida, a decisão em curso (`turnTimer`, só no modo com tempo) e o leilão. Se a gravação falhar, seja a de um prazo ou a de alguém que saiu ou voltou, o servidor tenta de novo a cada 1,5 segundo até conseguir, sem depender de uma jogada. Após um reinício, o tempo fora do ar não é descontado.
 
 **Computador que dorme.** Os prazos guardam instantes, então 45 minutos de sono venceriam todos de uma vez. `ClockWatch` olha a hora a cada segundo, e também antes de cada tarefa de sala e de cada prazo, porque ao acordar uma queda de conexão pode chegar primeiro. Se entre duas olhadas passarem mais de 5 segundos, ou se a hora voltar mais que isso, `RoomService.skipGap` para os relógios na última hora conferida e os retoma na de agora. A espera por quem caiu ou não age anda junto. Vale também para um processo congelado e para a hora do sistema acertada à mão.
 
@@ -85,7 +85,7 @@ socket → limite de frequência → Zod → fila da sala → mecanismo → inva
 
 **Desligamento.** A ordem em `Gateway.close` importa: responder o que está na fila, enviar o que falta, fechar as conexões, gravar as ausências e só então descartar as salas. O `close()` do Socket.IO sozinho jogaria fora as últimas respostas. O descarte entra na fila de cada sala como última tarefa, para nenhum prazo voltar a ser agendado.
 
-**Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash. Um erro que ninguém tratou também: `index.ts` o registra no mesmo formato e só então deixa o programa cair. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro.
+**Logs.** Tudo passa por `services/log.ts`, que apaga qualquer sequência com cara de token ou hash. Um erro que ninguém tratou também: `index.ts` o registra no mesmo formato e só então deixa o programa cair. Não basta o nosso código não os registrar: o Prisma copia os dados gravados para dentro de algumas mensagens de erro. A sala aparece por `room.id`, nunca pelo código, que é o convite.
 
 ### Mudar o formato da partida
 

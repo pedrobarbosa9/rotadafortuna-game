@@ -100,10 +100,15 @@ test('nenhuma tela corta texto, cobre botão ou rola para o lado, do celular ao 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto('/');
   problems.push(...(await sweep(visitor, 'início')));
+  await visitor.getByRole('button', { name: 'Ver as regras' }).click();
+  problems.push(...(await sweep(visitor, 'regras')));
+  await visitor.keyboard.press('Escape');
 
   const lobby = await openLobby(browser, NAMES.slice(0, 5));
   problems.push(...(await sweep(lobby.players[0]!.page, 'lobby do anfitrião')));
   problems.push(...(await sweep(lobby.players[1]!.page, 'lobby')));
+  await lobby.players[1]!.button('QR Code').click();
+  problems.push(...(await sweep(lobby.players[1]!.page, 'QR Code')));
   await visitor.goto(`/sala/${lobby.code}`);
   await expect(visitor.getByText(/Mesa de/)).toBeVisible();
   problems.push(...(await sweep(visitor, 'convite')));

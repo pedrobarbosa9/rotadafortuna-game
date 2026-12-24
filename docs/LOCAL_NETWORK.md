@@ -16,7 +16,7 @@ Rota da Fortuna 0.1.0 no ar em http://localhost:3001
 Outros aparelhos da mesma rede: http://192.168.0.10:3001
 ```
 
-**Abra o jogo pelo segundo endereço, inclusive neste computador.** Assim o convite copiado já serve para os outros. Se você abrir por `localhost`, o jogo avisa que o link não funciona fora daqui.
+**Abra o jogo pelo segundo endereço, inclusive neste computador.** Assim o convite copiado e o QR Code do lobby já servem para os outros. Se você abrir por `localhost`, o jogo avisa que o link não funciona fora daqui.
 
 Se aparecer mais de um endereço, use o que começa igual ao do celular (veja nas configurações de Wi-Fi dele). Os demais costumam ser de máquinas virtuais ou VPN.
 
@@ -26,7 +26,7 @@ Na primeira vez, o Windows pode perguntar se o Node.js tem acesso à rede. Permi
 
 ## 3. Nos outros aparelhos
 
-Abra o endereço ou o link do convite. Cada pessoa usa o próprio aparelho.
+Aponte a câmera para o QR Code do lobby, ou abra o endereço ou o link do convite. Cada pessoa usa o próprio aparelho.
 
 Para testar com menos gente, cada janela abaixo vale como uma pessoa diferente:
 
@@ -94,7 +94,26 @@ A Cloudflare diz que o túnel rápido é para testes: não garante que fique no 
 | `Fim da execução: o servidor caiu` | Um defeito, com o motivo nas linhas acima, ou alguém o encerrou à força |
 | Nada. A vez seguinte começa com `A execução anterior não registrou o fim` | O computador apagou, reiniciou ou encerrou tudo de uma vez |
 
-O arquivo é trocado a cada 5 MB, e ficam três antigos. O log cita códigos de sala, que são convites: não o publique.
+O arquivo é trocado a cada 5 MB, e ficam três antigos. O log identifica cada sala por um número interno, sem o código do convite. Mesmo assim traz detalhes deste computador: não o publique.
+
+## Atualizar o jogo
+
+Desligue com Ctrl+C antes: com o jogo ligado, o Windows pode impedir a troca de um arquivo em uso, e a página quebraria para quem a abrisse no meio. Depois, nesta ordem:
+
+```
+npm run db:backup
+git pull
+npm install
+npm run db:check
+npm run build
+npm run start:log
+```
+
+O `db:check` diz se as partidas gravadas abrem na versão nova. Se alguma não abrir, pare nele e volte à versão anterior: o banco ainda não foi tocado.
+
+As telas que ficaram abertas reconectam sozinhas, e as partidas continuam. Quem quiser as novidades da tela precisa recarregar a página. Confira criando uma sala e lançando os dados uma vez.
+
+**Para voltar atrás**, desligue, rode `git log --oneline` para achar o commit anterior e `git checkout` com o número dele, depois `npm install`, `npm run build` e `npm run start:log`. Quando quiser a versão nova de novo, `git checkout main`. Só restaure a cópia do banco se a versão antiga não abrir as partidas: tudo o que foi jogado depois da cópia se perde.
 
 ## Backup diário no Windows
 
@@ -137,7 +156,7 @@ O script confere a cópia, recusa se o jogo estiver ligado e guarda o banco atua
 
 ## Roteiro de teste
 
-1. Crie a sala no computador e entre pelo celular com o link.
+1. Crie a sala no computador e entre pelo celular com o QR Code.
 2. Troque peão e cor nos dois e veja a mudança aparecer do outro lado.
 3. Inicie e jogue duas rodadas. Compare saldos e posições nas telas.
 4. Durante a vez de alguém, atualize a página dessa pessoa. Ela deve voltar ao mesmo lugar.

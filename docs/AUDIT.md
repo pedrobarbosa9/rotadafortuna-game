@@ -194,7 +194,7 @@ A análise foi escrita a partir da documentação, sem olhar o código. Cada pon
 
 O que a análise pedia e já existia: gravação condicionada à versão anterior, tela que ignora estado antigo, comando repetido que vale uma vez só, releitura do banco depois de uma gravação incerta e tarefa que não roda em sala descartada.
 
-O que ficou como está, por decisão: várias instâncias, métricas de latência, código da sala no log do servidor e uma nova tentativa a cada 1,5 segundo quando o banco falha no fim de um prazo.
+O que ficou como está, por decisão: várias instâncias, métricas de latência, código da sala no log do servidor (mudou na última revisão) e uma nova tentativa a cada 1,5 segundo quando o banco falha no fim de um prazo.
 
 ## Provas
 
@@ -258,6 +258,42 @@ Uma segunda passada sobre as três correções achou um defeito na terceira, que
 | Páginas abertas na versão anterior com o servidor trocado no meio da partida, e o contrário | Leilão, prazo e fim do tempo com dívida seguem as regras do servidor que está no ar, sem recarregar e sem erro |
 | Prazo que falha porque o banco não grava | Tenta de novo a cada 1,5 segundo, sem intervalo crescente, com um registro no log por tentativa e por sala. Com o banco de volta, seguiu em 1,2 segundo |
 
-Conhecido e deixado como está: se o banco falhar bem na hora em que alguém volta à sala, os relógios ficam parados até a próxima jogada.
+Conhecido na época, e corrigido na revisão seguinte (57): se o banco falhar bem na hora em que alguém volta à sala, os relógios ficam parados até a próxima jogada.
 
 Entraram também dois itens pedidos na revisão: o título da aba, que só avisava a vez, agora chama para o leilão e para uma proposta recebida; e `npm run db:check` diz, antes de atualizar, se todas as partidas gravadas abrem na versão nova.
+
+# Terceira análise de 23/12/2026: relógios após uma falha e telas para quem nunca jogou
+
+Também feita só pela documentação. Os três defeitos foram reproduzidos no código anterior antes de corrigir. Nenhuma regra ou valor mudou, e o formato gravado é o mesmo.
+
+| # | Defeito | Consequência | Teste |
+| --- | --- | --- | --- |
+| 57 | Se o banco falhasse na hora em que alguém caía ou voltava, o relógio só se acertava na próxima jogada | A partida com tempo ficava parada, ou corria com alguém de fora | `recovery` |
+| 58 | A passagem do cargo de anfitrião era tentada uma vez só | Com o banco falhando nesse instante, a sala seguia com o anfitrião ausente até alguém entrar ou sair | `recovery` |
+| 59 | Cada nova tentativa de gravar um prazo escrevia no log a mesma falha | Uma hora de banco fora do ar dava 2.400 linhas por sala, e escondia o motivo | `recovery` |
+
+O que melhorou sem ser defeito:
+
+- **Regras dentro do jogo**, no início, no lobby e na mesa, com os valores daquela mesa e o que muda para quem conhece jogos parecidos.
+- **QR Code do convite** no lobby, desenhado no próprio aparelho.
+- **"Seguir sem" em dois cliques.** Um só eliminava a pessoa de vez. Iniciar com alguém ainda sem confirmar também pergunta.
+- **O patrimônio em parcelas** na janela de cada jogador, e **o porquê do aluguel** no histórico e na dívida.
+- **O log sem o código da sala**, que é o convite.
+- **`npm run db:stats`**, para decidir valores com partidas de verdade.
+- **Testes essenciais no navegador** a cada envio ao GitHub.
+
+O que não se confirmou: "Seguir sem" ser temporário (a pessoa sai da partida) e a verificação no GitHub nunca ter rodado (roda a cada envio desde 23/12/2026).
+
+Ficou como está, por decisão: compensação para quem joga por último e um modo mais equilibrado, que mudariam valores sem dados de pessoas; bots melhores; PostgreSQL e várias instâncias; métricas de latência; monitoramento externo, que exige uma conta; e regras contra combinação entre jogadores.
+
+## Provas
+
+| Verificação | Resultado |
+| --- | --- |
+| QR Code lido por um decodificador a partir da imagem da tela, no computador e no celular emulado | Os dois levam à sala certa |
+| O passo a passo de [atualização](LOCAL_NETWORK.md#atualizar-o-jogo), em um clone: versão publicada, esta, a publicada de novo e esta outra vez | A mesma partida seguiu nas quatro, com as duas telas iguais |
+| `db:stats` contra uma contagem independente de 24 partidas simuladas | Todos os números iguais |
+| Tipos, lint, `npm test` e build, em uma cópia | Sem erros, 526 testes |
+| `npm run test:e2e`, em uma cópia | 108 de 108: 95 em Chromium e 13 em WebKit |
+
+Não testado: o QR Code com a câmera de um celular, estas telas em um aparelho físico, o túnel real da Cloudflare e uma pessoa que nunca jogou lendo as regras.

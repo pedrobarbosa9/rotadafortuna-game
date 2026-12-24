@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { netWorth } from '../src';
+import { netWorth, worthOf } from '../src';
 import { TestGame } from '../src/testing';
 import { CASH } from './helpers';
 
@@ -20,6 +20,8 @@ describe('modo com tempo', () => {
     const game = new TestGame().give('a', 'urca', 'saci').mortgaged('saci').giveGroup('a', 'belem', 2);
     const expected = CASH + 360_000 + (160_000 - 96_000) + 70_000 + 90_000 + 4 * 25_000;
     expect(netWorth(game.state, 'a')).toBe(expected);
+    // As parcelas que a janela do jogador mostra.
+    expect(worthOf(game.state, 'a')).toEqual({ cash: CASH, titles: 360_000 + 64_000 + 160_000, buildings: 100_000 });
   });
 
   it('desempata por dinheiro em caixa', () => {

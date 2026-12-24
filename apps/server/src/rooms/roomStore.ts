@@ -37,7 +37,7 @@ export class RoomStore {
     for (const room of this.rooms.values()) {
       room.queue
         .run(() => (room.isDiscarded ? undefined : task(room)))
-        .catch((error: unknown) => logError('relógio', error, { room: room.code }));
+        .catch((error: unknown) => logError('relógio', error, { room: room.id }));
     }
   }
 
@@ -63,6 +63,11 @@ export class RoomStore {
       this.loading.set(code, pending);
     }
     return pending;
+  }
+
+  /** Como a sala aparece no log. Só as que estão na memória: procurar no banco para isso não vale a pena. */
+  idOf(code: string | undefined): string | undefined {
+    return code === undefined ? undefined : this.rooms.get(code)?.id;
   }
 
   add(room: Room): void {

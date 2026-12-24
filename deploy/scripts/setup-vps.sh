@@ -106,7 +106,7 @@ chown "root:$APP_USER" "$ENV_FILE"
 chmod 640 "$ENV_FILE"
 
 # --- Logs ------------------------------------------------------------------------------------------
-# O log do jogo traz códigos de sala. Trinta dias é o mesmo prazo prometido para as partidas.
+# Trinta dias é o mesmo prazo prometido para as partidas.
 install -d -m 755 /etc/systemd/journald.conf.d
 cat >/etc/systemd/journald.conf.d/rota-da-fortuna.conf <<'CONF'
 [Journal]

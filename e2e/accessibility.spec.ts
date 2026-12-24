@@ -92,6 +92,14 @@ for (const [format, device] of FORMATS) {
     const { code, players } = await openLobby(browser, ['Ana', 'Bia'], [device, device]);
     const [ana, bia] = [players[0]!, players[1]!];
     await inspector.look(ana.page, 'lobby do anfitrião');
+    await ana.button('QR Code').click();
+    await inspector.look(ana.page, 'QR Code');
+    await ana.button('Fechar').click();
+    await ana.button('Como jogar').click();
+    const questions = ana.page.getByRole('dialog', { name: 'Como jogar' }).locator('summary');
+    for (const question of await questions.all()) await question.click();
+    await inspector.look(ana.page, 'regras, com todas as dúvidas abertas');
+    await ana.button('Fechar').click();
     await inspector.look(bia.page, 'lobby do convidado');
     const visitor = await (await browser.newContext({ ...device, locale: 'pt-BR' })).newPage();
     await visitor.goto('/');

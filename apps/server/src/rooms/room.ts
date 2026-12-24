@@ -51,6 +51,8 @@ export class Room {
   waiting: { playerId: PlayerId; since: number } | null = null;
   /** Uma gravação falhou sem dizer se valeu. O banco precisa ser consultado antes da próxima jogada. */
   needsReconciliation = false;
+  /** Por que o relógio não pôde ser gravado da última vez, para não registrar a mesma falha a cada tentativa. */
+  clockFailure: string | null = null;
 
   constructor(
     readonly id: string,

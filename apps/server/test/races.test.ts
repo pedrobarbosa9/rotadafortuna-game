@@ -76,6 +76,53 @@ describe.each([
     });
   });
 
+  describe('uma conexão pedindo dois lugares de uma vez', () => {
+    /** Cada conexão ocupa um lugar só; quando ela cai, nenhum continua como conectado. */
+    async function expectOneSeat(client: TestClient): Promise<void> {
+      await until(() => server.connectedMembers() === 1, 'um lugar só');
+      client.socket.disconnect();
+      await until(() => server.connectedMembers() === 0, 'nenhum lugar depois da queda');
+    }
+
+    it('duas salas criadas juntas: só a última fica ocupada', async () => {
+      const ana = await server.client();
+      const acks = await Promise.all([ana.send('room:create', { name: 'Ana' }), ana.send('room:create', { name: 'Ana' })]);
+      expect(acks.every((ack) => ack.ok)).toBe(true);
+      await expectOneSeat(ana);
+    });
+
+    it('duas entradas juntas, na mesma sala e em salas diferentes', async () => {
+      const [ana, bia] = [await server.client(), await server.client()];
+      const [first, second] = [await ana.create('Ana'), await bia.create('Bia')];
+      for (const codes of [[first, first], [first, second]]) {
+        const visitor = await server.client();
+        await Promise.all(codes.map((code, i) => visitor.send('room:join', { code, name: `Visita ${i}` })));
+        await until(() => server.connectedMembers() === 3, `um lugar só em ${codes.join(' e ')}`);
+        visitor.socket.disconnect();
+        await until(() => server.connectedMembers() === 2, 'nenhum lugar depois da queda');
+      }
+    });
+
+    it('entrar em uma sala e assistir a outra: vale um dos dois', async () => {
+      const [ana, bia] = [await server.client(), await server.client()];
+      const [first, second] = [await ana.create('Ana'), await bia.create('Bia', { settings: settingsWith({ allowsSpectators: true }) })];
+      for (const watchesFirst of [true, false]) {
+        const visitor = await server.client();
+        const asks = [
+          () => visitor.send('room:spectate', { code: second }),
+          () => visitor.send('room:join', { code: first, name: `Visita ${watchesFirst ? 1 : 2}` }),
+        ];
+        await Promise.all((watchesFirst ? asks : asks.reverse()).map((ask) => ask()));
+        const places = (): number => server.connectedMembers() + bia.room!.spectators;
+        await until(() => places() === 3, 'um lugar só');
+        await pause(30);
+        expect(places()).toBe(3);
+        visitor.socket.disconnect();
+        await until(() => places() === 2, 'nenhum lugar depois da queda');
+      }
+    });
+  });
+
   describe('entradas e saídas simultâneas', () => {
     it('a última pessoa sai no instante em que outra entra: quem entrou tem uma sala de verdade', async () => {
       server.database.delay('deleteRoom', latency * 3);

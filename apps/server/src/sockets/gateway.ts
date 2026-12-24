@@ -220,16 +220,20 @@ export function createGateway(
    * Amarra o socket ao participante. Deve ser o último passo da tarefa na fila da sala. Se a
    * conexão caiu enquanto a entrada era gravada, o evento de desconexão já passou e ninguém mais
    * o trataria: a pessoa é marcada como ausente aqui mesmo.
+   *
+   * Uma conexão ocupa um lugar só. O anterior é o que ela tem agora, e não o que tinha quando o pedido chegou: dois
+   * pedidos juntos deixariam o primeiro lugar como conectado para sempre, em uma sala que nunca sairia da memória.
    */
   async function bind(socket: GameSocket, room: Room, member: Member): Promise<void> {
     if (!socket.connected) {
       await rooms.disconnect(room, member.id, socket.id);
       return;
     }
-    const { watching } = socket.data;
+    const { identity: previous, watching } = socket.data;
     socket.data.watching = undefined;
     socket.data.identity = { roomCode: room.code, playerId: member.id };
     await socket.join(room.id);
+    if (previous?.playerId !== member.id) releaseLater(socket, previous);
     stopWatchingLater(socket, watching);
   }
 
@@ -357,15 +361,12 @@ export function createGateway(
 
     on('room:create', createRoomSchema, async (request) => {
       throttle(createLimiter, socket);
-      const previous = socket.data.identity;
       const { code, token } = await rooms.create(request, socket.id);
-      const session = await store.run(code, async (room) => {
+      return store.run(code, async (room) => {
         const member = room.members[0]!;
         await bind(socket, room, member);
         return { ...toSession(room, member), token };
       });
-      releaseLater(socket, previous);
-      return session;
     });
 
     on('room:peek', peekRoomSchema, async ({ code }) => {
@@ -375,20 +376,16 @@ export function createGateway(
 
     on('room:join', joinRoomSchema, async ({ code, name, password }) => {
       throttle(codeLimiter, socket);
-      const previous = socket.data.identity;
-      const session = await store.run(code, async (room) => {
+      return store.run(code, async (room) => {
         const { member, token } = await rooms.join(room, { name, password, address: addressOfSocket(socket) }, socket.id);
+        // Só depois de entrar: uma entrada recusada não custa o lugar que a pessoa já tinha.
         await bind(socket, room, member);
         return { ...toSession(room, member), token };
       });
-      // Só depois de entrar: uma entrada recusada não custa o lugar que a pessoa já tinha.
-      releaseLater(socket, previous);
-      return session;
     });
 
     on('room:resume', resumeRoomSchema, async ({ code, token }) => {
       throttle(codeLimiter, socket);
-      const previous = socket.data.identity;
       const session = await store.run(code, async (room) => {
         const { member, replacedSocketId } = await rooms.resume(room, token, socket.id);
         dropSocket(replacedSocketId, room, (old) => old.emit('session:replaced'));
@@ -396,25 +393,23 @@ export function createGateway(
         return toSession(room, member);
       });
       metrics.reconnects.inc();
-      if (previous?.playerId !== session.playerId) releaseLater(socket, previous);
       return session;
     });
 
     on('room:spectate', spectateSchema, async ({ code, password }) => {
       throttle(codeLimiter, socket);
-      const { identity, watching } = socket.data;
-      const view = await store.run(code, async (room) => {
+      return store.run(code, async (room) => {
         await rooms.spectate(room, { password, address: addressOfSocket(socket) }, socket.id);
         // A conexão pode ter caído enquanto a senha era conferida, e o evento de queda já passou.
         if (!socket.connected) rooms.stopSpectating(room, socket.id);
+        const { identity, watching } = socket.data;
         socket.data.identity = undefined;
         socket.data.watching = code;
         await socket.join(room.id);
+        releaseLater(socket, identity);
+        if (watching !== code) stopWatchingLater(socket, watching);
         return toSpectatorView(room);
       });
-      releaseLater(socket, identity);
-      if (watching !== code) stopWatchingLater(socket, watching);
-      return view;
     });
 
     on('player:looking', lookingSchema, ({ isLooking }) =>

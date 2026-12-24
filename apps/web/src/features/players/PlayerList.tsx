@@ -1,22 +1,53 @@
 import { actingPlayerId, propertiesOf } from '@rota/game-engine';
 import { formatMoney, type PlayerId, type PlayerState, type RoomPlayerView } from '@rota/shared';
 import { Bot, KeyRound, Lock, ScrollText, WifiOff } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { PLAYER_HEX } from '../../components/art/palette';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
 import { ReactionBubble } from '../reactions/ReactionBubble';
 
+/** `card`: com folga. `row`: a coluna do computador quando falta altura. `grid`: o alto do celular. */
+type Look = 'card' | 'row' | 'grid';
+
 interface PlayerListProps {
   onSelect: (playerId: PlayerId) => void;
-  /** Grade em que todos os saldos cabem ao mesmo tempo, para telas pequenas. */
-  compact?: boolean;
+  look: Look;
 }
 
 /** Colunas para a grade nunca ter mais de duas linhas. */
 const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4 deitado:grid-cols-2' };
 
-export function PlayerList({ onSelect, compact = false }: PlayerListProps) {
+/** A altura de um cartão com folga, contando o espaço até o próximo. */
+const CARD_PX = 83;
+
+/**
+ * A coluna do computador. O saldo de todos precisa estar à vista ao mesmo tempo: se os cartões não couberem, como em uma
+ * mesa de seis no notebook, viram linhas.
+ */
+export function PlayerColumn({ onSelect }: Pick<PlayerListProps, 'onSelect'>) {
+  const count = useGame().order.length;
+  const area = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(Infinity);
+  useLayoutEffect(() => {
+    const element = area.current!;
+    // A altura vem do que sobra na coluna, e não do conteúdo: trocar de forma não a muda.
+    const observer = new ResizeObserver(() => setHeight(element.clientHeight));
+    setHeight(element.clientHeight);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={area} className="rolagem min-h-0 flex-1 overflow-y-auto pt-1">
+      <PlayerList onSelect={onSelect} look={height < count * CARD_PX ? 'row' : 'card'} />
+    </div>
+  );
+}
+
+const LISTS: Record<Look, string> = { card: 'space-y-2', row: 'space-y-1', grid: 'grid gap-1' };
+
+export function PlayerList({ onSelect, look }: PlayerListProps) {
   const game = useGame();
   const myId = useMyId();
   // Em uma partida só deste navegador, a sala não diz quem está presente.
@@ -29,7 +60,7 @@ export function PlayerList({ onSelect, compact = false }: PlayerListProps) {
 
   return (
     <ul
-      className={compact ? `grid gap-1 ${COLUMNS[game.order.length] ?? 'grid-cols-3'}` : 'space-y-2'}
+      className={`${LISTS[look]} ${look === 'grid' ? (COLUMNS[game.order.length] ?? 'grid-cols-3') : ''}`}
       aria-label="Jogadores"
     >
       {game.order.map((id) => (
@@ -42,7 +73,7 @@ export function PlayerList({ onSelect, compact = false }: PlayerListProps) {
             cash={cash[id] ?? 0}
             float={floats[id]}
             titles={propertiesOf(game, id).length}
-            compact={compact}
+            look={look}
             onSelect={onSelect}
           />
         </li>
@@ -59,7 +90,7 @@ interface PlayerCardProps {
   cash: number;
   float: { id: number; amount: number } | undefined;
   titles: number;
-  compact: boolean;
+  look: Look;
   onSelect: (playerId: PlayerId) => void;
 }
 
@@ -76,7 +107,19 @@ function SmallCurrency({ text }: { text: string }) {
 
 const STATUS = { BANKRUPT: 'Faliu', ABANDONED: 'Saiu da partida' } as const;
 
-function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, compact, onSelect }: PlayerCardProps) {
+const BOXES: Record<Look, string> = {
+  card: 'flex items-center gap-3 py-2 pr-3 pl-2',
+  row: 'flex items-center gap-2 py-0.5 pr-3 pl-2',
+  // O saldo ganha uma linha só dele, para nunca ser cortado.
+  grid: 'grid min-h-11 grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-1 py-0.5 pr-1 pl-2.5',
+};
+const PAWNS: Record<Look, string> = { card: 'ml-1.5 size-11', row: 'ml-1.5 size-8', grid: 'size-5' };
+const TEXTS: Record<Look, string> = { card: 'min-w-0 flex-1', row: 'grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center', grid: 'contents' };
+const NAMES: Record<Look, string> = { card: 'gap-1.5', row: 'col-span-2 gap-1.5 text-[0.9rem]', grid: 'gap-1 text-[0.8rem]' };
+const AMOUNTS: Record<Look, string> = { card: 'text-lg', row: 'text-base', grid: 'col-span-2 text-base' };
+
+function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, look, onSelect }: PlayerCardProps) {
+  const compact = look === 'grid';
   const isOut = player.status !== 'ACTIVE';
   const isBot = seat?.isBot === true || seat?.playedByBot === true;
 
@@ -85,18 +128,13 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, compact
       type="button"
       onClick={() => onSelect(player.id)}
       data-jogador={player.name}
-      className={`relative w-full rounded-lg text-left ${
-        // Compacto: o saldo ganha uma linha só dele, para nunca ser cortado.
-        compact
-          ? 'grid min-h-11 grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-1 py-0.5 pr-1 pl-2.5'
-          : 'flex items-center gap-3 py-2 pr-3 pl-2'
-      } ${isActing ? 'sobre-papel bg-papel text-tinta' : 'bg-mesa-alta text-papel hover:bg-mesa-linha'} ${isOut ? 'opacity-55' : ''}`}
+      className={`relative w-full rounded-lg text-left ${BOXES[look]} ${isActing ? 'sobre-papel bg-papel text-tinta' : 'bg-mesa-alta text-papel hover:bg-mesa-linha'} ${isOut ? 'opacity-55' : ''}`}
       style={{ boxShadow: `inset 6px 0 0 ${PLAYER_HEX[player.color]}` }}
       aria-label={`${player.name}${isMe ? ' (você)' : ''}${isBot ? ' (bot)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}. Ver patrimônio`}
     >
-      <PawnIcon pawn={player.pawn} color={player.color} className={`shrink-0 ${compact ? 'size-5' : 'ml-1.5 size-11'}`} />
-      <span className={compact ? 'contents' : 'min-w-0 flex-1'}>
-        <span className={`flex items-center leading-tight font-bold ${compact ? 'gap-1 text-[0.8rem]' : 'gap-1.5'}`}>
+      <PawnIcon pawn={player.pawn} color={player.color} className={`shrink-0 ${PAWNS[look]}`} />
+      <span className={TEXTS[look]}>
+        <span className={`flex items-center leading-tight font-bold ${NAMES[look]}`}>
           <span className="truncate">{player.name}</span>
           {isMe && <span className="text-xs font-semibold opacity-70">você</span>}
           {player.jailed && (
@@ -110,19 +148,19 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, compact
           {isBot && <Bot className="size-4 shrink-0" aria-label={seat.isBot ? 'Bot' : 'Um bot joga por esta pessoa'} />}
           {!isOut && seat?.connected === false && <WifiOff className="size-4 shrink-0 text-coral" aria-label="Sem conexão" />}
         </span>
-        <span className={`dinheiro block ${compact ? 'col-span-2 text-base' : 'text-lg'} leading-tight`} data-saldo={player.name}>
+        <span className={`dinheiro block ${AMOUNTS[look]} leading-tight`} data-saldo={player.name}>
           {isOut ? STATUS[player.status as 'BANKRUPT'] : compact ? <SmallCurrency text={formatMoney(cash)} /> : formatMoney(cash)}
         </span>
         {!compact && !isOut && (
           <span className={`flex flex-wrap items-center gap-x-3 text-xs font-semibold ${isActing ? 'text-tinta-media' : 'text-nevoa'}`}>
             <span className="flex items-center gap-1">
               <ScrollText className="size-3.5" aria-hidden="true" />
-              {titles === 1 ? '1 título' : `${titles} títulos`}
+              {look === 'row' ? titles : titles === 1 ? '1 título' : `${titles} títulos`}
             </span>
             {player.heldCards.length > 0 && (
               <span className="flex items-center gap-1">
                 <KeyRound className="size-3.5" aria-hidden="true" />
-                {player.heldCards.length === 1 ? 'carta de saída' : `${player.heldCards.length} cartas de saída`}
+                {look === 'row' ? player.heldCards.length : player.heldCards.length === 1 ? 'carta de saída' : `${player.heldCards.length} cartas de saída`}
               </span>
             )}
           </span>

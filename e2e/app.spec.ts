@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { blockStorage, nextDice, openLobby, restartServer, sentNotices, startTable } from './support';
+import { blockStorage, closeAll, nextDice, openLobby, restartServer, sentNotices, startTable } from './support';
+
+test.afterEach(({ browser }) => closeAll(browser));
 
 const ready = (page: Page): Promise<unknown> => page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
 const askedCount = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { asked: number }).asked);

@@ -45,6 +45,12 @@ async function defects(page: Page): Promise<string[]> {
         found.push(`vaza do painel: ${label(element)}`);
       }
     }
+    // O saldo de cada pessoa fica à vista sem rolar nada, por maior que seja a mesa.
+    for (const amount of root.querySelectorAll('[data-saldo]')) {
+      const area = amount.closest('.rolagem')?.getBoundingClientRect();
+      const box = amount.getBoundingClientRect();
+      if (area && (box.top < area.top - 1 || box.bottom > area.bottom + 1)) found.push(`saldo fora da vista: ${label(amount)}`);
+    }
     for (const button of root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')) {
       if (!button.checkVisibility() || button.closest('.sr-only, .percurso, nav')) continue;
       button.scrollIntoView({ block: 'center', inline: 'center' });

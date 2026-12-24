@@ -118,6 +118,9 @@ createServer((request, response) => {
   if (url.pathname === '/dados') {
     faces.push(...(url.searchParams.get('faces') ?? '').split(',').map(Number));
     reply();
+  } else if (url.pathname === '/dados/limpar') {
+    faces.length = 0;
+    reply();
   } else if (url.pathname === '/avisos') {
     response.end(JSON.stringify(sentNotices));
   } else if (url.pathname === '/reiniciar') {

@@ -65,7 +65,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
   return (
     <main className="mesa-toque grid grid-rows-[auto_minmax(0,100vw)_minmax(10.75rem,1fr)_auto] overflow-hidden deitado:grid-cols-[min(100dvh,60vw)_minmax(0,1fr)] deitado:grid-rows-[auto_minmax(0,1fr)_auto] teclado:grid-cols-1 teclado:grid-rows-[minmax(0,1fr)]">
       <div className="px-1.5 pt-1.5 pb-1 deitado:col-start-2 deitado:pt-2 deitado:pr-2 teclado:hidden">
-        <PlayerList onSelect={openPlayer} compact />
+        <PlayerList onSelect={openPlayer} look="grid" />
       </div>
 
       <section

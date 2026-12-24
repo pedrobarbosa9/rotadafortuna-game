@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { Player, openLobby, startTable } from './support';
+import { Player, closeAll, openLobby, startTable } from './support';
+
+test.afterEach(({ browser }) => closeAll(browser));
 
 async function allowSpectators(host: Player): Promise<void> {
   await host.button('Pode, com o link').click();

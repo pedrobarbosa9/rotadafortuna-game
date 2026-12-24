@@ -168,6 +168,8 @@ export async function startTable(
   };
 }
 
+/** Fecha todas as janelas e joga fora os dados combinados que sobraram: eles sairiam no teste seguinte, ao acaso. */
 export async function closeAll(browser: Browser): Promise<void> {
   await Promise.all(browser.contexts().map((context) => context.close()));
+  await fetch(`${control}/dados/limpar`);
 }

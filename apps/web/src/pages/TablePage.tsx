@@ -11,7 +11,7 @@ import { TopicHelp } from '../features/help/TopicHelp';
 import { LessonGuide } from '../features/lesson/LessonGuide';
 import { ReactionPicker } from '../features/reactions/ReactionPicker';
 import { HistoryPanel } from '../features/history/HistoryPanel';
-import { PlayerList } from '../features/players/PlayerList';
+import { PlayerColumn } from '../features/players/PlayerList';
 import { PlayerSheet } from '../features/players/PlayerSheet';
 import { ActionPanel } from '../features/stage/ActionPanel';
 import { DeadlineNotice } from '../features/stage/DeadlineNotice';
@@ -132,9 +132,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
     <main className="grid h-dvh grid-cols-[minmax(15rem,18rem)_auto_minmax(16rem,21rem)] justify-center gap-4 p-3">
       <aside className="flex min-h-0 flex-col gap-4 pt-1">
         <RoomInfo />
-        <div className="rolagem min-h-0 flex-1 overflow-y-auto pt-1">
-          <PlayerList onSelect={openPlayer} />
-        </div>
+        <PlayerColumn onSelect={openPlayer} />
         {canReact && (
           <button type="button" className="botao botao-mesa botao-compacto shrink-0" onClick={() => setIsReacting(true)}>
             <SmilePlus className="size-4" aria-hidden="true" />

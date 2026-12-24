@@ -119,8 +119,12 @@ export const tableRulesSchema = z.strictObject({
 });
 export type TableRules = z.infer<typeof tableRulesSchema>;
 
+/** Quantas vezes mais depressa andam dados e peões, na tela de quem pede e na mesa dos bots mais apressados. */
+export const FAST_MOTION = 2;
+/** Com esta espera, o bot conta a cena anterior já acelerada, e todas as telas da mesa a mostram assim. */
+export const FAST_BOT_DELAY_MS = 500;
 /** Quanto um bot espera antes de cada jogada, depois que a cena anterior acaba. */
-export const BOT_DELAY_OPTIONS = [1_000, 1_500, 2_000] as const;
+export const BOT_DELAY_OPTIONS = [FAST_BOT_DELAY_MS, 1_000, 1_500, 2_000] as const;
 
 export const roomSettingsSchema = z.strictObject({
   maxPlayers: z.number().int().min(MIN_PLAYERS).max(MAX_PLAYERS),

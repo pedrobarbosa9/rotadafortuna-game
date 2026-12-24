@@ -1,5 +1,5 @@
 import { CLASSIC, DEFAULT_SETTINGS, createRuleset } from '@rota/game-engine';
-import { BRAND, NAME_MAX_LENGTH, ROOM_PASSWORD, formatMoney } from '@rota/shared';
+import { BRAND, FAST_BOT_DELAY_MS, NAME_MAX_LENGTH, ROOM_PASSWORD, formatMoney } from '@rota/shared';
 import { Bot, Film, GraduationCap } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Logo } from '../components/art/Logo';
@@ -13,6 +13,7 @@ import { SavedRooms } from '../features/home/SavedRooms';
 import { useAsync } from '../hooks/useAsync';
 import { LESSON_PATH, REPLAY_PATH, navigate, roomPath } from '../hooks/useRoute';
 import { RequestError, addBot, createRoom, joinRoom, startGame } from '../services/client';
+import { getPreferences } from '../services/preferences';
 import { lastName } from '../services/sessionStorage';
 import { toast, useClient } from '../services/store';
 
@@ -69,11 +70,12 @@ export function HomePage() {
     if (needsName() || needsPassword()) return;
     run(async () => navigate(roomPath(await createRoom(options()))));
   };
-  /** O mesmo que criar a sala, somar os bots e iniciar, em um clique. */
+  /** O mesmo que criar a sala, somar os bots e iniciar, em um clique. Quem prefere animações rápidas quer bots rápidos. */
   const playSolo = (): void => {
     if (needsName() || needsPassword()) return;
     run(async () => {
-      const code = await createRoom(options());
+      const base = options();
+      const code = await createRoom(getPreferences().fastMotion ? { ...base, settings: { ...settings, botDelayMs: FAST_BOT_DELAY_MS } } : base);
       try {
         for (let i = 0; i < SOLO_BOTS; i++) await addBot();
         await startGame();

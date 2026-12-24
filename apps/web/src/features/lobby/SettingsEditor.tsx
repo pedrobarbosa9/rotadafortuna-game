@@ -51,7 +51,10 @@ export function SettingsEditor({ settings, isHost, playerCount, hasBots, code, s
       </Choice>
 
       {hasBots && (
-        <Choice label="Ritmo dos bots" effect="Quanto um bot espera antes de jogar, depois que a tela termina de mostrar a jogada anterior.">
+        <Choice
+          label="Ritmo dos bots"
+          effect="Quanto um bot espera antes de jogar, depois que a tela mostra a jogada anterior. Com 0,5 s, dados e peões também andam na metade do tempo, para a mesa toda."
+        >
           {BOT_DELAY_OPTIONS.map((delay) => (
             <Option
               key={delay}

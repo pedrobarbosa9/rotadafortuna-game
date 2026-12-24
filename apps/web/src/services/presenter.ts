@@ -1,4 +1,4 @@
-import type { GameEvent, GameUpdate, Highlights, PublicGameState } from '@rota/shared';
+import { FAST_BOT_DELAY_MS, FAST_MOTION, type GameEvent, type GameUpdate, type Highlights, type PublicGameState } from '@rota/shared';
 import { announcementFor } from '../features/history/announcement';
 import { reportCrash } from './crashReport';
 import { getPreferences } from './preferences';
@@ -34,7 +34,6 @@ let rollId = 0;
 let floatId = 0;
 /** Quantas vezes mais rápido que o normal a repetição de uma partida é mostrada. */
 let pace = 1;
-const FAST_MOTION = 2;
 
 export const setPace = (value: number): void => {
   pace = value;
@@ -157,7 +156,13 @@ function commit({ state, highlights }: GameUpdate, more: boolean): void {
 
 const isReplay = (): boolean => getState().local?.kind === 'replay';
 
-const speedNow = (): number => (isReplay() ? pace : getPreferences().fastMotion ? FAST_MOTION : 1);
+/** Os bots mais apressados não esperam a cena no ritmo normal: a tela que não os acompanhasse ficaria para trás. */
+function hasFastBots(): boolean {
+  const { local, room } = getState();
+  return !local && room?.settings.botDelayMs === FAST_BOT_DELAY_MS && room.players.some(({ isBot }) => isBot);
+}
+
+const speedNow = (): number => (isReplay() ? pace : getPreferences().fastMotion || hasFastBots() ? FAST_MOTION : 1);
 
 /** Quem pediu pressa não lê mais depressa: ela vale para o movimento, e não para as cartas. */
 const wait = (ms: number): Promise<void> => pause(ms / speedNow());

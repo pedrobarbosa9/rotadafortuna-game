@@ -1,5 +1,5 @@
 import { RuleError, nextBotMove, plainBotMove, toPublicState, type BotMove, type BotTable, type Rng } from '@rota/game-engine';
-import type { GameEvent } from '@rota/shared';
+import { FAST_BOT_DELAY_MS, FAST_MOTION, type GameEvent } from '@rota/shared';
 import type { Room } from '../rooms/room';
 import { logError } from '../services/log';
 
@@ -66,7 +66,9 @@ export class BotPlayer {
       room.sceneEndsAt = now;
       return;
     }
-    const scene = events.reduce((sum, event) => sum + durationOf(event), 0);
+    // Uma carta leva o mesmo tempo para ser lida em qualquer ritmo.
+    const speed = room.settings.botDelayMs === FAST_BOT_DELAY_MS ? FAST_MOTION : 1;
+    const scene = events.reduce((sum, event) => sum + durationOf(event) / (event.type === 'CARD_DRAWN' ? 1 : speed), 0);
     room.sceneEndsAt = Math.min(Math.max(now, room.sceneEndsAt) + scene, now + LONGEST_SCENE_MS);
   }
 

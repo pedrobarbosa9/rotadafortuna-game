@@ -1,6 +1,9 @@
 import { chooseBotMove, seededRng } from '@rota/game-engine/testing';
-import type { GameState, RoomPreview } from '@rota/shared';
+import { FAST_BOT_DELAY_MS, type GameEvent, type GameState, type RoomPreview } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BotPlayer } from '../src/game/botPlayer';
+import type { Room } from '../src/rooms/room';
+import { cryptoRng } from '../src/services/identity';
 import { TestServer, inSync, pause, settingsWith, startTable, until, type TestClient } from './harness';
 
 const GRACE_MS = 120;
@@ -78,6 +81,22 @@ describe('bots no lobby', () => {
     await host.ok('room:settings', settingsWith({ salary: 200_000 }));
     expect(host.room!.players.map(({ ready }) => ready)).toEqual([false, false, true]);
     expect(await host.refused('room:settings', { ...settingsWith(), botDelayMs: 0 })).toBe('INVALID_PAYLOAD');
+  });
+
+  it('no ritmo mais rápido conta a cena pela metade, mas dá o mesmo tempo para ler uma carta', () => {
+    const sceneFor = (botDelayMs: number, ...events: object[]): number => {
+      const room = { settings: { botDelayMs }, game: { auction: null }, sceneEndsAt: 0 } as unknown as Room;
+      const before = Date.now();
+      new BotPlayer(cryptoRng, 1, () => Promise.resolve()).noteScene(room, events as GameEvent[]);
+      return Math.round((room.sceneEndsAt - before) / 100) * 100;
+    };
+    const roll = { type: 'DICE_ROLLED', dice: [3, 4] };
+    const walk = { type: 'PLAYER_MOVED', from: 38, to: 2, mode: 'FORWARD' };
+    const card = { type: 'CARD_DRAWN' };
+    expect(sceneFor(1_000, roll, walk)).toBe(2_000);
+    expect(sceneFor(FAST_BOT_DELAY_MS, roll, walk)).toBe(1_000);
+    expect(sceneFor(1_000, card)).toBe(4_500);
+    expect(sceneFor(FAST_BOT_DELAY_MS, card)).toBe(4_500);
   });
 
   it('nunca vira anfitrião, e a sala só de bots acaba', async () => {

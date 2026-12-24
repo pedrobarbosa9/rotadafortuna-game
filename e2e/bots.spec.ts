@@ -47,6 +47,25 @@ test('"Jogar contra bots" leva da tela inicial à partida em um clique, com as r
   await expect(page.getByRole('button', { name: 'Partida rápida. Ver as regras' })).toBeVisible();
 });
 
+test('com animações rápidas, "Jogar contra bots" também traz bots rápidos, e uma volta passa em segundos', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Preferências' }).click();
+  await page.getByRole('switch', { name: 'Animações rápidas' }).click();
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByLabel('Seu apelido').fill('Ana');
+  // Todos param de visita na detenção: nada a comprar nem carta a ler, só dados e peões.
+  await nextDice(...Array.from({ length: 14 }, (_, i) => (i % 2 ? 6 : 4)));
+  await page.getByRole('button', { name: 'Jogar contra bots' }).click();
+  const roll = page.getByRole('button', { name: 'Lançar dados' });
+  await roll.click({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Encerrar turno' }).click();
+  const start = Date.now();
+  await expect(page.getByText('A próxima vez é sua.')).toBeVisible({ timeout: 20_000 });
+  await expect(roll).toBeVisible({ timeout: 20_000 });
+  // No ritmo de sempre, três bots levariam uns 18 segundos.
+  expect(Date.now() - start).toBeLessThan(14_000);
+});
+
 test('um bot joga por quem sumiu, e a pessoa retoma o lugar ao voltar', async ({ browser }) => {
   const { code, seats } = await startTable(browser, ['Ana', 'Bia']);
   const [gone, stays] = [seats[0]!, seats[1]!];

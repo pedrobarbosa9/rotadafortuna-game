@@ -302,3 +302,44 @@ Ficou como está, por decisão: compensação para quem joga por último e um mo
 | `npm run test:e2e:partida` | Vitória em 690 turnos e 3.315 eventos, com 19 páginas atualizadas, 19 navegadores reabertos, 19 reinícios do servidor e 57 conferências sem divergência. Feito antes da correção 60 |
 
 Não testado: o QR Code com a câmera de um celular, estas telas em um aparelho físico, o túnel real da Cloudflare e uma pessoa que nunca jogou lendo as regras.
+
+# Revisão de 24/12/2026: o que o navegador e o celular fazem com a mesa
+
+Leitura inteira do servidor e da interface à procura de defeitos, e não a partir de uma lista. Todos foram reproduzidos por um teste antes da correção. Nenhuma regra ou valor mudou, e os formatos gravados são os mesmos.
+
+| # | Defeito | Consequência | Teste |
+| --- | --- | --- | --- |
+| 61 | Dois pedidos de criar, entrar ou assistir, juntos na mesma conexão, deixavam o primeiro lugar como conectado para sempre | A sala nunca saía da memória nem era apagada, e o lobby ficava com um fantasma. Repetido de propósito, enchia o servidor | `races` |
+| 62 | Com a partida aberta em duas telas, a que ficou para trás retomava o lugar sozinha quando o servidor religava ou a rede dela caía | A pessoa era expulsa da tela em que estava jogando | `resilience` |
+| 63 | Com os cookies bloqueados a página nem abria. Com o armazenamento cheio, "Criar partida" nunca terminava | Jogo inacessível, sem explicação | `resilience` |
+| 64 | Um acontecimento que a página não soubesse encenar parava a fila de animações | Mesa congelada, com os botões travados, até recarregar | `resilience` |
+| 65 | Um título marcado em uma proposta que mudasse de mãos, ou cujo grupo ganhasse construções, não podia mais ser desmarcado | Proposta recusada sem ter como consertar: só começando de novo | `trade` |
+| 66 | A limpeza dos 30 dias apagava do banco também uma sala com gente dentro | A próxima jogada falhava. A documentação da arquitetura já prometia o contrário | `rooms` |
+| 67 | "Dupla! Você joga de novo" continuava na tela enquanto os dados seguintes rolavam | Ao lado de um 2 e um 4, parecia erro | Visto no aparelho |
+
+O que melhorou sem ser defeito:
+
+- **Voltar à mesa pela tela inicial.** Ela lista as salas em que há um lugar guardado neste navegador. Antes era preciso reencontrar o convite. O token de uma sala que não existe mais é apagado do aparelho.
+- **Tela acesa durante a partida**, no celular. Com ela apagada o sistema corta a conexão, e a mesa via a pessoa cair a cada espera.
+- **Vibração** quando chega a vez, em um leilão e em uma dívida. Começa ligada, porque só quem segura o aparelho percebe.
+- **Política de conteúdo mais estreita:** a página só se conecta a quem a entregou, e nenhum formulário tem destino.
+- **Tentar de novo** quando a prévia de um convite não carrega.
+
+## Vazamentos de memória
+
+Não foi achado nenhum além do 61. A medição foi depois de forçar a coleta de lixo.
+
+| Verificação | Resultado |
+| --- | --- |
+| Servidor: 420 salas com partida, bot, plateia, queda, volta e abandono | 36,1 MB depois de 60 salas e 36,8 MB depois de 420, estável nas três últimas medidas |
+| Página: 48 voltas entre início, lição e replay | Os mesmos 195 ouvintes de eventos do começo ao fim, e menos de 5 KB por volta |
+| Página: 133 turnos ao vivo com quatro bots, 120 janelas e 12 trocas de conexão | Estável em uns 7 MB. Os elementos param de crescer quando o histórico chega ao limite de 600 linhas |
+
+## No Galaxy A55, pelo cabo
+
+| Verificação | Resultado |
+| --- | --- |
+| Tela acesa, lida no próprio Android com o depurador desconectado | Presa durante a partida; solta ao desligar a opção e ao voltar ao início |
+| Dez turnos contra um bot, com toques | 5.592 quadros: 16,7 ms na mediana, 16,9 no percentil 99, nenhum acima de 50, nenhuma tarefa longa |
+
+Não testado: a vibração sentida na mão (o teste confere o que a página pede ao aparelho), a tela acesa pelo túnel e em outro modelo de celular.

@@ -3,6 +3,7 @@ import { formatMoney } from '@rota/shared';
 import { Dices, KeyRound, ScrollText } from 'lucide-react';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
+import { useClient } from '../../services/store';
 import { HintCard } from '../help/HintCard';
 import { TopicHelp } from '../help/TopicHelp';
 import { TitleDeed } from '../titles/TitleDeed';
@@ -26,9 +27,11 @@ export function RollPanel({ onManage }: PanelProps) {
   const game = useGame();
   const { locked, send } = useAct();
   const isExtra = game.extraRoll;
+  // Os dados desta jogada já estão rolando: a frase falava dos anteriores, e ao lado de um 2 e um 4 pareceria erro.
+  const isRolling = useClient((state) => state.scene.busy);
   return (
     <div className="w-full max-w-md text-center mesa:w-auto">
-      {isExtra && <p className="mb-2 font-bold text-ouro">Dupla! Você joga de novo.</p>}
+      {isExtra && <p className={`mb-2 font-bold text-ouro ${isRolling ? 'invisible' : ''}`}>Dupla! Você joga de novo.</p>}
       <div className="flex items-center gap-1.5">
         <button
           type="button"

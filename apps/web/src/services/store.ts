@@ -30,8 +30,11 @@ export interface Watching {
 /** Partida que só existe neste navegador. Enquanto ela está na tela, o que acontece na sala não a substitui. */
 export type LocalTable = { kind: 'replay' } | { kind: 'lesson'; playerId: PlayerId };
 
-/** O patrimônio de cada pessoa em cada posição da repetição. Quem sai da partida chega a zero, e a lista dela acaba ali. */
-export type WorthLines = Readonly<Record<PlayerId, readonly Money[]>>;
+/**
+ * O patrimônio de cada pessoa em cada posição da repetição. A lista de quem sai da partida acaba ali, em null: zero é o
+ * patrimônio de quem ainda joga sem nada.
+ */
+export type WorthLines = Readonly<Record<PlayerId, readonly (Money | null)[]>>;
 
 /** Onde está a repetição de uma partida. As posições contam só as jogadas que têm algo a mostrar. */
 export interface ReplayStatus {

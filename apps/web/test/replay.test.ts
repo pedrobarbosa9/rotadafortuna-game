@@ -81,7 +81,7 @@ describe('replay', () => {
       const line = worthLines[id]!;
       const out = real.findIndex((state) => state.players[id]!.status !== 'ACTIVE');
       expect(line).toEqual(
-        out === -1 ? real.map((state) => netWorth(state, id)) : [...real.slice(0, out).map((state) => netWorth(state, id)), 0],
+        out === -1 ? real.map((state) => netWorth(state, id)) : [...real.slice(0, out).map((state) => netWorth(state, id)), null],
       );
     }
     expect(worthLines[winnerId]!.length).toBe(last + 1);

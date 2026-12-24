@@ -20,7 +20,10 @@ export function EndingNotice() {
   if (!awaitsMyVote(game, myId)) {
     const missing = activePlayers(game)
       .filter(({ id }) => !ending.votes.includes(id))
-      .map(({ id, name }) => (seats?.find((seat) => seat.id === id)?.connected === false ? `${name} (sem conexão)` : name));
+      .map(({ id, name }) => {
+        const seat = seats?.find((item) => item.id === id);
+        return seat && !seat.connected && !seat.playedByBot ? `${name} (sem conexão)` : name;
+      });
     return (
       <article className="flex items-center gap-3 rounded-lg bg-mesa-alta p-3 text-sm leading-snug" aria-label="Encerrar a partida">
         <Flag className="size-5 shrink-0 text-ouro" aria-hidden="true" />

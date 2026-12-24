@@ -18,7 +18,7 @@ export class Tape {
   /** Posições em que cada turno começa. */
   readonly turnStarts: number[] = [];
 
-  private readonly worth: Record<PlayerId, Money[]> = {};
+  private readonly worth: Record<PlayerId, (Money | null)[]> = {};
 
   private constructor(private readonly replay: Replay) {}
 
@@ -52,7 +52,7 @@ export class Tape {
     for (const id of state.order) {
       const line = (this.worth[id] ??= []);
       if (active.has(id)) line.push(netWorth(state, id));
-      else if (line.at(-1) !== 0) line.push(0);
+      else if (line.at(-1) !== null) line.push(null);
     }
   }
 

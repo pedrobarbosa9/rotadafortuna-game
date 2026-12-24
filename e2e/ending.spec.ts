@@ -49,6 +49,20 @@ test('encerrar por acordo: basta um querer continuar; com todos de acordo, vence
   await expect(bia.page.getByRole('row', { name: /1º Bia/ })).toContainText('CR$ 1.860.000');
 });
 
+test('a pergunta some se outra pessoa propõe antes, e não volta sozinha', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia']);
+  const [ana, bia] = table.players as [Player, Player];
+  await ana.button('Encerrar por acordo').click();
+  const dialog = ana.page.getByRole('dialog', { name: 'Propor o fim da partida?' });
+  await expect(dialog).toBeVisible();
+  await bia.button('Encerrar por acordo').click();
+  await bia.button('Propor à mesa').click();
+  await expect(dialog).toHaveCount(0);
+  await ana.button('Continuar jogando').click();
+  await expect(ana.page.getByRole('button', { name: /^A mesa acabou de decidir continuar/ })).toBeDisabled();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('contra bots, quem decide é a pessoa', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Seu apelido').fill('Ana');

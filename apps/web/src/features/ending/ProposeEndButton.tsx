@@ -15,6 +15,8 @@ export function ProposeEndButton() {
   const isLocal = useClient((state) => state.local !== null);
   const [isAsking, setIsAsking] = useState(false);
   const { pending, run } = useAsync();
+  // Outra pessoa propôs antes: a pergunta some, e não pode voltar sozinha quando a mesa responder.
+  if (isAsking && game.ending) setIsAsking(false);
   if (isLocal || game.players[myId]?.status !== 'ACTIVE' || game.phase === 'GAME_OVER' || game.ending) return null;
   const { allowed, reason } = getTurnActions(game, myId).proposeEnd;
   return (

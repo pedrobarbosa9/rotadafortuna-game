@@ -30,18 +30,20 @@ describe('gráfico do patrimônio', () => {
     expect(worthPath([0, 50, 100], 2, scale, 1_000, 80)).toBe('M0 80L500 40L1000 0');
     expect(worthPath([50, 50, 50, 50, 100], 4, scale, 1_000, 80)).toBe('M0 40L750 40L1000 0');
     expect(worthPath([50, 100], 1, { ...scale, base: 50 }, 1_000, 80)).toBe('M0 80L1000 0');
-    // Quem saiu no meio para no meio.
-    expect(worthPath([100, 0], 4, scale, 1_000, 80)).toBe('M0 0L250 80');
+    // Quem saiu no meio desce até zero e para ali.
+    expect(worthPath([100, null], 4, scale, 1_000, 80)).toBe('M0 0L250 80');
     expect(worthPath([100], 0, scale, 1_000, 80)).toBe('M0 0');
   });
 
   it('diz o valor de cada jogada, e nada a partir da saída, mesmo na última jogada', () => {
-    const worth = { a: [10, 0], b: [10, 0, 5] };
+    const worth = { a: [10, null], b: [10, 0, 5], c: [10, 5, 0] };
     expect([0, 1, 2].map((position) => worthAt(worth, 'a', position))).toEqual([10, null, null]);
-    // Zerar e continuar na partida não é sair.
+    // Zerar e continuar na partida não é sair, nem quando ela acaba nessa jogada.
     expect([0, 1, 2].map((position) => worthAt(worth, 'b', position))).toEqual([10, 0, 5]);
+    expect([0, 1, 2].map((position) => worthAt(worth, 'c', position))).toEqual([10, 5, 0]);
     expect(worthAt(worth, 'z', 0)).toBeNull();
-    expect([exitOf(worth.a), exitOf(worth.b)]).toEqual([1, null]);
+    expect([exitOf(worth.a), exitOf(worth.b), exitOf(worth.c)]).toEqual([1, null, null]);
+    expect(worthScale(worth).base).toBe(0);
   });
 
   it('empilha quem saiu quase junto', () => {

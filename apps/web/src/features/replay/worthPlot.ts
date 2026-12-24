@@ -16,7 +16,9 @@ export interface WorthScale {
  * estão perto do dinheiro inicial, e do zero as linhas se amontoariam no topo: aí a base sobe, e aparece escrita.
  */
 export function worthScale(worth: WorthLines): WorthScale {
-  const values = Object.values(worth).flat();
+  const values = Object.values(worth)
+    .flat()
+    .map((value) => value ?? 0);
   const highest = values.reduce((a, b) => Math.max(a, b), 1);
   const lowest = values.reduce((a, b) => Math.min(a, b), highest);
   const stepFor = (range: Money): Money => STEPS.find((step) => range / step < 4) ?? range;
@@ -28,23 +30,25 @@ export function worthScale(worth: WorthLines): WorthScale {
   return { base, top: base + (highest - base) * 1.06 + 1, ticks };
 }
 
-/** A posição em que alguém saiu da partida, onde a lista dela acaba em zero. Null para quem foi até o fim. */
-export function exitOf(line: readonly Money[]): number | null {
-  return line.at(-1) === 0 ? line.length - 1 : null;
+/** A posição em que alguém saiu da partida. Null para quem foi até o fim. */
+export function exitOf(line: readonly (Money | null)[]): number | null {
+  return line.at(-1) === null ? line.length - 1 : null;
 }
 
 /** O patrimônio de alguém em uma posição. Null a partir da saída. */
 export function worthAt(worth: WorthLines, playerId: PlayerId, position: number): Money | null {
-  const line = worth[playerId] ?? [];
-  return position === exitOf(line) ? null : (line[position] ?? null);
+  return worth[playerId]?.[position] ?? null;
 }
 
 /** A distância do topo, em uma área de `height`. */
 export const heightOf = (value: Money, { base, top }: WorthScale, height: number): number => height - ((value - base) / (top - base)) * height;
 
-/** O traço de uma pessoa em uma área de `width` por `height`. Repetidos no meio de uma reta não mudam o desenho. */
-export function worthPath(line: readonly Money[], last: number, scale: WorthScale, width: number, height: number): string {
-  const point = (value: Money, i: number): string => `${round((i / Math.max(last, 1)) * width)} ${round(heightOf(value, scale, height))}`;
+/**
+ * O traço de uma pessoa em uma área de `width` por `height`: o de quem sai desce até zero. Repetidos no meio de uma reta
+ * não mudam o desenho.
+ */
+export function worthPath(line: readonly (Money | null)[], last: number, scale: WorthScale, width: number, height: number): string {
+  const point = (value: Money | null, i: number): string => `${round((i / Math.max(last, 1)) * width)} ${round(heightOf(value ?? 0, scale, height))}`;
   return line
     .flatMap((value, i) => (i > 0 && i < line.length - 1 && line[i - 1] === value && line[i + 1] === value ? [] : [point(value, i)]))
     .map((at, i) => `${i === 0 ? 'M' : 'L'}${at}`)

@@ -365,6 +365,10 @@ Não testado: a vibração sentida na mão (o teste confere o que a página pede
 | 70 | "CR$" podia ficar sozinho no fim da linha no histórico das cartas | Valor partido em dois | `data` |
 | 71 | No replay acelerado, o peão saía com os dados ainda girando | O movimento parecia não ter a ver com o número | `app` |
 | 72 | O código e o estilo da página saíam do servidor sem compressão | 690 KB na primeira visita, em vez de uns 180 KB | `precompressed`, `app` |
+| 73 | Com duas propostas de troca abertas, um clique duplo em "Aceitar" fechava a primeira e, no mesmo lugar, a segunda | Um negócio sem volta que a pessoa nem leu | `trade` (e2e) |
+| 74 | Com "Propor o fim da partida?" aberta, a proposta de outra pessoa a escondia, e ela voltava sozinha depois da resposta | Uma janela que ninguém pediu, no meio do jogo | `ending` (e2e) |
+| 75 | No ritmo rápido, a tela não acelerava se o único bot fosse o que joga por quem caiu | As animações ficavam para trás da partida | `botPace` |
+| 76 | O gráfico dava como "Fora" quem chegava ao fim com patrimônio zero | Dizia que saiu quem jogou até o fim | `worthPlot`, `replay` |
 
 O que melhorou sem ser defeito:
 
@@ -411,3 +415,5 @@ No Galaxy A55, com toques de verdade: seis turnos contra bots com as animações
 | Página: 15 vezes seguidas o fim por acordo, o gráfico, o replay e a revanche | De 5,8 a 6,6 MB, parando de crescer na nona; os mesmos 308 ouvintes |
 | `npm run test:e2e:partida` | Do início à vitória em 24 minutos: 343 turnos, 28 conferências sem divergência, 10 páginas atualizadas, 9 navegadores reabertos e 9 reinícios. Se ninguém vencer até o turno 360, a mesa encerra por acordo, o que foi conferido à parte |
 | Mutação em todas as regras | 93,9% dos estragos percebidos. Faltavam casos em `debt.ts`, `liquidation.ts` e `elimination.ts`: detido que paga por uma carta, várias pessoas devendo ao mesmo tempo, saldo exato e a escolha do que vender. As regras estavam certas em todos; com os testes novos, os três foram de 86% para 95%, e os que sobram não mudam nada |
+| Mutação em `trade.ts` e `movement.ts` | De 93% para 96% e 94%. Entraram a resposta à segunda de duas propostas, a proposta a quem já saiu e cair no próprio título |
+| `npm run test:e2e` | 155 de 155, no Chromium e no motor do Safari. Depois dele, uma releitura do código do dia achou os defeitos 73 a 76, e os 63 testes das telas mexidas passaram de novo |

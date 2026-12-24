@@ -33,7 +33,7 @@ export function NoticesOffer() {
         onClick={() =>
           run(async () => {
             const problem = await turnNoticesOn();
-            toast(problem ?? 'Pronto: você será avisado quando for a sua vez.', problem ? 'error' : 'success');
+            toast(problem ?? 'Pronto: o aviso chega quando for a sua vez.', problem ? 'error' : 'success');
           })
         }
       >

@@ -324,6 +324,7 @@ O que melhorou sem ser defeito:
 - **Vibração** quando chega a vez, em um leilão e em uma dívida. Começa ligada, porque só quem segura o aparelho percebe.
 - **Política de conteúdo mais estreita:** a página só se conecta a quem a entregou, e nenhum formulário tem destino.
 - **Enviar convite** pela folha de compartilhar do celular, que leva direto à conversa. Só em `https`.
+- **Jogar contra bots** em um clique, a partir da tela inicial.
 - **Tentar de novo** quando a prévia de um convite não carrega.
 
 ## Vazamentos de memória
@@ -342,5 +343,15 @@ Não foi achado nenhum além do 61. A medição foi depois de forçar a coleta d
 | --- | --- |
 | Tela acesa, lida no próprio Android com o depurador desconectado | Presa durante a partida; solta ao desligar a opção e ao voltar ao início |
 | Dez turnos contra um bot, com toques | 5.592 quadros: 16,7 ms na mediana, 16,9 no percentil 99, nenhum acima de 50, nenhuma tarefa longa |
+
+## Testes desta revisão
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run check` | Sem erros, 752 testes |
+| `npm run test:e2e` | 139 de 140 em 30 minutos. A que falhou era uma corrida no próprio teste novo, corrigida. Os arquivos tocados pelas mudanças seguintes rodaram de novo, todos passando |
+| `npm run test:visual` | A mesa igual às imagens guardadas |
+| `npm run test:property -- --num-runs 3000` | As oito propriedades, sem falha |
+| `npm run test:e2e:partida` | **Interrompida** no turno 732, sem vitória: duas pessoas ricas chegaram a um impasse. Até ali, 61 conferências sem divergência, 21 páginas atualizadas, 20 navegadores reabertos e 20 reinícios do servidor |
 
 Não testado: a vibração sentida na mão (o teste confere o que a página pede ao aparelho), a tela acesa pelo túnel e em outro modelo de celular.

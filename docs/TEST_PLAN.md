@@ -115,7 +115,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
 - `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, som só depois de ligado, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando
 - `audience`: assistir do lobby ao fim, com queda; sala fechada; reação que some; replay revisto, salvo e aberto sem servidor; imagem do resultado sem o código da sala
-- `bots`: partida contra bots pela tela e bot no lugar de quem caiu
+- `bots`: partida contra bots pela tela, em um clique desde a tela inicial, e bot no lugar de quem caiu
 - `lesson`: "Aprender jogando" do começo ao fim, no computador e no celular
 - `help`: a dica que aparece uma vez por navegador, sem janela, sem tomar o foco e sem impedir a jogada; desligar e pedir de volta; o "?" de cada painel pelo teclado, com o foco devolvido
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, título da aba, sessão em outra tela, página que quebra e volta, erro que não apaga a tela

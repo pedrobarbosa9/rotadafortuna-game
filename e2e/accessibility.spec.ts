@@ -112,6 +112,11 @@ for (const [format, device] of FORMATS) {
     // O aviso aparece também para quem chega pelo convite, antes de informar o apelido.
     await expect(visitor.getByText(/apagamos tudo após 30 dias sem atividade/)).toBeVisible();
     await inspector.look(visitor, 'convite');
+    await bia.page.goto('/');
+    await expect(bia.button(/^Voltar à sala/)).toBeVisible();
+    await inspector.look(bia.page, 'início com um lugar guardado');
+    await bia.button('Preferências').click();
+    await inspector.look(bia.page, 'preferências');
     expect(inspector.problems).toEqual([]);
   });
 

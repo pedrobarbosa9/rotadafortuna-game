@@ -104,7 +104,7 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, compact
               className={`flex shrink-0 items-center gap-1 rounded-sm bg-tinta text-xs font-bold text-papel ${compact ? 'p-0.5' : 'px-1.5'}`}
             >
               <Lock className="size-3" aria-hidden="true" />
-              <span className={compact ? 'sr-only' : ''}>Detido</span>
+              <span className={compact ? 'sr-only' : ''}>Na detenção</span>
             </span>
           )}
           {isBot && <Bot className="size-4 shrink-0" aria-label={seat.isBot ? 'Bot' : 'Um bot joga por esta pessoa'} />}

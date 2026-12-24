@@ -32,6 +32,21 @@ test('uma pessoa sozinha joga com um bot: ele entra no lobby, joga a vez dele e 
   await expect(ana.page.getByRole('dialog', { name: bot }).getByText('É um bot')).toBeVisible();
 });
 
+test('"Jogar contra bots" leva da tela inicial à partida em um clique, com as regras escolhidas', async ({ page }) => {
+  await page.goto('/');
+  const play = page.getByRole('button', { name: 'Jogar contra bots' });
+  await play.click();
+  await expect(page.getByText('Escolha um apelido com pelo menos 2 letras.')).toBeVisible();
+  await page.getByLabel('Seu apelido').fill('Ana');
+  await page.getByRole('button', { name: 'Rápida', exact: true }).click();
+  await play.click();
+  await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  await expect(page.locator('[data-jogador]')).toHaveCount(4);
+  await expect(page.getByLabel('Bot', { exact: true })).toHaveCount(3);
+  await expect(page.locator('[data-saldo="Ana"]')).toHaveText('CR$ 1.000.000');
+  await expect(page.getByRole('button', { name: 'Partida rápida. Ver as regras' })).toBeVisible();
+});
+
 test('um bot joga por quem sumiu, e a pessoa retoma o lugar ao voltar', async ({ browser }) => {
   const { code, seats } = await startTable(browser, ['Ana', 'Bia']);
   const [gone, stays] = [seats[0]!, seats[1]!];

@@ -1,6 +1,6 @@
 import { CLASSIC, DEFAULT_SETTINGS, createRuleset } from '@rota/game-engine';
 import { BRAND, NAME_MAX_LENGTH, ROOM_PASSWORD, formatMoney } from '@rota/shared';
-import { Film, GraduationCap } from 'lucide-react';
+import { Bot, Film, GraduationCap } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Logo } from '../components/art/Logo';
 import { PasswordField } from '../components/PasswordField';
@@ -12,12 +12,15 @@ import { RulesPicker } from '../features/home/RulesPicker';
 import { SavedRooms } from '../features/home/SavedRooms';
 import { useAsync } from '../hooks/useAsync';
 import { LESSON_PATH, REPLAY_PATH, navigate, roomPath } from '../hooks/useRoute';
-import { RequestError, createRoom, joinRoom } from '../services/client';
+import { RequestError, addBot, createRoom, joinRoom, startGame } from '../services/client';
 import { lastName } from '../services/sessionStorage';
 import { toast, useClient } from '../services/store';
 
 const CLASSIC_RULESET = createRuleset(CLASSIC.rules);
 const { economy } = CLASSIC_RULESET;
+
+/** Mesa de quatro: negociação e disputa por grupos, sem a espera de uma volta de seis. */
+const SOLO_BOTS = 3;
 
 const STEPS = [
   {
@@ -60,10 +63,25 @@ export function HomePage() {
     document.getElementById('senha-nova')?.focus();
     return true;
   };
+  const options = (): Parameters<typeof createRoom>[0] => ({ name, settings, ...(hasPassword ? { password } : {}) });
   const create = (event: FormEvent): void => {
     event.preventDefault();
     if (needsName() || needsPassword()) return;
-    run(async () => navigate(roomPath(await createRoom({ name, settings, ...(hasPassword ? { password } : {}) }))));
+    run(async () => navigate(roomPath(await createRoom(options()))));
+  };
+  /** O mesmo que criar a sala, somar os bots e iniciar, em um clique. */
+  const playSolo = (): void => {
+    if (needsName() || needsPassword()) return;
+    run(async () => {
+      const code = await createRoom(options());
+      try {
+        for (let i = 0; i < SOLO_BOTS; i++) await addBot();
+        await startGame();
+      } finally {
+        // Se algo falhar no caminho, a sala já existe: o lobby mostra até onde chegou.
+        navigate(roomPath(code));
+      }
+    });
   };
   const join = (event: FormEvent): void => {
     event.preventDefault();
@@ -130,9 +148,16 @@ export function HomePage() {
                   </p>
                 </div>
               )}
-              <button type="submit" className="botao botao-ouro mt-2 min-h-13 w-full text-lg" disabled={locked}>
-                Criar partida
-              </button>
+              {/* Lado a lado onde couber: em um notebook, um embaixo do outro tiraria o campo do convite da primeira tela. */}
+              <div className="mt-2 flex flex-wrap gap-3">
+                <button type="submit" className="botao botao-ouro min-h-13 flex-1 basis-40 text-lg" disabled={locked}>
+                  Criar partida
+                </button>
+                <button type="button" className="botao botao-papel min-h-13 flex-1 basis-44 px-2" disabled={locked} onClick={playSolo}>
+                  <Bot className="size-5 shrink-0" aria-hidden="true" />
+                  Jogar contra bots
+                </button>
+              </div>
             </form>
             <form onSubmit={join} className="mt-5 border-t-2 border-papel-sombra pt-4">
               <label htmlFor="codigo" className="font-bold">

@@ -112,6 +112,12 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 106 | As licenças de terceiros saem do próprio build, em `/licencas.txt` | Uma lista escrita à mão ficaria velha na primeira atualização. As fontes (OFL) exigem o texto junto dos arquivos |
 | 107 | O código do jogo fica com todos os direitos reservados, por enquanto | É o que vale quando não se diz nada, e dá para abrir depois. O contrário não tem volta |
 | 108 | `db:stats` separa as partidas com bots | Um bot decide em segundos e negocia mal. Misturadas, elas mudariam a duração e o equilíbrio que se quer medir entre pessoas |
+| 109 | A tela que perdeu o lugar para outra se desconecta e só volta com um clique | Conectada, ela retomava o lugar sozinha a cada queda da rede ou reinício do servidor, e tirava a pessoa da tela em que estava jogando |
+| 110 | A tela inicial lista os lugares guardados neste navegador, e pergunta ao servidor se cada sala ainda existe | O convite some no meio da conversa, e o lugar já estava guardado aqui. A resposta também serve para apagar do aparelho o token de uma sala que acabou |
+| 111 | Tela acesa e vibração começam ligadas; o som, desligado | As duas só dizem respeito a quem segura o aparelho. O som, em uma sala com seis pessoas, tocaria para todas |
+| 112 | A tela acesa solta depois de dez minutos sem jogada nem toque, e só existe para quem está jogando | Uma mesa abandonada não pode gastar a bateria de ninguém |
+| 113 | Um título marcado em uma proposta que muda de mãos fica à vista, e bloqueia o envio até ser desmarcado | Tirá-lo sozinho mudaria o negócio sem a pessoa notar: o dinheiro oferecido por dois títulos passaria a valer por um |
+| 114 | "Jogar contra bots" faz pela tela o que já existia: cria a sala, soma três bots e inicia | Sem comando novo no servidor. Se algo falhar no meio, a pessoa cai no lobby da sala que já existe. Três bots dão negociação e disputa sem a espera de uma volta de seis |
 
 ## Vulnerabilidades de dependências
 

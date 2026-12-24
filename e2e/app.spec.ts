@@ -174,7 +174,7 @@ test('no fim da partida os avisos são oferecidos, sem o navegador perguntar nad
   expect(await askedCount(ana.page)).toBe(0);
   await ana.page.screenshot({ path: test.info().outputPath('oferta.png') });
   await offer.click();
-  await expect(ana.page.getByText('você será avisado quando for a sua vez')).toBeVisible();
+  await expect(ana.page.getByText('o aviso chega quando for a sua vez')).toBeVisible();
   await expect(offer).toBeHidden();
   expect(await askedCount(ana.page)).toBe(1);
 });

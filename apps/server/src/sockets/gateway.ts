@@ -170,7 +170,7 @@ export function createGateway(
     dismissSpectators: (room, reason) => {
       const watching = [...room.spectators];
       room.spectators.clear();
-      for (const socketId of watching) dropSocket(socketId, room, (socket) => socket.emit('session:removed', { reason }));
+      for (const socketId of watching) dropSocket(socketId, room, null, (socket) => socket.emit('session:removed', { reason }));
     },
   };
 
@@ -208,12 +208,19 @@ export function createGateway(
   });
   const toSession = (room: Room, member: Member): Session => ({ ...toSpectatorView(room), playerId: member.id });
 
+  const isIn = ({ data }: GameSocket, { code }: Room): boolean => data.identity?.roomCode === code || data.watching === code;
+
+  /** Uma saída que chega depois de a sala acabar não tem o que desfazer. */
+  const logLeaving = (code: string | undefined) => (error: unknown): void => {
+    if (!(error instanceof AppError && error.code === 'ROOM_NOT_FOUND')) logError('desconexão', error, store.logContextOf(code));
+  };
+
   /** Marca como ausente quem este socket representava, como se ele tivesse caído daquela sala. */
   async function release(socket: GameSocket, identity: SocketIdentity | undefined): Promise<void> {
     if (!identity) return;
     await store.run(identity.roomCode, async (room) => {
       // O mesmo socket pode já representar outra pessoa na mesma sala; o canal continua dele.
-      if (socket.data.identity?.roomCode !== room.code && socket.data.watching !== room.code) await socket.leave(room.id);
+      if (!isIn(socket, room)) await socket.leave(room.id);
       await rooms.disconnect(room, identity.playerId, socket.id);
     });
   }
@@ -243,16 +250,21 @@ export function createGateway(
   function stopWatchingLater(socket: GameSocket, code: string | undefined): void {
     if (code === undefined) return;
     const stop = store.run(code, async (room) => {
-      if (socket.data.identity?.roomCode !== code && socket.data.watching !== code) await socket.leave(room.id);
+      if (!isIn(socket, room)) await socket.leave(room.id);
       rooms.stopSpectating(room, socket.id);
     });
-    track(stop.catch((error: unknown) => logError('desconexão', error, store.logContextOf(code))));
+    track(stop.catch(logLeaving(code)));
   }
 
-  /** A página continua aberta, mas não representa mais ninguém: `farewell` diz a ela por quê. */
-  function dropSocket(socketId: string | null, room: Room, farewell: (socket: GameSocket) => void): void {
+  /**
+   * A página continua aberta, mas não representa mais `playerId` (nulo para quem só assistia): `farewell` diz a ela por
+   * quê. A conexão pode já ter ido para outro lugar, com a saída deste ainda na fila da sala. O novo não é tocado: sem
+   * identidade, ele ficaria como conectado para sempre.
+   */
+  function dropSocket(socketId: string | null, room: Room, playerId: string | null, farewell: (socket: GameSocket) => void): void {
     const old = socketId ? io.sockets.sockets.get(socketId) : undefined;
     if (!old) return;
+    if (playerId === null ? old.data.watching !== room.code : old.data.identity?.playerId !== playerId) return;
     old.data.identity = undefined;
     old.data.watching = undefined;
     void old.leave(room.id);
@@ -260,8 +272,8 @@ export function createGateway(
   }
 
   /** `remove` devolve o socket de quem perdeu o lugar com a página aberta. */
-  async function removeFrom(room: Room, reason: RemovalReason, remove: () => Promise<string | null>): Promise<void> {
-    dropSocket(await remove(), room, (removed) => removed.emit('session:removed', { reason }));
+  async function removeFrom(room: Room, playerId: string, reason: RemovalReason, remove: () => Promise<string | null>): Promise<void> {
+    dropSocket(await remove(), room, playerId, (removed) => removed.emit('session:removed', { reason }));
   }
 
   /** Mensagens em atendimento e saídas de sala ainda sem gravar. O desligamento espera por elas. */
@@ -282,7 +294,7 @@ export function createGateway(
    * antiga, avisos mais novos da sala nova chegariam antes dela.
    */
   function releaseLater(socket: GameSocket, identity: SocketIdentity | undefined): void {
-    track(release(socket, identity).catch((error: unknown) => logError('desconexão', error, store.logContextOf(identity?.roomCode))));
+    track(release(socket, identity).catch(logLeaving(identity?.roomCode)));
   }
 
   io.on('connection', (socket) => {
@@ -390,7 +402,7 @@ export function createGateway(
       throttle(codeLimiter, socket);
       const session = await store.run(code, async (room) => {
         const { member, replacedSocketId } = await rooms.resume(room, token, socket.id);
-        dropSocket(replacedSocketId, room, (old) => old.emit('session:replaced'));
+        dropSocket(replacedSocketId, room, member.id, (old) => old.emit('session:replaced'));
         await bind(socket, room, member);
         return toSession(room, member);
       });
@@ -431,8 +443,9 @@ export function createGateway(
     register('room:leave', null, async () => {
       await inRoom(async (room, playerId) => {
         await rooms.leave(room, playerId);
-        socket.data.identity = undefined;
-        await socket.leave(room.id);
+        // Enquanto a saída era gravada, a conexão pode ter ocupado outro lugar, que continua valendo.
+        if (socket.data.identity?.playerId === playerId) socket.data.identity = undefined;
+        if (!isIn(socket, room)) await socket.leave(room.id);
       });
     });
 
@@ -446,10 +459,10 @@ export function createGateway(
       inRoom((room, playerId) => rooms.updatePlayer(room, playerId, changes)),
     );
     on('player:remove-absent', targetPlayerSchema, ({ playerId: targetId }) =>
-      inRoom((room, playerId) => removeFrom(room, 'IDLE', () => rooms.removeAbsent(room, playerId, targetId))),
+      inRoom((room, playerId) => removeFrom(room, targetId, 'IDLE', () => rooms.removeAbsent(room, playerId, targetId))),
     );
     on('player:kick', targetPlayerSchema, ({ playerId: targetId }) =>
-      inRoom((room, playerId) => removeFrom(room, 'KICKED', () => rooms.kick(room, playerId, targetId))),
+      inRoom((room, playerId) => removeFrom(room, targetId, 'KICKED', () => rooms.kick(room, playerId, targetId))),
     );
     register('room:add-bot', null, () => inRoom((room, playerId) => rooms.addBot(room, playerId)));
     on('player:bot-takeover', targetPlayerSchema, ({ playerId: targetId }) => inRoom((room) => rooms.letBotPlay(room, targetId)));

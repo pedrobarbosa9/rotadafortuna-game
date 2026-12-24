@@ -66,6 +66,7 @@ Sockets reais e um banco temporário por teste.
 - `attack`: um participante falando direto com o socket, com dados adulterados, fora da vez e da fase
 - `fuzz`: cada campo de cada mensagem trocado por lixo (tipo errado, texto gigante, `NaN`, infinito, negativo, fração, `null`, campo a mais), misturas sorteadas, eventos inexistentes ou sem resposta e pacotes crus. O servidor recusa com uma frase, não conta nada de dentro, e a mesma conexão segue jogando
 - `chaos`: seis clientes agindo ao mesmo tempo, com quedas, falhas de gravação e reinícios
+- `lifecycle`: pedidos de sala sorteados e cruzados (criar, entrar, assistir, voltar, sair, retirar, cair), com o banco lento e falhando; no fim, cada conexão ocupa só o lugar que é dela, e nenhum lugar sobra depois que todos caem
 - `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir; apelidos apagados que somem do arquivo e do `-wal`, sem travar o jogo nem mexer na espera das outras salas; backup tirado com o `-wal` ainda cheio
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6

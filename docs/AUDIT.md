@@ -316,6 +316,7 @@ Leitura inteira do servidor e da interface à procura de defeitos, e não a part
 | 65 | Um título marcado em uma proposta que mudasse de mãos, ou cujo grupo ganhasse construções, não podia mais ser desmarcado | Proposta recusada sem ter como consertar: só começando de novo | `trade` |
 | 66 | A limpeza dos 30 dias apagava do banco também uma sala com gente dentro | A próxima jogada falhava. A documentação da arquitetura já prometia o contrário | `rooms` |
 | 67 | "Dupla! Você joga de novo" continuava na tela enquanto os dados seguintes rolavam | Ao lado de um 2 e um 4, parecia erro | Visto no aparelho |
+| 68 | A correção do 61 cobria só um caminho. Sair, ser retirado, ter o lugar retomado em outra tela ou perder a plateia ainda apagava o lugar novo de uma conexão que já tivesse mudado de sala | O mesmo do 61: fantasma no lobby e sala presa na memória | `lifecycle` |
 
 O que melhorou sem ser defeito:
 
@@ -329,7 +330,7 @@ O que melhorou sem ser defeito:
 
 ## Vazamentos de memória
 
-Não foi achado nenhum além do 61. A medição foi depois de forçar a coleta de lixo.
+Não foi achado nenhum além do 61 e do 68. O 68 apareceu sorteando pedidos de sala sem esperar um pelo outro: 6 de 24 sementes deixavam sobras antes da correção, e nenhuma de 40 (8 mil pedidos) depois. A medição foi depois de forçar a coleta de lixo.
 
 | Verificação | Resultado |
 | --- | --- |

@@ -78,7 +78,7 @@ describe('cartas', () => {
       return [];
     };
     for (const card of CARDS) {
-      for (const value of valuesOf(card.effect)) expect(card.text).toContain(value.replace('\u00a0', ' '));
+      for (const value of valuesOf(card.effect)) expect(card.text).toContain(value);
       expect(card.keepable).toBe(card.effect.type === 'JAIL_PASS');
     }
   });
@@ -87,11 +87,11 @@ describe('cartas', () => {
     for (const { text, effect } of CARDS) {
       // O verbo do texto diz para que lado o dinheiro vai, e de quem.
       const promised = [
-        [/Receba CR\$ [\d.]+ de cada/, 'COLLECT_FROM_EACH'],
+        [/Receba CR\$\s[\d.]+ de cada/, 'COLLECT_FROM_EACH'],
         [/Receba CR\$/, 'RECEIVE'],
-        [/Pague CR\$ [\d.]+ a cada/, 'PAY_EACH'],
+        [/Pague CR\$\s[\d.]+ a cada/, 'PAY_EACH'],
         [/(Pague|Contribua com) CR\$/, 'PAY'],
-        [/CR\$ [\d.]+ por casa/, 'REPAIRS'],
+        [/CR\$\s[\d.]+ por casa/, 'REPAIRS'],
         [/Recue/, 'MOVE_BACK'],
         [/guarde esta carta/i, 'JAIL_PASS'],
         [/direto para a detenção/, 'GO_TO_JAIL'],

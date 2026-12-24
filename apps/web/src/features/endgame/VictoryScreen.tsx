@@ -15,6 +15,7 @@ import { NoticesOffer } from '../preferences/NoticesOffer';
 import { openReplay } from '../replay/player';
 import { ShareResult } from './ShareResult';
 import { gameDuration, summarize } from './resultText';
+import { WorthStory } from './WorthStory';
 
 const CONFETTI = 46;
 
@@ -74,7 +75,8 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
         onClose();
       }}
     >
-      <svg className="absolute inset-0 size-full" aria-hidden="true">
+      {/* Presa à janela: presa ao conteúdo, a estampa acabaria no meio quando a página rolasse. */}
+      <svg className="fixed inset-0 size-full" aria-hidden="true">
         <rect width="100%" height="100%" fill="url(#motivo-calcada)" />
       </svg>
       <Confetti />
@@ -139,6 +141,9 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className="border-t-2 border-tinta p-5">
+            <WorthStory />
           </div>
           {moments.length > 0 && (
             <div className="border-t-2 border-tinta p-5">

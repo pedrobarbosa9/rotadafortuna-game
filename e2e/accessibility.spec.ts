@@ -207,6 +207,25 @@ for (const [format, device] of FORMATS) {
     await inspector.look(d.page, 'vitória');
     expect(inspector.problems).toEqual([]);
   });
+
+  // À parte: uma partida montada pelo teste não tem como ser refeita.
+  test(`patrimônio e replay: ${format}`, async ({ browser }) => {
+    const inspector = new Inspector();
+    // Só quem vence precisa do aparelho: no celular, o botão de abandonar fica em outra janela.
+    const { players } = await startTable(browser, ['Ana', 'Bia'], [device]);
+    const [first, second] = [players[0]!, players[1]!];
+    await second.abandon();
+    await first.button('Ver a fortuna turno a turno').click();
+    await expect(first.page.getByRole('slider', { name: 'Momento da partida' })).toBeVisible();
+    await inspector.look(first.page, 'gráfico do patrimônio');
+    await first.button('Rever a partida').click();
+    await expect(first.page.getByRole('region', { name: 'Controles do replay' })).toBeVisible();
+    const chart = first.page.getByRole('list', { name: 'Patrimônio nesta jogada' });
+    if (!(await chart.isVisible())) await first.button('Gráfico do patrimônio').click();
+    await chart.getByRole('button').first().click();
+    await inspector.look(first.page, 'replay com o gráfico');
+    expect(inspector.problems).toEqual([]);
+  });
 }
 
 test('leitor de tela: fala a vez, a carta e o aluguel, dentro e fora das janelas', async ({ browser }) => {

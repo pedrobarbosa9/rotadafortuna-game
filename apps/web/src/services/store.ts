@@ -2,6 +2,7 @@ import type {
   GameEvent,
   Highlights,
   IdleAt,
+  Money,
   PlayerId,
   PropertyId,
   PublicGameState,
@@ -29,11 +30,16 @@ export interface Watching {
 /** Partida que só existe neste navegador. Enquanto ela está na tela, o que acontece na sala não a substitui. */
 export type LocalTable = { kind: 'replay' } | { kind: 'lesson'; playerId: PlayerId };
 
+/** O patrimônio de cada pessoa em cada posição da repetição. Quem sai da partida chega a zero, e a lista dela acaba ali. */
+export type WorthLines = Readonly<Record<PlayerId, readonly Money[]>>;
+
 /** Onde está a repetição de uma partida. As posições contam só as jogadas que têm algo a mostrar. */
 export interface ReplayStatus {
   position: number;
   last: number;
-  turns: number;
+  /** Posições em que cada turno começa. */
+  turnStarts: readonly number[];
+  worth: WorthLines;
   isPlaying: boolean;
   speed: number;
 }

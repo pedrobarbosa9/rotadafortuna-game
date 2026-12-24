@@ -4,6 +4,7 @@ import {
   applyAction,
   createGame,
   createRuleset,
+  netWorth,
   playReplay,
   recordDraws,
   toPublicState,
@@ -71,6 +72,20 @@ describe('replay', () => {
     expect(tape.historyUntil(tape.last, 600)).toHaveLength(600);
     expect(tape.turnStarts).toHaveLength(real.at(-1)!.turn);
     expect(tape.turnAt(tape.turnStarts[4]! + 1)).toBe(4);
+  });
+
+  it('pesa o patrimônio de cada pessoa em cada jogada, até ela sair da partida', async () => {
+    const { worthLines, last } = await Tape.record(replay);
+    const { winnerId, standings } = real.at(-1)!.result!;
+    for (const { id } of PLAYERS) {
+      const line = worthLines[id]!;
+      const out = real.findIndex((state) => state.players[id]!.status !== 'ACTIVE');
+      expect(line).toEqual(
+        out === -1 ? real.map((state) => netWorth(state, id)) : [...real.slice(0, out).map((state) => netWorth(state, id)), 0],
+      );
+    }
+    expect(worthLines[winnerId]!.length).toBe(last + 1);
+    expect(worthLines[winnerId]!.at(-1)).toBe(standings[0]!.netWorth);
   });
 
   it('recusa um arquivo mexido, dizendo o que houve', async () => {

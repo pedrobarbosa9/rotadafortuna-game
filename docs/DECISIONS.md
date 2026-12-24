@@ -118,6 +118,9 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 112 | A tela acesa solta depois de dez minutos sem jogada nem toque, e só existe para quem está jogando | Uma mesa abandonada não pode gastar a bateria de ninguém |
 | 113 | Um título marcado em uma proposta que muda de mãos fica à vista, e bloqueia o envio até ser desmarcado | Tirá-lo sozinho mudaria o negócio sem a pessoa notar: o dinheiro oferecido por dois títulos passaria a valer por um |
 | 114 | "Jogar contra bots" faz pela tela o que já existia: cria a sala, soma três bots e inicia | Sem comando novo no servidor. Se algo falhar no meio, a pessoa cai no lobby da sala que já existe. Três bots dão negociação e disputa sem a espera de uma volta de seis |
+| 115 | O patrimônio ao longo da partida é calculado no aparelho, a partir do replay, e no fim da partida só a pedido | O servidor já guarda tudo o que é preciso. Refazer a partida pesa no celular e baixa o replay inteiro: quem só quer ver quem venceu não paga por isso. Na repetição, o que ainda não passou fica apagado |
+| 116 | No gráfico, cada linha termina no peão da pessoa, e tocar um nome destaca a linha | As cores dos peões são a identidade de cada um e não mudam, mas duas delas ficam parecidas para quem não distingue verde de vermelho. O peão tem forma própria |
+| 117 | "Sua vez chega em 3 turnos" conta turnos, e não tempo | Uma dupla repete a vez de alguém sem mudar a ordem, e ninguém sabe quanto o outro vai pensar. Prometer minutos seria inventar |
 
 ## Vulnerabilidades de dependências
 

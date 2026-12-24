@@ -260,6 +260,7 @@ A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`)
 | `RouteStrip` | No tabuleiro pequeno, as casas ao redor do peão em tamanho legível |
 | `ManageSheet` | Construir, vender, hipotecar e resgatar, uma aba por tarefa |
 | `ReplayControls`, `LessonGuide` | O que muda na mesa quando ela é um replay ou a lição |
+| `WorthChart` | O patrimônio de cada pessoa ao longo da partida, na repetição e no fim. O `Tape` pesa cada jogada ao refazê-la |
 | `ConfirmTap` | Segundo clique ou toque para o que custa caro desfazer |
 | `CrashScreen` | Troca a página em branco de um erro de tela por uma explicação e um botão de recarregar, e avisa o servidor. `services/crashReport.ts` avisa também dos erros que não apagam a tela |
 | `DeadlineNotice` | Últimos 30 segundos da decisão, ou último minuto antes de a mesa poder seguir sem a pessoa |

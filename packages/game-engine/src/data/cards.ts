@@ -46,7 +46,8 @@ function toCards(deck: DeckId, rows: CardRow[]): EventCard[] {
     id,
     deck,
     name,
-    text,
+    // O espaço que não quebra: "CR$" nunca fica sozinho no fim de uma linha.
+    text: text.replaceAll('CR$ ', 'CR$\u00a0'),
     effect,
     keepable: effect.type === 'JAIL_PASS',
   }));

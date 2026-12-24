@@ -1,5 +1,6 @@
-import { ReplayError, applyReplayStep, pauseAllTimers, playReplay, toPublicState } from '@rota/game-engine';
-import type { GameEvent, GameState, PublicGameState, Replay } from '@rota/shared';
+import { ReplayError, activePlayers, applyReplayStep, netWorth, pauseAllTimers, playReplay, toPublicState } from '@rota/game-engine';
+import type { GameEvent, GameState, Money, PlayerId, PublicGameState, Replay } from '@rota/shared';
+import type { WorthLines } from '../../services/store';
 
 /** Uma foto a cada tantos passos. Guardar todas gastaria centenas de megabytes em uma partida longa. */
 const PHOTO_EVERY = 25;
@@ -17,6 +18,8 @@ export class Tape {
   /** Posições em que cada turno começa. */
   readonly turnStarts: number[] = [];
 
+  private readonly worth: Record<PlayerId, Money[]> = {};
+
   private constructor(private readonly replay: Replay) {}
 
   /** Refaz tudo pelas regras. Falha se a partida não puder ser refeita ou terminar de outro jeito. */
@@ -29,6 +32,7 @@ export class Tape {
         if (step % PHOTO_EVERY === 0) tape.photos.push(state);
         if (events.length > 0) {
           tape.shown.push(step);
+          tape.weigh(state);
           if (events.some(({ type }) => type === 'TURN_STARTED')) tape.turnStarts.push(tape.shown.length - 1);
         }
         if (performance.now() - slice > SLICE_MS) {
@@ -41,6 +45,19 @@ export class Tape {
       throw new ReplayError('Uma jogada do arquivo não é possível pelas regras.', { cause: error });
     }
     return tape;
+  }
+
+  private weigh(state: GameState): void {
+    const active = new Set(activePlayers(state).map(({ id }) => id));
+    for (const id of state.order) {
+      const line = (this.worth[id] ??= []);
+      if (active.has(id)) line.push(netWorth(state, id));
+      else if (line.at(-1) !== 0) line.push(0);
+    }
+  }
+
+  get worthLines(): WorthLines {
+    return this.worth;
   }
 
   /** Última posição. A primeira é 0, com a partida recém-criada. */

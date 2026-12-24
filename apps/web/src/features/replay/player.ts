@@ -35,7 +35,7 @@ export async function openReplay(replay: Replay, from: string): Promise<void> {
   run += 1;
   setPace(1);
   openLocalTable({ kind: 'replay' });
-  setState({ replay: { position: 0, last: next.last, turns: next.turnStarts.length, isPlaying: false, speed: 1 } });
+  setState({ replay: { position: 0, last: next.last, turnStarts: next.turnStarts, worth: next.worthLines, isPlaying: false, speed: 1 } });
   show(0);
   navigate(REPLAY_PATH);
 }

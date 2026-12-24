@@ -22,7 +22,7 @@ export function CardReveal({ cardId, playerId }: { cardId: string; playerId: Pla
       </div>
       <div className="px-4 pt-3 pb-4 text-center">
         <h3 className="text-xl leading-tight font-extrabold">{card.name}</h3>
-        <p className="mt-2 leading-snug">{card.text.replaceAll('CR$ ', 'CR$\u00a0')}</p>
+        <p className="mt-2 leading-snug">{card.text}</p>
         {isReplay ? (
           <p className="mt-2 text-sm text-tinta-media">Carta de {players[playerId]?.name}</p>
         ) : (

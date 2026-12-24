@@ -86,9 +86,26 @@ test('a partida terminada pode ser revista, salva em arquivo e aberta de novo se
   const { page } = first;
   await expect(page.getByRole('heading', { name: 'Você venceu!' })).toBeVisible();
 
+  // O patrimônio ao longo da partida: comprar não empobrece, e quem saiu não vale mais nada.
+  await first.button('Ver a fortuna turno a turno').click();
+  const worth = page.getByRole('list', { name: 'Patrimônio nesta jogada' });
+  await expect(worth.getByRole('listitem').filter({ hasText: second.name })).toContainText('Fora');
+  const moment = page.getByRole('slider', { name: 'Momento da partida' });
+  await moment.press('Home');
+  await expect(worth.getByText('1,5 mi')).toHaveCount(2);
+  await expect(moment).toHaveAttribute('aria-valuetext', 'Turno 1 de 2');
+  // Tocar o gráfico leva àquele ponto, e o controle vai junto.
+  const chart = page.getByRole('img', { name: /^Patrimônio de cada pessoa/ });
+  const { width, height } = (await chart.boundingBox())!;
+  await chart.click({ position: { x: width * 0.85, y: height / 2 } });
+  await expect(moment).toHaveAttribute('aria-valuetext', 'Turno 2 de 2');
+
   await first.button('Rever a partida').click();
   await expect(page.getByRole('region', { name: 'Controles do replay' })).toBeVisible();
   await first.expectPosition(first.name, 0);
+  await expect(page.getByRole('list', { name: 'Patrimônio nesta jogada' })).toBeVisible();
+  await first.button('Gráfico do patrimônio').click();
+  await expect(page.getByRole('list', { name: 'Patrimônio nesta jogada' })).toBeHidden();
   await first.button('Próxima jogada').click();
   await first.expectPosition(first.name, 3);
   await page.screenshot({ path: test.info().outputPath('replay.png') });

@@ -20,23 +20,47 @@ afterEach(async () => {
 });
 
 describe('cabeçalhos e robôs', () => {
-  const get = (path: string): Promise<Response> => fetch(`http://localhost:${server.port}${path}`);
+  const visit = (path: string): Promise<Response> => fetch(`http://localhost:${server.port}${path}`);
 
   it('toda resposta traz a política de segurança, e só os endereços de convite pedem para não ser indexados', async () => {
     server = await new TestServer().start();
     for (const path of ['/', '/sala/ABC234', '/entrar', '/api/health', '/robots.txt']) {
-      const { headers } = await get(path);
+      const { headers } = await visit(path);
       const policy = headers.get('content-security-policy')!.split('; ');
       expect(policy).toEqual(
         expect.arrayContaining(["default-src 'self'", "script-src 'self'", "font-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'"]),
       );
       expect(policy.filter((rule) => /unsafe-eval|script-src.*unsafe|\*/.test(rule))).toEqual([]);
+      // Só o próprio servidor, e nunca `ws:` inteiro.
+      expect(policy).toContain(`connect-src 'self' ws://localhost:${server.port} wss://localhost:${server.port}`);
+      expect(policy).toContain("form-action 'none'");
+      expect(headers.get('cross-origin-opener-policy')).toBe('same-origin');
+      expect(headers.get('cross-origin-resource-policy')).toBe('same-origin');
       expect(headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
       expect(headers.get('x-content-type-options')).toBe('nosniff');
       expect(headers.get('referrer-policy')).toBe('no-referrer');
       expect(headers.get('x-powered-by')).toBeNull();
       expect(headers.get('x-robots-tag')).toBe(/sala|entrar/.test(path) ? 'noindex' : null);
     }
+  });
+
+  it('um Host inventado não entra na política', async () => {
+    server = await new TestServer().start();
+    const policyFor = (host: string): Promise<string> =>
+      new Promise((done, fail) => {
+        get({ host: '127.0.0.1', port: server.port, path: '/robots.txt', headers: { host } }, (response) => {
+          response.resume();
+          done(String(response.headers['content-security-policy']));
+        }).on('error', fail);
+      });
+    for (const host of ["x; script-src *", 'x *', "x 'unsafe-inline'", '*']) expect(await policyFor(host)).toMatch(/connect-src 'self'$/);
+    expect(await policyFor('[::1]:3001')).toMatch(/connect-src 'self' ws:\/\/\[::1\]:3001 wss:\/\/\[::1\]:3001$/);
+  });
+
+  it('a biblioteca da conexão não publica o cliente dela', async () => {
+    server = await new TestServer().start();
+    // Sem ele, o endereço é só mais um pedido de conexão malfeito.
+    expect((await visit('/socket.io/socket.io.js')).headers.get('content-type')).not.toContain('javascript');
   });
 
   it('um endereço que não existe também responde pelo jogo, com a mesma política', async () => {
@@ -49,18 +73,18 @@ describe('cabeçalhos e robôs', () => {
 
   it('robots.txt deixa os convites de fora', async () => {
     server = await new TestServer().start();
-    const response = await get('/robots.txt');
+    const response = await visit('/robots.txt');
     expect(response.headers.get('content-type')).toContain('text/plain');
     expect(await response.text()).toBe('User-agent: *\nDisallow: /sala/\nDisallow: /entrar\n');
   });
 
   it('security.txt só existe se quem hospeda escolher um contato', async () => {
     server = await new TestServer().start();
-    expect((await get('/.well-known/security.txt')).status).toBe(404);
+    expect((await visit('/.well-known/security.txt')).status).toBe(404);
     await server.stop();
 
     server = await new TestServer({ securityContact: 'https://jogo.example/contato' }).start();
-    const response = await get('/.well-known/security.txt');
+    const response = await visit('/.well-known/security.txt');
     expect(response.headers.get('content-type')).toContain('text/plain');
     const lines = Object.fromEntries((await response.text()).trim().split('\n').map((line) => line.split(/: (.*)/)));
     expect(lines.Contact).toBe('https://jogo.example/contato');

@@ -1,31 +1,46 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { logError } from '../services/log';
 
-const CONTENT_SECURITY_POLICY = [
+const POLICY = [
   "default-src 'self'",
   "script-src 'self'",
   // O React escreve posições e cores em atributos style.
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' ws: wss:",
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "object-src 'none'",
-].join('; ');
+  // Todo formulário é tratado pela página. Um que alguém conseguisse injetar não teria para onde enviar.
+  "form-action 'none'",
+];
+
+const PLAIN_HOST = /^([\w.-]+|\[[\da-f:.]+\])(:\d{1,5})?$/i;
+
+/**
+ * A página só fala com quem a entregou. Os endereços de WebSocket são ditos por extenso porque nem todo navegador os
+ * inclui em 'self'; liberar `ws:` inteiro deixaria um código injetado mandar dados a qualquer lugar.
+ */
+function policyFor(host = ''): string {
+  const sockets = PLAIN_HOST.test(host) ? ` ws://${host} wss://${host}` : '';
+  return [...POLICY, `connect-src 'self'${sockets}`].join('; ');
+}
 
 /** Endereços que levam o convite. Os links de hoje o põem depois do "#", que nem chega aqui; os antigos ainda abrem. */
 const INVITE_PATH = /^\/(sala|entrar)(\/|$)/i;
 
 export const securityHeaders: RequestHandler = (request, response, next) => {
   response.set({
-    'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+    'Content-Security-Policy': policyFor(request.headers.host),
     'X-Content-Type-Options': 'nosniff',
     // O código da sala está na URL: não vai em pedido nenhum, nem para o próprio servidor ou o proxy registrarem.
     'Referrer-Policy': 'no-referrer',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    // Outro site não consegue abrir o jogo em uma janela que ele controle, nem usar os arquivos daqui.
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
   });
   if (INVITE_PATH.test(request.path)) response.set('X-Robots-Tag', 'noindex');
   next();

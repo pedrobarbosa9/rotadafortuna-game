@@ -110,6 +110,8 @@ export function createGateway(
     clientAddress(headers, socket.remoteAddress, config.trustProxy);
 
   const io: GameServer = new Server(httpServer, {
+    // A página já traz o cliente dela. Sem isto a biblioteca publicaria outro, fora da política de segurança.
+    serveClient: false,
     maxHttpBufferSize: MAX_MESSAGE_BYTES,
     // O estado inteiro cai para um quarto, o que em um celular são alguns megabytes a menos por partida. Sem guardar
     // contexto entre mensagens, para cada conexão não segurar memória parada. Medidas em docs/DECISIONS.md.

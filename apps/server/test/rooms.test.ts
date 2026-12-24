@@ -388,6 +388,18 @@ describe('lobby esquecido', () => {
     await ana.ok('game:start');
   });
 
+  it('nem o prazo das partidas apaga uma sala com gente dentro; vazia, ela some na limpeza seguinte', async () => {
+    const { code, seats } = await startTable(server, ['Ana', 'Bia']);
+    server.ageRoom(code, 24 * 40);
+    await server.sweep();
+    expect(server.roomIsSaved(code)).toBe(true);
+    await seats[0]!.act({ type: 'ROLL' });
+    await server.close();
+    server.ageRoom(code, 24 * 40);
+    await server.start();
+    expect(server.roomIsSaved(code)).toBe(false);
+  });
+
   it('não leva junto a sala que já teve partida, nem a que voltou ao lobby', async () => {
     const playing = await startTable(server, ['Ana', 'Bia']);
     const again = await startTable(server, ['Caio', 'Duda']);

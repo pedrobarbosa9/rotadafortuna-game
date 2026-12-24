@@ -158,6 +158,25 @@ export class RoomStore {
   }
 
   /**
+   * Apaga as salas em que ninguém mexe há tempo demais, com as partidas delas. Uma com gente dentro fica: apagada por
+   * baixo de quem está nela, a próxima jogada falharia. As outras que estão na memória saem dela junto, na própria
+   * fila, para quem voltar nesse instante não reencontrar uma sala que o banco já não tem.
+   */
+  async expireRooms(olderThanMs: number): Promise<void> {
+    const cutoff = new Date(Date.now() - olderThanMs);
+    const loadedIds = (): string[] => [...this.rooms.values()].map(({ id }) => id);
+    const untouched = await this.repository.untouchedAmong(loadedIds(), cutoff);
+    for (const room of [...this.rooms.values()].filter(({ id }) => untouched.has(id))) {
+      await room.queue.run(async () => {
+        if (room.isDiscarded || !room.isEmpty) return;
+        await this.repository.deleteRoom(room.id);
+        this.remove(room);
+      });
+    }
+    await this.repository.deleteStaleRooms(cutoff, loadedIds());
+  }
+
+  /**
    * Espera o que já está nas filas terminar de gravar e descarta as salas. O descarte entra na fila
    * como última tarefa: depois dele nenhum prazo volta a ser agendado.
    */

@@ -7,7 +7,7 @@ import { connectDatabase, emptyWriteAheadLog, type Database } from '../src/datab
 import { RoomRepository } from '../src/database/roomRepository';
 import { Room } from '../src/rooms/room';
 import { newRoomCode } from '../src/services/identity';
-import { TestServer, inSync, settingsWith, startTable } from './harness';
+import { TestServer, inSync, settingsWith, startTable, until } from './harness';
 import { IS_SQLITE } from './testDatabase';
 
 let server: TestServer;
@@ -57,7 +57,7 @@ describe.runIf(IS_SQLITE)('o que foi apagado some mesmo do disco', () => {
       return existsSync(file) && readFileSync(file).includes(text);
     });
 
-  /** Uma partida com algumas jogadas, para os apelidos se espalharem por estados e eventos. */
+  /** Uma partida com algumas jogadas, para os apelidos se espalharem por estados e eventos. No fim, todos fecham a página. */
   async function playedRoom(names: string[]): Promise<string> {
     const { code, seats } = await startTable(server, names);
     for (const player of [...seats, ...seats]) {
@@ -66,6 +66,8 @@ describe.runIf(IS_SQLITE)('o que foi apagado some mesmo do disco', () => {
       await player.act({ type: 'END_TURN' });
       await inSync(...seats);
     }
+    for (const player of seats) player.socket.disconnect();
+    await until(() => server.connectedMembers() === 0, 'todos fora');
     return code;
   }
 

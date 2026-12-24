@@ -20,7 +20,8 @@ import { createGateway } from './sockets/gateway';
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 const IDLE_ROOM_MS = 30 * 60_000;
 /** Lobby em que nada começou não tem o que guardar: some bem antes das partidas. */
-const LOBBY_RETENTION_MS = 24 * 3_600_000;
+const DAY_MS = 24 * 3_600_000;
+const LOBBY_RETENTION_MS = DAY_MS;
 
 export interface RunningServer {
   port: number;
@@ -94,7 +95,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
     crashes.sweep();
     gateway.store.evictIdle(IDLE_ROOM_MS);
     await gateway.store.expireLobbies(LOBBY_RETENTION_MS);
-    await repository.deleteStaleRooms(config.roomRetentionDays);
+    await gateway.store.expireRooms(config.roomRetentionDays * DAY_MS);
     await repository.eraseTraces();
   };
   await sweep();

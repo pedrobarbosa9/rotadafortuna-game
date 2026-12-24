@@ -20,8 +20,6 @@ import { logError } from '../services/log';
 import { emptyWriteAheadLog, type Database } from './client';
 import { UnreadableGameError, hydrateGameState, hydrateSettings } from './gameState';
 
-const DAY_MS = 86_400_000;
-
 interface EventRow {
   seq: number;
   at: Date;
@@ -64,6 +62,8 @@ const toGameColumns = (state: GameState) => ({
   winnerId: state.result?.winnerId ?? null,
   finishedAt: state.endedAt === null ? null : new Date(state.endedAt),
 });
+
+const untouchedSince = (cutoff: Date) => ({ updatedAt: { lt: cutoff }, games: { none: { updatedAt: { gte: cutoff } } } });
 
 /** Um passo e a versão a que ele levou a partida. */
 export interface VersionedStep {
@@ -295,12 +295,16 @@ export class RoomRepository {
     return rows.map(({ code }) => code);
   }
 
-  async deleteStaleRooms(retentionDays: number): Promise<number> {
-    const cutoff = new Date(Date.now() - retentionDays * DAY_MS);
+  /** Quais destas salas não têm nenhuma mudança desde então, nem nas partidas delas. */
+  async untouchedAmong(ids: string[], cutoff: Date): Promise<Set<string>> {
+    const rows = await this.db.room.findMany({ where: { id: { in: ids }, ...untouchedSince(cutoff) }, select: { id: true } });
+    return new Set(rows.map(({ id }) => id));
+  }
+
+  /** De uma vez só, sem abrir nenhuma: assim uma partida que esta versão não consegue ler também vence. */
+  async deleteStaleRooms(cutoff: Date, keptIds: string[]): Promise<number> {
     const { count } = await this.db.$transaction((tx) =>
-      tx.room.deleteMany({
-        where: { updatedAt: { lt: cutoff }, games: { none: { updatedAt: { gte: cutoff } } } },
-      }),
+      tx.room.deleteMany({ where: { id: { notIn: keptIds }, ...untouchedSince(cutoff) } }),
     );
     if (count > 0) this.hasTraces = true;
     return count;

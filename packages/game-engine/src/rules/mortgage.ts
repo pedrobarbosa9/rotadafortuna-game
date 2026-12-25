@@ -1,7 +1,7 @@
 import type { GameView, PlayerId, PropertyId } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { RuleError, assertAllowed, type Violation } from '../core/errors';
-import { getPlayer, getProperty, isBlockedByBuildings, mortgageValue, redeemCost } from '../core/selectors';
+import { buildsAsGroup, getPlayer, getProperty, isBlockedByBuildings, mortgageValue, redeemCost } from '../core/selectors';
 import { checkCanInvest, checkCanRaiseFunds } from './permissions';
 
 function checkOwnership(state: GameView, playerId: PlayerId, propertyId: PropertyId): Violation {
@@ -17,7 +17,7 @@ export function checkMortgage(state: GameView, playerId: PlayerId, propertyId: P
     return new RuleError('MORTGAGED', 'Esse título já está hipotecado.');
   }
   if (isBlockedByBuildings(state, propertyId)) {
-    return new RuleError('HAS_BUILDINGS', 'Venda as construções do grupo antes de hipotecar.');
+    return new RuleError('HAS_BUILDINGS', `Venda as construções ${buildsAsGroup(state) ? 'do grupo' : 'do terreno'} antes de hipotecar.`);
   }
   return null;
 }

@@ -11,7 +11,7 @@ import {
   redeemCost,
   type Availability,
 } from '@rota/game-engine';
-import { formatMoney, type BoardSpace, type GameAction, type Money, type PropertyId, type PublicGameState } from '@rota/shared';
+import { formatMoney, type BoardSpace, type GameAction, type LandTitle, type Money, type PropertyId, type PublicGameState } from '@rota/shared';
 import { useState } from 'react';
 import { buildingLabel } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
@@ -36,16 +36,20 @@ interface Offer {
   availability: Availability;
 }
 
+/** Terreno que a mesa deixa construir, mesmo que falte dinheiro ou peça agora: aí a linha diz o motivo. */
+const isBuildSite = (game: PublicGameState, playerId: string, { id, groupId }: LandTitle): boolean =>
+  game.ruleset.buildRule === 'ANY_LAND' || game.openVisit === id || ownsGroup(game, playerId, groupId);
+
 /** O que cada tarefa lista e faz. Valores e permissões vêm do mecanismo de regras. */
 const TASKS: Record<Exclude<Task, 'all'>, { label: string; empty: string; list: (game: PublicGameState, myId: string) => Offer[] }> = {
   build: {
     label: 'Construir',
-    empty: 'Complete um grupo de cor para construir nele.',
+    empty: 'Para construir, é preciso ter todos os terrenos de uma cor. Negocie os que faltam.',
     list: (game, myId) =>
       propertiesOf(game, myId).flatMap((id): Offer[] => {
         const title = getTitle(id);
         const { level } = game.properties[id]!;
-        if (title.kind !== 'LAND' || level === HOTEL_LEVEL || !ownsGroup(game, myId, title.groupId)) return [];
+        if (title.kind !== 'LAND' || level === HOTEL_LEVEL || !isBuildSite(game, myId, title)) return [];
         return [
           {
             id,
@@ -80,7 +84,7 @@ const TASKS: Record<Exclude<Task, 'all'>, { label: string; empty: string; list: 
   },
   mortgage: {
     label: 'Hipotecar',
-    empty: 'Nenhum título livre para hipotecar. Grupos com construções não entram.',
+    empty: 'Nenhum título para hipotecar agora. O que tem construções não entra.',
     list: (game, myId) =>
       propertiesOf(game, myId)
         .filter((id) => !game.properties[id]!.mortgaged && !isBlockedByBuildings(game, id))

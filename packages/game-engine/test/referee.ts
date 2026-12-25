@@ -64,6 +64,8 @@ export class Referee {
   private mustRoll = false;
   private mustLeave = false;
   private offer: PropertyId | null = null;
+  /** Terreno próprio em que a pessoa da vez acabou de parar e em que ainda não construiu. */
+  private visit: PropertyId | null = null;
   private auction: { id: PropertyId; best: { by: PlayerId; amount: number } | null; out: Set<PlayerId> } | null = null;
   private owed: Owed[] = [];
   private isPending = false;
@@ -186,7 +188,9 @@ export class Referee {
 
   private hasBuildings(id: PropertyId): boolean {
     const title = titleOf(id);
-    return title.kind === 'LAND' && groupOf(title).some((land) => this.deed(land.id).level > 0);
+    if (title.kind !== 'LAND') return false;
+    // Onde se constrói sem o grupo, uma casa só prende o terreno em que está.
+    return (this.rules.buildRule === 'FULL_GROUP' ? groupOf(title) : [title]).some((land) => this.deed(land.id).level > 0);
   }
 
   private expectMoney(from: Party, to: Party, amount: number, reason: string): void {
@@ -221,6 +225,7 @@ export class Referee {
     if (space.kind !== 'LAND' && space.kind !== 'COMPANY') return;
     const { owner, mortgaged } = this.deed(space.propertyId);
     if (owner === null) this.offer = space.propertyId;
+    else if (owner === playerId && space.kind === 'LAND') this.visit = space.propertyId;
     else if (owner !== playerId && mortgaged) this.next.push({ type: 'RENT_SKIPPED', playerId, ownerId: owner });
     else if (owner !== playerId) {
       if (!this.seat(owner).active) this.fail(event, 'título de alguém fora da partida');
@@ -452,7 +457,7 @@ export class Referee {
         if (this.current && this.mustRoll) this.fail(event, 'turno passou devendo uma jogada');
         const following = this.current ? this.opponents(this.current)[0] : this.order[0];
         if (event.playerId !== following) this.fail(event, `a vez era de ${following}`);
-        Object.assign(this, { current: event.playerId, mustRoll: true, mustLeave: false, doubles: 0, dice: 0 });
+        Object.assign(this, { current: event.playerId, mustRoll: true, mustLeave: false, doubles: 0, dice: 0, visit: null });
         this.turns += 1;
         // Seção 14: começar a vez na meta é vencer, e ninguém joga mais nada.
         if (this.goal !== null && this.worth(event.playerId) >= this.goal) {
@@ -478,6 +483,7 @@ export class Referee {
         const isDouble = dice[0] === dice[1];
         const forward: Expected = { type: 'PLAYER_MOVED', playerId, to: (seat.position + this.dice) % 40, mode: 'FORWARD' };
         this.mustRoll = false;
+        this.visit = null;
         if (seat.jailed) {
           if (event.purpose !== 'JAIL' || seat.attempts >= 3) this.fail(event, 'tentativa além da terceira');
           if (isDouble) this.next.push({ type: 'RELEASED', playerId, method: 'DOUBLES' }, forward);
@@ -606,10 +612,19 @@ export class Referee {
         this.assertChoseIt(event);
         this.assertMayInvest(event, playerId);
         const land = titleOf(propertyId);
-        if (land.kind !== 'LAND' || !this.hasWholeGroup(land, playerId)) this.fail(event, 'grupo incompleto');
-        if (groupOf(land).some((item) => this.deed(item.id).mortgaged)) this.fail(event, 'grupo com hipoteca');
+        if (land.kind !== 'LAND' || this.deed(propertyId).owner !== playerId) this.fail(event, 'terreno que não é de quem construiu');
         const before = this.built(propertyId);
-        if (before > this.rules.housesPerHotel || before > Math.min(...this.levels(land))) this.fail(event, 'construção desigual');
+        if (before > this.rules.housesPerHotel) this.fail(event, 'construção além do hotel');
+        const isVisit = this.rules.buildRule === 'ON_VISIT' && this.visit === propertyId;
+        if (this.rules.buildRule === 'ANY_LAND' || isVisit) {
+          if (this.deed(propertyId).mortgaged) this.fail(event, 'terreno com hipoteca');
+          if (!this.hasWholeGroup(land, playerId)) this.rarities.push('construiu sem o grupo');
+        } else {
+          if (!this.hasWholeGroup(land, playerId)) this.fail(event, 'grupo incompleto');
+          if (groupOf(land).some((item) => this.deed(item.id).mortgaged)) this.fail(event, 'grupo com hipoteca');
+          if (before > Math.min(...this.levels(land))) this.fail(event, 'construção desigual');
+        }
+        if (this.visit === propertyId) this.visit = null;
         if (level !== (before === this.rules.housesPerHotel ? 5 : before + 1)) this.fail(event, 'nível errado');
         this.moveBuildings(event, propertyId, level);
         return this.expectMoney(playerId, 'BANK', land.buildCost, 'BUILD');
@@ -621,7 +636,7 @@ export class Referee {
         const land = titleOf(propertyId) as LandTitle;
         const before = this.built(propertyId);
         if (this.deed(propertyId).owner !== playerId || before === 0 || level !== before - 1) this.fail(event, 'venda indevida');
-        if (before < Math.max(...this.levels(land))) this.fail(event, 'venda desigual');
+        if (this.rules.buildRule === 'FULL_GROUP' && before < Math.max(...this.levels(land))) this.fail(event, 'venda desigual');
         this.moveBuildings(event, propertyId, level);
         return this.expectMoney('BANK', playerId, land.buildCost * 0.5, 'BUILDING_SALE');
       }
@@ -632,7 +647,9 @@ export class Referee {
         const hasHotel = LANDS.some((land) => land.groupId === event.groupId && this.deed(land.id).level === 5);
         if (hasHotel && this.houses < this.rules.housesPerHotel) this.rarities.push('grupo com hotel vendido sem casas no banco');
         if (value !== event.amount || value === 0) this.fail(event, `grupo valia ${value}`);
-        for (const land of LANDS) if (land.groupId === event.groupId) this.moveBuildings(event, land.id, 0);
+        for (const land of LANDS) {
+          if (land.groupId === event.groupId && this.deed(land.id).owner === event.playerId) this.moveBuildings(event, land.id, 0);
+        }
         return this.expectMoney('BANK', event.playerId, value, 'BUILDING_SALE');
       }
 

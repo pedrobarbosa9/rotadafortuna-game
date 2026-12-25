@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { GOAL_PERCENT_OPTIONS, RULE_LIMITS, TIME_LIMIT_OPTIONS, type TableRules } from '@rota/shared';
+import { GOAL_PERCENT_OPTIONS, RULE_LIMITS, TIME_LIMIT_OPTIONS, type BuildRule, type TableRules } from '@rota/shared';
 import { CARDS, CLASSIC, COMPANIES, GROUPS, PRESETS, createRuleset, landsOfGroup } from '../src';
 
 const FILE = resolve(import.meta.dirname, '../../../docs/ECONOMY.md');
@@ -37,6 +37,7 @@ const range = (rule: keyof typeof RULE_LIMITS, show: (value: number) => string =
   const { min, max, step } = RULE_LIMITS[rule];
   return `${show(min)} a ${show(max)}, de ${show(step)} em ${show(step)}`;
 };
+const PLACES: Record<BuildRule, string> = { FULL_GROUP: 'grupo completo', ON_VISIT: 'também onde parar', ANY_LAND: 'qualquer terreno seu' };
 const seconds = (value: number): string => `${value} s`;
 const percent = (value: number): string => `${value}%`;
 /** O que o anfitrião pode mudar: nome, valor de cada conjunto e limite. */
@@ -48,6 +49,7 @@ const choices: [name: string, show: (rules: TableRules) => string, limit: string
   ['Leilão do título recusado', (rules) => yesNo(rules.auctionOnDecline), 'sim ou não'],
   ['Duração do leilão', (rules) => seconds(rules.auctionSeconds), range('auctionSeconds', seconds)],
   ['Grupo completo dobra o aluguel do terreno vazio', (rules) => yesNo(rules.doublesFullGroupRent), 'sim ou não'],
+  ['Onde construir', ({ buildRule }) => PLACES[buildRule], Object.values(PLACES).join(', ')],
   ['Casas antes do hotel', (rules) => String(rules.housesPerHotel), '3 ou 4'],
   ['Aluguel do hotel, sobre o da escritura', (rules) => percent(rules.hotelRentPercent), range('hotelRentPercent', percent)],
   ['Seguir sem quem está parado, sem relógio', (rules) => yesNo(rules.skipsIdle), 'sim ou não'],

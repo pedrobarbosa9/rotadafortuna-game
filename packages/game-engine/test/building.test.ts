@@ -114,3 +114,90 @@ describe('vender construções', () => {
     expectRule('NO_BUILDINGS', () => game.act('a', { type: 'LIQUIDATE_GROUP', groupId: 'belem' }));
   });
 });
+
+describe('mesa em que se constrói onde se para', () => {
+  // Pelourinho fica na casa 5: a 5 passos do Início.
+  const visiting = (): TestGame =>
+    new TestGame({ rules: { buildRule: 'ON_VISIT' } }).give('a', 'pelourinho', 'barra').give('b', 'rio-vermelho').roll('a', 2, 3);
+
+  it('sem o grupo, só no terreno em que o peão parou, e uma vez por parada', () => {
+    const game = visiting();
+    expectRule('INCOMPLETE_GROUP', () => build(game, 'barra'));
+    build(game, 'pelourinho');
+    expect(game.property('pelourinho').level).toBe(1);
+    expect(game.player('a').cash).toBe(CASH - 60_000);
+    expectRule('INCOMPLETE_GROUP', () => build(game, 'pelourinho'));
+  });
+
+  it('a parada vale antes da jogada extra e acaba quando os dados saem de novo', () => {
+    const game = new TestGame({ rules: { buildRule: 'ON_VISIT' } }).give('a', 'umarizal', 'pelourinho').place('a', 1).roll('a', 1, 1);
+    expect(game.state).toMatchObject({ phase: 'WAITING_FOR_ROLL', openVisit: 'umarizal' });
+    game.roll('a', 1, 2);
+    expect(game.state.openVisit).toBeNull();
+    expectRule('INCOMPLETE_GROUP', () => build(game, 'umarizal'));
+  });
+
+  it('não passa de um turno para o outro, e comprar não conta como parada', () => {
+    const game = visiting().act('a', { type: 'END_TURN' });
+    expect(game.state.openVisit).toBeNull();
+    game.roll('b', 1, 3).act('b', { type: 'BUY' });
+    expect(game.state.openVisit).toBeNull();
+  });
+
+  it('quem tem o grupo continua construindo por igual em qualquer turno, e a parada dispensa a igualdade', () => {
+    const game = new TestGame({ rules: { buildRule: 'ON_VISIT' } }).giveGroup('a', 'salvador', 1).roll('a', 2, 3);
+    build(game, 'pelourinho');
+    expectRule('UNEVEN', () => build(game, 'pelourinho'));
+    expect(build(game, 'barra').property('barra').level).toBe(2);
+  });
+
+  it('um terreno hipotecado não recebe construção nem com o peão nele', () => {
+    const game = visiting().mortgaged('pelourinho');
+    expectRule('MORTGAGED', () => build(game, 'pelourinho'));
+  });
+});
+
+describe('mesa em que se constrói em qualquer terreno', () => {
+  const free = (): TestGame => new TestGame({ rules: { buildRule: 'ANY_LAND' } }).give('a', 'pelourinho', 'barra').give('b', 'rio-vermelho');
+
+  it('dispensa o grupo e a igualdade, mas não a vez, o saldo nem o estoque', () => {
+    const game = free();
+    for (let i = 0; i < 5; i++) build(game, 'pelourinho');
+    expect(game.property('pelourinho').level).toBe(5);
+    expectRule('MAX_LEVEL', () => build(game, 'pelourinho'));
+    expectRule('NOT_YOUR_TURN', () => game.act('b', { type: 'BUILD', propertyId: 'rio-vermelho' }));
+    expectRule('NOT_OWNER', () => build(game, 'rio-vermelho'));
+    expectRule('INSUFFICIENT_FUNDS', () => build(game.setCash('a', 59_999), 'barra'));
+  });
+
+  it('uma casa prende só o terreno em que está: o vizinho ainda se hipoteca e se negocia', () => {
+    const game = build(free(), 'pelourinho');
+    expectRule('HAS_BUILDINGS', () => game.act('a', { type: 'MORTGAGE', propertyId: 'pelourinho' }));
+    const offer = { cash: 0, propertyIds: ['barra'], cardIds: [] };
+    const request = { cash: 50_000, propertyIds: [], cardIds: [] };
+    game.act('a', { type: 'PROPOSE_TRADE', toId: 'b', offer, request, acknowledgeMortgages: true });
+    expectRule('INVALID_TRADE', () =>
+      game.act('a', { type: 'PROPOSE_TRADE', toId: 'b', offer: { ...offer, propertyIds: ['pelourinho'] }, request, acknowledgeMortgages: true }),
+    );
+    expect(game.act('a', { type: 'MORTGAGE', propertyId: 'barra' }).property('barra').mortgaged).toBe(true);
+    expect(build(game, 'pelourinho').property('pelourinho').level).toBe(2);
+  });
+
+  it('vende uma por uma sem olhar os vizinhos, ou tudo o que é seu no grupo', () => {
+    const game = free().setLevel('pelourinho', 1).setLevel('barra', 3).setLevel('rio-vermelho', 2);
+    expect(sell(game, 'pelourinho').property('pelourinho').level).toBe(0);
+    game.act('a', { type: 'LIQUIDATE_GROUP', groupId: 'salvador' });
+    expect(game.player('a').cash).toBe(CASH + 4 * 30_000);
+    expect([game.property('barra').level, game.property('rio-vermelho').level]).toEqual([0, 2]);
+    expectRule('NOT_OWNER', () => game.act('a', { type: 'LIQUIDATE_GROUP', groupId: 'belem' }));
+  });
+
+  it('na falência, as construções soltas viram dinheiro para o credor e as dos vizinhos ficam', () => {
+    const game = free().setLevel('barra', 2).setLevel('rio-vermelho', 5).setCash('a', 1_000).place('a', 4).roll('a', 1, 2);
+    expect(game.state.phase).toBe('DEBT_RESOLUTION');
+    game.act('a', { type: 'DECLARE_BANKRUPTCY' });
+    expect(game.lastEvents.find((event) => event.type === 'PLAYER_ELIMINATED')).toMatchObject({ creditorId: 'b', buildingsValue: 60_000 });
+    expect(game.property('rio-vermelho')).toMatchObject({ ownerId: 'b', level: 5 });
+    expect(game.property('barra')).toMatchObject({ ownerId: 'b', level: 0 });
+  });
+});

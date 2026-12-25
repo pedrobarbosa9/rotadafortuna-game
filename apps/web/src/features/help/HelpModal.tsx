@@ -42,7 +42,7 @@ const steps = (economy: EconomyConfig): Step[] => [
 ];
 
 /** Onde a memória de outros jogos do gênero mais engana. */
-const differences = ({ economy, auctionOnDecline }: Ruleset): string[] => [
+const differences = ({ economy, auctionOnDecline, buildRule }: Ruleset): string[] => [
   `Parar no Início paga o mesmo que passar por ele: ${formatMoney(economy.salary)}.`,
   'A Praça Livre não tem prêmio acumulado. Impostos e multas vão para o banco.',
   auctionOnDecline
@@ -50,7 +50,7 @@ const differences = ({ economy, auctionOnDecline }: Ruleset): string[] => [
     : 'Nesta mesa, o título que ninguém comprou continua livre, sem leilão.',
   economy.monopolyRentMultiplier > 1
     ? 'Uma única hipoteca no grupo já acaba com o aluguel dobrado dos terrenos vazios.'
-    : 'Nesta mesa, o grupo completo não dobra o aluguel dos terrenos vazios: ele só permite construir.',
+    : `Nesta mesa, o grupo completo não dobra o aluguel dos terrenos vazios${buildRule === 'FULL_GROUP' ? ': ele só permite construir' : ''}.`,
   'A dupla que tira você da detenção move o peão, mas não dá outra jogada.',
   'Ninguém dá nem empresta dinheiro: toda negociação envolve um título ou uma carta.',
 ];

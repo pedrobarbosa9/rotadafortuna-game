@@ -5,9 +5,9 @@ import {
   HOTEL_LEVEL,
   buildingSaleValue,
   buildingsWorth,
+  buildsAsGroup,
   getPlayer,
   getProperty,
-  groupHasBuildings,
   hotelsOf,
   housesOf,
   levelAfterBuilding,
@@ -31,22 +31,39 @@ function levelsOfGroup(state: GameView, groupId: GroupId): number[] {
   return landsOfGroup(groupId).map((land) => getProperty(state, land.id).level);
 }
 
+/** Se a mesa deixa construir neste terreno sozinho, sem olhar o resto do grupo. */
+const standsAlone = (state: GameView, propertyId: PropertyId): boolean =>
+  state.ruleset.buildRule === 'ANY_LAND' || state.openVisit === propertyId;
+
+/** Posse do grupo e hipotecas, conforme a regra da mesa. */
+function checkPlace(state: GameView, playerId: PlayerId, { id, groupId }: LandTitle): Violation {
+  if (standsAlone(state, id)) {
+    return getProperty(state, id).mortgaged ? new RuleError('MORTGAGED', 'Resgate a hipoteca deste terreno antes de construir.') : null;
+  }
+  if (!ownsGroup(state, playerId, groupId)) {
+    return new RuleError(
+      'INCOMPLETE_GROUP',
+      state.ruleset.buildRule === 'ON_VISIT'
+        ? 'Complete o grupo de cor ou pare neste terreno para construir.'
+        : 'Complete o grupo de cor para construir.',
+    );
+  }
+  return landsOfGroup(groupId).some((item) => getProperty(state, item.id).mortgaged)
+    ? new RuleError('MORTGAGED', 'Resgate as hipotecas do grupo antes de construir.')
+    : null;
+}
+
 export function checkBuild(state: GameView, playerId: PlayerId, propertyId: PropertyId): Violation {
   const land = findOwnLand(state, playerId, propertyId);
   if (land instanceof RuleError) return land;
   const timing = checkCanInvest(state, playerId);
   if (timing) return timing;
 
-  if (!ownsGroup(state, playerId, land.groupId)) {
-    return new RuleError('INCOMPLETE_GROUP', 'Complete o grupo de cor para construir.');
-  }
-  if (landsOfGroup(land.groupId).some((item) => getProperty(state, item.id).mortgaged)) {
-    return new RuleError('MORTGAGED', 'Resgate as hipotecas do grupo antes de construir.');
-  }
-
+  const denied = checkPlace(state, playerId, land);
+  if (denied) return denied;
   const { level } = getProperty(state, propertyId);
   if (level >= HOTEL_LEVEL) return new RuleError('MAX_LEVEL', 'Esse terreno já tem um hotel.');
-  if (level > Math.min(...levelsOfGroup(state, land.groupId))) {
+  if (!standsAlone(state, propertyId) && level > Math.min(...levelsOfGroup(state, land.groupId))) {
     return new RuleError('UNEVEN', 'Construa por igual: há terrenos do grupo com menos construções.');
   }
 
@@ -71,7 +88,7 @@ export function checkSellBuilding(state: GameView, playerId: PlayerId, propertyI
 
   const { level } = getProperty(state, propertyId);
   if (level === 0) return new RuleError('NO_BUILDINGS', 'Não há construções para vender aqui.');
-  if (level < Math.max(...levelsOfGroup(state, land.groupId))) {
+  if (buildsAsGroup(state) && level < Math.max(...levelsOfGroup(state, land.groupId))) {
     return new RuleError('UNEVEN', 'Venda por igual: há terrenos do grupo com mais construções.');
   }
   const { housesPerHotel } = state.ruleset.economy;
@@ -91,11 +108,13 @@ export function checkSellBuilding(state: GameView, playerId: PlayerId, propertyI
 export function checkLiquidateGroup(state: GameView, playerId: PlayerId, groupId: GroupId): Violation {
   const timing = checkCanRaiseFunds(state, playerId);
   if (timing) return timing;
-  if (landsOfGroup(groupId).length === 0) {
-    return new RuleError('UNKNOWN_PROPERTY', 'Esse grupo não existe.');
+  const lands = landsOfGroup(groupId);
+  if (lands.length === 0) return new RuleError('UNKNOWN_PROPERTY', 'Esse grupo não existe.');
+  const mine = lands.map((land) => getProperty(state, land.id)).filter(({ ownerId }) => ownerId === playerId);
+  if (mine.length === 0 || (buildsAsGroup(state) && mine.length < lands.length)) {
+    return new RuleError('NOT_OWNER', 'Esse grupo não é seu.');
   }
-  if (!ownsGroup(state, playerId, groupId)) return new RuleError('NOT_OWNER', 'Esse grupo não é seu.');
-  if (!groupHasBuildings(state, groupId)) {
+  if (mine.every(({ level }) => level === 0)) {
     return new RuleError('NO_BUILDINGS', 'Não há construções para vender nesse grupo.');
   }
   return null;
@@ -120,6 +139,8 @@ export function build(draft: Draft, playerId: PlayerId, propertyId: PropertyId):
   draft.emit({ type: 'BUILT', playerId, propertyId, level });
   draft.transfer(playerId, 'BANK', land.buildCost, 'BUILD', propertyId);
   setLevel(draft, propertyId, level);
+  // Uma parada, uma construção.
+  if (draft.state.openVisit === propertyId) draft.state.openVisit = null;
   getPlayer(draft.state, playerId).stats.buildings += 1;
 }
 
@@ -132,10 +153,11 @@ export function sellBuilding(draft: Draft, playerId: PlayerId, propertyId: Prope
   draft.transfer('BANK', playerId, buildingSaleValue(draft.state, land), 'BUILDING_SALE', propertyId);
 }
 
-/** Devolve as peças do grupo ao estoque e informa o valor de venda apurado, sem pagar ninguém. */
-export function demolishGroup(draft: Draft, groupId: GroupId): Money {
+/** Devolve ao estoque as peças que a pessoa tem no grupo e informa o valor de venda apurado, sem pagar ninguém. */
+export function demolishGroup(draft: Draft, playerId: PlayerId, groupId: GroupId): Money {
   let total = 0;
   for (const land of landsOfGroup(groupId)) {
+    if (getProperty(draft.state, land.id).ownerId !== playerId) continue;
     total += buildingsWorth(draft.state, land);
     setLevel(draft, land.id, 0);
   }
@@ -144,7 +166,7 @@ export function demolishGroup(draft: Draft, groupId: GroupId): Money {
 
 export function liquidateGroup(draft: Draft, playerId: PlayerId, groupId: GroupId): void {
   assertAllowed(checkLiquidateGroup(draft.state, playerId, groupId));
-  const amount = demolishGroup(draft, groupId);
+  const amount = demolishGroup(draft, playerId, groupId);
   draft.emit({ type: 'GROUP_LIQUIDATED', playerId, groupId, amount });
   draft.transfer('BANK', playerId, amount, 'BUILDING_SALE');
 }

@@ -16,6 +16,7 @@ const CLASSIC_RULES: TableRules = {
   bail: 50_000,
   decisionSeconds: 90,
   auctionOnDecline: false,
+  buildRule: 'FULL_GROUP',
   auctionSeconds: 20,
   doublesFullGroupRent: true,
   housesPerHotel: 4,
@@ -107,5 +108,5 @@ export function createRuleset(rules: TableRules): Ruleset {
       lateExtendMs: Math.max(SHORTEST_EXTENSION_MS, auctionMs / 4),
     },
   };
-  return { id, name, description, auctionOnDecline: rules.auctionOnDecline, economy };
+  return { id, name, description, auctionOnDecline: rules.auctionOnDecline, buildRule: rules.buildRule, economy };
 }

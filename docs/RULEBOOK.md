@@ -82,7 +82,7 @@ São até três tentativas de dupla, uma por turno. Depois da terceira falha nã
 
 ## 8. Construções
 
-- Exige o grupo completo e sem hipotecas. Só na própria vez, sem decisão pendente.
+- Exige o grupo completo e sem hipotecas. Só na própria vez, sem decisão pendente. A mesa pode escolher outra regra de onde construir (seção 15).
 - **Uniformidade:** a diferença entre os terrenos do grupo nunca passa de um nível, ao construir e ao vender.
 - Até quatro casas por terreno. O hotel é o quinto nível: exige quatro casas em todo o grupo e devolve ao banco as quatro do terreno.
 - Estoque de 48 casas e 12 hotéis. Sem peça no banco, não se constrói.
@@ -158,7 +158,8 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 **Bots como participantes**
 
 - O anfitrião os adiciona no lobby. Cada um ocupa um lugar, com peão e cor, e segue as mesmas regras de todos.
-- Eles sabem só o que está à vista de todos. Aceitam ou recusam propostas, oferecem o dobro do preço pela última peça de um grupo e saem do leilão no preço de tabela. Não fazem contraproposta.
+- Eles sabem só o que está à vista de todos: nem os dados que vêm, nem a ordem dos baralhos. Calculam quanto cada título rende pelas casas em que mais se para, e com isso compram, disputam leilões, constroem, hipotecam e negociam.
+- **Negociação:** propõem trocas que ajudam os dois lados, aceitam o que é bom para eles e respondem com uma contraproposta quando falta pouco. **Decisão:** nenhuma proposta deles parece, na estimativa da tela, pior para quem recebe. Depois de uma recusa, esperam ao menos 12 turnos para voltar ao mesmo título, e o dobro a cada nova recusa. A que ninguém respondeu cai quando a vez do bot volta.
 - Sem nenhuma pessoa conectada, a mesa para.
 
 **No lobby**, o anfitrião pode tirar qualquer pessoa, conectada ou não. Não há contas: quem saiu pode entrar de novo com o código.
@@ -223,11 +224,26 @@ O que mais se pode mudar, e o efeito de cada valor nas outras seções:
 
 - **Fiança** (seção 7).
 - **Grupo completo** (seção 5): o aluguel dos terrenos vazios dobra ou não. Sem dobrar, completar um grupo serve só para construir.
+- **Onde construir** (seção 8): só no grupo completo, também onde parar, ou em qualquer terreno seu. Os detalhes estão logo abaixo.
 - **Casas antes do hotel** (seção 8): quatro ou três. Com três, o hotel exige três casas em todo o grupo, devolve três ao banco, e vendê-lo devolve três ao terreno.
 - **Aluguel do hotel** (seção 5): de 100% a 200% do valor da escritura.
 - **Tempo do leilão** (seção 10): cada um dos dez primeiros lances garante ao menos metade dele; os seguintes, um quarto, e nunca menos de 5 segundos.
 - **Meta de patrimônio** (seção 14): nenhuma, ou 150%, 200% ou 300% do dinheiro inicial.
 - **Quem está conectado e não age** (seção 13): sem relógio, a mesa pode escolher esperar para sempre.
+
+**Onde construir.** Todos os conjuntos prontos vêm com o grupo completo. As outras duas opções são para mesas que querem construções mais cedo:
+
+| Opção | Onde se constrói |
+| --- | --- |
+| Grupo completo | Em qualquer terreno do grupo, por igual, em toda vez sua |
+| Também onde parar | O mesmo, e mais um nível no terreno seu em que o peão parar, até encerrar o turno |
+| Qualquer terreno seu | Em qualquer terreno seu, em toda vez sua, com ou sem o grupo |
+
+- **Decisão:** em "Também onde parar", cada parada vale **uma** construção. Quem tira dupla e para em outro terreno seu ganha outra. Comprar não conta como parar: o terreno acabou de custar o preço cheio, e a casa logo em seguida só favoreceria quem já tem mais dinheiro.
+- **Decisão:** fora do grupo completo não há uniformidade, porque os vizinhos podem ser de outra pessoa. Vale também para vender. Em "Também onde parar", quem tem o grupo e constrói longe do peão continua construindo por igual.
+- **Decisão:** nas duas opções cada terreno responde por si. O que tem construções não pode ser hipotecado nem negociado, mas os outros da mesma cor podem. A hipoteca de um vizinho só impede a construção que depende do grupo.
+- **Decisão:** sem o grupo completo, o hotel exige só as casas do próprio terreno.
+- O aluguel de um terreno construído é o da escritura, com ou sem o grupo. A dobra do grupo completo continua só para os vazios.
 
 Decisões:
 

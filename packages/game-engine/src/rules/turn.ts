@@ -29,6 +29,7 @@ export function roll(draft: Draft, playerId: PlayerId): void {
   state.dice = dice;
   state.hasRolled = true;
   state.extraRoll = false;
+  state.openVisit = null;
 
   if (getPlayer(state, playerId).jailed) rollInJail(draft, playerId, dice);
   else rollToMove(draft, playerId, dice);
@@ -117,6 +118,7 @@ export function startTurn(draft: Draft, playerId: PlayerId): void {
   state.extraRoll = false;
   state.turnEnding = false;
   state.pendingPurchase = null;
+  state.openVisit = null;
   draft.emit({ type: 'TURN_STARTED', playerId, turn: state.turn });
 }
 

@@ -4,6 +4,7 @@ import { shuffle } from '../core/rng';
 import { activeOpponents, buildingTotals, getPlayer, getProperty } from '../core/selectors';
 import { BOARD_SIZE, getSpace, nextCompanyPosition } from '../data/board';
 import { getCard } from '../data/cards';
+import { getTitle } from '../data/titles';
 import { pushDebt } from './debt';
 import { sendToJail } from './jail';
 import { rentFor } from './rent';
@@ -69,7 +70,10 @@ function visitProperty(draft: Draft, playerId: PlayerId, propertyId: PropertyId)
     state.pendingPurchase = propertyId;
     return;
   }
-  if (ownerId === playerId) return;
+  if (ownerId === playerId) {
+    if (state.ruleset.buildRule === 'ON_VISIT' && getTitle(propertyId).kind === 'LAND') state.openVisit = propertyId;
+    return;
+  }
   if (mortgaged) {
     draft.emit({ type: 'RENT_SKIPPED', playerId, ownerId, propertyId });
     return;

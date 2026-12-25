@@ -90,6 +90,7 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
     extraRoll: false,
     turnEnding: false,
     pendingPurchase: null,
+    openVisit: null,
     auction: null,
     debts: [],
     trades: [],

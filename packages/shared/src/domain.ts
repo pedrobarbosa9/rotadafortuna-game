@@ -132,11 +132,19 @@ export interface EconomyConfig {
 /** De que conjunto de regras a mesa partiu. `personalizada` é qualquer combinação que não é a de um deles. */
 export type PresetId = 'classica' | 'rapida' | 'maratona' | 'personalizada';
 
+/**
+ * Onde se pode construir: só no grupo completo, também no próprio terreno em que o peão acabou de parar (uma construção
+ * por parada), ou em qualquer terreno próprio.
+ */
+export const BUILD_RULES = ['FULL_GROUP', 'ON_VISIT', 'ANY_LAND'] as const;
+export type BuildRule = (typeof BUILD_RULES)[number];
+
 export interface Ruleset {
   id: PresetId;
   name: string;
   description: string;
   auctionOnDecline: boolean;
+  buildRule: BuildRule;
   economy: EconomyConfig;
 }
 
@@ -283,7 +291,7 @@ export interface GameResult {
  * um servidor mais antigo de abrir a partida e devolvê-la com esse campo desatualizado. O passo a passo está em
  * docs/ARCHITECTURE.md ("Mudar o formato da partida").
  */
-export const GAME_STATE_VERSION = 5;
+export const GAME_STATE_VERSION = 6;
 
 export interface GameState {
   /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */
@@ -306,6 +314,8 @@ export interface GameState {
   extraRoll: boolean;
   turnEnding: boolean;
   pendingPurchase: PropertyId | null;
+  /** Terreno próprio em que quem joga acabou de parar e ainda pode construir. Só na mesa com a regra `ON_VISIT`. */
+  openVisit: PropertyId | null;
   auction: AuctionState | null;
   debts: Debt[];
   trades: Trade[];

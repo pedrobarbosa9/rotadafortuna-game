@@ -7,7 +7,7 @@ export type HintId = 'compra' | 'leilao' | 'detencao' | 'divida' | 'construir';
 const PREFIX = `${BRAND.storagePrefix}:dica:`;
 const OFF_KEY = `${PREFIX}desligadas`;
 
-export function hintText(id: HintId, { auctionOnDecline }: Ruleset): string {
+export function hintText(id: HintId, { auctionOnDecline, buildRule }: Ruleset): string {
   switch (id) {
     case 'compra':
       return auctionOnDecline
@@ -20,7 +20,9 @@ export function hintText(id: HintId, { auctionOnDecline }: Ruleset): string {
     case 'divida':
       return 'Nada foi cobrado ainda. Escolha acima o que vender ou hipotecar, ou negocie, e depois pague.';
     case 'construir':
-      return 'Você tem um grupo completo. Construir nele é o que mais aumenta o aluguel.';
+      return buildRule === 'FULL_GROUP'
+        ? 'Você tem um grupo completo. Construir nele é o que mais aumenta o aluguel.'
+        : 'Construir é o que mais aumenta o aluguel. O salto maior está na terceira casa.';
   }
 }
 

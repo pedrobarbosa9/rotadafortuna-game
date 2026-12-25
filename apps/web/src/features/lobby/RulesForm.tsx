@@ -2,7 +2,7 @@ import { MIN_DECISION_MS, PRESETS, createRuleset, presetOf, worthGoalOf } from '
 import { GOAL_PERCENT_OPTIONS, TIME_LIMIT_OPTIONS, type RoomSettings, type TableRules } from '@rota/shared';
 import { ChevronDown } from 'lucide-react';
 import { Choice, Option } from './Choice';
-import { AUCTION_RULE, CUSTOM_RULES, durationLabel, shortMoney, type RuleText } from './settingsText';
+import { AUCTION_RULE, BUILD_RULE, CUSTOM_RULES, durationLabel, shortMoney, type RuleText } from './settingsText';
 
 interface RulesFormProps {
   settings: RoomSettings;
@@ -90,6 +90,7 @@ export function RulesForm({ settings, disabled, onChange }: RulesFormProps) {
         ))}
       </Choice>
       {renderRule(AUCTION_RULE)}
+      {renderRule(BUILD_RULE)}
       {!disabled && (
         <details className="group mt-4 border-t-2 border-papel-sombra">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 pt-1 font-bold [&::-webkit-details-marker]:hidden">

@@ -16,12 +16,19 @@ export interface RentTable {
   built: { level: number; rent: Money }[];
 }
 
+/** Com construções, o valor não depende de quem tem o resto do grupo. */
+const builtRent = ({ rents }: LandTitle, level: number, economy: EconomyConfig): Money =>
+  level === HOTEL_LEVEL ? percentOf(rents[HOTEL_LEVEL], economy.hotelRentPercent) : rents[level]!;
+
 /** Os aluguéis de um terreno com as regras da mesa. */
-export function rentTable({ rents }: LandTitle, economy: EconomyConfig): RentTable {
-  const basic = rents[0];
-  const houses = Array.from({ length: economy.housesPerHotel }, (_, i) => ({ level: i + 1, rent: rents[i + 1]! }));
-  const hotel = { level: HOTEL_LEVEL, rent: percentOf(rents[HOTEL_LEVEL], economy.hotelRentPercent) };
-  return { basic, fullGroup: basic * economy.monopolyRentMultiplier, built: [...houses, hotel] };
+export function rentTable(land: LandTitle, economy: EconomyConfig): RentTable {
+  const [basic] = land.rents;
+  const levels = [...Array.from({ length: economy.housesPerHotel }, (_, i) => i + 1), HOTEL_LEVEL];
+  return {
+    basic,
+    fullGroup: basic * economy.monopolyRentMultiplier,
+    built: levels.map((level) => ({ level, rent: builtRent(land, level, economy) })),
+  };
 }
 
 /** Aluguel devido por um visitante. Zero se o título estiver livre ou hipotecado. */
@@ -34,7 +41,7 @@ export function rentFor(state: GameView, propertyId: PropertyId, diceSum: number
     return diceSum * title.feePerPoint * companyMultiplier(state, activeCompanyCount(state, ownerId));
   }
 
-  const { basic, fullGroup, built } = rentTable(title, state.ruleset.economy);
-  if (level > 0) return built.find((item) => item.level === level)!.rent;
-  return hasActiveMonopoly(state, ownerId, title.groupId) ? fullGroup : basic;
+  const { economy } = state.ruleset;
+  if (level > 0) return builtRent(title, level, economy);
+  return title.rents[0] * (hasActiveMonopoly(state, ownerId, title.groupId) ? economy.monopolyRentMultiplier : 1);
 }

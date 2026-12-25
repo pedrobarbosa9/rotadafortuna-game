@@ -85,10 +85,17 @@ export function groupHasBuildings(state: GameView, groupId: string): boolean {
   return landsOfGroup(groupId).some((land) => (state.properties[land.id]?.level ?? 0) > 0);
 }
 
-/** Títulos que não podem ser hipotecados nem negociados enquanto houver construções no grupo. */
+/**
+ * Na mesa comum o grupo é um bloco: só se constrói com ele inteiro, por igual, e uma casa em um terreno prende os outros.
+ * Onde se constrói sem o grupo, cada terreno responde por si.
+ */
+export const buildsAsGroup = (state: GameView): boolean => state.ruleset.buildRule === 'FULL_GROUP';
+
+/** Títulos que não podem ser hipotecados nem negociados por causa das construções. */
 export function isBlockedByBuildings(state: GameView, propertyId: PropertyId): boolean {
   const title = getTitle(propertyId);
-  return title.kind === 'LAND' && groupHasBuildings(state, title.groupId);
+  if (title.kind !== 'LAND') return false;
+  return buildsAsGroup(state) ? groupHasBuildings(state, title.groupId) : getProperty(state, propertyId).level > 0;
 }
 
 /** Empresas hipotecadas não contam para o multiplicador. */

@@ -15,6 +15,7 @@ import {
 import { pushTargetSchema } from './push';
 import type { Replay } from './replay';
 import {
+  BUILD_RULES,
   MAX_PLAYERS,
   MIN_PLAYERS,
   PAWNS,
@@ -100,6 +101,7 @@ export const tableRulesSchema = z.strictObject({
   /** Só no modo com tempo: a primeira decisão de cada turno. */
   decisionSeconds: limited('decisionSeconds'),
   auctionOnDecline: z.boolean(),
+  buildRule: z.enum(BUILD_RULES),
   /** Duração do leilão sem lances. O tempo que cada lance garante acompanha este. */
   auctionSeconds: limited('auctionSeconds'),
   doublesFullGroupRent: z.boolean(),

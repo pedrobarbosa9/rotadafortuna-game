@@ -1,23 +1,31 @@
 import { MIN_DECISION_MS } from '@rota/game-engine';
-import { formatMoney, type Ruleset } from '@rota/shared';
+import { formatMoney, type BuildRule, type Ruleset } from '@rota/shared';
+
+const WHERE_TO_BUILD: Record<BuildRule, string> = {
+  FULL_GROUP:
+    'Na sua vez, com o grupo completo e sem nenhuma hipoteca nele. Os terrenos sobem juntos: um nunca fica mais de um nível à frente do outro.',
+  ON_VISIT:
+    'Nesta mesa há dois jeitos. Ao parar em um terreno seu sem hipoteca, você pode fazer uma construção nele, mesmo sem o grupo. E, com o grupo completo, constrói em qualquer vez, com os terrenos subindo juntos.',
+  ANY_LAND: 'Nesta mesa, na sua vez e em qualquer terreno seu sem hipoteca. Não é preciso ter o grupo, nem subir os terrenos por igual.',
+};
 
 const HOUSES = { 3: 'três', 4: 'quatro' } as Record<number, string>;
 
 export type AnswerId = 'aluguel' | 'construir' | 'hipotecar' | 'negociar' | 'detencao' | 'leilao' | 'tempo' | 'meta' | 'encerrar' | 'ausencia';
 
 /** As dúvidas comuns, com os valores da mesa. A janela de regras e a ajuda de cada painel usam os mesmos textos. */
-export const answers = ({ economy, auctionOnDecline }: Ruleset): Record<AnswerId, { question: string; answer: string }> => ({
+export const answers = ({ economy, auctionOnDecline, buildRule }: Ruleset): Record<AnswerId, { question: string; answer: string }> => ({
   aluguel: {
     question: 'Quanto vou pagar de aluguel?',
     answer: `Toque em qualquer casa do tabuleiro: a escritura mostra todos os valores e marca o que vale agora. Empresas cobram a soma dos dois dados vezes uma taxa, que cresce com o número de empresas do mesmo dono e chega a ${economy.companyMultipliers.at(-1)} vezes com as seis. Título hipotecado não cobra nada.`,
   },
   construir: {
     question: 'Quando posso construir?',
-    answer: `Na sua vez, com o grupo completo e sem nenhuma hipoteca nele. Os terrenos sobem juntos: um nunca fica mais de um nível à frente do outro. Depois de ${HOUSES[economy.housesPerHotel]} casas vem o hotel. O banco tem ${economy.houseStock} casas e ${economy.hotelStock} hotéis para a mesa toda, e paga ${economy.buildingSalePercent}% do custo a quem vende.`,
+    answer: `${WHERE_TO_BUILD[buildRule]} Depois de ${HOUSES[economy.housesPerHotel]} casas vem o hotel. O banco tem ${economy.houseStock} casas e ${economy.hotelStock} hotéis para a mesa toda, e paga ${economy.buildingSalePercent}% do custo a quem vende.`,
   },
   hipotecar: {
     question: 'O que é hipotecar?',
-    answer: `O banco adianta ${economy.mortgagePercent}% do preço, e o título para de cobrar aluguel até você devolver esse valor mais ${economy.redeemInterestPercent}%. Só dá para hipotecar um bairro se não houver construções no grupo.`,
+    answer: `O banco adianta ${economy.mortgagePercent}% do preço, e o título para de cobrar aluguel até você devolver esse valor mais ${economy.redeemInterestPercent}%. Só dá para hipotecar um bairro se não houver construções ${buildRule === 'FULL_GROUP' ? 'no grupo' : 'nele'}.`,
   },
   negociar: {
     question: 'Como negociar?',
@@ -62,7 +70,7 @@ interface Topic {
 
 /** Só o que ajuda a decidir ali. Quem quiser o resto abre as regras completas. */
 export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): Topic {
-  const { economy, auctionOnDecline } = ruleset;
+  const { economy, auctionOnDecline, buildRule } = ruleset;
   const { aluguel, construir, hipotecar, negociar, detencao, leilao, tempo } = answers(ruleset);
   const least = MIN_DECISION_MS / 1_000;
   switch (topic) {
@@ -92,7 +100,7 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
       return {
         title: 'Comprar ou não',
         paragraphs: [
-          'Comprando, você passa a cobrar aluguel de quem parar aqui. Com todos os bairros da mesma cor, pode construir.',
+          `Comprando, você passa a cobrar aluguel de quem parar aqui. ${buildRule === 'ANY_LAND' ? 'Nesta mesa, já pode construir nele.' : 'Com todos os bairros da mesma cor, pode construir.'}`,
           auctionOnDecline
             ? 'Recusando, o título vai a leilão na hora, e você também pode dar lances.'
             : 'Recusando, ele continua sem dono, e a próxima pessoa que parar aqui pode comprar.',
@@ -123,7 +131,7 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
         title: negociar.question,
         paragraphs: [
           negociar.answer,
-          'A proposta só vale quando a outra pessoa aceitar, e cai sozinha se algo nela mudar antes disso. Bairros de um grupo com construções não podem ser negociados.',
+          `A proposta só vale quando a outra pessoa aceitar, e cai sozinha se algo nela mudar antes disso. Bairros ${buildRule === 'FULL_GROUP' ? 'de um grupo ' : ''}com construções não podem ser negociados.`,
           'A estimativa soma o preço e o aluguel que os títulos podem render. É só uma ideia: ela não sabe quem está sem dinheiro nem quem está perto de ganhar.',
         ],
       };

@@ -13,6 +13,8 @@ const TABLES: [name: string, rules: TableRules, alsoRequired?: string[]][] = [
   ...PRESETS.filter(({ id }) => id !== CLASSIC.id).map(({ name, rules }): [string, TableRules] => [name, rules]),
   ['tudo no mínimo', { ...CLASSIC.rules, ...numbersAt('min'), housesPerHotel: 3, doublesFullGroupRent: false, auctionOnDecline: true }],
   ['tudo no máximo', { ...CLASSIC.rules, ...numbersAt('max'), auctionOnDecline: true }],
+  ['construindo onde se para', { ...CLASSIC.rules, buildRule: 'ON_VISIT' }, ['BUILDING_SOLD', 'construiu sem o grupo']],
+  ['construindo em qualquer terreno', { ...CLASSIC.rules, buildRule: 'ANY_LAND', auctionOnDecline: true }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED', 'construiu sem o grupo']],
   ['três casas e hotel a 200%', { ...CLASSIC.rules, housesPerHotel: 3, hotelRentPercent: 200 }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED']],
 ];
 

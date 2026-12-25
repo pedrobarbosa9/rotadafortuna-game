@@ -41,6 +41,7 @@ export function rankPlayers(state: GameView, firstToGoal: PlayerId | null = null
 export function finishGame(draft: Draft, reason: GameOverReason): void {
   const { state } = draft;
   state.pendingPurchase = null;
+  state.openVisit = null;
   state.auction = null;
   state.trades = [];
   state.debts = [];

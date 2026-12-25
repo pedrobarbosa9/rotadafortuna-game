@@ -1,7 +1,7 @@
 import type { GameAction, GameView, GroupId, Money, PlayerId, PropertyId, Trade, TradeId, TradeSide } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { RuleError, assertAllowed, type Violation } from '../core/errors';
-import { getPlayer, getProperty, isActive, isBlockedByBuildings, ownsGroup, transferFee } from '../core/selectors';
+import { buildsAsGroup, getPlayer, getProperty, isActive, isBlockedByBuildings, ownsGroup, transferFee } from '../core/selectors';
 import { GROUPS, findTitle, landsOfGroup } from '../data/titles';
 
 const MAX_OPEN_TRADES_PER_PLAYER = 3;
@@ -51,7 +51,7 @@ function checkSide(state: GameView, ownerId: PlayerId, side: TradeSide): Violati
     if (!title) return invalid('A proposta inclui um título que não existe.');
     if (getProperty(state, id).ownerId !== ownerId) return invalid(`${title.name} não pertence a ${owner.name}.`);
     if (isBlockedByBuildings(state, id)) {
-      return invalid(`Venda as construções do grupo de ${title.name} antes de negociar.`);
+      return invalid(`Venda as construções ${buildsAsGroup(state) ? 'do grupo de' : 'de'} ${title.name} antes de negociar.`);
     }
   }
   if (!side.cardIds.every((id) => owner.heldCards.includes(id))) {

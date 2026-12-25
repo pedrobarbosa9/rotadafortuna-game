@@ -1,8 +1,8 @@
 import type { GameState } from '@rota/shared';
-import { HOTEL_LEVEL, buildingSteps, getPlayer, getProperty, hasReachedGoal, hotelsOf, housesOf, isActive } from './core/selectors';
+import { HOTEL_LEVEL, buildingSteps, buildsAsGroup, getPlayer, getProperty, hasReachedGoal, hotelsOf, housesOf, isActive } from './core/selectors';
 import { BOARD_SIZE, JAIL_POSITION } from './data/board';
 import { CARDS } from './data/cards';
-import { GROUPS, LANDS, TITLES, landsOfGroup } from './data/titles';
+import { GROUPS, LANDS, TITLES, findTitle, landsOfGroup } from './data/titles';
 import { actingPlayerId } from './rules/permissions';
 
 /**
@@ -15,6 +15,7 @@ export function findInvariantViolations(state: GameState): string[] {
     if (!condition) problems.push(message);
   };
   const { economy } = state.ruleset;
+  const asGroup = buildsAsGroup(state);
   const players = state.order.map((id) => getPlayer(state, id));
 
   // Dinheiro: inteiro, nunca negativo, total conservado.
@@ -49,16 +50,26 @@ export function findInvariantViolations(state: GameState): string[] {
     const groupLevels = properties.map((property) => property.level);
     const highest = Math.max(...groupLevels);
     const steps = groupLevels.map((level) => buildingSteps(economy, level));
-    expect(Math.max(...steps) - Math.min(...steps) <= 1, `construção desigual: ${group.name}`);
+    if (asGroup) expect(Math.max(...steps) - Math.min(...steps) <= 1, `construção desigual: ${group.name}`);
     expect(
       groupLevels.every((level) => level === HOTEL_LEVEL || (level >= 0 && level <= economy.housesPerHotel)),
       `nível de construção que não existe: ${group.name}`,
     );
-    if (highest > 0) {
+    expect(
+      properties.every(({ level, ownerId, mortgaged }) => level === 0 || (ownerId !== null && !mortgaged)),
+      `construção sem dono ou com hipoteca: ${group.name}`,
+    );
+    if (asGroup && highest > 0) {
       expect(new Set(properties.map((property) => property.ownerId)).size === 1, `construção sem grupo: ${group.name}`);
       expect(properties.every((property) => !property.mortgaged), `construção com hipoteca: ${group.name}`);
     }
   }
+
+  const { openVisit } = state;
+  expect(
+    openVisit === null || (state.ruleset.buildRule === 'ON_VISIT' && state.phase !== 'GAME_OVER' && findTitle(openVisit)?.kind === 'LAND'),
+    'parada em terreno próprio fora da regra',
+  );
 
   // Cartas: cada uma em exatamente um lugar.
   const cards = [

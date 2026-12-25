@@ -32,6 +32,7 @@ export function settingsSummary(settings: RoomSettings): string {
     `${formatMoney(rules.startingCash)} para começar`,
     `salário de ${formatMoney(rules.salary)}`,
     rules.auctionOnDecline ? 'com leilão' : 'sem leilão',
+    ...(rules.buildRule === 'FULL_GROUP' ? [] : [rules.buildRule === 'ON_VISIT' ? 'construção onde parar' : 'construção em qualquer terreno']),
     endingLabel(settings),
   ].join(' · ');
 }
@@ -53,6 +54,15 @@ export const AUCTION_RULE = describe({
   effect: 'Com leilão, todos disputam na hora o que uma pessoa não quis comprar, e os títulos acabam mais cedo.',
   choices: [false, true],
   show: (isOn) => (isOn ? 'Com leilão' : 'Continua livre'),
+});
+
+export const BUILD_RULE = describe({
+  rule: 'buildRule',
+  label: 'Onde construir',
+  effect:
+    'Só com o grupo completo, juntar a cor é a chave da partida. Ao parar, cada visita a um terreno seu vale uma construção. Em qualquer terreno, as casas aparecem cedo, a partida fica mais curta e a sorte pesa mais.',
+  choices: ['FULL_GROUP', 'ON_VISIT', 'ANY_LAND'],
+  show: (rule) => ({ FULL_GROUP: 'Grupo completo', ON_VISIT: 'Também onde parar', ANY_LAND: 'Qualquer terreno seu' })[rule],
 });
 
 export const CUSTOM_RULES: readonly RuleText[] = [
@@ -130,7 +140,7 @@ export interface RuleFact {
 
 /** As regras da mesa, com o que muda para quem só conhece as do livro. */
 export function ruleFacts(rules: TableRules): RuleFact[] {
-  return [AUCTION_RULE, ...CUSTOM_RULES].map(({ rule, label, show }) => ({
+  return [AUCTION_RULE, BUILD_RULE, ...CUSTOM_RULES].map(({ rule, label, show }) => ({
     label,
     value: show(rules[rule]),
     usual: rules[rule] === CLASSIC.rules[rule] ? null : show(CLASSIC.rules[rule]),

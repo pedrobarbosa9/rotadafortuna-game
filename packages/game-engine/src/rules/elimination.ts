@@ -1,7 +1,7 @@
 import type { Party, PlayerId } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { assertAllowed } from '../core/errors';
-import { getPlayer, getProperty, ownsGroup, propertiesOf } from '../core/selectors';
+import { getPlayer, getProperty, propertiesOf } from '../core/selectors';
 import { getCard } from '../data/cards';
 import { GROUPS } from '../data/titles';
 import { removeBidder } from './auction';
@@ -18,11 +18,7 @@ function eliminate(draft: Draft, playerId: PlayerId, status: 'BANKRUPT' | 'ABAND
   const player = getPlayer(state, playerId);
   const propertyIds = propertiesOf(state, playerId);
   const cardIds = [...player.heldCards];
-  // Só há construções em grupos completos, então basta olhar para eles.
-  const buildingsValue = GROUPS.filter((group) => ownsGroup(state, playerId, group.id)).reduce(
-    (total, group) => total + demolishGroup(draft, group.id),
-    0,
-  );
+  const buildingsValue = GROUPS.reduce((total, group) => total + demolishGroup(draft, playerId, group.id), 0);
 
   draft.emit({
     type: 'PLAYER_ELIMINATED',
@@ -57,6 +53,7 @@ function eliminate(draft: Draft, playerId: PlayerId, status: 'BANKRUPT' | 'ABAND
   state.debts = state.debts.filter((debt) => debt.debtorId !== playerId && debt.creditorId !== playerId);
   if (state.currentPlayerId === playerId) {
     state.pendingPurchase = null;
+    state.openVisit = null;
     state.extraRoll = false;
   }
   removeBidder(draft, playerId);

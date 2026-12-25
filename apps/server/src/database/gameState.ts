@@ -1,5 +1,6 @@
 import { CLASSIC, DEFAULT_SETTINGS, TITLES, createRuleset, findInvariantViolations } from '@rota/game-engine';
 import {
+  BUILD_RULES,
   GAME_STATE_VERSION,
   PAWNS,
   PLAYER_COLORS,
@@ -46,6 +47,8 @@ const MIGRATIONS: Migrations = {
   3: (state) => state,
   // Entrou a meta de patrimônio. Uma partida de antes não tem nenhuma.
   4: (state) => state,
+  // Entrou a escolha de onde se pode construir. Até aqui era só com o grupo completo.
+  5: (state) => state,
 };
 
 const id = z.string().min(1);
@@ -93,6 +96,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     name: z.string(),
     description: z.string(),
     auctionOnDecline: z.boolean(),
+    buildRule: z.enum(BUILD_RULES).default('FULL_GROUP'),
     economy: z.looseObject({
       startingCash: money,
       bankReserve: money,
@@ -143,6 +147,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
   extraRoll: z.boolean().default(false),
   turnEnding: z.boolean().default(false),
   pendingPurchase: id.nullable().default(null),
+  openVisit: id.nullable().default(null),
   auction: z
     .looseObject({
       propertyId: id,

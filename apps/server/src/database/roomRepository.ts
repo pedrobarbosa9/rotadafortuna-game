@@ -2,6 +2,7 @@ import { HIGHLIGHT_EVENT_TYPES, pauseAllTimers, selectHighlights } from '@rota/g
 import {
   REPLAY_FORMAT,
   REPLAY_VERSION,
+  replayStartSchema,
   type GameEvent,
   type GameState,
   type Pawn,
@@ -197,7 +198,7 @@ export class RoomRepository {
 
   /**
    * Como refazer a partida, do começo ao fim. Null se falta algum passo: ela começou em uma versão do jogo que ainda não
-   * os guardava.
+   * os guardava, ou com regras que hoje não se leem mais.
    */
   async readReplay(gameId: string): Promise<Replay | null> {
     const game = await this.db.game.findUniqueOrThrow({
@@ -207,11 +208,14 @@ export class RoomRepository {
     const [first, ...rest] = game.steps;
     const isComplete = game.steps.length === game.version && game.steps.every(({ version }, i) => version === i + 1);
     if (!first || !isComplete || game.winnerId === null) return null;
+    // Pelo esquema, e não direto do JSON: ele completa o que ainda não existia quando a partida foi gravada.
+    const start = replayStartSchema.safeParse(JSON.parse(first.payload));
+    if (!start.success) return null;
     return {
       format: REPLAY_FORMAT,
       version: REPLAY_VERSION,
       id: gameId,
-      start: JSON.parse(first.payload) as ReplayStart,
+      start: start.data,
       steps: rest.map(({ payload }) => JSON.parse(payload) as ReplayStep),
       end: { version: game.version, winnerId: game.winnerId },
     };

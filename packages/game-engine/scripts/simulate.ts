@@ -7,6 +7,7 @@
  *   --players 4         só uma quantidade de jogadores (padrão: de 2 a 6)
  *   --timed             com a duração de cada conjunto, em vez de até restar um
  *   --minutes 30        com esta duração
+ *   --goal 200          com a meta de patrimônio, em porcentagem do dinheiro inicial
  *   --rules '{"salary":120000}'  troca valores do conjunto, para experimentar antes de mudar
  *   --without op-bolao  sem uma carta, para medir o peso dela (ou "all": uma linha para cada carta)
  *   --json              resultado para outro programa ler
@@ -14,8 +15,8 @@
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
-import { PAWNS, PLAYER_COLORS, formatMoney, tableRulesSchema, type GameState, type TableRules } from '@rota/shared';
-import { CARDS, PRESETS, applyAction, applySystemAction, createGame, createRuleset, type Preset } from '../src';
+import { GOAL_PERCENT_OPTIONS, PAWNS, PLAYER_COLORS, formatMoney, tableRulesSchema, type GameState, type RoomSettings, type TableRules } from '@rota/shared';
+import { CARDS, PRESETS, applyAction, applySystemAction, createGame, createRuleset, worthGoalOf, type Preset } from '../src';
 import { chooseBotMove, seededRng } from '../src/testing';
 
 const MAX_TURNS = 3_000;
@@ -30,6 +31,7 @@ interface Table {
   changes: Partial<TableRules>;
   players: number;
   minutes: number | null;
+  goalPercent: RoomSettings['goalPercent'];
   withoutCard: string | null;
 }
 
@@ -48,13 +50,15 @@ interface Batch extends Table {
   seeds: number[];
 }
 
-function simulate(seed: number, { preset, changes, players, minutes, withoutCard }: Table): Sample {
+function simulate(seed: number, { preset, changes, players, minutes, goalPercent, withoutCard }: Table): Sample {
   const rng = seededRng(seed);
+  const rules = { ...PRESETS.find(({ id }) => id === preset)!.rules, ...changes };
   let { state } = createGame(
     {
       id: `sim-${seed}`,
-      ruleset: createRuleset({ ...PRESETS.find(({ id }) => id === preset)!.rules, ...changes }),
+      ruleset: createRuleset(rules),
       timeLimitMs: minutes === null ? null : minutes * MINUTE_MS,
+      worthGoal: worthGoalOf({ goalPercent, rules }),
       players: Array.from({ length: players }, (_, i) => ({ id: `p${i}`, name: `P${i}`, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
     },
     { rng, now: 0 },
@@ -93,6 +97,7 @@ function readOptions(): { games: number; json: boolean; tables: Table[] } {
       players: { type: 'string' },
       rules: { type: 'string' },
       minutes: { type: 'string' },
+      goal: { type: 'string' },
       without: { type: 'string' },
       timed: { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
@@ -103,12 +108,14 @@ function readOptions(): { games: number; json: boolean; tables: Table[] } {
   const cards = values.without === 'all' ? [null, ...CARDS.map(({ id }) => id)] : [values.without ?? null];
   if (presets.length === 0) throw new Error(`Não há o conjunto "${values.preset}". Use: ${PRESETS.map(({ id }) => id).join(', ')}.`);
   if (cards.some((id) => id !== null && !CARDS.some((card) => card.id === id))) throw new Error(`Não há a carta "${values.without}".`);
+  const goalPercent = GOAL_PERCENT_OPTIONS.find((percent) => percent === Number(values.goal)) ?? null;
+  if (values.goal && goalPercent === null) throw new Error(`Não há a meta "${values.goal}". Use: ${GOAL_PERCENT_OPTIONS.join(', ')}.`);
   const changes = tableRulesSchema.partial().parse(JSON.parse(values.rules ?? '{}'));
   const tables = presets.flatMap((preset) =>
     cards.flatMap((withoutCard) =>
       counts.map((players): Table => {
         const minutes = values.minutes ? Number(values.minutes) : values.timed ? preset.timeLimitMinutes : null;
-        return { preset: preset.id, changes, players, minutes, withoutCard };
+        return { preset: preset.id, changes, players, minutes, goalPercent, withoutCard };
       }),
     ),
   );

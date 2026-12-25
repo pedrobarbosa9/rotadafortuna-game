@@ -73,6 +73,7 @@ export class Referee {
   /** Quem concordou com a proposta aberta de encerrar. */
   private inFavor: Set<PlayerId> | null = null;
   private refusedAt: number | null = null;
+  private reachedGoal: PlayerId | null = null;
   /** Prazo que acabou nesta transição. Os eventos não dizem; sem ele, uma disputa aberta não pode terminar. */
   private expired: Deadline | null = null;
   /** Quem perdeu o prazo nesta transição: daqui até o fim dela, nada pode ser gasto por vontade. */
@@ -82,11 +83,15 @@ export class Referee {
   /** Situações raras que apareceram, para o teste saber se passou por elas. */
   readonly rarities: string[] = [];
 
-  constructor(private readonly rules: TableRules) {}
+  /** `goal` é a meta de patrimônio, em dinheiro. */
+  constructor(
+    private readonly rules: TableRules,
+    private readonly goal: number | null = null,
+  ) {}
 
   /** Começa de uma mesa montada pelo teste, no início de um turno. Copia a situação, sem consultar regra nenhuma. */
   static at(state: GameState, rules: TableRules): Referee {
-    const judge = new Referee(rules);
+    const judge = new Referee(rules, state.worthGoal);
     judge.order = [...state.order];
     for (const id of state.order) {
       const { cash, position, status, jailed, jailAttempts, heldCards } = state.players[id]!;
@@ -115,6 +120,14 @@ export class Referee {
     this.forced = this.acting;
     Object.assign(this, { offer: null, auction: null });
     if (this.owed.length === 0) this.next.push({ type: 'GAME_OVER' });
+  }
+
+  /** Seção 14: dinheiro, títulos pelo preço (menos o resgate, se hipotecados) e construções pela metade. */
+  private worth(id: PlayerId): number {
+    return this.titles(id).reduce(
+      (sum, title) => sum + titleOf(title).price - (this.deed(title).mortgaged ? redeemOf(title) : 0),
+      this.seat(id).cash + this.salePrice(id),
+    );
   }
 
   private get isAgreed(): boolean {
@@ -441,6 +454,11 @@ export class Referee {
         if (event.playerId !== following) this.fail(event, `a vez era de ${following}`);
         Object.assign(this, { current: event.playerId, mustRoll: true, mustLeave: false, doubles: 0, dice: 0 });
         this.turns += 1;
+        // Seção 14: começar a vez na meta é vencer, e ninguém joga mais nada.
+        if (this.goal !== null && this.worth(event.playerId) >= this.goal) {
+          this.reachedGoal = event.playerId;
+          this.next.push({ type: 'GAME_OVER' });
+        }
         return;
       }
 
@@ -671,23 +689,25 @@ export class Referee {
 
       case 'GAME_OVER': {
         const alive = this.order.filter((id) => this.seat(id).active);
-        const worth = (id: PlayerId): number =>
-          this.titles(id).reduce(
-            (sum, title) => sum + titleOf(title).price - (this.deed(title).mortgaged ? redeemOf(title) : 0),
-            this.seat(id).cash + this.salePrice(id),
-          );
+        const worth = (id: PlayerId): number => this.worth(id);
         const { reason, standings, winnerId } = event.result;
         if ((reason === 'TIME_UP') !== (this.expired === 'GAME')) this.fail(event, 'motivo do fim errado');
         if (reason === 'TIME_UP' && this.owed.length > 0) this.fail(event, 'o tempo acabou e ainda havia dívida');
         if (reason === 'AGREEMENT' && !this.isAgreed) this.fail(event, 'encerrou sem todos concordarem');
         if (reason === 'AGREEMENT' && this.owed.length > 0) this.fail(event, 'encerrou e ainda havia dívida');
+        if ((reason === 'GOAL') !== (this.reachedGoal !== null)) this.fail(event, 'meta e motivo do fim não combinam');
         if (reason === 'LAST_STANDING' && (alive.length !== 1 || alive[0] !== winnerId)) this.fail(event, 'vencedor errado');
         if (standings.length !== this.order.length) this.fail(event, 'classificação incompleta');
         for (const { playerId, netWorth } of standings) {
           if (netWorth !== worth(playerId)) this.fail(event, `patrimônio de ${playerId} seria ${worth(playerId)}`);
         }
-        const richest = Math.max(...alive.map(worth));
-        if (worth(winnerId) !== richest || !alive.includes(winnerId)) this.fail(event, 'venceu quem não tinha mais');
+        if (reason === 'GOAL') {
+          if (winnerId !== this.reachedGoal) this.fail(event, 'venceu quem não começou a vez na meta');
+          if (alive.some((id) => worth(id) > worth(winnerId))) this.rarities.push('venceu pela meta sem ser quem mais tinha');
+        } else {
+          const richest = Math.max(...alive.map(worth));
+          if (worth(winnerId) !== richest || !alive.includes(winnerId)) this.fail(event, 'venceu quem não tinha mais');
+        }
         this.finished = true;
         this.auction = null;
       }

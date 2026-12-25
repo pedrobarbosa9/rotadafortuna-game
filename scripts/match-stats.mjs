@@ -94,7 +94,7 @@ try {
       return event ? [{ ...event, at: new Date(at).getTime() }] : [];
     });
     // O tempo escolhido no lobby não fica na partida terminada. Como ela acabou, sim.
-    const ending = { TIME_UP: 'terminou pelo relógio', AGREEMENT: 'encerrada por acordo', LAST_STANDING: 'restou um' }[state.result.reason];
+    const ending = { TIME_UP: 'terminou pelo relógio', AGREEMENT: 'encerrada por acordo', GOAL: 'chegou à meta', LAST_STANDING: 'restou um' }[state.result.reason];
     // Um bot decide em segundos e negocia mal: misturado às pessoas, estragaria a duração e o equilíbrio medidos.
     // O bot tirado da sala antes de uma revanche some do banco: a partida de antes conta como só de pessoas.
     const hadBots = state.order.some((playerId) => bots.has(playerId)) || events.some(({ type, isOn }) => type === 'BOT_CONTROL' && isOn);

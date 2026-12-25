@@ -5,6 +5,7 @@ import {
   type DeckId,
   type DeckState,
   type GameState,
+  type Money,
   type Pawn,
   type PlayerColor,
   type PlayerId,
@@ -25,6 +26,7 @@ export interface GameSetup {
   id: string;
   ruleset: Ruleset;
   timeLimitMs: number | null;
+  worthGoal: Money | null;
   players: { id: PlayerId; name: string; color: PlayerColor; pawn: Pawn }[];
 }
 
@@ -91,6 +93,7 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
     auction: null,
     debts: [],
     trades: [],
+    worthGoal: setup.worthGoal,
     ending: null,
     endRefusedTurn: null,
     clock: setup.timeLimitMs === null ? null : createTimer(setup.timeLimitMs, context.now),

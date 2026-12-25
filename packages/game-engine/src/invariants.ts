@@ -1,5 +1,5 @@
 import type { GameState } from '@rota/shared';
-import { HOTEL_LEVEL, buildingSteps, getPlayer, getProperty, hotelsOf, housesOf, isActive } from './core/selectors';
+import { HOTEL_LEVEL, buildingSteps, getPlayer, getProperty, hasReachedGoal, hotelsOf, housesOf, isActive } from './core/selectors';
 import { BOARD_SIZE, JAIL_POSITION } from './data/board';
 import { CARDS } from './data/cards';
 import { GROUPS, LANDS, TITLES, landsOfGroup } from './data/titles';
@@ -85,6 +85,7 @@ export function findInvariantViolations(state: GameState): string[] {
     );
   } else {
     expect(state.result !== null, 'partida encerrada sem resultado');
+    expect(state.result?.reason !== 'GOAL' || hasReachedGoal(state, state.result.winnerId), 'venceu pela meta sem estar nela');
   }
   return problems;
 }

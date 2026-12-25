@@ -381,11 +381,12 @@ export interface Table {
 export function settingsWith({
   maxPlayers = 6,
   timeLimitMinutes = null,
+  goalPercent = null,
   botDelayMs = DEFAULT_SETTINGS.botDelayMs,
   allowsSpectators = false,
   ...rules
 }: Partial<Omit<RoomSettings, 'rules'> & TableRules> = {}): RoomSettings {
-  return { maxPlayers, timeLimitMinutes, botDelayMs, allowsSpectators, rules: { ...DEFAULT_SETTINGS.rules, ...rules } };
+  return { maxPlayers, timeLimitMinutes, goalPercent, botDelayMs, allowsSpectators, rules: { ...DEFAULT_SETTINGS.rules, ...rules } };
 }
 
 /** Sala com a partida já iniciada. */

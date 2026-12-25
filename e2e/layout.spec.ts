@@ -192,10 +192,13 @@ test('nenhuma tela corta texto, cobre botão ou rola para o lado, do celular ao 
   expect(problems).toEqual([]);
 });
 
-test('com relógio, o prazo da decisão e o patrimônio cabem em qualquer tela', async ({ browser }) => {
+test('com relógio e meta, o prazo da decisão e o patrimônio cabem em qualquer tela', async ({ browser }) => {
   test.setTimeout(240_000);
   const problems: string[] = [];
-  const table = await startTable(browser, NAMES, [], (host) => host.page.getByText('30 min', { exact: true }).click());
+  const table = await startTable(browser, NAMES, [], async (host) => {
+    await host.page.getByText('30 min', { exact: true }).click();
+    await host.page.getByText('4,5 milhões', { exact: true }).click();
+  });
   const [first, second] = [table.seats[0]!, table.seats[1]!];
   // O aviso só existe nos últimos 30 segundos, e cada varredura leva alguns.
   await table.arrange({ turnMs: 32_000 });

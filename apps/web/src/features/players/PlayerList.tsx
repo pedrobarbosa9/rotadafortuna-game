@@ -1,11 +1,13 @@
 import { actingPlayerId, propertiesOf } from '@rota/game-engine';
 import { formatMoney, type PlayerId, type PlayerState, type RoomPlayerView } from '@rota/shared';
-import { Bot, KeyRound, Lock, ScrollText, WifiOff } from 'lucide-react';
+import { Bot, Flag, KeyRound, Lock, ScrollText, WifiOff } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { PLAYER_HEX } from '../../components/art/palette';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
+import { GoalBar } from '../goal/GoalBar';
+import { goalProgress } from '../goal/goal';
 import { ReactionBubble } from '../reactions/ReactionBubble';
 
 /** `card`: com folga. `row`: a coluna do computador quando falta altura. `grid`: o alto do celular. */
@@ -74,6 +76,7 @@ export function PlayerList({ onSelect, look }: PlayerListProps) {
             cash={cash[id] ?? 0}
             float={floats[id]}
             titles={propertiesOf(game, id).length}
+            goal={goalProgress(game, id)}
             look={look}
             onSelect={onSelect}
           />
@@ -91,6 +94,8 @@ interface PlayerCardProps {
   cash: number;
   float: { id: number; amount: number } | undefined;
   titles: number;
+  /** Quanto da meta de patrimônio a pessoa tem, em porcentagem. Nulo na mesa sem meta. */
+  goal: number | null;
   look: Look;
   onSelect: (playerId: PlayerId) => void;
 }
@@ -114,13 +119,15 @@ const BOXES: Record<Look, string> = {
   // O saldo ganha uma linha só dele, para nunca ser cortado.
   grid: 'grid min-h-11 grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-1 py-0.5 pr-1 pl-2.5',
 };
+/** Lugar para a barra da meta embaixo do saldo. A linha não pode crescer: seis delas já enchem a coluna de um notebook. */
+const GOAL_SPACE: Record<Look, string> = { card: '', row: 'pt-0 pb-1', grid: 'pb-1.5' };
 const PAWNS: Record<Look, string> = { card: 'ml-1.5 size-11', row: 'ml-1.5 size-8', grid: 'size-5' };
 const TEXTS: Record<Look, string> = { card: 'min-w-0 flex-1', row: 'grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center', grid: 'contents' };
 const NAMES: Record<Look, string> = { card: 'gap-1.5', row: 'col-span-2 gap-1.5 text-[0.9rem]', grid: 'gap-1 text-[0.8rem]' };
 /** Na grade, com seis na mesa e a letra do aparelho grande, o saldo encolhe para caber: cortado, ele diria outro valor. */
 const AMOUNTS: Record<Look, string> = { card: 'text-lg', row: 'text-base', grid: 'col-span-2 text-base' };
 
-function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, look, onSelect }: PlayerCardProps) {
+function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, goal, look, onSelect }: PlayerCardProps) {
   const compact = look === 'grid';
   const isOut = player.status !== 'ACTIVE';
   const isBot = seat?.isBot === true || seat?.playedByBot === true;
@@ -130,9 +137,9 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, look, o
       type="button"
       onClick={() => onSelect(player.id)}
       data-jogador={player.name}
-      className={`relative w-full rounded-lg text-left ${BOXES[look]} ${isActing ? 'sobre-papel bg-papel text-tinta' : 'bg-mesa-alta text-papel hover:bg-mesa-linha'} ${isOut ? 'opacity-55' : ''}`}
+      className={`relative w-full rounded-lg text-left ${BOXES[look]} ${goal !== null ? GOAL_SPACE[look] : ''} ${isActing ? 'sobre-papel bg-papel text-tinta' : 'bg-mesa-alta text-papel hover:bg-mesa-linha'} ${isOut ? 'opacity-55' : ''}`}
       style={{ boxShadow: `inset 6px 0 0 ${PLAYER_HEX[player.color]}` }}
-      aria-label={`${player.name}${isMe ? ' (você)' : ''}${isBot ? ' (bot)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}. Ver patrimônio`}
+      aria-label={`${player.name}${isMe ? ' (você)' : ''}${isBot ? ' (bot)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}${goal === null ? '' : goal === 100 ? ', na meta' : `, ${goal}% da meta`}. Ver patrimônio`}
     >
       <PawnIcon pawn={player.pawn} color={player.color} className={`shrink-0 ${PAWNS[look]}`} />
       <span className={TEXTS[look]}>
@@ -147,6 +154,7 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, look, o
               <span className={compact ? 'sr-only' : ''}>Na detenção</span>
             </span>
           )}
+          {goal === 100 && <Flag className={`size-4 shrink-0 ${isActing ? 'text-cobalto' : 'text-ouro'}`} aria-label="Na meta" />}
           {isBot && <Bot className="size-4 shrink-0" aria-label={seat.isBot ? 'Bot' : 'Um bot joga por esta pessoa'} />}
           {!isOut && seat?.connected === false && <WifiOff className="size-4 shrink-0 text-coral" aria-label="Sem conexão" />}
         </span>
@@ -170,6 +178,7 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, look, o
           </span>
         )}
       </span>
+      {goal !== null && <GoalBar percent={goal} onPaper={isActing} className="absolute right-1.5 bottom-0.5 left-3" />}
       <ReactionBubble playerId={player.id} compact={compact} />
       {float && (
         <span

@@ -4,6 +4,8 @@ import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
+import { GoalBar } from '../goal/GoalBar';
+import { goalProgress } from '../goal/goal';
 import { Portfolio } from '../titles/Portfolio';
 
 interface PlayerSheetProps {
@@ -23,6 +25,7 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
   const canTrade =
     playerId !== myId && player.status === 'ACTIVE' && game.players[myId]?.status === 'ACTIVE' && game.phase !== 'GAME_OVER';
 
+  const goal = goalProgress(game, playerId);
   const worth = worthOf(game, playerId);
   const titles = propertiesOf(game, playerId);
   const mortgaged = titles.filter((id) => game.properties[id]!.mortgaged).length;
@@ -57,6 +60,14 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
           </div>
         ))}
       </dl>
+      {goal !== null && (
+        <div className="px-5 pt-1">
+          <GoalBar percent={goal} onPaper />
+          <p className="pt-1 text-sm leading-snug font-semibold">
+            {goal === 100 ? `Na meta de ${formatMoney(game.worthGoal!)}: vence se começar a próxima vez com ela.` : `${goal}% da meta de ${formatMoney(game.worthGoal!)}.`}
+          </p>
+        </div>
+      )}
       <p className="px-5 pt-1 pb-4 text-sm leading-snug text-tinta-media">
         Hipotecado vale o preço menos o resgate. Construções, {buildingSalePercent}% do que custaram.
       </p>

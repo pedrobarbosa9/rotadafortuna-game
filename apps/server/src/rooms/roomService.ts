@@ -306,7 +306,7 @@ export class RoomService {
     }
     await this.changeRoom(room, () => {
       // Mudou a regra, todos confirmam de novo: ninguém joga uma variante sem saber. Ritmo de bot e plateia não são regra.
-      const rulesOf = ({ maxPlayers, timeLimitMinutes, rules }: RoomSettings): unknown[] => [maxPlayers, timeLimitMinutes, rules];
+      const rulesOf = ({ maxPlayers, timeLimitMinutes, goalPercent, rules }: RoomSettings): unknown[] => [maxPlayers, timeLimitMinutes, goalPercent, rules];
       const changesRules = !isDeepStrictEqual(rulesOf(room.settings), rulesOf(settings));
       room.settings = settings;
       if (changesRules) for (const member of room.members) member.ready = member.isBot;

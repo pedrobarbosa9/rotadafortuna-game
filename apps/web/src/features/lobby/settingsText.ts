@@ -1,4 +1,4 @@
-import { CLASSIC, MIN_DECISION_MS, presetOf } from '@rota/game-engine';
+import { CLASSIC, MIN_DECISION_MS, presetOf, worthGoalOf } from '@rota/game-engine';
 import { formatMoney, type RoomSettings, type TableRules } from '@rota/shared';
 
 export const durationLabel = (minutes: number | null): string =>
@@ -14,14 +14,25 @@ export function shortMoney(value: number): string {
   return `${millions.toLocaleString('pt-BR')} ${millions < 2 ? 'milhão' : 'milhões'}`;
 }
 
+/** Como a partida acaba: pelo relógio, pela meta, pelo que vier antes ou quando restar um. */
+function endingLabel(settings: RoomSettings): string {
+  const { timeLimitMinutes } = settings;
+  const goal = worthGoalOf(settings);
+  const duration = durationLabel(timeLimitMinutes).toLowerCase();
+  if (goal === null) return duration;
+  const goalText = `meta de ${formatMoney(goal)}`;
+  return timeLimitMinutes === null ? goalText : `${duration} ou ${goalText}`;
+}
+
 /** Uma linha para quem vai entrar: o que mais pesa na decisão. */
-export function settingsSummary({ rules, timeLimitMinutes }: RoomSettings): string {
+export function settingsSummary(settings: RoomSettings): string {
+  const { rules } = settings;
   return [
     `Partida ${presetOf(rules).name.toLowerCase()}`,
     `${formatMoney(rules.startingCash)} para começar`,
     `salário de ${formatMoney(rules.salary)}`,
     rules.auctionOnDecline ? 'com leilão' : 'sem leilão',
-    durationLabel(timeLimitMinutes).toLowerCase(),
+    endingLabel(settings),
   ].join(' · ');
 }
 

@@ -6,6 +6,7 @@ import {
   type GameEvent,
   type GameEventType,
   type GameState,
+  type Money,
   type PlayerId,
   type PlayerState,
   type PropertyId,
@@ -30,6 +31,7 @@ export interface TestGameOptions {
   players?: number;
   rules?: Partial<TableRules>;
   timeLimitMs?: number;
+  worthGoal?: Money;
 }
 
 const START = 1_000_000;
@@ -43,13 +45,14 @@ export class TestGame {
   now = START;
   lastEvents: GameEvent[] = [];
 
-  constructor({ players = 2, rules, timeLimitMs }: TestGameOptions = {}) {
+  constructor({ players = 2, rules, timeLimitMs, worthGoal }: TestGameOptions = {}) {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, players);
     const { state } = createGame(
       {
         id: 'teste',
         ruleset: rulesetWith(rules),
         timeLimitMs: timeLimitMs ?? null,
+        worthGoal: worthGoal ?? null,
         players: ids.map((id, i) => ({ id, name: id.toUpperCase(), color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
       { rng: { int: (max) => max - 1 }, now: this.now },

@@ -8,7 +8,7 @@ import type { GameEventBody, GameEventType } from './domain';
  */
 
 /** Versão em que os eventos são gravados. Sobe quando a forma de algum muda; os de antes do campo existir são a 1. */
-export const EVENT_VERSION = 2;
+export const EVENT_VERSION = 3;
 
 type StoredEvent = Record<string, unknown>;
 /** `EVENT_MIGRATIONS[n]` leva um evento da versão n para a n + 1. Quem não mudou volta como veio. */
@@ -16,6 +16,8 @@ type EventMigrations = Record<number, (event: StoredEvent) => StoredEvent>;
 const EVENT_MIGRATIONS: EventMigrations = {
   // Entraram a proposta de encerrar e o fim por acordo. Nada do que já existia mudou.
   1: (event) => event,
+  // Entrou o fim pela meta de patrimônio.
+  2: (event) => event,
 };
 
 const id = z.string().min(1);
@@ -51,7 +53,7 @@ export const debtSchema = z.looseObject({
 
 export const gameResultSchema = z.looseObject({
   winnerId: id,
-  reason: z.enum(['LAST_STANDING', 'TIME_UP', 'AGREEMENT']),
+  reason: z.enum(['LAST_STANDING', 'TIME_UP', 'AGREEMENT', 'GOAL']),
   standings: z.array(
     z.looseObject({
       playerId: id,

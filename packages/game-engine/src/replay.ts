@@ -33,8 +33,8 @@ function withDraws(draws: readonly number[], run: (rng: Rng) => EngineResult): E
   return result;
 }
 
-export function startReplay(id: string, { rules, timeLimitMs, players, at, draws }: ReplayStart): EngineResult {
-  return withDraws(draws, (rng) => createGame({ id, ruleset: createRuleset(rules), timeLimitMs, players }, { rng, now: at }));
+export function startReplay(id: string, { rules, timeLimitMs, worthGoal, players, at, draws }: ReplayStart): EngineResult {
+  return withDraws(draws, (rng) => createGame({ id, ruleset: createRuleset(rules), timeLimitMs, worthGoal, players }, { rng, now: at }));
 }
 
 export function applyReplayStep(state: GameState, step: ReplayStep): EngineResult {

@@ -48,6 +48,11 @@ export const arbitraryRules: fc.Arbitrary<TableRules> = fc.oneof(
   }),
 );
 
+/** Metas baixas de propósito, para a partida chegar lá nas poucas jogadas de um caso. */
+const arbitraryGoal = fc.option(fc.constantFrom(105, 120, 150), { freq: 2 });
+const goalOf = ({ startingCash }: TableRules, percent: number | null): number | null =>
+  percent === null ? null : Math.floor((startingCash * percent) / 100);
+
 /** Uma hora longe de qualquer prazo já vencido. */
 export const LATER = 10_000_000;
 
@@ -61,17 +66,19 @@ export const arbitraryState: fc.Arbitrary<GameState> = fc
     players: fc.integer({ min: 2, max: 6 }),
     rules: arbitraryRules,
     hasClock: fc.boolean(),
+    goalPercent: arbitraryGoal,
     /** Jogadas até aqui, a maioria do bot (que constrói e quebra gente) e o resto sem critério. */
     played: fc.nat(240),
     wildness: fc.constantFrom(0, 3, 10),
   })
-  .map(({ seed, players, rules, hasClock, played, wildness }) => {
+  .map(({ seed, players, rules, hasClock, goalPercent, played, wildness }) => {
     const rng = seededRng(seed);
     let { state } = createGame(
       {
         id: `propriedade-${seed}`,
         ruleset: createRuleset(rules),
         timeLimitMs: hasClock ? 3_600_000 : null,
+        worthGoal: goalOf(rules, goalPercent),
         players: Array.from({ length: players }, (_, i) => ({ id: `p${i}`, name: `P${i}`, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
       { rng, now: 0 },
@@ -192,12 +199,15 @@ export const arbitraryNonsense: fc.Arbitrary<{ by: PlayerId; action: GameAction 
 });
 
 /** Uma partida desde o começo, para o juiz de `referee.ts` conferir. */
-export const arbitraryMatch = fc.record({
-  seed: fc.nat(1_000_000),
-  players: fc.integer({ min: 2, max: 6 }),
-  rules: arbitraryRules,
-  choose: fc.constantFrom(chooseRandomMove, chooseBotMove),
-  maxMoves: fc.nat(300),
-  withAbandons: fc.boolean(),
-  hasClock: fc.boolean(),
-});
+export const arbitraryMatch = fc
+  .record({
+    seed: fc.nat(1_000_000),
+    players: fc.integer({ min: 2, max: 6 }),
+    rules: arbitraryRules,
+    choose: fc.constantFrom(chooseRandomMove, chooseBotMove),
+    maxMoves: fc.nat(300),
+    withAbandons: fc.boolean(),
+    hasClock: fc.boolean(),
+    goalPercent: arbitraryGoal,
+  })
+  .map(({ goalPercent, ...match }) => ({ ...match, worthGoal: goalOf(match.rules, goalPercent) ?? undefined }));

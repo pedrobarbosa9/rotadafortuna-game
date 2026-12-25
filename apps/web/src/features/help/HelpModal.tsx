@@ -93,7 +93,8 @@ export function HelpModal({ ruleset, onClose }: { ruleset: Ruleset; onClose: () 
     <Modal title="Como jogar" onClose={onClose} width="38rem">
       <div className="px-5 pt-1 pb-6 leading-snug">
         <p className="text-tinta-media">
-          Vence a última pessoa que não falir. Na partida com tempo, ou se todos concordarem em encerrar, quem tiver o maior patrimônio no fim.
+          Vence a última pessoa que não falir. Na partida com tempo, ou se todos concordarem em encerrar, quem tiver o maior patrimônio no
+          fim. Na partida com meta, quem chegar primeiro ao patrimônio combinado.
         </p>
         <ol className="mt-4 space-y-4">
           {steps(economy).map(({ title, text, showsRents }, i) => (

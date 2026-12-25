@@ -103,6 +103,16 @@ describe('bot', () => {
     expect(answerTo(game, side(0, ['umarizal']), side(50_000))).toBe('DECLINE_TRADE');
   });
 
+  it('na meta, espera a próxima vez em vez de construir e sair dela', () => {
+    const next = (worthGoal: number) => {
+      const game = new TestGame({ worthGoal }).giveGroup('a', 'belem').setCash('a', 2_000_000).place('a', 0).roll('a', 4, 6);
+      expect(game.state.phase).toBe('PROPERTY_MANAGEMENT');
+      return nextBotMove(game.state, seededRng(1), onlyBots('a'))!.action.type;
+    };
+    expect(next(10_000_000)).toBe('BUILD');
+    expect(next(2_000_000)).toBe('END_TURN');
+  });
+
   it('no lugar de uma pessoa, não negocia: uma troca não tem volta', () => {
     const game = new TestGame().give('a', 'umarizal').give('b', 'cidade-velha');
     const table = { ...onlyBots('b'), isStandIn: () => true };
@@ -187,6 +197,7 @@ function newGame(seed: number, players: number, preset = 'classica'): GameState 
       id: `bot-${seed}`,
       ruleset: createRuleset(rules),
       timeLimitMs: null,
+      worthGoal: null,
       players: Array.from({ length: players }, (_, i) => ({ id: `p${i}`, name: `P${i}`, color: 'coral', pawn: 'jangada' }) as never),
     },
     { rng: seededRng(seed), now: 0 },

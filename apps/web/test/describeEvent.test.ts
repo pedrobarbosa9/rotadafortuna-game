@@ -17,6 +17,7 @@ function playedEvents(): { events: GameEvent[]; scene: EventScene } {
         id: 'historico',
         ruleset: rulesetWith({ auctionOnDecline: seed % 2 === 1 }),
         timeLimitMs: null,
+        worthGoal: null,
         players: NAMES.map((name, i) => ({ id: name, name, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
       { rng, now: 0 },

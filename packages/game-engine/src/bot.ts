@@ -1,7 +1,7 @@
 import type { GameAction, GameView, Money, PlayerId, PropertyId, Trade, TradeSide } from '@rota/shared';
 import { getPropertyActions, getTurnActions } from './availableActions';
 import type { Rng } from './core/rng';
-import { activePlayers, getPlayer, isBlockedByBuildings, propertiesOf, redeemCost } from './core/selectors';
+import { activePlayers, getPlayer, hasReachedGoal, isBlockedByBuildings, propertiesOf, redeemCost } from './core/selectors';
 import { GROUPS, getTitle, landsOfGroup } from './data/titles';
 import { contenders, minimumBid } from './rules/auction';
 import { mustPayBail } from './rules/jail';
@@ -135,6 +135,8 @@ export function raiseFunds(state: GameView, playerId: PlayerId): GameAction | nu
 }
 
 function invest(state: GameView, playerId: PlayerId, rng: Rng, table: BotTable): GameAction | null {
+  // Na meta, basta esperar a próxima vez: construir vale metade do que custa, e jogaria a vitória fora.
+  if (hasReachedGoal(state, playerId)) return null;
   const ids = propertiesOf(state, playerId);
   const { cash } = getPlayer(state, playerId);
 

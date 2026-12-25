@@ -48,8 +48,8 @@ const messages: [EventName, Json][] = [
   ['game:action', { gameId: 'g', requestId: 'pedido-4', action: { type: 'PROPOSE_TRADE', toId: 'p', offer: side, request: side, acknowledgeMortgages: true } }],
 ];
 
-/** Onde null quer dizer alguma coisa: sem limite de tempo e sem senha. */
-const NULLABLE = new Set(['timeLimitMinutes', 'room:password']);
+/** Onde null quer dizer alguma coisa: sem limite de tempo, sem meta e sem senha. */
+const NULLABLE = new Set(['timeLimitMinutes', 'goalPercent', 'room:password']);
 
 /** O caminho de cada valor e de cada objeto da mensagem. */
 function pathsIn(value: Json, path: Path = []): { path: Path; value: Json }[] {

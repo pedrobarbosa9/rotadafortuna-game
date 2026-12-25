@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { RULE_LIMITS, TIME_LIMIT_OPTIONS, type TableRules } from '@rota/shared';
+import { GOAL_PERCENT_OPTIONS, RULE_LIMITS, TIME_LIMIT_OPTIONS, type TableRules } from '@rota/shared';
 import { CARDS, CLASSIC, COMPANIES, GROUPS, PRESETS, createRuleset, landsOfGroup } from '../src';
 
 const FILE = resolve(import.meta.dirname, '../../../docs/ECONOMY.md');
@@ -71,6 +71,7 @@ const content = [
         ...PRESETS.map(({ timeLimitMinutes }) => (timeLimitMinutes === null ? 'até restar um' : `${timeLimitMinutes} min`)),
         `até restar um, ou ${TIME_LIMIT_OPTIONS.join(', ')} min`,
       ),
+      row('Meta de patrimônio', ...PRESETS.map(() => 'sem meta'), `sem meta, ou ${GOAL_PERCENT_OPTIONS.join('%, ')}% do dinheiro inicial`),
     ],
   ),
   '### Parâmetros iguais em todas as mesas (CR$)',

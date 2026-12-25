@@ -168,3 +168,7 @@ export function netWorth(state: GameView, playerId: PlayerId): Money {
   const { cash, titles, buildings } = worthOf(state, playerId);
   return cash + titles + buildings;
 }
+
+/** Se a pessoa está na meta agora. Só vale quando a vez dela começa: até lá, a mesa tem uma volta para tirá-la de lá. */
+export const hasReachedGoal = (state: GameView, playerId: PlayerId): boolean =>
+  state.worthGoal !== null && netWorth(state, playerId) >= state.worthGoal;

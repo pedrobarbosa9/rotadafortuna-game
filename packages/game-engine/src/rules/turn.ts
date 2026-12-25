@@ -2,7 +2,7 @@ import type { GameView, PlayerId } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { RuleError, assertAllowed, type Violation } from '../core/errors';
 import { rollDie } from '../core/rng';
-import { activeOpponents, activePlayers, getPlayer, getProperty, isActive } from '../core/selectors';
+import { activeOpponents, activePlayers, getPlayer, getProperty, hasReachedGoal, isActive } from '../core/selectors';
 import { getTitle } from '../data/titles';
 import { startAuction } from './auction';
 import { settleDebts } from './debt';
@@ -140,6 +140,7 @@ export function settle(draft: Draft): void {
   }
   if (state.turnEnding || !isActive(state, state.currentPlayerId)) {
     startTurn(draft, activeOpponents(state, state.currentPlayerId)[0]!.id);
+    if (hasReachedGoal(state, state.currentPlayerId)) return finishGame(draft, 'GOAL');
   }
   if (state.pendingPurchase) {
     state.phase = 'WAITING_FOR_PURCHASE_DECISION';

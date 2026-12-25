@@ -8,6 +8,7 @@ import {
   findInvariantViolations,
   recordDraws,
   toPublicState,
+  worthGoalOf,
   type EngineContext,
   type EngineResult,
   type Rng,
@@ -89,9 +90,10 @@ export class GameService {
     const { rng, draws } = recordDraws(this.rng);
     const now = Date.now();
     const timeLimitMs = timeLimitMinutes === null ? null : timeLimitMinutes * MINUTE_MS;
+    const worthGoal = worthGoalOf(room.settings);
     const players = room.present.map(({ id, name, color, pawn }) => ({ id, name, color, pawn }));
-    const { state, events } = createGame({ id: newId(), ruleset: createRuleset(rules), timeLimitMs, players }, { rng, now });
-    await this.repository.createGame(room.id, state, events, { rules, timeLimitMs, players, at: now, draws });
+    const { state, events } = createGame({ id: newId(), ruleset: createRuleset(rules), timeLimitMs, worthGoal, players }, { rng, now });
+    await this.repository.createGame(room.id, state, events, { rules, timeLimitMs, worthGoal, players, at: now, draws });
     room.status = 'PLAYING';
     room.processedCommands = new Set();
     room.recentEvents = [];

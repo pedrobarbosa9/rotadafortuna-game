@@ -16,6 +16,7 @@ import { PlayerSheet } from '../features/players/PlayerSheet';
 import { ActionPanel } from '../features/stage/ActionPanel';
 import { DeadlineNotice } from '../features/stage/DeadlineNotice';
 import { RecentSummary, TableDice, TurnPlate } from '../features/stage/TurnHeader';
+import { GoalWarnings } from '../features/goal/GoalWarnings';
 import { EndWarnings } from '../features/table/MatchClock';
 import { MobileTable, type TableProps } from '../features/table/MobileTable';
 import { RoomInfo } from '../features/table/RoomInfo';
@@ -84,6 +85,7 @@ export function TablePage() {
       <h1 className="sr-only">Mesa de jogo</h1>
       <LiveRegion />
       {!isLocal && game.clock && <EndWarnings />}
+      {!isLocal && game.worthGoal !== null && <GoalWarnings />}
       {isDesk ? <DeskTable {...shared} /> : <MobileTable {...shared} />}
 
       {overlay?.kind === 'space' && (

@@ -1,5 +1,5 @@
 import { rankPlayers } from '@rota/game-engine';
-import { formatMoney } from '@rota/shared';
+import { formatMoney, type Money } from '@rota/shared';
 import { Copy, Download, Eye, Hotel, House, LogOut, X } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmModal } from '../../components/Modal';
@@ -10,27 +10,39 @@ import { leaveRoom } from '../../services/client';
 import { copyInvite, copyWatchLink } from '../../services/share';
 import { useClient } from '../../services/store';
 import { ProposeEndButton } from '../ending/ProposeEndButton';
+import { goalProgress } from '../goal/goal';
 import { HelpButton } from '../help/HelpButton';
 import { PreferencesButton } from '../preferences/PreferencesButton';
 import { returnPath, saveReplayFile } from '../replay/player';
 import { MatchClock } from './MatchClock';
 
-/** O que decide a partida quando o tempo acaba, com a mesma conta que o servidor fará. */
+/** `percent` é nulo para quem só assiste: a meta já está escrita ao lado. */
+function goalText(percent: number | null, worthGoal: Money): string {
+  if (percent === null) return 'Vence quem começar a própria vez com ela.';
+  return percent === 100 ? 'Na meta: vença começando a próxima vez com ela.' : `${percent}% da meta de ${formatMoney(worthGoal)}.`;
+}
+
+/** O que decide a partida pelo relógio ou pela meta, com a mesma conta que o servidor fará. Quem assiste vê só a meta. */
 function MyStanding() {
   const game = useGame();
   const myId = useMyId();
-  if (game.players[myId]?.status !== 'ACTIVE') return null;
+  const { worthGoal, clock, ruleset } = game;
+  const isPlaying = game.players[myId]?.status === 'ACTIVE';
+  if (!isPlaying && worthGoal === null) return null;
   const standings = rankPlayers(game);
-  const { place, netWorth } = standings.find(({ playerId }) => playerId === myId)!;
+  const mine = standings.find(({ playerId }) => playerId === myId);
+  const percent = goalProgress(game, myId);
   return (
     <div className="rounded-lg bg-mesa-alta px-3 py-2">
       <p className="flex items-center justify-between gap-3">
-        <span>Seu patrimônio</span>
-        <span className="dinheiro text-base text-papel">{formatMoney(netWorth)}</span>
+        <span>{isPlaying ? 'Seu patrimônio' : 'Meta de patrimônio'}</span>
+        <span className="dinheiro text-base text-papel">{formatMoney(isPlaying ? mine!.netWorth : worthGoal!)}</span>
       </p>
+      {/* Duas linhas: no notebook com seis na mesa, uma a mais tira um saldo da vista. O resto está na janela de cada pessoa. */}
       <p className="mt-0.5 text-xs leading-snug font-normal">
-        {place}º de {standings.length} se o tempo acabasse agora. Construções contam por{' '}
-        {game.ruleset.economy.buildingSalePercent}% do que custaram.
+        {worthGoal !== null && `${goalText(percent, worthGoal)} `}
+        {isPlaying && clock && `${mine!.place}º de ${standings.length} se o tempo acabasse agora. `}
+        {(worthGoal === null || !clock) && `Construções contam por ${ruleset.economy.buildingSalePercent}% do que custaram.`}
       </p>
     </div>
   );
@@ -40,6 +52,7 @@ function MyStanding() {
 export function RoomInfo() {
   const game = useGame();
   const { bank, ruleset, clock } = game;
+  const hasGoal = game.worthGoal !== null && game.phase !== 'GAME_OVER';
   return (
     <div className="space-y-2.5 text-sm font-semibold text-nevoa">
       <TableTitle />
@@ -54,7 +67,7 @@ export function RoomInfo() {
       </div>
       <PreferencesButton className="flex items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro" />
       <ProposeEndButton />
-      {clock && <MyStanding />}
+      {(clock || hasGoal) && <MyStanding />}
       <div className="flex items-center justify-between gap-3 rounded-lg bg-mesa-alta px-3 py-2">
         <span>Estoque do banco</span>
         <span className="flex gap-4 text-papel">

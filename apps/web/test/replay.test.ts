@@ -32,7 +32,7 @@ beforeAll(() => {
   const source: Rng = seededRng(11);
   const rules = { ...CLASSIC.rules, auctionOnDecline: true, salary: 50_000 };
   const opening = recordDraws(source);
-  let result = createGame({ id: 'x1', ruleset: createRuleset(rules), timeLimitMs: null, players: [...PLAYERS] }, { rng: opening.rng, now: 1_000 });
+  let result = createGame({ id: 'x1', ruleset: createRuleset(rules), timeLimitMs: null, worthGoal: null, players: [...PLAYERS] }, { rng: opening.rng, now: 1_000 });
   real.push(result.state);
   events.push(...result.events);
   const steps: ReplayStep[] = [];
@@ -48,7 +48,7 @@ beforeAll(() => {
     format: REPLAY_FORMAT,
     version: REPLAY_VERSION,
     id: 'x1',
-    start: { rules, timeLimitMs: null, players: [...PLAYERS], at: 1_000, draws: opening.draws },
+    start: { rules, timeLimitMs: null, worthGoal: null, players: [...PLAYERS], at: 1_000, draws: opening.draws },
     steps,
     end: { version: result.state.version, winnerId: result.state.result!.winnerId },
   };

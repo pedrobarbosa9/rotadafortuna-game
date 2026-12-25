@@ -133,6 +133,8 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 127 | A largura que separa a mesa de computador da de toque é medida em `rem` | Quem aumenta a letra do navegador precisa de mais largura para as mesmas colunas. Em um notebook com letra grande, a mesa de toque mostra tudo; com a letra de sempre, nada muda |
 | 128 | Antes de lançar, a mesa diz a chance de pagar aluguel e o pior caso. O que uma carta faria depois não entra | Dá para construir antes dos dados, e a escolha era no escuro para quem não sabe de cor as chances de cada soma. Tudo o que entra na conta já está à vista. A ordem das cartas é segredo, e o aviso diria algo sobre ela |
 | 129 | O placar da sala soma as partidas que o banco já guarda, e só de quem ainda está nela | Um contador próprio poderia divergir delas. Quem sai e entra de novo é outro participante, porque não há contas: o placar vale para a noite de jogo, e não para a vida toda |
+| 130 | Meta de patrimônio opcional, em porcentagem do dinheiro inicial, e só para quem começa a vez com ela | Sem relógio, partidas de seis empacavam em 9% das simulações, e com ele a mesa joga olhando a hora. A meta dá um fim previsível que se vê chegar. Em dinheiro fixo ela seria curta em uma mesa e impossível em outra |
+| 131 | A tela avisa quem chega à meta e quem sai dela, e mostra quanto cada um já tem | A regra só é justa se todos souberem que há uma volta para reagir. A barra em cada jogador dispensa abrir seis janelas para comparar |
 
 ## Vulnerabilidades de dependências
 

@@ -44,6 +44,8 @@ const MIGRATIONS: Migrations = {
       : state,
   // Entrou a proposta de encerrar por acordo. Uma partida de antes não tem nenhuma aberta nem recusada.
   3: (state) => state,
+  // Entrou a meta de patrimônio. Uma partida de antes não tem nenhuma.
+  4: (state) => state,
 };
 
 const id = z.string().min(1);
@@ -153,6 +155,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     .default(null),
   debts: z.array(debtSchema).default([]),
   trades: z.array(tradeSchema).default([]),
+  worthGoal: money.nullable().default(null),
   ending: z.looseObject({ id, votes: z.array(id).min(1) }).nullable().default(null),
   endRefusedTurn: count.nullable().default(null),
   clock: timer.nullable().default(null),
@@ -240,6 +243,7 @@ const { shape } = roomSettingsSchema;
 const storedSettingsSchema = z.object({
   maxPlayers: shape.maxPlayers.catch(DEFAULT_SETTINGS.maxPlayers),
   timeLimitMinutes: shape.timeLimitMinutes.catch(DEFAULT_SETTINGS.timeLimitMinutes),
+  goalPercent: shape.goalPercent.catch(DEFAULT_SETTINGS.goalPercent),
   botDelayMs: shape.botDelayMs.catch(DEFAULT_SETTINGS.botDelayMs),
   allowsSpectators: shape.allowsSpectators.catch(DEFAULT_SETTINGS.allowsSpectators),
 });

@@ -8,7 +8,7 @@ const players = [
   { id: 'b', name: 'Bia', color: 'azul' as never, pawn: 'jangada' as never },
 ];
 const { state } = createGame(
-  { id: 'g', ruleset: createRuleset(DEFAULT_SETTINGS.rules), timeLimitMs: null, players },
+  { id: 'g', ruleset: createRuleset(DEFAULT_SETTINGS.rules), timeLimitMs: null, worthGoal: null, players },
   { rng: { int: () => 0 }, now: 0 },
 );
 const view = state as unknown as GameView;

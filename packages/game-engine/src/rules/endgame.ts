@@ -1,4 +1,4 @@
-import type { GameOverReason, GameView, Standing } from '@rota/shared';
+import type { GameOverReason, GameView, PlayerId, Standing } from '@rota/shared';
 import type { Draft } from '../core/draft';
 import { buildingTotals, getPlayer, netWorth, propertiesOf } from '../core/selectors';
 import { getTitle } from '../data/titles';
@@ -19,14 +19,16 @@ function summarize(state: GameView, playerId: string): Omit<Standing, 'place'> {
 /**
  * Classificação: ativos à frente dos eliminados. Entre ativos, maior patrimônio, depois mais
  * dinheiro, mais títulos e, por fim, quem joga depois na ordem (teve menos turnos).
- * Entre eliminados, quem resistiu mais tempo.
+ * Entre eliminados, quem resistiu mais tempo. Quem chegou primeiro à meta vem antes de todos, mesmo que alguém
+ * tenha passado dela nesse meio-tempo.
  */
-export function rankPlayers(state: GameView): Standing[] {
+export function rankPlayers(state: GameView, firstToGoal: PlayerId | null = null): Standing[] {
   const survival = (id: string): number => getPlayer(state, id).eliminationOrder ?? Number.MAX_SAFE_INTEGER;
   return state.order
     .map((id) => summarize(state, id))
     .sort(
       (a, b) =>
+        Number(b.playerId === firstToGoal) - Number(a.playerId === firstToGoal) ||
         survival(b.playerId) - survival(a.playerId) ||
         b.netWorth - a.netWorth ||
         b.cash - a.cash ||
@@ -47,7 +49,7 @@ export function finishGame(draft: Draft, reason: GameOverReason): void {
   state.turnTimer = null;
   state.endedAt = draft.now;
   state.phase = 'GAME_OVER';
-  const standings = rankPlayers(state);
+  const standings = rankPlayers(state, reason === 'GOAL' ? state.currentPlayerId : null);
   state.result = { winnerId: standings[0]!.playerId, reason, standings };
   draft.emit({ type: 'GAME_OVER', result: state.result });
 }

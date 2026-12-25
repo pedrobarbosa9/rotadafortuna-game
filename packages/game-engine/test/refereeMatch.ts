@@ -18,6 +18,7 @@ export interface Match {
   withAbandons?: boolean;
   /** Com relógio, e com gente que às vezes demora mais do que o prazo da decisão ou do leilão. */
   timeLimitMs?: number;
+  worthGoal?: number;
 }
 
 /** O primeiro prazo vencido, na ordem em que o servidor os atende. */
@@ -29,7 +30,7 @@ function dueNow(state: GameState, now: number): { deadline: Deadline; action: Sy
 }
 
 /** Joga uma partida inteira com o juiz conferindo cada evento. Devolve os tipos de evento vistos. */
-export function referee({ seed, players, rules, choose, maxMoves, withAbandons, timeLimitMs }: Match): Played {
+export function referee({ seed, players, rules, choose, maxMoves, withAbandons, timeLimitMs, worthGoal }: Match): Played {
   const rng = seededRng(seed);
   const seats = Array.from({ length: players }, (_, i) => ({
     id: `p${i}`,
@@ -38,10 +39,10 @@ export function referee({ seed, players, rules, choose, maxMoves, withAbandons, 
     pawn: PAWNS[i]!,
   }));
   const game = createGame(
-    { id: `juiz-${seed}`, ruleset: createRuleset(rules), timeLimitMs: timeLimitMs ?? null, players: seats },
+    { id: `juiz-${seed}`, ruleset: createRuleset(rules), timeLimitMs: timeLimitMs ?? null, worthGoal: worthGoal ?? null, players: seats },
     { rng, now: 0 },
   );
-  const judge = new Referee(rules);
+  const judge = new Referee(rules, worthGoal);
   const seen: GameEvent[] = [];
   let { state } = game;
   const review = (events: GameEvent[], what: string): void => {

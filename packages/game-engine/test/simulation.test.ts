@@ -21,6 +21,7 @@ function newGame(seed: number, players: number, rules: TableRules): { state: Gam
       id: `sim-${seed}`,
       ruleset: createRuleset(rules),
       timeLimitMs: null,
+      worthGoal: null,
       players: Array.from({ length: players }, (_, i) => ({
         id: `p${i}`,
         name: `P${i}`,

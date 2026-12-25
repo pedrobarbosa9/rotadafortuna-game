@@ -1,4 +1,4 @@
-import { MAX_PLAYERS, type EconomyConfig, type PresetId, type RoomSettings, type Ruleset, type TableRules } from '@rota/shared';
+import { MAX_PLAYERS, percentOf, type EconomyConfig, type Money, type PresetId, type RoomSettings, type Ruleset, type TableRules } from '@rota/shared';
 
 /** Um ponto de partida para as regras da mesa. O anfitrião pode mudar qualquer valor depois. */
 export interface Preset {
@@ -55,10 +55,15 @@ export const [CLASSIC] = PRESETS as [Preset, ...Preset[]];
 export const DEFAULT_SETTINGS: RoomSettings = {
   maxPlayers: MAX_PLAYERS,
   timeLimitMinutes: CLASSIC.timeLimitMinutes,
+  goalPercent: null,
   rules: CLASSIC.rules,
   botDelayMs: 1_500,
   allowsSpectators: false,
 };
+
+/** A meta em dinheiro. Cresce com o dinheiro inicial, para exigir o mesmo esforço em qualquer mesa. */
+export const worthGoalOf = ({ goalPercent, rules }: Pick<RoomSettings, 'goalPercent' | 'rules'>): Money | null =>
+  goalPercent === null ? null : percentOf(rules.startingCash, goalPercent);
 
 /** O conjunto a que estas regras correspondem. É sempre calculado: ninguém pode dizer "Clássica" e mandar outros valores. */
 export function presetOf(rules: TableRules): Preset | typeof CUSTOM {

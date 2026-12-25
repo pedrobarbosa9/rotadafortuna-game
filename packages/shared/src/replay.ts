@@ -39,6 +39,8 @@ export type ReplayStep = z.infer<typeof replayStepSchema>;
 export const replayStartSchema = z.strictObject({
   rules: tableRulesSchema,
   timeLimitMs: z.number().int().positive().nullable(),
+  /** As partidas gravadas antes de haver meta não têm o campo. */
+  worthGoal: z.number().int().positive().nullable().default(null),
   players: z
     .array(z.strictObject({ id, name: z.string().min(1).max(NAME_MAX_LENGTH), color: z.enum(PLAYER_COLORS), pawn: z.enum(PAWNS) }))
     .min(MIN_PLAYERS)

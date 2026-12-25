@@ -259,7 +259,7 @@ export interface EndProposal {
   votes: PlayerId[];
 }
 
-export type GameOverReason = 'LAST_STANDING' | 'TIME_UP' | 'AGREEMENT';
+export type GameOverReason = 'LAST_STANDING' | 'TIME_UP' | 'AGREEMENT' | 'GOAL';
 
 export interface Standing {
   playerId: PlayerId;
@@ -283,7 +283,7 @@ export interface GameResult {
  * um servidor mais antigo de abrir a partida e devolvê-la com esse campo desatualizado. O passo a passo está em
  * docs/ARCHITECTURE.md ("Mudar o formato da partida").
  */
-export const GAME_STATE_VERSION = 4;
+export const GAME_STATE_VERSION = 5;
 
 export interface GameState {
   /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */
@@ -309,6 +309,8 @@ export interface GameState {
   auction: AuctionState | null;
   debts: Debt[];
   trades: Trade[];
+  /** Vence quem começar a própria vez com este patrimônio. Nulo na mesa sem meta. */
+  worthGoal: Money | null;
   ending: EndProposal | null;
   /** Turno em que a mesa recusou a última proposta de encerrar. Outra espera uma volta completa. */
   endRefusedTurn: number | null;

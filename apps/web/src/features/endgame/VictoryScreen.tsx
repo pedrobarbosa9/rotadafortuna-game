@@ -23,6 +23,7 @@ const CONFETTI = 46;
 const ENDINGS: Record<GameOverReason, string> = {
   TIME_UP: 'O tempo acabou e a fortuna foi contada.',
   AGREEMENT: 'A mesa decidiu encerrar, e a fortuna foi contada.',
+  GOAL: 'Foi a primeira pessoa a começar a vez na meta de patrimônio.',
   LAST_STANDING: 'Foi a última pessoa de pé no mercado.',
 };
 

@@ -43,7 +43,9 @@ flowchart TD
   debt -- não --> auction{Leilão aberto?}
   auction -- sim --> AUCTION
   auction -- não --> ending{Turno encerrado<br/>ou quem jogava saiu?}
-  ending -- sim --> next[Começa o turno do próximo] --> offer
+  ending -- sim --> next[Começa o turno do próximo] --> goal{Começou na meta<br/>de patrimônio?}
+  goal -- sim --> over
+  goal -- não --> offer
   ending -- não --> offer{Título livre<br/>esperando resposta?}
   offer -- sim --> WAITING_FOR_PURCHASE_DECISION
   offer -- não --> rolled{Já lançou os dados<br/>e não tirou dupla?}
@@ -53,7 +55,7 @@ flowchart TD
   jailed -- não --> WAITING_FOR_ROLL
 ```
 
-Antes de perguntar pela dívida, `settle()` cobra as que o saldo já cobre. Depois do relógio esgotado, quem encerra a partida é `finishByTime`, e ela não passa por aqui.
+Antes de perguntar pela dívida, `settle()` cobra as que o saldo já cobre. Depois do relógio esgotado, quem encerra a partida é `finishByCount`, chamada direto pela ação `TIME_UP`, sem passar por aqui.
 
 Rolar, mover e resolver a casa são etapas internas de uma mesma transição. O cliente as recebe como eventos para animar, mas a partida nunca fica parada nelas.
 

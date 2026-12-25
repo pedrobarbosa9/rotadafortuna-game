@@ -199,7 +199,7 @@ describe('endereço de push', () => {
 describe('quem é avisado do quê', () => {
   const rng = { int: () => 0 };
   const players = (['a', 'b', 'c'] as const).map((id, i) => ({ id, name: id, color: (['coral', 'azul', 'verde'] as never[])[i]!, pawn: 'jangada' as never }));
-  const { state } = createGame({ id: 'g', ruleset: createRuleset(settingsWith().rules), timeLimitMs: null, players }, { rng, now: 0 });
+  const { state } = createGame({ id: 'g', ruleset: createRuleset(settingsWith().rules), timeLimitMs: null, worthGoal: null, players }, { rng, now: 0 });
   const kinds = (notices: Map<string, NoticeKind>): Record<string, NoticeKind> => Object.fromEntries(notices);
 
   it('a vez avisa uma vez só, e o fim avisa a todos os que começaram', () => {

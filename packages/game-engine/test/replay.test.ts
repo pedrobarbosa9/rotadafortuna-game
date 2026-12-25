@@ -12,9 +12,9 @@ function recorded(seed: number): { replay: Replay; events: GameEvent[]; final: R
   const players = Array.from({ length: 3 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! }));
   const opening = recordDraws(rng);
   const id = `replay-${seed}`;
-  let { state, events } = createGame({ id, ruleset: createRuleset(rules), timeLimitMs: 3_600_000, players }, { rng: opening.rng, now: 5 });
+  let { state, events } = createGame({ id, ruleset: createRuleset(rules), timeLimitMs: 3_600_000, worthGoal: null, players }, { rng: opening.rng, now: 5 });
   events = [...events];
-  const start = { rules, timeLimitMs: 3_600_000, players, at: 5, draws: opening.draws };
+  const start = { rules, timeLimitMs: 3_600_000, worthGoal: null, players, at: 5, draws: opening.draws };
   const steps: ReplayStep[] = [];
   for (let at = 10; state.phase !== 'GAME_OVER' && at < 200_000; at += 10) {
     const choice = chooseBotMove(state, rng);
@@ -77,9 +77,9 @@ describe('replay', () => {
       fc.property(arbitraryRules, fc.nat(1_000_000), arbitraryTurn, (rules, seed, choices) => {
         const players = [0, 1, 2].map((i) => ({ id: `p${i}`, name: `P${i}`, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! }));
         const opening = recordDraws(seededRng(seed));
-        const setup = { id: 'x', ruleset: createRuleset(rules), timeLimitMs: null, players };
+        const setup = { id: 'x', ruleset: createRuleset(rules), timeLimitMs: null, worthGoal: null, players };
         let { state } = createGame(setup, { rng: opening.rng, now: 1 });
-        let again = startReplay('x', { rules, timeLimitMs: null, players, at: 1, draws: opening.draws }).state;
+        let again = startReplay('x', { rules, timeLimitMs: null, worthGoal: null, players, at: 1, draws: opening.draws }).state;
         for (const [i, choice] of choices.entries()) {
           if (state.phase === 'GAME_OVER') return;
           const chosen = chooseStep(state, choice);

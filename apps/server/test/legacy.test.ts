@@ -24,6 +24,7 @@ const OLD = fixture('partidas-v1.json');
  */
 const WITH_DEADLINE = fixture('partidas-v1-com-prazo.json');
 const VERSION_3 = fixture('partidas-v3.json');
+const VERSION_4 = fixture('partidas-v4.json');
 
 /** Joga até o fim com as regras de hoje, conferindo a integridade a cada jogada. */
 function playToTheEnd(start: GameState): GameState {
@@ -40,7 +41,7 @@ function playToTheEnd(start: GameState): GameState {
 
 const NEUTRAL = new Set([
   'schemaVersion', 'doublesCount', 'extraRoll', 'turnEnding', 'eliminations', 'clock', 'endedAt', 'result',
-  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn',
+  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn', 'worthGoal',
 ]);
 
 /** O que o código de hoje acrescenta às partidas gravadas antes: o valor atual do modo, sem tocar no resto. */
@@ -53,6 +54,7 @@ function withNewFields(old: Stored): Stored {
     turnTimer: null,
     ending: null,
     endRefusedTurn: null,
+    worthGoal: null,
     auction: old.auction && { bids: 0, ...old.auction },
     ruleset: {
       ...old.ruleset,
@@ -111,7 +113,16 @@ describe('partidas da versão 3, de antes de se poder encerrar por acordo', () =
   it.each(Object.keys(VERSION_3))('"%s" abre idêntica, sem proposta nenhuma, e vai até o fim', (name) => {
     const old = VERSION_3[name]!;
     const state = hydrateGameState(JSON.stringify(old));
-    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, ending: null, endRefusedTurn: null });
+    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, ending: null, endRefusedTurn: null, worthGoal: null });
+    expect(playToTheEnd(state).phase).toBe('GAME_OVER');
+  });
+});
+
+describe('partidas da versão 4, de antes da meta de patrimônio', () => {
+  it.each(Object.keys(VERSION_4))('"%s" abre idêntica, sem meta, e vai até o fim', (name) => {
+    const old = VERSION_4[name]!;
+    const state = hydrateGameState(JSON.stringify(old));
+    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, worthGoal: null });
     expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });
@@ -123,6 +134,7 @@ describe('campos que ainda não existiam', () => {
         id: 'nova',
         ruleset: rulesetWith({ auctionOnDecline: true }),
         timeLimitMs: null,
+        worthGoal: null,
         players: ['Ana', 'Bia', 'Caio'].map((name, i) => ({ id: `p${i}`, name, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
       { rng: seededRng(3), now: 0 },

@@ -3,7 +3,7 @@ import { formatMoney, type Ruleset } from '@rota/shared';
 
 const HOUSES = { 3: 'três', 4: 'quatro' } as Record<number, string>;
 
-export type AnswerId = 'aluguel' | 'construir' | 'hipotecar' | 'negociar' | 'detencao' | 'leilao' | 'tempo' | 'encerrar' | 'ausencia';
+export type AnswerId = 'aluguel' | 'construir' | 'hipotecar' | 'negociar' | 'detencao' | 'leilao' | 'tempo' | 'meta' | 'encerrar' | 'ausencia';
 
 /** As dúvidas comuns, com os valores da mesa. A janela de regras e a ajuda de cada painel usam os mesmos textos. */
 export const answers = ({ economy, auctionOnDecline }: Ruleset): Record<AnswerId, { question: string; answer: string }> => ({
@@ -34,6 +34,11 @@ export const answers = ({ economy, auctionOnDecline }: Ruleset): Record<AnswerId
   tempo: {
     question: 'E a partida com tempo?',
     answer: `Quando o tempo acaba, as dívidas são pagas e vence o maior patrimônio: dinheiro, títulos pelo preço de compra e construções por ${economy.buildingSalePercent}% do que custaram. Título hipotecado vale menos. Cada decisão também tem prazo, e quando ele acaba o jogo conclui o turno sem comprar nada por você.`,
+  },
+  meta: {
+    question: 'E a partida com meta?',
+    answer:
+      'Vence quem começar a própria vez com o patrimônio combinado, na mesma conta da partida com tempo. Chegar lá não basta: até a próxima vez dessa pessoa, aluguéis, cartas e negócios ainda podem tirá-la da meta. A barra em cada jogador mostra quanto falta, e a bandeira, quem já chegou. Com relógio também, a partida acaba no que vier antes.',
   },
   encerrar: {
     question: 'Dá para parar antes do fim?',

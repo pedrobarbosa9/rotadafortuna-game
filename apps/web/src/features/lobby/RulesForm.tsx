@@ -1,8 +1,8 @@
-import { MIN_DECISION_MS, PRESETS, createRuleset, presetOf } from '@rota/game-engine';
-import { TIME_LIMIT_OPTIONS, type RoomSettings, type TableRules } from '@rota/shared';
+import { MIN_DECISION_MS, PRESETS, createRuleset, presetOf, worthGoalOf } from '@rota/game-engine';
+import { GOAL_PERCENT_OPTIONS, TIME_LIMIT_OPTIONS, type RoomSettings, type TableRules } from '@rota/shared';
 import { ChevronDown } from 'lucide-react';
 import { Choice, Option } from './Choice';
-import { AUCTION_RULE, CUSTOM_RULES, durationLabel, type RuleText } from './settingsText';
+import { AUCTION_RULE, CUSTOM_RULES, durationLabel, shortMoney, type RuleText } from './settingsText';
 
 interface RulesFormProps {
   settings: RoomSettings;
@@ -10,9 +10,10 @@ interface RulesFormProps {
   onChange: (settings: RoomSettings) => void;
 }
 
-function durationText({ timeLimitMinutes, rules }: RoomSettings): string {
+function durationText({ timeLimitMinutes, goalPercent, rules }: RoomSettings): string {
   if (timeLimitMinutes === null) {
-    return 'Vence a última pessoa que não falir. Não há hora para acabar, e pode passar de duas horas: para terminar em hora certa, escolha um tempo.';
+    if (goalPercent !== null) return 'Sem relógio: a partida acaba na meta, ou quando só uma pessoa não tiver falido.';
+    return 'Vence a última pessoa que não falir. Não há hora para acabar, e pode passar de duas horas: para terminar em hora certa, escolha um tempo. Para acabar antes sem olhar o relógio, escolha uma meta.';
   }
   const least = MIN_DECISION_MS / 1000;
   return [
@@ -24,7 +25,7 @@ function durationText({ timeLimitMinutes, rules }: RoomSettings): string {
 
 /** Um conjunto pronto e, a partir dele, cada regra. Quem confere os limites é o servidor. */
 export function RulesForm({ settings, disabled, onChange }: RulesFormProps) {
-  const { rules, timeLimitMinutes } = settings;
+  const { rules, timeLimitMinutes, goalPercent } = settings;
   const current = presetOf(rules);
   const change = (partial: Partial<TableRules>): void => onChange({ ...settings, rules: { ...rules, ...partial } });
 
@@ -51,7 +52,7 @@ export function RulesForm({ settings, disabled, onChange }: RulesFormProps) {
             key={preset.id}
             active={preset.id === current.id}
             disabled={disabled}
-            onClick={() => onChange({ ...settings, timeLimitMinutes: preset.timeLimitMinutes, rules: preset.rules })}
+            onClick={() => onChange({ ...settings, timeLimitMinutes: preset.timeLimitMinutes, goalPercent: null, rules: preset.rules })}
           >
             {preset.name}
           </Option>
@@ -66,6 +67,25 @@ export function RulesForm({ settings, disabled, onChange }: RulesFormProps) {
             onClick={() => onChange({ ...settings, timeLimitMinutes: minutes })}
           >
             {durationLabel(minutes)}
+          </Option>
+        ))}
+      </Choice>
+      <Choice
+        label="Meta de patrimônio"
+        effect={
+          goalPercent === null
+            ? 'Com uma meta, a partida vira uma corrida: vence quem começar a própria vez com o patrimônio combinado.'
+            : `Vence quem começar a própria vez com esse patrimônio${timeLimitMinutes === null ? '' : ', se o tempo não acabar antes'}. Quem chega à meta ainda precisa segurá-la por uma volta.`
+        }
+      >
+        {[null, ...GOAL_PERCENT_OPTIONS].map((percent) => (
+          <Option
+            key={percent ?? 'livre'}
+            active={goalPercent === percent}
+            disabled={disabled}
+            onClick={() => onChange({ ...settings, goalPercent: percent })}
+          >
+            {percent === null ? 'Sem meta' : shortMoney(worthGoalOf({ goalPercent: percent, rules })!)}
           </Option>
         ))}
       </Choice>

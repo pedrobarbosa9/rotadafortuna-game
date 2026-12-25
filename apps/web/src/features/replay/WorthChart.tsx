@@ -36,7 +36,7 @@ interface WorthChartProps {
  * jogadas no controle deslizante de quem usa o gráfico.
  */
 export function WorthChart({ worth, last, turnStarts, position, onPick, height, fadesFuture = false }: WorthChartProps) {
-  const { order, players } = useGame();
+  const { order, players, worthGoal } = useGame();
   const [hovered, setHovered] = useState<number | null>(null);
   const [focusId, setFocusId] = useState<PlayerId | null>(null);
   const scale = useMemo(() => worthScale(worth), [worth]);
@@ -94,6 +94,12 @@ export function WorthChart({ worth, last, turnStarts, position, onPick, height, 
               )}
             </div>
           ))}
+          {/* Enquanto ninguém chega perto, a meta fica acima do desenho, e não o achata. */}
+          {worthGoal !== null && worthGoal < scale.top && (
+            <div className="absolute inset-x-0 border-t border-dashed border-ouro" style={{ top: y(worthGoal) }}>
+              <span className="absolute top-0 left-10 text-[0.65rem] leading-tight font-bold text-ouro">meta</span>
+            </div>
+          )}
           <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" aria-hidden="true">
             {lines.map(({ id, path }) => (
               <path

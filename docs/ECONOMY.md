@@ -60,6 +60,28 @@ Limites:
 - As partidas que não terminam em 3.000 turnos são impasses em que ninguém completa grupos: os bots negociam mal. Pessoas tendem a destravar isso conversando, e a opção com tempo existe para quem quer garantia de fim. Sem ela, a mesa ainda pode encerrar por acordo.
 - Os bots são razoáveis, não bons. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
 
+## Meta de patrimônio
+
+Medida em 24/12/2026, em 2.000 partidas por célula: a mediana de turnos e, entre parênteses, quanto isso dá a 25 segundos por turno.
+
+| Mesa | Meta | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Clássica | 150% | 67 (28 min) | 82 (34 min) | 92 (38 min) | 102 (43 min) | 107 (45 min) |
+| Clássica | 200% | 128 (53 min) | 146 (61 min) | 153 (64 min) | 159 (66 min) | 168 (70 min) |
+| Clássica | 300% | 200 (83 min) | 202 (84 min) | 203 (85 min) | 207 (86 min) | 218 (91 min) |
+| Rápida, sem relógio | 150% | 18 (8 min) | 29 (12 min) | 43 (18 min) | 64 (27 min) | 89 (37 min) |
+| Rápida, sem relógio | 200% | 26 (11 min) | 44 (18 min) | 75 (31 min) | 133 (55 min) | 178 (74 min) |
+| Rápida, sem relógio | 300% | 48 (20 min) | 101 (42 min) | 185 (77 min) | 245 (102 min) | 266 (111 min) |
+| Maratona, sem relógio | 150% | 75 (31 min) | 87 (36 min) | 99 (41 min) | 115 (48 min) | 130 (54 min) |
+| Maratona, sem relógio | 200% | 131 (55 min) | 135 (56 min) | 145 (60 min) | 177 (74 min) | 227 (95 min) |
+| Maratona, sem relógio | 300% | 167 (70 min) | 175 (73 min) | 190 (79 min) | 239 (100 min) | 415 (173 min) |
+
+- **Toda partida termina**, inclusive as de seis que, até restar um, empacavam em 9% das vezes. Quem não completa grupo ainda junta aluguéis e salários.
+- **A ordem pesa menos que com relógio.** Na Clássica com seis pessoas, a meta de 200% dá 19% 19% 17% 15% 16% 14% do 1º ao 6º assento; 60 minutos de relógio, que é mais ou menos a mesma duração, dão 22% 19% 18% 15% 15% 12%.
+- **Quase ninguém quebra** com 150% e 200%: a corrida acaba antes das falências. Com 300%, há perto de uma por partida na Clássica.
+- **As porcentagens** saíram de uma primeira medida com 150%, 200%, 250%, 300% e 400%. A de 250% ficava perto demais das vizinhas. A de 400% não chegava a ninguém em quatro de cada cinco partidas de três pessoas, e com duas quase nunca.
+- **Em porcentagem, e não em dinheiro**, a meta acompanha o dinheiro inicial. CR$ 3.000.000 fixos seriam o dobro do que se tem no começo da Clássica, e só um quinto a mais em uma mesa que comece com CR$ 2.500.000.
+
 ## Presets
 
 Medidos em 24/12/2026 com os mesmos bots para todos, em **10 mil partidas por conjunto**: 2.000 para cada número de jogadores, cada conjunto com a duração que ele sugere. O ruído é de uns 2 pontos por assento.
@@ -217,6 +239,7 @@ O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida
 | Aluguel do hotel, sobre o da escritura | 100% | 100% | 100% | 100% a 200%, de 25% em 25% |
 | Seguir sem quem está parado, sem relógio | sim | sim | sim | sim ou não |
 | Duração sugerida | até restar um | 30 min | 120 min | até restar um, ou 20, 30, 45, 60, 90, 120 min |
+| Meta de patrimônio | sem meta | sem meta | sem meta | sem meta, ou 150%, 200%, 300% do dinheiro inicial |
 
 ### Parâmetros iguais em todas as mesas (CR$)
 
@@ -275,33 +298,33 @@ O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida
 
 | Conjunto | Nome | Texto |
 | --- | --- | --- |
-| Oportunidade | Edital aprovado | Seu projeto cultural foi contemplado pela prefeitura. Receba CR$ 100.000. |
-| Oportunidade | Safra recorde | A cooperativa em que você investiu colheu como nunca. Receba CR$ 80.000 em dividendos. |
-| Oportunidade | Pastel esgotado | Sua barraca na feira vendeu tudo antes das dez da manhã. Receba CR$ 40.000. |
-| Oportunidade | Aplicativo no ar | Aquela startup de amigos finalmente deu lucro. Receba CR$ 150.000. |
-| Oportunidade | Cristaleira da avó | A peça empoeirada da sala era uma raridade. Receba CR$ 60.000 pelo leilão. |
-| Oportunidade | Mutirão do bairro | Você reformou a praça com os vizinhos e ganhou um incentivo. Receba CR$ 50.000. |
-| Oportunidade | Troco esquecido | Você achou dinheiro no bolso do casaco de inverno. Receba CR$ 20.000. |
-| Oportunidade | Vaquinha da laje | Todo mundo ajuda a bater a sua laje. Receba CR$ 20.000 de cada jogador. |
-| Oportunidade | Bolão da firma | Você acertou o placar da final. Receba CR$ 30.000 de cada jogador. |
+| Oportunidade | Edital aprovado | Seu projeto cultural foi contemplado pela prefeitura. Receba CR$ 100.000. |
+| Oportunidade | Safra recorde | A cooperativa em que você investiu colheu como nunca. Receba CR$ 80.000 em dividendos. |
+| Oportunidade | Pastel esgotado | Sua barraca na feira vendeu tudo antes das dez da manhã. Receba CR$ 40.000. |
+| Oportunidade | Aplicativo no ar | Aquela startup de amigos finalmente deu lucro. Receba CR$ 150.000. |
+| Oportunidade | Cristaleira da avó | A peça empoeirada da sala era uma raridade. Receba CR$ 60.000 pelo leilão. |
+| Oportunidade | Mutirão do bairro | Você reformou a praça com os vizinhos e ganhou um incentivo. Receba CR$ 50.000. |
+| Oportunidade | Troco esquecido | Você achou dinheiro no bolso do casaco de inverno. Receba CR$ 20.000. |
+| Oportunidade | Vaquinha da laje | Todo mundo ajuda a bater a sua laje. Receba CR$ 20.000 de cada jogador. |
+| Oportunidade | Bolão da firma | Você acertou o placar da final. Receba CR$ 30.000 de cada jogador. |
 | Oportunidade | Roda de samba | Vá até o Rio Vermelho curtir a noite. Se passar pelo Início, receba o salário. |
 | Oportunidade | Feriadão na praia | Vá até Ponta Negra. Se passar pelo Início, receba o salário. |
 | Oportunidade | Convite para a capital | Vá até o Lago Sul para uma reunião importante. |
 | Oportunidade | Vento a favor | Avance direto até o Início e receba o salário. |
 | Oportunidade | Visita técnica | Avance até a próxima empresa do percurso. Se estiver livre, você pode comprá-la. |
-| Oportunidade | Terreno alugado | Um circo alugou seu terreno baldio por uma temporada. Receba CR$ 70.000. |
+| Oportunidade | Terreno alugado | Um circo alugou seu terreno baldio por uma temporada. Receba CR$ 70.000. |
 | Oportunidade | Habeas corpus | Guarde esta carta. Ela tira você da detenção uma vez e pode ser negociada. |
-| Contratempo | Infiltração no teto | A chuva achou o caminho da sua sala. Pague CR$ 40.000 pelo conserto. |
-| Contratempo | Obra embargada | Faltou um carimbo na licença. Pague CR$ 80.000 para regularizar. |
-| Contratempo | Iluminação pública | A rua ganhou postes novos. Contribua com CR$ 30.000. |
-| Contratempo | Celular no mar | A foto ficou linda, o aparelho nem tanto. Pague CR$ 35.000. |
-| Contratempo | Boleto vencido | Ele estava embaixo da pilha de panfletos. Pague CR$ 50.000 com juros. |
-| Contratempo | Mudança atrapalhada | O sofá não passou pela porta e foi pela janela. Pague CR$ 60.000. |
-| Contratempo | Apagão no condomínio | Você bancou o gerador da festa junina. Pague CR$ 25.000. |
-| Contratempo | Rodada por sua conta | Você perdeu a aposta do truco. Pague CR$ 15.000 a cada jogador. |
-| Contratempo | Churrasco de última hora | Convidou todo mundo e esqueceu de cobrar. Pague CR$ 25.000 a cada jogador. |
-| Contratempo | Temporal de verão | Repare seus imóveis: CR$ 25.000 por casa e CR$ 100.000 por hotel. |
-| Contratempo | Vistoria da fachada | Pinte e faça o reboco: CR$ 15.000 por casa e CR$ 60.000 por hotel. |
+| Contratempo | Infiltração no teto | A chuva achou o caminho da sua sala. Pague CR$ 40.000 pelo conserto. |
+| Contratempo | Obra embargada | Faltou um carimbo na licença. Pague CR$ 80.000 para regularizar. |
+| Contratempo | Iluminação pública | A rua ganhou postes novos. Contribua com CR$ 30.000. |
+| Contratempo | Celular no mar | A foto ficou linda, o aparelho nem tanto. Pague CR$ 35.000. |
+| Contratempo | Boleto vencido | Ele estava embaixo da pilha de panfletos. Pague CR$ 50.000 com juros. |
+| Contratempo | Mudança atrapalhada | O sofá não passou pela porta e foi pela janela. Pague CR$ 60.000. |
+| Contratempo | Apagão no condomínio | Você bancou o gerador da festa junina. Pague CR$ 25.000. |
+| Contratempo | Rodada por sua conta | Você perdeu a aposta do truco. Pague CR$ 15.000 a cada jogador. |
+| Contratempo | Churrasco de última hora | Convidou todo mundo e esqueceu de cobrar. Pague CR$ 25.000 a cada jogador. |
+| Contratempo | Temporal de verão | Repare seus imóveis: CR$ 25.000 por casa e CR$ 100.000 por hotel. |
+| Contratempo | Vistoria da fachada | Pinte e faça o reboco: CR$ 15.000 por casa e CR$ 60.000 por hotel. |
 | Contratempo | Rua interditada | Um bloco de carnaval tomou a avenida. Recue 3 casas. |
 | Contratempo | Chave esquecida | Você trancou o portão com a chave dentro. Recue 2 casas. |
 | Contratempo | Bagagem extraviada | Sua mala foi parar na Cidade Velha. Vá buscá-la e receba o salário ao passar pelo Início. |

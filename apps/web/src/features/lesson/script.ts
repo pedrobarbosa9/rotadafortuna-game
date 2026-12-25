@@ -79,6 +79,7 @@ export function lessonGame(now: number): EngineResult {
       id: 'licao',
       ruleset: createRuleset(CLASSIC.rules),
       timeLimitMs: null,
+      worthGoal: null,
       players: [
         { id: STUDENT, name: 'Você', color: 'celeste', pawn: 'capivara' },
         { id: RIVAL, name: RIVAL_NAME, color: 'coral', pawn: 'tucano' },

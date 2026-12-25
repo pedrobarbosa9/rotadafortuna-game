@@ -48,6 +48,7 @@ describe('avisos do servidor', () => {
         id: 'x',
         ruleset: rulesetWith(),
         timeLimitMs: null,
+        worthGoal: null,
         players: ['Ana', 'Bia'].map((name, i) => ({ id: name, name, color: PLAYER_COLORS[i]!, pawn: PAWNS[i]! })),
       },
       { rng: seededRng(1), now: 0 },
@@ -67,6 +68,7 @@ describe('peso das mensagens', () => {
         id: 'x'.repeat(36),
         ruleset: rulesetWith({ auctionOnDecline: true }),
         timeLimitMs: 7_200_000,
+        worthGoal: null,
         players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({
           id: String(i).repeat(36),
           name: 'Apelido comprid',

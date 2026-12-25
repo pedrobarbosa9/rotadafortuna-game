@@ -10,11 +10,12 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Bots ocupam lugares livres ou jogam por quem caiu, até a volta.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.
 - **Encerrar por acordo.** Qualquer pessoa propõe parar, com ou sem relógio. Se a mesa inteira concordar, vence quem tem o maior patrimônio.
+- **Meta de patrimônio**, opcional: vence quem começar a própria vez com o patrimônio combinado. Sozinha ou junto com o relógio.
 
 ### Formato da partida
 
-- **Versão 4.** Partidas das versões 1 a 3 abrem e viram 4. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
-- Os eventos passam a ter versão própria (`v`), hoje na 2.
+- **Versão 5.** Partidas das versões 1 a 4 abrem e viram 5. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
+- Os eventos passam a ter versão própria (`v`), hoje na 3.
 - Cada jogada grava também um passo, para o replay. Partidas que já estavam em andamento terminam sem replay.
 - Quatro migrações novas no banco: senha da sala, bots, passos da partida e avisos. O `npm start` as aplica sozinho.
 

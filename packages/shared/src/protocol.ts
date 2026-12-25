@@ -19,6 +19,8 @@ import {
 export const ROOM_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const ROOM_CODE_LENGTH = 6;
 export const TIME_LIMIT_OPTIONS = [20, 30, 45, 60, 90, 120] as const;
+/** A meta de patrimônio, em porcentagem do dinheiro inicial. O tamanho de cada uma foi medido: docs/ECONOMY.md. */
+export const GOAL_PERCENT_OPTIONS = [150, 200, 300] as const;
 export const NAME_MAX_LENGTH = 16;
 /** Dias sem atividade até a sala ser apagada. É o padrão do servidor e o que o aviso de privacidade promete. */
 export const ROOM_RETENTION_DAYS = 30;
@@ -131,6 +133,8 @@ export const roomSettingsSchema = z.strictObject({
   timeLimitMinutes: z
     .union(TIME_LIMIT_OPTIONS.map((minutes) => z.literal(minutes)))
     .nullable(),
+  /** Meta que encerra a partida. Nulo sem meta. Vale junto com o relógio: acaba no que vier antes. */
+  goalPercent: z.literal(GOAL_PERCENT_OPTIONS).nullable(),
   rules: tableRulesSchema,
   /** Não é regra: muda só o ritmo dos bots. */
   botDelayMs: z.literal(BOT_DELAY_OPTIONS),

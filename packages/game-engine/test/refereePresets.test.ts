@@ -1,6 +1,6 @@
-import { RULE_LIMITS, type TableRules } from '@rota/shared';
+import { GOAL_PERCENT_OPTIONS, RULE_LIMITS, type TableRules } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC, PRESETS } from '../src';
+import { CLASSIC, PRESETS, worthGoalOf } from '../src';
 import { chooseBotMove, chooseRandomMove } from '../src/testing';
 import { Tally, referee } from './refereeMatch';
 
@@ -35,5 +35,24 @@ describe.each(TABLES)('regras da mesa, segundo o juiz: %s', (_name, rules, alsoR
 
   it('passando por construções, aluguéis e falências', () => {
     expect(tally.rare(['BUILT', 'PLAYER_ELIMINATED', 'MONEY:RENT', 'MONEY:SALARY', ...alsoRequired])).toEqual([]);
+  });
+});
+
+describe('meta de patrimônio, segundo o juiz', () => {
+  const tally = new Tally();
+
+  it.each(GOAL_PERCENT_OPTIONS)('em 20 partidas de bots com a meta de %i%%, metade com relógio e algumas com abandonos', (goalPercent) => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { rules } = PRESETS[seed % PRESETS.length]!;
+      const worthGoal = worthGoalOf({ goalPercent, rules })!;
+      const clock = seed % 2 === 0 ? { timeLimitMs: 120 * 60_000 } : {};
+      tally.add(
+        referee({ seed: seed + 40_000, players: 2 + (seed % 5), rules, choose: chooseBotMove, maxMoves: 6_000, worthGoal, withAbandons: seed % 5 === 0, ...clock }),
+      );
+    }
+  }, 120_000);
+
+  it('quase todas acabam pela meta', () => {
+    expect(tally.rare(['GAME_OVER:GOAL'])).toEqual([]);
   });
 });

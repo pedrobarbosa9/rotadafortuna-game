@@ -6,6 +6,7 @@ const MOMENTS_SHOWN = 3;
 const ENDINGS: Record<GameOverReason, string> = {
   TIME_UP: 'Por patrimônio, no fim do tempo',
   AGREEMENT: 'Por patrimônio, em comum acordo',
+  GOAL: 'Primeira pessoa a chegar à meta de patrimônio',
   LAST_STANDING: 'A última pessoa de pé',
 };
 

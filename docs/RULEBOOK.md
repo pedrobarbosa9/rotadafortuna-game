@@ -186,6 +186,14 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 **Decisão:** as dívidas do fim são quitadas uma a uma, como quando o prazo da decisão acaba: paga, hipoteca, vende construções ou, se nem tudo bastaria, vai à falência. Já se cobrou só o que havia em caixa, e aí compensava dever e esperar o relógio, ou trocar o dinheiro por um título antes do fim.
 
+**Meta de patrimônio.** A mesa pode combinar um patrimônio: 150%, 200% ou 300% do dinheiro inicial. Vence quem **começar a própria vez** com ele, na mesma conta do fim do tempo. A partida para ali, antes de lançar os dados.
+
+- **Decisão:** chegar à meta não basta, é preciso começar a próxima vez com ela. A mesa tem uma volta para reagir com aluguéis, cartas e negócios, e ninguém vence por um lucro que ainda ia devolver no mesmo turno.
+- **Decisão:** vence quem começou a vez na meta, mesmo que outra pessoa já tenha mais. Uma frase explica a regra, e o caso é raro: 3 em 174 partidas conferidas. Na classificação essa pessoa vem primeiro, e as outras seguem por patrimônio.
+- **Decisão:** a vez só passa sem dívida nem leilão em aberto, então não há o que quitar antes da conta.
+- **Decisão:** se só uma pessoa sobrou, ela venceu por isso, e não pela meta. Com relógio, vale o que vier antes.
+- **Decisão:** um bot que está na meta não constrói nem oferece trocas. Construir vale metade do que custa, e ele jogaria a vitória fora.
+
 **Encerrar por acordo.** Em qualquer mesa, com ou sem relógio, qualquer pessoa em jogo pode propor o fim. Se todas as que estão em jogo concordarem, a partida para na hora, com a mesma conta do fim do tempo: compra e leilão pendentes não valem, as dívidas são quitadas e vence o maior patrimônio.
 
 - **Decisão:** precisa ser a mesa inteira. Por maioria, quem está na frente e um aliado encerrariam contra a vontade dos outros.
@@ -218,11 +226,12 @@ O que mais se pode mudar, e o efeito de cada valor nas outras seções:
 - **Casas antes do hotel** (seção 8): quatro ou três. Com três, o hotel exige três casas em todo o grupo, devolve três ao banco, e vendê-lo devolve três ao terreno.
 - **Aluguel do hotel** (seção 5): de 100% a 200% do valor da escritura.
 - **Tempo do leilão** (seção 10): cada um dos dez primeiros lances garante ao menos metade dele; os seguintes, um quarto, e nunca menos de 5 segundos.
+- **Meta de patrimônio** (seção 14): nenhuma, ou 150%, 200% ou 300% do dinheiro inicial.
 - **Quem está conectado e não age** (seção 13): sem relógio, a mesa pode escolher esperar para sempre.
 
 Decisões:
 
-- **Decisão:** o nome do conjunto vem dos valores. Mudou qualquer um, a mesa é Personalizada; voltou ao que era, volta a ter o nome. A duração e o número de jogadores não contam, porque não mudam regra nenhuma.
+- **Decisão:** o nome do conjunto vem dos valores. Mudou qualquer um, a mesa é Personalizada; voltou ao que era, volta a ter o nome. A duração, a meta e o número de jogadores não contam: são de cada partida, e não do jeito de jogar. Escolher um conjunto tira a meta.
 - **Decisão:** com três casas por hotel, o aluguel de quatro casas deixa de existir naquela mesa, e o do hotel continua o da escritura. Baixá-lo tiraria a graça de chegar mais cedo.
 - **Decisão:** o aluguel do hotel nunca fica abaixo do valor da escritura. Construir não pode piorar um terreno.
 - **Decisão:** com relógio, sempre se pode seguir sem quem está parado. Lá o prazo já joga por essa pessoa, e a escolha não mudaria nada de bom para ela.

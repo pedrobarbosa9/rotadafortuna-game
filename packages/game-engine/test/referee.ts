@@ -159,8 +159,9 @@ export class Referee {
     );
   }
 
-  private assertAuctionMayEnd(event: GameEvent): void {
+  private assertAuctionMayEnd(event: GameEvent & { isEarly?: boolean }): void {
     if (!this.auction) this.fail(event, 'não havia leilão');
+    if (this.expired === 'AUCTION' && event.isEarly !== false) this.fail(event, 'o relógio venceu, e o leilão disse que acabou antes');
     if (this.expired !== 'AUCTION' && this.rivals().length > 0) this.fail(event, 'leilão acabou com gente disputando');
     if (this.expired !== 'AUCTION' && this.auction.out.size + 1 < this.order.filter((id) => this.seat(id).active).length) {
       this.rarities.push('leilão acabou porque faltou saldo aos demais');

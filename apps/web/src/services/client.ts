@@ -20,6 +20,7 @@ import {
 import { io, type Socket } from 'socket.io-client';
 import { renewIfOutdated } from './freshness';
 import { isKnown, present, presentNow } from './presenter';
+import { ServerClock } from './serverClock';
 import { forgetSession, saveSession } from './sessionStorage';
 import { announce, getState, setState, showReaction, toast, type ClientState, type LocalSession, type LocalTable, type Watching } from './store';
 
@@ -76,6 +77,39 @@ function request<T = null>(
   });
 }
 
+// --- Hora do servidor ------------------------------------------------------------
+
+const clock = new ServerClock();
+/** Perguntas ao conectar: basta uma sem espera na rede para acertar o relógio. */
+const FIRST_READS = 4;
+const READ_GAP_MS = 400;
+/** De quanto em quanto tempo conferir: os relógios se afastam aos poucos, e alguém pode acertar um deles. */
+const READ_EVERY_MS = 60_000;
+
+/** Aproveita a hora que veio em um aviso, e devolve a diferença mais provável. */
+function hearClock(serverNow: number): number {
+  clock.hear(serverNow, Date.now());
+  return clock.offset;
+}
+
+/** Por fora de `request`: ninguém espera por ela, e uma demora aqui não é motivo de aviso na tela. */
+function readClock(): void {
+  if (!socket.connected || document.hidden) return;
+  const askedAt = Date.now();
+  const target = socket.timeout(REPLY_TIMEOUT_MS) as unknown as RawEmit;
+  target.emit('clock:read', (failure: Error | null, ack: Ack<number>) => {
+    if (failure || !ack.ok) return;
+    clock.measure(askedAt, ack.data, Date.now());
+    setState({ clockOffset: clock.offset });
+  });
+}
+
+setInterval(readClock, READ_EVERY_MS);
+document.addEventListener('visibilitychange', readClock);
+socket.on('connect', () => {
+  for (let i = 0; i < FIRST_READS; i++) setTimeout(readClock, i * READ_GAP_MS);
+});
+
 // --- Entrada e saída da sala ---------------------------------------------------
 
 /** Mostra a mesa como o servidor acabou de descrever. */
@@ -83,7 +117,7 @@ function showTable({ room, game }: SpectatorView, seat: Pick<ClientState, 'sessi
   setState({
     ...seat,
     room,
-    clockOffset: room.serverNow - Date.now(),
+    clockOffset: hearClock(room.serverNow),
     connection: 'online',
     idleAt: game?.idleAt ?? null,
     removal: null,
@@ -159,6 +193,7 @@ export function detachRoom(): void {
 
 export const updatePlayer = (changes: Payload<'player:update'>): Promise<null> => request('player:update', changes);
 export const updateSettings = (settings: RoomSettings): Promise<null> => request('room:settings', settings);
+export const setBotPace = (botDelayMs: RoomSettings['botDelayMs']): Promise<null> => request('room:bot-pace', { botDelayMs });
 /** Nulo tira a senha. */
 export const updatePassword = (password: string | null): Promise<null> => request('room:password', { password });
 export const endBotsMatch = (): Promise<null> => request('game:end-bots');
@@ -319,13 +354,13 @@ socket.on('connect_error', (error) => setState({ connection: 'offline', refusal:
 socket.on('room:update', (room) => {
   const { session, watching, local, game } = getState();
   if ((session ?? watching)?.code !== room.code) return;
-  setState({ room, clockOffset: room.serverNow - Date.now() });
+  setState({ room, clockOffset: hearClock(room.serverNow) });
   if (room.status === 'LOBBY' && game && !local) presentNow(null, []);
 });
 socket.on('game:update', (update) => {
   const { session, watching, local } = getState();
   if (local || (!session && !watching)) return;
-  setState({ clockOffset: update.serverNow - Date.now(), idleAt: update.idleAt });
+  setState({ clockOffset: hearClock(update.serverNow), idleAt: update.idleAt });
   present(update);
 });
 socket.on('player:presence', ({ playerId, kind }) => {
@@ -368,7 +403,7 @@ function catchUp(fresh: SpectatorView): void {
   const { session, watching } = getState();
   if (!session && !watching) return;
   if (fresh.game && !isKnown(fresh.game.state)) showTable(fresh, { session, watching });
-  else setState({ room: fresh.room, clockOffset: fresh.room.serverNow - Date.now(), idleAt: fresh.game?.idleAt ?? null });
+  else setState({ room: fresh.room, clockOffset: hearClock(fresh.room.serverNow), idleAt: fresh.game?.idleAt ?? null });
 }
 
 let isChecking = false;

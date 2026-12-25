@@ -11,6 +11,7 @@ import {
   pushTargetSchema,
   reactionSchema,
   resumeRoomSchema,
+  botPaceSchema,
   roomPasswordSchema,
   roomSettingsSchema,
   spectateSchema,
@@ -431,6 +432,7 @@ export function createGateway(
         room.findMember(playerId)!.isLooking = isLooking;
       }),
     );
+    register('clock:read', null, () => Promise.resolve(Date.now()));
     register('push:key', null, () => Promise.resolve(notices.publicKey));
     on('push:subscribe', pushTargetSchema, (target) => {
       throttle(codeLimiter, socket);
@@ -452,6 +454,7 @@ export function createGateway(
     on('room:settings', roomSettingsSchema, (settings) =>
       inRoom((room, playerId) => rooms.updateSettings(room, playerId, settings)),
     );
+    on('room:bot-pace', botPaceSchema, ({ botDelayMs }) => inRoom((room, playerId) => rooms.updateBotPace(room, playerId, botDelayMs)));
     on('room:password', roomPasswordSchema, ({ password }) =>
       inRoom((room, playerId) => rooms.updatePassword(room, playerId, password)),
     );

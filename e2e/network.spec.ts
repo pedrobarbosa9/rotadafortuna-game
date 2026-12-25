@@ -2,7 +2,7 @@ import { networkInterfaces } from 'node:os';
 import { chromium, expect, firefox, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { CONTROL_PORT, GAME_PORT } from './ports';
 import { Robot, expectAllAgree, official, seeded } from './robot';
-import { Player, closeAll } from './support';
+import { Player, closeAll, startTable } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
 
@@ -236,4 +236,47 @@ test('conexão recusada pelo limite por endereço: a página diz o motivo e volt
   await page.unroute('**/socket.io/**');
   await expect(page.getByRole('alert')).toBeHidden({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Criar partida' })).toBeEnabled();
+});
+
+test('o relógio do leilão acompanha o do servidor, com o aparelho na hora errada e um aviso atrasado na rede', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [], async (host) => {
+    await host.chooseRule('Com leilão');
+    // Todo aviso que chega espera a vez dele; o primeiro lance fica três segundos preso, e nada se perde nem troca de ordem.
+    await host.page.context().addInitScript(() => {
+      const wrongHour = 7 * 60_000;
+      const { now } = Date;
+      Date.now = () => now() + wrongHour;
+      const { set } = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage')!;
+      let line = Promise.resolve();
+      let isHeld = false;
+      Object.defineProperty(WebSocket.prototype, 'onmessage', {
+        configurable: true,
+        set(this: WebSocket, handler: (event: MessageEvent) => void) {
+          set!.call(this, (event: MessageEvent) => {
+            const isBid = !isHeld && String(event.data).includes('BID_PLACED');
+            isHeld ||= isBid;
+            line = line.then(() => (isBid ? new Promise<void>((done) => setTimeout(done, 3_000)) : undefined)).then(() => handler(event));
+          });
+        },
+      });
+    });
+  });
+  const [ana, bia] = table.players as [Player, Player];
+  await ana.page.reload();
+  await expect(ana.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  const first = table.seats[0]!;
+  await first.roll(1, 2);
+  await first.button('Mandar a leilão').click();
+  const clock = ana.page.getByLabel(/segundos restantes$/);
+  await expect(clock).toBeVisible();
+  await bia.page.locator('[data-decisao]').getByRole('button', { name: /mil$/ }).first().click();
+  await expect(ana.page.getByText('Maior lance: Bia')).toBeVisible();
+
+  for (let i = 0; i < 6; i++) {
+    const shown = Number.parseInt((await clock.innerText()).trim(), 10);
+    const { timer } = (await official(table.code)).state.auction!;
+    const real = Math.ceil((timer.remainingMs - (Date.now() - timer.runningSince!)) / 1_000);
+    expect(Math.abs(shown - real), `na tela ${shown}, no servidor ${real}`).toBeLessThanOrEqual(1);
+    await ana.page.waitForTimeout(700);
+  }
 });

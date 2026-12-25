@@ -14,6 +14,7 @@ const side = { cash: 10_000, propertyIds: ['umarizal'], cardIds: ['op-habeas-cor
 
 /** Uma mensagem boa de cada tipo, em que se mexe. O compilador cobra as que faltarem. */
 const SAMPLES = {
+  'clock:read': null,
   'room:create': { name: 'Zé', password: 'senha boa', settings: { ...DEFAULT_SETTINGS, rules } },
   'room:peek': { code: 'ABC234' },
   'room:join': { code: 'ABC234', name: 'Zé', password: 'senha boa' },
@@ -22,6 +23,7 @@ const SAMPLES = {
   'room:react': { reaction: 'gostei' },
   'room:leave': null,
   'room:settings': { ...DEFAULT_SETTINGS, rules },
+  'room:bot-pace': { botDelayMs: 1_000 },
   'room:password': { password: 'senha boa' },
   'room:add-bot': null,
   'room:rematch': null,

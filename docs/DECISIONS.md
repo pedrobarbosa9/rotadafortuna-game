@@ -148,6 +148,8 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
 | 144 | Começar com títulos é uma regra opcional, com o patrimônio de todos igualado em dinheiro | Na Rápida entre pessoas, metade das partidas acabava sem uma casa. Com 2 títulos são 5%, e a vantagem de quem joga primeiro quase some. Cobrar pelos títulos deixaria sem saldo quem recebesse os caros |
+| 145 | A página cruza todas as provas da hora do servidor (`ServerClock`), em vez de usar a última mensagem | Uma mensagem presa 3 segundos na rede deixava o relógio do leilão 3 segundos atrasado. Com perguntas de ida e volta, o erro nunca passa de metade da mais rápida |
+| 146 | O ritmo dos bots muda no meio da partida, por quem hospeda, dentro de Preferências | É jogando que se descobre que ele está lento. Não é regra, então ninguém confirma de novo, e a mesa não ganha mais um botão |
 
 ## Vulnerabilidades de dependências
 

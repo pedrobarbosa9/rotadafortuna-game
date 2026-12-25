@@ -268,6 +268,31 @@ describe('um bot no lugar de quem sumiu', () => {
   });
 });
 
+describe('ritmo no meio da partida', () => {
+  it('quem hospeda acelera os bots, sem parar a partida nem pedir confirmação; os outros não', async () => {
+    const host = await server.client();
+    const code = await host.create('Ana');
+    const guest = await server.client();
+    await guest.join(code, 'Bia');
+    await host.ok('room:add-bot');
+    await guest.ok('player:update', { ready: true });
+    await host.ok('room:bot-pace', { botDelayMs: 2_000 });
+    expect(host.room!.players.map(({ ready }) => ready)).toEqual([false, true, true]);
+    await host.ok('game:start');
+    await until(() => host.game !== null, 'início');
+
+    expect(await guest.refused('room:bot-pace', { botDelayMs: FAST_BOT_DELAY_MS })).toBe('NOT_HOST');
+    expect(await host.refused('room:bot-pace', { botDelayMs: 1 })).toBe('INVALID_PAYLOAD');
+    await host.ok('room:bot-pace', { botDelayMs: FAST_BOT_DELAY_MS });
+    await until(() => guest.room!.settings.botDelayMs === FAST_BOT_DELAY_MS, 'ritmo novo na tela do convidado');
+    expect(host.room!.status).toBe('PLAYING');
+    // Vale também depois de um reinício do servidor.
+    await server.restart();
+    const back = await server.client();
+    expect((await back.resume(code, host.token)).room.settings.botDelayMs).toBe(FAST_BOT_DELAY_MS);
+  });
+});
+
 describe('quando só restam bots', () => {
   it('quem faliu pede o fim, e a mesa acaba por acordo com o resultado contado', async () => {
     // Dados sempre iguais: ao acaso, às vezes um bot quebraria antes, e a partida acabaria sozinha.

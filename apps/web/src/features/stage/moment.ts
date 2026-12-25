@@ -78,9 +78,10 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
       const amount = isAuction ? event.amount : event.price;
       const group = completedGroup(scene, playerId, [propertyId]);
       const compared = isAuction ? comparedToPrice(amount, propertyId) : null;
+      const early = isAuction && event.isEarly ? 'Ninguém mais cobriu o lance' : null;
       return moment([playerId], `${name(playerId)} ${isAuction ? 'arrematou' : 'comprou'} ${getTitle(propertyId).name}`, {
         amount,
-        detail: [compared, group && `Completou ${group}`].filter(Boolean).join('. ') || null,
+        detail: [compared, early, group && `Completou ${group}`].filter(Boolean).join('. ') || null,
         // Todos disputaram: o resultado interessa à mesa inteira.
         isMine: isAuction || playerId === myId,
       });
@@ -89,7 +90,7 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
       // Cada um vê o que recebeu. O dos outros está no tabuleiro e no histórico.
       return event.playerId === myId ? moment([myId], `Você começa com ${listSide({ cash: 0, cardIds: [], propertyIds: event.propertyIds })}`) : null;
     case 'AUCTION_UNSOLD':
-      return moment([], describeEvent(event, scene)!.text, { isMine: true });
+      return moment([], describeEvent(event, scene)!.text, { detail: event.isEarly ? 'Todos saíram do leilão' : null, isMine: true });
     case 'BUILT': {
       const { playerId, propertyId, level } = event;
       const title = getTitle(propertyId);

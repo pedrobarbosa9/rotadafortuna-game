@@ -130,6 +130,8 @@ export const roomSettingsSchema = z.strictObject({
 });
 export type RoomSettings = z.infer<typeof roomSettingsSchema>;
 
+export const botPaceSchema = roomSettingsSchema.pick({ botDelayMs: true });
+
 export const createRoomSchema = z.strictObject({
   name: playerNameSchema,
   password: newRoomPasswordSchema.optional(),
@@ -300,6 +302,8 @@ export type Ack<T = null> = { ok: true; data: T } | { ok: false; error: AckError
 type Reply<T = null> = (ack: Ack<T>) => void;
 
 export interface ClientToServerEvents {
+  /** Que horas são no servidor. A página mede a demora da resposta, e com ela acerta os relógios da tela. */
+  'clock:read': (reply: Reply<number>) => void;
   'room:create': (payload: z.input<typeof createRoomSchema>, reply: Reply<NewSession>) => void;
   'room:peek': (payload: z.input<typeof peekRoomSchema>, reply: Reply<RoomPreview>) => void;
   'room:join': (payload: z.input<typeof joinRoomSchema>, reply: Reply<NewSession>) => void;
@@ -318,6 +322,8 @@ export interface ClientToServerEvents {
   'room:settings': (payload: RoomSettings, reply: Reply) => void;
   /** Só o anfitrião, só no lobby: põe, troca ou tira a senha. Quem já está na sala continua. */
   'room:password': (payload: z.input<typeof roomPasswordSchema>, reply: Reply) => void;
+  /** Só o anfitrião, no lobby ou no meio da partida. O ritmo não é regra: ninguém precisa confirmar de novo. */
+  'room:bot-pace': (payload: z.input<typeof botPaceSchema>, reply: Reply) => void;
   'player:update': (payload: z.input<typeof updatePlayerSchema>, reply: Reply) => void;
   /** Seguir sem quem caiu ou, com a partida esperando, sem quem está parado há tempo demais. */
   'player:remove-absent': (payload: z.input<typeof targetPlayerSchema>, reply: Reply) => void;

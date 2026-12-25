@@ -422,8 +422,9 @@ export type GameEventBody =
   | { type: 'AUCTION_STARTED'; propertyId: PropertyId }
   | { type: 'BID_PLACED'; playerId: PlayerId; propertyId: PropertyId; amount: Money }
   | { type: 'BID_PASSED'; playerId: PlayerId; propertyId: PropertyId }
-  | { type: 'AUCTION_WON'; playerId: PlayerId; propertyId: PropertyId; amount: Money }
-  | { type: 'AUCTION_UNSOLD'; propertyId: PropertyId }
+  /** `isEarly`: acabou antes do relógio, porque ninguém mais podia ou queria cobrir. Os de antes do campo não dizem. */
+  | { type: 'AUCTION_WON'; playerId: PlayerId; propertyId: PropertyId; amount: Money; isEarly?: boolean }
+  | { type: 'AUCTION_UNSOLD'; propertyId: PropertyId; isEarly?: boolean }
   | { type: 'TRADE_PROPOSED'; trade: Trade }
   | { type: 'TRADE_ACCEPTED'; trade: Trade }
   | { type: 'TRADE_CLOSED'; trade: Trade; outcome: 'DECLINED' | 'CANCELED' | 'INVALIDATED' }

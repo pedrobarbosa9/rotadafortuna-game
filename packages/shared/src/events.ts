@@ -18,7 +18,8 @@ const EVENT_MIGRATIONS: EventMigrations = {
   1: (event) => event,
   // Entrou o fim pela meta de patrimônio.
   2: (event) => event,
-  // Entraram o prêmio da Praça Livre (`SQUARE_PRIZE`) e o sorteio de títulos do começo (`TITLES_DEALT` e `DEAL_BALANCE`).
+  // Entraram o prêmio da Praça Livre (`SQUARE_PRIZE`) e o sorteio de títulos do começo (`TITLES_DEALT` e `DEAL_BALANCE`), e o fim do
+  // leilão passou a dizer se foi antes do relógio.
   3: (event) => event,
 };
 
@@ -103,8 +104,8 @@ export const EVENT_SCHEMAS = {
   AUCTION_STARTED: event('AUCTION_STARTED', { propertyId: id }),
   BID_PLACED: event('BID_PLACED', { ...byPlayerOnTitle, amount: money }),
   BID_PASSED: event('BID_PASSED', byPlayerOnTitle),
-  AUCTION_WON: event('AUCTION_WON', { ...byPlayerOnTitle, amount: money }),
-  AUCTION_UNSOLD: event('AUCTION_UNSOLD', { propertyId: id }),
+  AUCTION_WON: event('AUCTION_WON', { ...byPlayerOnTitle, amount: money, isEarly: z.boolean().optional() }),
+  AUCTION_UNSOLD: event('AUCTION_UNSOLD', { propertyId: id, isEarly: z.boolean().optional() }),
   TRADE_PROPOSED: event('TRADE_PROPOSED', { trade: tradeSchema }),
   TRADE_ACCEPTED: event('TRADE_ACCEPTED', { trade: tradeSchema }),
   TRADE_CLOSED: event('TRADE_CLOSED', { trade: tradeSchema, outcome: z.enum(['DECLINED', 'CANCELED', 'INVALIDATED']) }),

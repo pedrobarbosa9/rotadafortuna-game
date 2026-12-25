@@ -22,6 +22,8 @@ describe('leilão', () => {
     expect(game.property('umarizal').ownerId).toBe('c');
     expect(game.player('c').cash).toBe(CASH - 60_000);
     expect(game.state).toMatchObject({ phase: 'PROPERTY_MANAGEMENT', currentPlayerId: 'a' });
+    // Quem olhava o relógio fica sabendo por que ele não chegou ao fim.
+    expect(game.lastEvents).toContainEqual(expect.objectContaining({ type: 'AUCTION_WON', isEarly: true }));
   });
 
   it('recusa lance baixo, acima do saldo, contra si mesmo e de quem saiu', () => {
@@ -45,6 +47,7 @@ describe('leilão', () => {
     game.now += 1;
     game.system({ type: 'AUCTION_TIMEOUT' });
     expect(game.property('umarizal').ownerId).toBe('b');
+    expect(game.lastEvents).toContainEqual(expect.objectContaining({ type: 'AUCTION_WON', isEarly: false }));
   });
 
   it('sem lances, o título continua livre', () => {

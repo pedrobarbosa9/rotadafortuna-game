@@ -86,14 +86,16 @@ function closeIfDecided(draft: Draft): void {
 export function closeAuction(draft: Draft): void {
   const { state } = draft;
   if (!state.auction) return;
-  const { propertyId, highestBid } = state.auction;
+  const { propertyId, highestBid, timer } = state.auction;
+  // Quem olhava o relógio precisa saber por que ele não chegou ao fim.
+  const isEarly = timeLeft(timer, draft.now) > 0;
   state.auction = null;
   if (!highestBid) {
-    draft.emit({ type: 'AUCTION_UNSOLD', propertyId });
+    draft.emit({ type: 'AUCTION_UNSOLD', propertyId, isEarly });
     return;
   }
   const { playerId, amount } = highestBid;
-  draft.emit({ type: 'AUCTION_WON', playerId, propertyId, amount });
+  draft.emit({ type: 'AUCTION_WON', playerId, propertyId, amount, isEarly });
   draft.transfer(playerId, 'BANK', amount, 'AUCTION', propertyId);
   getProperty(state, propertyId).ownerId = playerId;
   getPlayer(state, playerId).stats.purchases += 1;

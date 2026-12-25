@@ -23,6 +23,8 @@ Toda mensagem recebe resposta `{ ok: true, data }` ou `{ ok: false, error: { cod
 | `room:spectate` `{ code, password? }` | Só assistir. Recusado (`NOT_ALLOWED`) se a sala não permitir. Devolve sala e partida, sem token nem identidade |
 | `room:settings` `{ maxPlayers, timeLimitMinutes, goalPercent, rules, botDelayMs, allowsSpectators }` | Anfitrião muda as regras; todos precisam confirmar de novo, a não ser que só o ritmo dos bots ou a plateia tenham mudado. `rules` vai sempre inteiro, e valor fora de `RULE_LIMITS` é `INVALID_PAYLOAD`. O nome do preset não viaja: cada lado o calcula pelos valores |
 | `room:password` `{ password }` | Anfitrião põe, troca ou, com `null`, tira a senha, só no lobby. Quem já entrou continua, e ninguém precisa confirmar de novo |
+| `clock:read` | Que horas são no servidor. A página mede a ida e volta e acerta os relógios da tela |
+| `room:bot-pace` `{ botDelayMs }` | Anfitrião muda o ritmo dos bots, no lobby ou no meio da partida |
 | `room:rematch` | Anfitrião volta ao lobby depois do fim |
 | `player:update` | Apelido, cor, peão e confirmação |
 | `player:remove-absent` `{ playerId }` | Segue sem quem caiu ou, com a partida esperando, sem quem está conectado e não age |

@@ -8,15 +8,27 @@ import { playSound, wakeSound } from '../../services/sound';
 import { useClient } from '../../services/store';
 import { canVibrate, vibrateFor } from '../../services/vibration';
 import { HintSettings } from '../help/HintSettings';
+import { BotPaceChoice } from '../lobby/BotPaceChoice';
 
 /** O que muda só neste aparelho. */
 export function PreferencesModal({ onClose }: { onClose: () => void }) {
   const { sound, boldPatterns, fastMotion, keepAwake, vibration } = usePreferences();
   const hasSeat = useClient((state) => state.session !== null);
+  // No lobby, quem hospeda já tem esta escolha à vista.
+  const botDelayMs = useClient(({ room, session }) =>
+    room?.status === 'PLAYING' && room.hostId === session?.playerId && room.players.some(({ isBot, playedByBot }) => isBot || playedByBot)
+      ? room.settings.botDelayMs
+      : null,
+  );
   return (
     <Modal title="Preferências" onClose={onClose} width="28rem">
       <div className="px-5 pt-1 pb-6 leading-snug">
-        <p className="text-tinta-media">Valem só neste aparelho.</p>
+        {botDelayMs !== null && (
+          <div className="mb-5">
+            <BotPaceChoice current={botDelayMs} />
+          </div>
+        )}
+        <p className="text-tinta-media">{botDelayMs === null ? 'Valem' : 'As outras valem'} só neste aparelho.</p>
         <div className="mt-3 divide-y-2 divide-papel-sombra border-y-2 border-papel-sombra">
           <Toggle
             label="Som"

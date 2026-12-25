@@ -25,6 +25,9 @@ describe('o cartão do último acontecimento', () => {
     expect(plain(won(180_000).detail)).toBe('Tabela: CR$ 90.000, 100% a mais');
     expect(plain(won(90_000).detail)).toBe('Tabela: CR$ 90.000, o mesmo valor');
     expect(won(45_000)).toMatchObject({ title: 'B arrematou Umarizal', amount: 45_000, isMine: true });
+    // O relógio não chegou ao fim: o resultado diz por quê.
+    const early = read(state, { type: 'AUCTION_WON', playerId: 'b', propertyId: 'umarizal', amount: 90_000, isEarly: true }, 'c')!;
+    expect(plain(early.detail)).toBe('Tabela: CR$ 90.000, o mesmo valor. Ninguém mais cobriu o lance');
   });
 
   it('avisa quem fechou um grupo, na compra e na troca, só depois de a jogada valer', () => {

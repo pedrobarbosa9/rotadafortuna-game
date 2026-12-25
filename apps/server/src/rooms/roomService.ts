@@ -317,6 +317,17 @@ export class RoomService {
     }
   }
 
+  /** O ritmo dos bots muda também no meio da partida: é quando se descobre que ele está lento ou rápido demais. */
+  async updateBotPace(room: Room, playerId: PlayerId, botDelayMs: RoomSettings['botDelayMs']): Promise<void> {
+    this.assertHost(room, playerId);
+    if (room.settings.botDelayMs === botDelayMs) return;
+    await this.changeRoom(room, () => {
+      room.settings = { ...room.settings, botDelayMs };
+    });
+    // O bot que já esperava no ritmo antigo recomeça a contar no novo.
+    await this.games.syncTimers(room);
+  }
+
   /** Põe, troca ou tira a senha. Não é regra do jogo: ninguém precisa confirmar de novo, e quem já entrou fica. */
   async updatePassword(room: Room, playerId: PlayerId, password: string | null): Promise<void> {
     this.assertLobby(room);

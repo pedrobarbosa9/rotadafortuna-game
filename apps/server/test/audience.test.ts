@@ -58,6 +58,7 @@ describe('só assistir', () => {
       ['game:end-bots', undefined],
       ['game:sync', undefined],
       ['room:settings', OPEN],
+      ['room:bot-pace', { botDelayMs: 500 }],
       ['room:add-bot', undefined],
       ['room:react', { reaction: 'gostei' }],
       ['room:leave', undefined],

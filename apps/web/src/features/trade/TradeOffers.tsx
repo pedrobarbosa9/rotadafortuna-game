@@ -1,17 +1,20 @@
-import { tradeFees } from '@rota/game-engine';
-import { formatMoney, type GameAction, type Trade } from '@rota/shared';
+import { getCard, getTitle, tradeFees } from '@rota/game-engine';
+import { formatMoney, type GameAction, type Trade, type TradeSide } from '@rota/shared';
 import { Handshake } from 'lucide-react';
 import { useState } from 'react';
+import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
+import { GROUP_COLORS } from '../../components/art/palette';
 import { ConfirmTap } from '../../components/ConfirmTap';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
+import { CompanyIcon } from '../board/spaceIcons';
 import { listSide } from '../history/describeEvent';
 import { EstimateNote } from './EstimateNote';
 import { GroupNotice } from './GroupNotice';
 import type { TradeDraft } from './TradeBuilder';
-import { hasMortgaged, referenceValue } from './tradeValue';
+import { hasMortgaged } from './tradeValue';
 
 /** Propostas abertas que envolvem o jogador: recebidas pedem resposta, enviadas podem ser canceladas. */
 export function TradeOffers({ onCounter }: { onCounter: (draft: TradeDraft) => void }) {
@@ -46,7 +49,6 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
   const [aware, setAware] = useState(false);
   const from = game.players[trade.fromId]!;
   const needsAck = hasMortgaged(game, trade.offer);
-  const difference = referenceValue(game, trade.offer) - referenceValue(game, trade.request);
   const inAuction = game.phase === 'AUCTION';
 
   return (
@@ -55,21 +57,10 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
         <PawnIcon pawn={from.pawn} color={from.color} className="size-8" />
         {from.name} quer negociar
       </p>
-      <dl className="mt-2 space-y-1">
-        <div>
-          <dt className="inline text-tinta-media">Você recebe </dt>
-          <dd className="inline font-bold">{listSide(trade.offer)}</dd>
-        </div>
-        <div>
-          <dt className="inline text-tinta-media">Você entrega </dt>
-          <dd className="inline font-bold">{listSide(trade.request)}</dd>
-        </div>
+      <dl className="mt-2 grid grid-cols-2 divide-x-2 divide-papel-sombra border-y-2 border-papel-sombra py-1.5">
+        <SideList heading="Você recebe" side={trade.offer} />
+        <SideList heading="Você entrega" side={trade.request} />
       </dl>
-      <p className="mt-1 text-tinta-media">
-        {difference === 0
-          ? 'Os dois lados valem o mesmo pelo preço de tabela.'
-          : `Pelo preço de tabela, ${formatMoney(Math.abs(difference))} ${difference > 0 ? 'a seu favor' : `a favor de ${from.name}`}.`}
-      </p>
       <EstimateNote game={game} terms={trade} myId={trade.toId} />
       <GroupNotice game={game} terms={trade} myId={trade.toId} />
       {needsAck && (
@@ -113,6 +104,40 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
         </button>
       </div>
     </article>
+  );
+}
+
+/** O que muda de mãos em um lado, um item por linha: é o que a pessoa precisa conferir antes de aceitar. */
+function SideList({ heading, side }: { heading: string; side: TradeSide }) {
+  const { properties } = useGame();
+  return (
+    <div className="px-2 first:pl-0 last:pr-0">
+      <dt className="text-xs font-semibold text-tinta-media">{heading}</dt>
+      {side.cash > 0 && <dd className="dinheiro text-lg leading-tight">{formatMoney(side.cash)}</dd>}
+      {side.propertyIds.map((id) => {
+        const title = getTitle(id);
+        return (
+          <dd key={id} className="mt-0.5 flex items-center gap-1.5 leading-tight font-bold">
+            {title.kind === 'LAND' ? (
+              <span className="relative h-4 w-2.5 shrink-0 overflow-hidden rounded-xs" style={{ background: GROUP_COLORS[title.groupId] }}>
+                <MotifFill groupId={title.groupId} />
+              </span>
+            ) : (
+              <CompanyIcon id={id} className="size-3.5 shrink-0" />
+            )}
+            <span>
+              {title.name}
+              {properties[id]!.mortgaged && <span className="block text-xs text-coral">Hipotecado</span>}
+            </span>
+          </dd>
+        );
+      })}
+      {side.cardIds.map((id) => (
+        <dd key={id} className="mt-0.5 leading-tight font-bold">
+          Carta {getCard(id).name}
+        </dd>
+      ))}
+    </div>
   );
 }
 

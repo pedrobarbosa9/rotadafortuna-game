@@ -1,4 +1,4 @@
-import { getCard, getTitle, isBlockedByBuildings, propertiesOf } from '@rota/game-engine';
+import { buildsAsGroup, getCard, getTitle, isBlockedByBuildings, propertiesOf } from '@rota/game-engine';
 import { formatMoney, type PlayerId, type PublicGameState, type TradeSide } from '@rota/shared';
 import { KeyRound } from 'lucide-react';
 import { MotifFill } from '../../components/art/Motif';
@@ -108,7 +108,7 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
                   {title.name}
                   {isGone && <span className="block text-xs text-coral">Não está mais com {owner.name}</span>}
                   {mortgaged && !isGone && <span className="block text-xs text-coral">Hipotecado</span>}
-                  {blocked && <span className="block text-xs">Grupo com construções</span>}
+                  {blocked && <span className="block text-xs">{buildsAsGroup(game) ? 'Grupo com construções' : 'Com construções'}</span>}
                 </span>
                 <span className="dinheiro text-sm text-tinta-media">{formatMoney(title.price)}</span>
               </label>

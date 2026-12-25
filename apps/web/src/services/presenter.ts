@@ -24,6 +24,9 @@ const TIMING = {
 const MAX_BACKLOG = 3;
 const HISTORY_LIMIT = 600;
 
+/** O que o texto estragaria se viesse antes da animação. */
+const SPOILERS: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>(['DICE_ROLLED', 'PLAYER_MOVED', 'CARD_DRAWN']);
+
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let queue: GameUpdate[] = [];
@@ -122,15 +125,20 @@ async function playQueue(own: number): Promise<void> {
       const spoken = announcementFor(event, update.state, myId);
       if (spoken) announce(spoken);
       playSound(soundOf(event));
+      // O valor aparece junto com o dinheiro que se move. Dados, peão e carta contam antes a própria história.
+      const isSpoiler = SPOILERS.has(event.type);
+      if (!isSpoiler) tell(event);
       await play(event, own);
       if (epoch !== own) return;
-      setState({ history: [...getState().history, event].slice(-HISTORY_LIMIT) });
+      if (isSpoiler) tell(event);
     }
     queue.shift();
     commit(update, queue.length > 0);
   }
   running = false;
 }
+
+const tell = (event: GameEvent): void => setState({ history: [...getState().history, event].slice(-HISTORY_LIMIT) });
 
 function commit({ state, highlights }: GameUpdate, more: boolean): void {
   const { scene, game, local, session } = getState();

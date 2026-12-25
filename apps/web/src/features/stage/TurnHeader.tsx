@@ -1,11 +1,9 @@
 import { actingPlayerId } from '@rota/game-engine';
-import type { GameEvent } from '@rota/shared';
 import { Gavel } from 'lucide-react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
 import { Dice } from '../board/Dice';
-import { describeEvent } from '../history/describeEvent';
 
 /** Placa de rua com o nome de quem joga agora. */
 export function TurnPlate() {
@@ -30,6 +28,8 @@ export function TableDice({ size }: { size: string }) {
   const game = useGame();
   const dice = useClient((state) => state.scene.dice);
   const busy = useClient((state) => state.scene.busy);
+  // Os dados que levaram ao leilão não ajudam ninguém a decidir um lance.
+  if (game.phase === 'AUCTION') return null;
   return (
     <div className="flex items-center gap-5">
       <Dice
@@ -45,43 +45,5 @@ export function TableDice({ size }: { size: string }) {
         </p>
       )}
     </div>
-  );
-}
-
-const IMPORTANT: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
-  'MONEY',
-  'PROPERTY_BOUGHT',
-  'PURCHASE_DECLINED',
-  'RENT_SKIPPED',
-  'CARD_DRAWN',
-  'TURN_TIMED_OUT',
-  'JAILED',
-  'JAIL_ROLL_FAILED',
-  'RELEASED',
-  'AUCTION_WON',
-  'AUCTION_UNSOLD',
-  'TRADE_ACCEPTED',
-  'PLAYER_ELIMINATED',
-]);
-
-/** Últimos acontecimentos relevantes, para quem desviou o olhar da mesa. */
-export function RecentSummary({ count }: { count: number }) {
-  const game = useGame();
-  const history = useClient((state) => state.history);
-  // Do fim para o começo: o histórico tem centenas de linhas, e a cada acontecimento só as últimas interessam.
-  const lines: { seq: number; text: string }[] = [];
-  for (let i = history.length - 1; i >= 0 && lines.length < count; i--) {
-    const event = history[i]!;
-    const line = IMPORTANT.has(event.type) ? describeEvent(event, game) : null;
-    if (line) lines.unshift({ seq: event.seq, text: line.text });
-  }
-  return (
-    <ul className="so-com-espaco space-y-0.5 px-2 text-center text-xs leading-snug text-white/90 sm:text-sm" aria-label="Resumo da rodada">
-      {lines.map(({ seq, text }, index) => (
-        <li key={seq} className={`line-clamp-2 mesa:line-clamp-none ${index === lines.length - 1 ? 'font-semibold text-white' : 'opacity-75'}`}>
-          {text}
-        </li>
-      ))}
-    </ul>
   );
 }

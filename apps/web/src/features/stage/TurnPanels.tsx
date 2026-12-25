@@ -1,13 +1,17 @@
-import { getPropertyActions, getTitle, getTurnActions, hasManagementOptions, propertiesOf } from '@rota/game-engine';
-import { formatMoney } from '@rota/shared';
-import { Dices, KeyRound, ScrollText } from 'lucide-react';
+import { BOARD, getTitle, getTurnActions, hasManagementOptions } from '@rota/game-engine';
+import { formatMoney, type BoardSpace } from '@rota/shared';
+import { Dices, Handshake, House, KeyRound, ScrollText } from 'lucide-react';
 import { useMemo } from 'react';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
 import { HintCard } from '../help/HintCard';
 import { TopicHelp } from '../help/TopicHelp';
+import { GroupStatus } from '../titles/GroupStatus';
 import { TitleDeed } from '../titles/TitleDeed';
+import type { TradeDraft } from '../trade/TradeBuilder';
+import { EMPTY_SIDE } from '../trade/tradeValue';
+import { buildAdvice } from './buildAdvice';
 import { PanelShell } from './PanelShell';
 import { riskText } from './riskText';
 
@@ -34,19 +38,16 @@ export function RollPanel({ onManage }: PanelProps) {
   return (
     <div className="w-full max-w-md text-center mesa:w-auto">
       {isExtra && <p className={`mb-2 font-bold text-ouro ${isRolling ? 'invisible' : ''}`}>Dupla! Você joga de novo.</p>}
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          className="botao botao-ouro min-h-15 flex-1 px-8 text-xl mesa:min-h-14"
-          data-acao="ROLL"
-          disabled={locked}
-          onClick={() => send({ type: 'ROLL' })}
-        >
-          <Dices className="size-6" aria-hidden="true" />
-          Lançar dados
-        </button>
-        <TopicHelp topic="vez" />
-      </div>
+      <button
+        type="button"
+        className="botao botao-ouro min-h-15 w-full px-8 text-xl mesa:min-h-14 mesa:w-auto"
+        data-acao="ROLL"
+        disabled={locked}
+        onClick={() => send({ type: 'ROLL' })}
+      >
+        <Dices className="size-6" aria-hidden="true" />
+        Lançar dados
+      </button>
       <RollRisk isRolling={isRolling} />
       {onManage && (
         <div className="mt-3">
@@ -145,6 +146,9 @@ export function PurchasePanel({ onManage }: PanelProps) {
               ? `Comprando, você fica com ${formatMoney(me.cash - price)}.`
               : `Você tem ${formatMoney(me.cash)}.${canRaise ? ' Hipoteque ou venda algo em Meus títulos para chegar lá.' : ''}`}
           </p>
+          <div className="mt-2">
+            <GroupStatus propertyId={propertyId} />
+          </div>
         </div>
         <div className="flex flex-wrap gap-3">
           <button
@@ -172,18 +176,41 @@ export function PurchasePanel({ onManage }: PanelProps) {
   );
 }
 
-export function EndTurnPanel({ onManage }: PanelProps) {
+interface EndTurnProps extends PanelProps {
+  onTrade: (draft?: TradeDraft) => void;
+  onSelect: (space: BoardSpace) => void;
+}
+
+const spaceOf = (id: string): BoardSpace => BOARD.find((space) => space.id === id)!;
+
+/** Encerrar e, antes disso, o que mais pesa na partida: o que falta para construir e o negócio que resolveria. */
+export function EndTurnPanel({ onManage, onTrade, onSelect }: EndTurnProps) {
   const game = useGame();
   const me = useMe()!;
   const { locked, send } = useAct();
-  const canBuild = propertiesOf(game, me.id).some((id) => getPropertyActions(game, me.id, id).build.allowed);
+  const { text, buildId, deal } = useMemo(() => buildAdvice(game, me.id), [game, me.id]);
+  const { propose } = getTurnActions(game, me.id);
+  const offer = (): void =>
+    onTrade(deal && { toId: deal.toId, request: { ...EMPTY_SIDE, propertyIds: deal.propertyIds } });
   return (
-    <div className="w-full max-w-md text-center mesa:w-auto">
-      <div className="flex flex-wrap justify-center gap-3">
+    <div className="w-full max-w-md text-center">
+      <div className="flex flex-wrap justify-center gap-2.5 mesa:gap-3">
+        {buildId && (
+          <button type="button" className="botao botao-esmeralda" data-acao="BUILD" disabled={locked} onClick={() => onSelect(spaceOf(buildId))}>
+            <House className="size-5" aria-hidden="true" />
+            Construir
+          </button>
+        )}
+        {propose.allowed && (
+          <button type="button" className="botao botao-papel" disabled={locked} onClick={offer}>
+            <Handshake className="size-5" aria-hidden="true" />
+            {deal ? 'Propor troca' : 'Fazer proposta'}
+          </button>
+        )}
         {onManage && <ManageButton onManage={onManage} />}
         <button
           type="button"
-          className="botao botao-ouro min-h-13 flex-1 px-7 text-lg mesa:flex-none"
+          className="botao botao-ouro min-h-13 flex-[1_0_100%] px-7 text-lg mesa:flex-none"
           data-acao="END_TURN"
           disabled={locked}
           onClick={() => send({ type: 'END_TURN' })}
@@ -191,11 +218,10 @@ export function EndTurnPanel({ onManage }: PanelProps) {
           Encerrar turno
         </button>
       </div>
-      <p className="mt-2 flex items-center justify-center text-sm text-white/85">
-        Antes disso, você pode construir, hipotecar ou negociar.
-        <TopicHelp topic="vez" />
+      <p className="mx-auto mt-2.5 max-w-sm text-sm leading-snug text-balance text-white" data-conselho>
+        {text}
       </p>
-      {canBuild && <HintCard id="construir" />}
+      {buildId && <HintCard id="construir" />}
     </div>
   );
 }

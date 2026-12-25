@@ -101,14 +101,14 @@ test('a estimativa da troca acompanha o que se marca e o que muda na mesa', asyn
   const estimate = dialog.locator('[data-estimativa]');
   await expect(estimate).toHaveCount(0);
   await dialog.getByRole('checkbox', { name: /Rio Vermelho/ }).check();
-  await expect(estimate).toContainText('vantagem para o outro lado');
+  await expect(estimate).toContainText(`melhor para ${a.name}`);
   await dialog.getByRole('checkbox', { name: /Pelourinho/ }).check();
-  await expect(estimate).toContainText('aproximadamente equivalente');
+  await expect(estimate).toContainText('troca equilibrada');
 
   // A hipoteca que a outra pessoa faz agora aparece aqui sem ninguém tocar na proposta.
   await a.space('pelourinho').click();
   await a.button(/^Hipotecar/).click();
   await a.page.waitForTimeout(400);
   await a.button('Confirmar?').click();
-  await expect(estimate).toContainText('vantagem para o outro lado');
+  await expect(estimate).toContainText(`melhor para ${a.name}`);
 });

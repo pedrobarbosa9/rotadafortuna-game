@@ -16,7 +16,8 @@ import { HistoryPanel } from '../history/HistoryPanel';
 import { PlayerList } from '../players/PlayerList';
 import { ActionPanel } from '../stage/ActionPanel';
 import { DeadlineNotice } from '../stage/DeadlineNotice';
-import { RecentSummary, TableDice, TurnPlate } from '../stage/TurnHeader';
+import { MomentCard } from '../stage/MomentCard';
+import { TableDice, TurnPlate } from '../stage/TurnHeader';
 import { ManageSheet, type Task } from '../titles/ManageSheet';
 import type { TradeDraft } from '../trade/TradeBuilder';
 import { TradeOffers } from '../trade/TradeOffers';
@@ -88,7 +89,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
                 onSelect={openSpace}
               />
               <TableDice size="clamp(1.7rem, 10.5cqw, 3.4rem)" />
-              <RecentSummary count={1} />
+              <MomentCard />
             </div>
           </TableBoard>
         </BoardViewport>
@@ -114,7 +115,8 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
           {/* Em coluna, para o painel que não couber encolher e rolar por dentro, em vez de sair pelo topo da tela. */}
           <div className="relative flex min-h-0 w-full flex-col items-center justify-end">
             <ActionPanel
-              onTrade={() => openTrade()}
+              onTrade={openTrade}
+              onSelect={openSpace}
               onShowResult={showResult}
               onManage={hasManagementOptions(game, myId) ? () => setSheet({ kind: 'titles', task: 'all' }) : undefined}
             />
@@ -128,7 +130,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
         className="z-20 flex border-t-2 border-mesa-linha bg-mesa-alta pb-[env(safe-area-inset-bottom)] deitado:col-start-2 deitado:rounded-tl-xl teclado:hidden"
       >
         {hasSeat && <NavButton icon={ScrollText} label="Títulos" onClick={() => setSheet({ kind: 'titles', task: 'all' })} />}
-        {hasSeat && <NavButton icon={Handshake} label="Negociar" disabled={!canTrade} onClick={() => openTrade()} />}
+        {hasSeat && <NavButton icon={Handshake} label="Negociar" isKey disabled={!canTrade} onClick={() => openTrade()} />}
         <NavButton icon={History} label="Histórico" onClick={() => setSheet({ kind: 'history' })} />
         {canReact && <NavButton icon={SmilePlus} label="Reagir" onClick={() => setSheet({ kind: 'reactions' })} />}
         <NavButton
@@ -226,13 +228,15 @@ interface NavButtonProps {
   description?: string;
   onClick: () => void;
   disabled?: boolean;
+  /** O que decide partidas e muita gente esquece que existe: o ícone ganha cor. */
+  isKey?: boolean;
   badge?: number;
   /** O que se vê no lugar do ícone. */
   face?: ReactNode;
   className?: string;
 }
 
-function NavButton({ icon: Icon, label, description, onClick, disabled = false, badge = 0, face, className = 'flex' }: NavButtonProps): ReactNode {
+function NavButton({ icon: Icon, label, description, onClick, disabled = false, isKey = false, badge = 0, face, className = 'flex' }: NavButtonProps): ReactNode {
   return (
     <button
       type="button"
@@ -241,7 +245,9 @@ function NavButton({ icon: Icon, label, description, onClick, disabled = false, 
       aria-label={description}
       className={`relative min-h-13 flex-1 flex-col items-center justify-center gap-0.5 text-[length:min(0.75rem,3.7vw)] font-bold active:bg-mesa-linha disabled:text-nevoa/60 ${className}`}
     >
-      {face ?? <Icon className="size-5" aria-hidden="true" />}
+      {face ?? (
+        <Icon className={isKey && !disabled ? 'h-5 w-9 rounded-full bg-ouro py-px text-tinta' : 'size-5'} aria-hidden="true" />
+      )}
       {label}
       {badge > 0 && (
         <span className="absolute top-1 left-1/2 ml-2 grid size-4.5 place-items-center rounded-full bg-ouro text-[0.7rem] text-tinta">

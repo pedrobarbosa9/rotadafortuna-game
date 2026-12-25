@@ -7,6 +7,7 @@ import { useGame, useMyId } from '../../hooks/useGame';
 import { useIsTouch } from '../../hooks/useMediaQuery';
 import { useServerNow } from '../../hooks/useNow';
 import { HintCard } from '../help/HintCard';
+import { GroupStatus } from '../titles/GroupStatus';
 import { PanelShell } from './PanelShell';
 
 /** Atalhos de lance: o mínimo e dois saltos maiores. */
@@ -39,16 +40,31 @@ export function AuctionPanel() {
 
   return (
     <PanelShell title={`Leilão: ${title.name}`} help="leilao">
+      {/* Fica à vista do primeiro ao último lance: é a medida de tudo o que se oferece. */}
+      <div className="flex items-baseline justify-between gap-3 text-left text-sm text-tinta-media">
+        <span>Preço de tabela</span>
+        <span className="dinheiro text-lg text-tinta" data-preco-tabela>
+          {formatMoney(title.price)}
+        </span>
+      </div>
+      <div className="mb-2 deitado:hidden">
+        <GroupStatus propertyId={auction.propertyId} />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 border-y-2 border-tinta py-2 text-left deitado:py-1">
         <div className="flex flex-[1_1_8rem] items-center gap-2">
           {leader && <PawnIcon pawn={leader.pawn} color={leader.color} className="size-9" />}
           <div>
             <p className="text-sm text-tinta-media">
-              {leader ? `Maior lance: ${leader.name}` : `Sem lances. Preço de tabela: ${formatMoney(title.price)}`}
+              {leader ? `Maior lance: ${leader.id === myId ? 'seu' : leader.name}` : 'Sem lances ainda'}
             </p>
             <p className="dinheiro text-xl">
               {highestBid ? formatMoney(highestBid.amount) : `A partir de ${formatMoney(minimum)}`}
             </p>
+            {highestBid && (
+              <p className={`text-xs font-semibold ${highestBid.amount > title.price ? 'text-coral' : 'text-tinta-media'}`}>
+                {highestBid.amount > title.price ? 'Já passou do preço de tabela' : `${Math.round((highestBid.amount / title.price) * 100)}% do preço de tabela`}
+              </p>
+            )}
           </div>
         </div>
         <div className="ml-auto shrink-0 text-right leading-tight">

@@ -6,15 +6,17 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Regras
 
-- Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda dez valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
+- Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda onze valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, onde construir, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
 - Bots ocupam lugares livres ou jogam por quem caiu, até a volta.
+- **Bots que jogam para vencer.** Propõem trocas, respondem com contraproposta, completam grupos e constroem. Não veem dados nem cartas, e não insistem com quem recusa.
+- **Onde construir**, opcional: só no grupo completo, como sempre, também no terreno em que você parar, ou em qualquer terreno seu.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.
 - **Encerrar por acordo.** Qualquer pessoa propõe parar, com ou sem relógio. Se a mesa inteira concordar, vence quem tem o maior patrimônio.
 - **Meta de patrimônio**, opcional: vence quem começar a própria vez com o patrimônio combinado. Sozinha ou junto com o relógio.
 
 ### Formato da partida
 
-- **Versão 5.** Partidas das versões 1 a 4 abrem e viram 5. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
+- **Versão 6.** Partidas das versões 1 a 5 abrem e viram 6. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
 - Os eventos passam a ter versão própria (`v`), hoje na 3.
 - Cada jogada grava também um passo, para o replay. Partidas que já estavam em andamento terminam sem replay.
 - Quatro migrações novas no banco: senha da sala, bots, passos da partida e avisos. O `npm start` as aplica sozinho.
@@ -37,6 +39,10 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Interface
 
+- **O que acabou de acontecer aparece grande no meio da mesa:** quem pagou a quem, quanto e por quê, no aluguel, no leilão, na troca e nas cartas.
+- **No fim do turno**, uma frase diz o que falta para construir e, se a peça está com alguém, um botão já abre a troca com ela.
+- **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
+- Negociar ganhou destaque, e as propostas mostram lado a lado o que você dá e o que recebe.
 - Senha da sala, bots, "Aprender jogando", dicas na primeira vez e um "?" em cada painel.
 - Assistir sem jogar, se a sala deixar. Replay para rever, salvar e abrir de novo.
 - Reações prontas, resultado em imagem ou texto e o valor estimado de cada proposta.

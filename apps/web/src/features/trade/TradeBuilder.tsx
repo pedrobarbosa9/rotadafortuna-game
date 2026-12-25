@@ -139,18 +139,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
       </div>
       <div className="sticky bottom-0 teclado:static border-t-2 border-tinta bg-papel px-5 pt-3 pb-4 text-sm leading-snug sm:flex sm:items-center sm:justify-between sm:gap-5">
         <div>
-          {untouched ? (
-            <p>Marque o que cada lado entrega. Dinheiro sozinho não vale: inclua um título ou uma carta.</p>
-          ) : (
-            <p>
-              <span className="hidden sm:inline">
-                Pelo preço de tabela, você entrega <strong className="dinheiro">{formatMoney(given)}</strong> e recebe{' '}
-                <strong className="dinheiro">{formatMoney(received)}</strong>.{' '}
-              </span>
-              Diferença de <strong className="dinheiro">{formatMoney(Math.abs(received - given))}</strong>
-              {received === given ? '.' : received > given ? ' a seu favor.' : ` a favor de ${recipient.name}.`}
-            </p>
-          )}
+          {untouched && <p>Marque o que cada lado entrega. Dinheiro sozinho não vale: inclua um título ou uma carta.</p>}
           {!untouched && <EstimateNote game={game} terms={{ fromId: myId, toId, offer, request }} myId={myId} />}
           {!untouched && <GroupNotice game={game} terms={{ fromId: myId, toId, offer, request }} myId={myId} />}
           {needsAck && (

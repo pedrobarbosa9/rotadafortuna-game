@@ -15,7 +15,8 @@ import { PlayerColumn } from '../features/players/PlayerList';
 import { PlayerSheet } from '../features/players/PlayerSheet';
 import { ActionPanel } from '../features/stage/ActionPanel';
 import { DeadlineNotice } from '../features/stage/DeadlineNotice';
-import { RecentSummary, TableDice, TurnPlate } from '../features/stage/TurnHeader';
+import { MomentCard } from '../features/stage/MomentCard';
+import { TableDice, TurnPlate } from '../features/stage/TurnHeader';
 import { GoalWarnings } from '../features/goal/GoalWarnings';
 import { EndWarnings } from '../features/table/MatchClock';
 import { MobileTable, type TableProps } from '../features/table/MobileTable';
@@ -153,8 +154,8 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
             <TableDice size="clamp(2.4rem, 5.5vh, 3.4rem)" />
             <DeadlineNotice />
             <LessonGuide />
-            <ActionPanel onTrade={() => openTrade()} onShowResult={showResult} />
-            <RecentSummary count={3} />
+            <ActionPanel onTrade={openTrade} onSelect={openSpace} onShowResult={showResult} />
+            <MomentCard />
           </div>
         </TableBoard>
       </section>
@@ -173,7 +174,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
               <TopicHelp topic="gestao" className="-my-1" />
             </h2>
             {canTrade && (
-              <button type="button" className="botao botao-mesa botao-compacto" onClick={() => openTrade()}>
+              <button type="button" className="botao botao-papel botao-compacto" onClick={() => openTrade()}>
                 <Handshake className="size-4" aria-hidden="true" />
                 Negociar
               </button>

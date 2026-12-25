@@ -34,7 +34,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `movement` | Passo exato, volta, Início, duplas, três duplas, ordem de turno |
 | `property` | Compra, recusa, aluguel básico, dobrado, construído e de empresas |
 | `finance` | Imposto, bônus, hipoteca, resgate, dívida, falência |
-| `building` | Uniformidade, estoque, hotel, venda pela metade |
+| `building` | Uniformidade, estoque, hotel, venda pela metade; as três regras de onde construir, e a parada que vale uma construção só |
 | `jail` | Visita, fiança, dupla, carta, três tentativas |
 | `cards` | Cada tipo de efeito, descarte e reembaralhamento |
 | `trade` | Atomicidade, hipotecados, propostas que perdem a validade, aviso de grupo completo |
@@ -50,7 +50,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `referee`, `refereeAuction` | Um juiz que não usa o código das regras relê os eventos de 360 partidas, com e sem leilão, e compara cada cobrança, movimento, posse e fim de leilão com o texto do RULEBOOK |
 | `propertyBased` | Oito propriedades com turnos sorteados (veja [Propriedades](#propriedades)) |
 | `edges` | O último valor que passa e o primeiro que não passa em cada regra. Nasceu dos [testes de mutação](#testes-de-mutação) |
-| `bot` | O que o bot decide e recusa, e que ele nunca tenta o que a regra não deixa |
+| `bot` | O que o bot compra, constrói, oferece e recusa; que ele não insiste, não oferece o que a tela chama de ruim, nunca tenta o que a regra não deixa e nunca fica preso na própria vez |
 | `replay` | A partida refeita só com o começo, as ações e os sorteios dá o mesmo estado |
 | `refereeTimers` | O mesmo juiz em 120 partidas com relógio e gente que perde o prazo, e em dez situações raras montadas à mão: falência coletiva fora da vez, grupo com hotel sem casas no banco, terceira falha na detenção sem saldo, fim do tempo com dívida e com leilão |
 
@@ -101,6 +101,8 @@ Sockets reais e um banco temporário por teste.
 - `help`: a ajuda de cada painel com os valores da mesa, em qualquer conjunto de regras; cada dica uma vez só
 - `lesson`: a lição do começo ao fim, com tudo o que não é o próximo passo recusado, e a mesa sempre igual
 - `replay`: ir, voltar e pular por jogada e por turno; arquivo adulterado, de outra versão ou que não é replay; o patrimônio de cada pessoa em cada jogada
+- `moment`: o que vira cartão no meio da tela, para quem, e quem deu e recebeu em cada caso
+- `buildAdvice`: o que falta para construir no fim do turno, e a troca que já vem pronta
 - `titleIncome`: os títulos que mais renderam, inclusive os que trocaram de mãos
 - `worthPlot`: escala, traço e marcas do gráfico do patrimônio
 - `turnQueue`: quantos turnos faltam para a vez de cada um

@@ -63,7 +63,7 @@ describe('replay', () => {
   it('vai a qualquer jogada, com o estado e o histórico daquele momento, e sem a ordem dos baralhos', async () => {
     const tape = await Tape.record(replay);
     expect(tape.last).toBe(replay.steps.length);
-    for (const position of [0, 1, 24, 25, 26, 500, tape.last - 1, tape.last]) {
+    for (const position of [0, 1, 24, 25, 26, Math.floor(tape.last / 2), tape.last - 1, tape.last]) {
       const shown = tape.stateAt(position);
       expect({ ...shown, auction: null }).toEqual({ ...toPublicState(real[position]!), auction: null });
       expect(shown.auction?.timer.runningSince ?? null).toBeNull();

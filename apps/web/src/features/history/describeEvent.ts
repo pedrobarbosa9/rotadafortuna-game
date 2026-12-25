@@ -171,7 +171,7 @@ export function describeEvent(event: GameEvent, { players, ruleset: { economy } 
     case 'AUCTION_WON':
       return line(
         event.playerId,
-        `${name(event.playerId)} arrematou ${title(event.propertyId)} por ${formatMoney(event.amount)}.`,
+        `${name(event.playerId)} arrematou ${title(event.propertyId)} por ${formatMoney(event.amount)}. O preço de tabela é ${formatMoney(getTitle(event.propertyId).price)}.`,
       );
     case 'AUCTION_UNSOLD':
       return line(null, `Ninguém deu lance: ${title(event.propertyId)} continua livre.`);

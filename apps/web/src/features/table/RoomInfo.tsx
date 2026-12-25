@@ -1,4 +1,4 @@
-import { rankPlayers } from '@rota/game-engine';
+import { LANDS, ownsGroup, rankPlayers } from '@rota/game-engine';
 import { formatMoney, type Money } from '@rota/shared';
 import { Copy, Download, Eye, Hotel, House, LogOut, X } from 'lucide-react';
 import { useState } from 'react';
@@ -51,8 +51,12 @@ function MyStanding() {
 /** Regras, código, relógio e estoque do banco. */
 export function RoomInfo() {
   const game = useGame();
-  const { bank, ruleset, clock } = game;
+  const { ruleset, clock } = game;
   const hasGoal = game.worthGoal !== null && game.phase !== 'GAME_OVER';
+  const isBuilding = LANDS.some(({ id, groupId }) => {
+    const { ownerId, level } = game.properties[id]!;
+    return level > 0 || (ownerId !== null && ownsGroup(game, ownerId, groupId));
+  });
   return (
     <div className="space-y-2.5 text-sm font-semibold text-nevoa">
       <TableTitle />
@@ -65,24 +69,34 @@ export function RoomInfo() {
         />
         {clock && <MatchClock timer={clock} />}
       </div>
-      <PreferencesButton className="flex items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro" />
-      <ProposeEndButton />
-      {(clock || hasGoal) && <MyStanding />}
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-mesa-alta px-3 py-2">
-        <span>Estoque do banco</span>
-        <span className="flex gap-4 text-papel">
-          <span className="flex items-center gap-1.5">
-            <House className="size-4" aria-hidden="true" />
-            <span className="dinheiro text-base">{bank.houses}</span>
-            <span className="sr-only">casas</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Hotel className="size-4" aria-hidden="true" />
-            <span className="dinheiro text-base">{bank.hotels}</span>
-            <span className="sr-only">hotéis</span>
-          </span>
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <PreferencesButton className="flex items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro" />
+        <ProposeEndButton />
       </div>
+      {(clock || hasGoal) && <MyStanding />}
+      {isBuilding && <BankStock />}
+    </div>
+  );
+}
+
+/** Peças que restam. Só interessa quando alguém já pode construir: até lá, seria mais um número na tela. */
+function BankStock() {
+  const { bank } = useGame();
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-mesa-alta px-3 py-2">
+      <span>Estoque do banco</span>
+      <span className="flex gap-4 text-papel">
+        <span className="flex items-center gap-1.5">
+          <House className="size-4" aria-hidden="true" />
+          <span className="dinheiro text-base">{bank.houses}</span>
+          <span className="sr-only">casas</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <Hotel className="size-4" aria-hidden="true" />
+          <span className="dinheiro text-base">{bank.hotels}</span>
+          <span className="sr-only">hotéis</span>
+        </span>
+      </span>
     </div>
   );
 }

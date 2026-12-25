@@ -119,7 +119,7 @@ test('leilão: quem não tem saldo é avisado e não segura a disputa', async ({
   await expect(a.button('Sair do leilão')).toHaveCount(0);
   // Depois deste, ninguém mais alcança: acaba na hora, sem um clique em sair.
   await bid(c, '50');
-  await c.expectHistory(`${c.name} arrematou Umarizal por CR$ 50.000.`);
+  await c.expectHistory(`${c.name} arrematou Umarizal por CR$ 50.000. O preço de tabela é CR$ 90.000.`);
   await expect(a.button('Encerrar turno')).toBeVisible({ timeout: 5_000 });
 });
 

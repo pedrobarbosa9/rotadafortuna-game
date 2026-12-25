@@ -1,5 +1,6 @@
+import { playReplay } from '@rota/game-engine';
 import { chooseBotMove, seededRng } from '@rota/game-engine/testing';
-import { FAST_BOT_DELAY_MS, type GameAction, type GameEvent, type GameState, type RoomPreview } from '@rota/shared';
+import { FAST_BOT_DELAY_MS, replaySchema, type GameAction, type GameEvent, type GameState, type RoomPreview } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BotPlayer } from '../src/game/botPlayer';
 import type { Room } from '../src/rooms/room';
@@ -269,6 +270,9 @@ describe('um bot no lugar de quem sumiu', () => {
 
 describe('quando só restam bots', () => {
   it('quem faliu pede o fim, e a mesa acaba por acordo com o resultado contado', async () => {
+    // Dados sempre iguais: ao acaso, às vezes um bot quebraria antes, e a partida acabaria sozinha.
+    const luck = seededRng(8);
+    server.dice.rng.int = (maxExclusive) => luck.int(maxExclusive);
     const host = await tableWithBots(2, settingsWith({ startingCash: 500_000, salary: 50_000 }));
     expect(await host.refused('game:end-bots')).toBe('NOT_ALLOWED');
     // Com o menor salário e sem comprar nada, o dinheiro acaba. Na primeira conta que não puder pagar, a pessoa desiste.
@@ -280,6 +284,9 @@ describe('quando só restam bots', () => {
     // Pedir duas vezes não é erro: a proposta já está na mesa.
     await host.send('game:end-bots', undefined);
     await until(() => host.game!.phase === 'GAME_OVER', 'fim por acordo');
+    // O pedido entra na partida como qualquer jogada: o replay chega ao mesmo fim.
+    const replay = replaySchema.parse(await host.ok('game:replay'));
+    expect([...playReplay(replay)].at(-1)!.state.result).toEqual(host.game!.result);
     expect(await host.refused('game:end-bots')).toBe('NOT_ALLOWED');
   });
 });

@@ -135,6 +135,8 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 129 | O placar da sala soma as partidas que o banco já guarda, e só de quem ainda está nela | Um contador próprio poderia divergir delas. Quem sai e entra de novo é outro participante, porque não há contas: o placar vale para a noite de jogo, e não para a vida toda |
 | 130 | Meta de patrimônio opcional, em porcentagem do dinheiro inicial, e só para quem começa a vez com ela | Sem relógio, partidas de seis empacavam em 9% das simulações, e com ele a mesa joga olhando a hora. A meta dá um fim previsível que se vê chegar. Em dinheiro fixo ela seria curta em uma mesa e impossível em outra |
 | 131 | A tela avisa quem chega à meta e quem sai dela, e mostra quanto cada um já tem | A regra só é justa se todos souberem que há uma volta para reagir. A barra em cada jogador dispensa abrir seis janelas para comparar |
+| 132 | Uma tela inicial escrita no próprio HTML, com o ícone e a letra do aparelho | Em um celular fraco com 4G lento, a página ficava vazia por 1,8 segundo; agora mostra algo em 0,7. Com o logotipo de verdade a letra dele atrasava o código em 0,2 segundo |
+| 133 | As constantes ficam separadas dos esquemas, e só abrir um arquivo de replay baixa a biblioteca de validação | Ela era um oitavo do código da página e nada mais lá a usa: quem confere o que a página manda é o servidor. É o único pedaço carregado à parte, porque cada um é mais uma coisa que pode faltar depois de uma atualização |
 
 ## Vulnerabilidades de dependências
 

@@ -48,6 +48,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Placar da sala: quantas partidas cada um venceu, de revanche em revanche, no fim da partida e no lobby.
 - Na partida com tempo, o relógio está sempre à vista também no celular, e a mesa é avisada quando faltam 5 minutos e 1 minuto.
 - No computador, os saldos de todos ficam à vista mesmo com seis na mesa, e várias propostas ao mesmo tempo não empurram mais os títulos para fora da tela.
+- A página abre mais depressa em celular fraco: mostra algo em menos da metade do tempo e baixa um oitavo a menos de código.
 - Quem usa letra grande, no navegador ou no aparelho, joga em uma mesa que se ajusta a ela.
 - No celular, a tela não se apaga durante a partida, e ele vibra quando a mesa espera por você. Em qualquer aparelho, animações rápidas para quem quiser. Os três em Preferências. Os bots ganham um ritmo mais rápido, que encurta a espera pela metade.
 - Uma segunda tela aberta não toma mais o lugar da primeira sozinha, e o jogo abre mesmo com os cookies bloqueados.

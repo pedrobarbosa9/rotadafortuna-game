@@ -1,4 +1,4 @@
-import { BRAND, pushTargetSchema, type PushTarget } from '@rota/shared';
+import { BRAND, type PushTarget } from '@rota/shared';
 import { roomPath } from '../hooks/useRoute';
 import { fetchPushKey, sendLooking, subscribePush, unsubscribePush } from './client';
 import { getPreferences, setPreferences } from './preferences';
@@ -24,7 +24,8 @@ export async function noticesProblem(): Promise<string | null> {
 
 function targetOf(subscription: PushSubscription): PushTarget {
   const { endpoint, keys } = subscription.toJSON();
-  return pushTargetSchema.parse({ endpoint, p256dh: keys?.p256dh, auth: keys?.auth });
+  // Quem confere é o servidor.
+  return { endpoint: endpoint ?? '', p256dh: keys?.p256dh ?? '', auth: keys?.auth ?? '' };
 }
 
 function keyBytes(key: string): Uint8Array<ArrayBuffer> {

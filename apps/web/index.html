@@ -21,7 +21,15 @@
     <title>%BRAND_NAME%</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- O que se vê até o código chegar, com o aparelho fraco ou a rede ruim. O React apaga tudo ao desenhar. -->
+    <div id="root">
+      <!-- Letra do aparelho e o ícone, que já vem para a aba: a letra do jogo disputaria a rede com o código. -->
+      <main class="grid min-h-dvh place-content-center justify-items-center gap-6 p-6 text-center font-[system-ui]">
+        <h1 class="abertura"><img src="/icone.svg" width="128" height="128" alt="%BRAND_NAME%" /></h1>
+        <noscript><p class="max-w-sm font-semibold">O jogo precisa de JavaScript. Ligue-o nas configurações do navegador e recarregue a página.</p></noscript>
+        <p class="abertura-demorada max-w-sm leading-snug font-semibold">Está demorando mais que o normal. Confira a internet e recarregue a página.</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

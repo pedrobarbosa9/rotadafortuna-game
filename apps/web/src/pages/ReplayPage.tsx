@@ -1,3 +1,4 @@
+import { ReplayError } from '@rota/game-engine';
 import { FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CardPage } from '../components/CardPage';
@@ -27,7 +28,9 @@ function ReplayPicker() {
     try {
       await openReplayFile(file);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Não foi possível abrir o arquivo.');
+      const reason = error instanceof Error ? error.message : 'Não foi possível abrir o arquivo.';
+      const isOldFile = error instanceof ReplayError;
+      setProblem(isOldFile ? `${reason} Se a partida é de uma versão anterior do jogo, as regras podem ter mudado desde então.` : reason);
       setIsOpening(false);
     }
   };
@@ -39,7 +42,7 @@ function ReplayPicker() {
       </p>
       {problem && (
         <p role="alert" className="mt-3 border-2 border-coral px-3 py-2 leading-snug font-bold text-coral">
-          {problem} Se a partida é de uma versão anterior do jogo, as regras podem ter mudado desde então.
+          {problem}
         </p>
       )}
       <input

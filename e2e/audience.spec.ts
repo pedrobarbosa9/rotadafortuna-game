@@ -147,6 +147,16 @@ test('a partida terminada pode ser revista, salva em arquivo e aberta de novo se
   await expect(visitor.getByText(`Fim: venceu ${first.name}`)).toBeVisible();
 });
 
+test('sem conseguir baixar o leitor de arquivos, a página diz o que fazer', async ({ browser }) => {
+  // Com service worker ele já está guardado. Pela rede local, sem https, não há um.
+  const page = await (await browser.newContext({ serviceWorkers: 'block' })).newPage();
+  await page.route(/\/assets\/replay.*\.js$/, (route) => route.abort());
+  await page.goto('/#/replay');
+  await page.getByLabel('Arquivo do replay').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(page.getByRole('alert')).toHaveText('Não deu para preparar a leitura do arquivo. Confira a internet, recarregue a página e tente de novo.');
+  await expect(page.getByRole('button', { name: 'Escolher arquivo' })).toBeEnabled();
+});
+
 test('o resultado vira imagem e texto, sem o código da sala', async ({ browser }) => {
   const { code, seats } = await startTable(browser, ['Ana', 'Bia'], [{ permissions: ['clipboard-read', 'clipboard-write'] }, { permissions: ['clipboard-read', 'clipboard-write'] }]);
   const [first, second] = [seats[0]!, seats[1]!];

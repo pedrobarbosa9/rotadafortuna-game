@@ -1,6 +1,17 @@
 import { z } from './zod';
 import { gameActionSchema } from './actions';
 import { REACTION_IDS, type ReactionId } from './reactions';
+import {
+  BOT_DELAY_OPTIONS,
+  CRASH_LIMITS,
+  GOAL_PERCENT_OPTIONS,
+  NAME_MAX_LENGTH,
+  ROOM_CODE_ALPHABET,
+  ROOM_CODE_LENGTH,
+  ROOM_PASSWORD,
+  RULE_LIMITS,
+  TIME_LIMIT_OPTIONS,
+} from './limits';
 import { pushTargetSchema } from './push';
 import type { Replay } from './replay';
 import {
@@ -14,16 +25,6 @@ import {
   type PlayerId,
   type PublicGameState,
 } from './domain';
-
-/** Sem 0/O, 1/I/L e U, que se confundem ao ditar o código por voz. */
-export const ROOM_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const ROOM_CODE_LENGTH = 6;
-export const TIME_LIMIT_OPTIONS = [20, 30, 45, 60, 90, 120] as const;
-/** A meta de patrimônio, em porcentagem do dinheiro inicial. O tamanho de cada uma foi medido: docs/ECONOMY.md. */
-export const GOAL_PERCENT_OPTIONS = [150, 200, 300] as const;
-export const NAME_MAX_LENGTH = 16;
-/** Dias sem atividade até a sala ser apagada. É o padrão do servidor e o que o aviso de privacidade promete. */
-export const ROOM_RETENTION_DAYS = 30;
 
 // ---------------------------------------------------------------------------
 // Mensagens do cliente
@@ -62,8 +63,6 @@ export const roomCodeSchema = z
       ),
   );
 
-export const ROOM_PASSWORD = { min: 4, max: 64 } as const;
-
 /** Duas teclas diferentes podem escrever o mesmo "é". Sem isto, a senha certa seria recusada em outro aparelho. */
 const samePassword = (value: string): string => value.normalize('NFC');
 
@@ -86,16 +85,6 @@ const typedPassword = z.string().max(4 * ROOM_PASSWORD.max, 'Senha incorreta. Co
 
 const token = z.string().min(20).max(128);
 const requestId = z.string().min(8).max(64);
-
-/** Até onde o anfitrião pode mudar cada número. Os motivos de cada limite estão em docs/ECONOMY.md. */
-export const RULE_LIMITS = {
-  startingCash: { min: 500_000, max: 4_000_000, step: 50_000 },
-  salary: { min: 20_000, max: 400_000, step: 10_000 },
-  bail: { min: 10_000, max: 300_000, step: 10_000 },
-  decisionSeconds: { min: 30, max: 180, step: 5 },
-  auctionSeconds: { min: 15, max: 60, step: 5 },
-  hotelRentPercent: { min: 100, max: 200, step: 25 },
-} as const;
 
 const limited = (rule: keyof typeof RULE_LIMITS) => {
   const { min, max, step } = RULE_LIMITS[rule];
@@ -120,13 +109,6 @@ export const tableRulesSchema = z.strictObject({
   skipsIdle: z.boolean(),
 });
 export type TableRules = z.infer<typeof tableRulesSchema>;
-
-/** Quantas vezes mais depressa andam dados e peões, na tela de quem pede e na mesa dos bots mais apressados. */
-export const FAST_MOTION = 2;
-/** Com esta espera, o bot conta a cena anterior já acelerada, e todas as telas da mesa a mostram assim. */
-export const FAST_BOT_DELAY_MS = 500;
-/** Quanto um bot espera antes de cada jogada, depois que a cena anterior acaba. */
-export const BOT_DELAY_OPTIONS = [FAST_BOT_DELAY_MS, 1_000, 1_500, 2_000] as const;
 
 export const roomSettingsSchema = z.strictObject({
   maxPlayers: z.number().int().min(MIN_PLAYERS).max(MAX_PLAYERS),
@@ -177,7 +159,6 @@ export type GameCommand = z.infer<typeof gameCommandSchema>;
 export const historySchema = z.strictObject({ beforeSeq: z.number().int().min(1) });
 
 /** Aviso de tela quebrada, por `POST /api/client-error`. Só o erro: nada que identifique a pessoa ou a sala. */
-export const CRASH_LIMITS = { message: 300, stack: 2_000 } as const;
 export const crashReportSchema = z.strictObject({
   message: z.string().max(CRASH_LIMITS.message),
   stack: z.string().max(CRASH_LIMITS.stack),
@@ -219,9 +200,6 @@ export interface RoomView {
   spectators: number;
   serverNow: number;
 }
-
-/** Assistindo ao mesmo tempo, por sala. */
-export const MAX_SPECTATORS = 10;
 
 /**
  * Prévia pública mostrada antes de entrar. Não identifica tokens nem conexões. Com senha, quem só tem o código

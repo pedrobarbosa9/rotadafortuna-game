@@ -89,6 +89,24 @@ test('a página chega comprimida, e pesa menos de 300 KB com as fontes', async (
   expect(weight).toBeLessThan(300_000);
 });
 
+test('enquanto o código não chega a página já mostra a marca, e diz o que fazer se demorar', async ({ page }) => {
+  let release = (): void => undefined;
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/assets\/index.*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.getByRole('heading', { name: 'Rota da Fortuna' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('abertura.png') });
+  const late = page.getByText('Está demorando mais que o normal.');
+  await expect(late).toBeHidden();
+  await expect(late).toBeVisible({ timeout: 12_000 });
+  release();
+  await expect(page.getByRole('button', { name: 'Criar partida' })).toBeVisible();
+  await expect(late).toHaveCount(0);
+});
+
 test('a página pede ao navegador que não a traduza: traduzida, ela mostraria saldos velhos', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('translate', 'no');

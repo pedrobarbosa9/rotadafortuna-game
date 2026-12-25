@@ -1,7 +1,8 @@
 import { z } from './zod';
 import { gameActionSchema } from './actions';
 import { MAX_PLAYERS, MIN_PLAYERS, PAWNS, PLAYER_COLORS } from './domain';
-import { NAME_MAX_LENGTH, tableRulesSchema } from './protocol';
+import { NAME_MAX_LENGTH } from './limits';
+import { tableRulesSchema } from './protocol';
 
 export const REPLAY_FORMAT = 'rota-da-fortuna/replay';
 export const REPLAY_VERSION = 1;

@@ -290,6 +290,20 @@
   }
 }
 
+/* A tela inicial, escrita em index.html. Espera um instante: em um aparelho rápido, ela só piscaria. */
+.abertura {
+  animation: surgir 0.25s 0.2s both;
+}
+.abertura-demorada {
+  animation: surgir 0.25s 8s both;
+}
+@keyframes surgir {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
 .rolagem {
   scrollbar-width: thin;
   scrollbar-color: var(--color-mesa-linha) transparent;

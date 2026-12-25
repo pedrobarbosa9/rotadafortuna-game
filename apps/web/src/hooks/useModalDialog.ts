@@ -19,9 +19,9 @@ const canFocus = (element: HTMLElement): boolean => element.isConnected && !elem
 const FALLBACK = '[data-decisao]';
 
 /**
- * Abre a janela, com o foco em `data-foco-inicial`, se houver, e, ao fechar, devolve o foco a quem a abriu. Sem isso, quem usa teclado ou leitor de
- * tela recomeçaria do topo da página a cada consulta. O `close()` precisa rodar antes de o elemento
- * sair da página.
+ * Abre a janela, com o foco em `data-foco-inicial`, se houver. Ao fechar, devolve o foco a quem a abriu: sem isso, quem
+ * usa teclado ou leitor de tela recomeçaria do topo da página a cada consulta. O `close()` precisa rodar antes de o
+ * elemento sair da página.
  */
 export function useModalDialog(ref: RefObject<HTMLDialogElement | null>): void {
   useLayoutEffect(() => {

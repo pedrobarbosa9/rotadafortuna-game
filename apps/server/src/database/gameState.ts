@@ -47,8 +47,8 @@ const MIGRATIONS: Migrations = {
   3: (state) => state,
   // Entrou a meta de patrimônio. Uma partida de antes não tem nenhuma.
   4: (state) => state,
-  // Entraram a escolha de onde se pode construir, o prêmio da Praça Livre e os títulos no começo. Até aqui era só com o grupo completo,
-  // sem prêmio e sem título nenhum.
+  // Entraram a escolha de onde se pode construir, o prêmio da Praça Livre e os títulos no começo. Até aqui era só com
+  // o grupo completo, sem prêmio e sem título nenhum.
   5: (state) => state,
 };
 

@@ -20,7 +20,8 @@ function endingLabel(settings: RoomSettings): string {
   const goal = worthGoalOf(settings);
   const duration = durationLabel(timeLimitMinutes).toLowerCase();
   if (goal === null) return duration;
-  const goalText = `meta de ${formatMoney(goal)}`;
+  // O sorteio só acontece no início: até lá não dá para somar o valor dele.
+  const goalText = `meta de ${formatMoney(goal)}${settings.rules.startingTitles > 0 ? ' mais os títulos do começo' : ''}`;
   return timeLimitMinutes === null ? goalText : `${duration} ou ${goalText}`;
 }
 

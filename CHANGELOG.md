@@ -44,7 +44,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **O que acabou de acontecer aparece grande no meio da mesa:** quem pagou a quem, quanto e por quê, no aluguel, no leilão, na troca e nas cartas.
 - **No fim do turno**, uma frase diz o que falta para construir e, se a peça está com alguém, um botão já abre a troca com ela.
 - **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
-- Negociar ganhou destaque. Quem pede um título de alguém já encontra um preço justo por ele, e um botão equilibra a troca com dinheiro. As propostas mostram lado a lado o que você dá e o que recebe.
+- Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém já encontra um preço justo por ele, e um botão equilibra a troca com dinheiro. As propostas mostram lado a lado o que você dá e o que recebe.
 - O lobby ficou menor: as regras menos usadas ficam recolhidas, e quem não é anfitrião lê o que está escolhido, sem botões que não funcionam.
 - Senha da sala, bots, "Aprender jogando", dicas na primeira vez e um "?" em cada painel.
 - Assistir sem jogar, se a sala deixar. Replay para rever, salvar e abrir de novo.

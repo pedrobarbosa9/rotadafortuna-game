@@ -1,16 +1,19 @@
-import { activeOpponents, checkTradeTerms, getTurnActions, tradeEstimate, tradeFees } from '@rota/game-engine';
+import { activeOpponents, checkTradeTerms, getTitle, getTurnActions, tradeEstimate, tradeFees } from '@rota/game-engine';
 import { formatMoney, type Money, type PlayerId, type PublicGameState, type TradeId, type TradeSide } from '@rota/shared';
 import { Scale } from 'lucide-react';
 import { useState } from 'react';
+import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
+import { GROUP_COLORS } from '../../components/art/palette';
 import { getState, toast } from '../../services/store';
 import { TopicHelp } from '../help/TopicHelp';
 import { EstimateNote } from './EstimateNote';
 import { GroupNotice } from './GroupNotice';
+import { groupShortcuts, type Shortcut } from './shortcuts';
 import { TradeSideEditor } from './TradeSideEditor';
 import { EMPTY_SIDE, evenCash, hasMortgaged, referenceValue } from './tradeValue';
 
@@ -27,6 +30,8 @@ function firstOffer(game: PublicGameState, myId: PlayerId, { toId, request }: Tr
   if (!toId || !request) return EMPTY_SIDE;
   return { ...EMPTY_SIDE, cash: evenCash(game, { fromId: myId, toId, offer: EMPTY_SIDE, request })?.offer ?? 0 };
 }
+
+const list = (items: string[]): string => new Intl.ListFormat('pt-BR').format(items);
 
 const evenText = ({ offer, request }: { offer: Money; request: Money }, name: string): string => {
   if (offer > 0) return `você paga ${formatMoney(offer)}`;
@@ -68,6 +73,15 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const even = tradeEstimate(game, terms).favors === null ? null : evenCash(game, terms);
   const given = referenceValue(game, offer);
   const received = referenceValue(game, request);
+
+  const shortcuts = draft.replyTo ? [] : groupShortcuts(game, myId);
+  const start = ({ toId, propertyIds }: Shortcut): void => {
+    const wanted = { ...EMPTY_SIDE, propertyIds };
+    setToId(toId);
+    setRequest(wanted);
+    setOffer(firstOffer(game, myId, { toId, request: wanted }));
+    setVisibleSide('offer');
+  };
 
   const submit = (): void =>
     run(async () => {
@@ -152,8 +166,26 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
         </div>
       </div>
       <div className="sticky bottom-0 teclado:static border-t-2 border-tinta bg-papel px-5 pt-3 pb-4 text-sm leading-snug sm:flex sm:items-center sm:justify-between sm:gap-5">
-        <div>
-          {untouched && <p>Marque o que cada lado entrega. Dinheiro sozinho não vale: inclua um título ou uma carta.</p>}
+        <div className="min-w-0">
+          {untouched && shortcuts.length === 0 && (
+            <p>Marque o que cada lado entrega. Dinheiro sozinho não vale: inclua um título ou uma carta.</p>
+          )}
+          {untouched && shortcuts.length > 0 && (
+            <div role="group" aria-label="Trocas que fecham um grupo seu">
+              <p>Comece por uma troca que fecha um grupo seu:</p>
+              {/* No celular, em uma fileira que desliza: empilhados, tomariam o lugar da lista de títulos. */}
+              <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                {shortcuts.map((shortcut) => (
+                  <button key={shortcut.groupId} type="button" className="botao botao-papel botao-compacto shrink-0" onClick={() => start(shortcut)}>
+                    <span className="relative size-4 shrink-0 overflow-hidden rounded-sm" style={{ background: GROUP_COLORS[shortcut.groupId] }}>
+                      <MotifFill groupId={shortcut.groupId} />
+                    </span>
+                    {list(shortcut.propertyIds.map((id) => getTitle(id).name))}, de {game.players[shortcut.toId]!.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {!untouched && <EstimateNote game={game} terms={terms} myId={myId} />}
           {!untouched && <GroupNotice game={game} terms={terms} myId={myId} />}
           {even && (

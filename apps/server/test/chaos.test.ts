@@ -58,7 +58,9 @@ it.each<[string, Partial<TableRules>, number]>([
     if (leader.game!.phase === 'GAME_OVER') break;
     const shots: Promise<void>[] = [];
     for (let i = 0; i < 2; i++) {
-      const { playerId, action } = chooseRandomMove(leader.game as unknown as GameState, rng);
+      const { playerId, action: chosen } = chooseRandomMove(leader.game as unknown as GameState, rng);
+      // Propor o fim faz parte do caos. Se a mesa concordasse, ele acabaria cedo demais para valer alguma coisa.
+      const action = chosen.type === 'ANSWER_END' ? { ...chosen, agrees: false } : chosen;
       const actor = seats.find((client) => client.playerId === playerId)!;
       shots.push(fire(actor, action));
       shots.push(fire(seats[rng.int(seats.length)]!, action));

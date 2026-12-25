@@ -78,7 +78,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
               <span className="so-inteiro">
                 <Logo className="text-[6cqw]" />
               </span>
-              <TopicHelp topic="tabuleiro" className="absolute! top-0 right-0" />
+              <TopicHelp topic="tabuleiro" className="absolute! top-0 right-0 @max-[13rem]:hidden" />
               <TurnPlate />
               <RouteStrip
                 players={players}
@@ -239,7 +239,7 @@ function NavButton({ icon: Icon, label, description, onClick, disabled = false, 
       disabled={disabled}
       onClick={onClick}
       aria-label={description}
-      className={`relative min-h-13 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold active:bg-mesa-linha disabled:text-nevoa/60 ${className}`}
+      className={`relative min-h-13 flex-1 flex-col items-center justify-center gap-0.5 text-[length:min(0.75rem,3.7vw)] font-bold active:bg-mesa-linha disabled:text-nevoa/60 ${className}`}
     >
       {face ?? <Icon className="size-5" aria-hidden="true" />}
       {label}

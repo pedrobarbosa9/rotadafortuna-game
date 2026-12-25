@@ -39,8 +39,8 @@ export function AuctionPanel() {
 
   return (
     <PanelShell title={`Leilão: ${title.name}`} help="leilao">
-      <div className="flex items-center justify-between gap-3 border-y-2 border-tinta py-2 text-left deitado:py-1">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 border-y-2 border-tinta py-2 text-left deitado:py-1">
+        <div className="flex flex-[1_1_8rem] items-center gap-2">
           {leader && <PawnIcon pawn={leader.pawn} color={leader.color} className="size-9" />}
           <div>
             <p className="text-sm text-tinta-media">
@@ -51,7 +51,7 @@ export function AuctionPanel() {
             </p>
           </div>
         </div>
-        <div className="shrink-0 text-right leading-tight">
+        <div className="ml-auto shrink-0 text-right leading-tight">
           <Countdown auction={auction} />
           {/* O painel pode cobrir a lista de jogadores: o que se tem para gastar precisa estar nele. */}
           {me && (

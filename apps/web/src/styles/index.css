@@ -28,14 +28,15 @@
   --color-tinta: #14213d;
   --color-tinta-media: #4d5a78;
 
-  --breakpoint-mesa: 1100px;
+  /* 1100 px com a letra de sempre. Quem a aumenta no navegador muda antes para a mesa de toque: veja useIsDesk. */
+  --breakpoint-mesa: 68.75rem;
 }
 
 /*
   Formatos de tela além dos tamanhos padrão. Cada um descreve uma situação, não um aparelho.
 */
 /* Tela deitada sem largura de computador: tabuleiro de um lado, painéis do outro. */
-@custom-variant deitado (@media (orientation: landscape) and (min-width: 35rem) and (max-width: 1099.98px));
+@custom-variant deitado (@media (orientation: landscape) and (min-width: 35rem) and (max-width: 68.74rem));
 /*
   Celular com o teclado aberto: sobra menos de meia tela, e ela precisa ser do campo em uso. O Android
   encolhe a página. O iPhone a cobre, e quem percebe é services/keyboard.ts; isso só vale na mesa e
@@ -54,7 +55,7 @@
 /* Há largura e altura para mostrar a escritura ao lado da decisão de compra. */
 @custom-variant amplo {
   /* Em bloco: na forma curta, a vírgula separaria seletores e quebraria a segunda condição. */
-  @media (min-width: 1100px), (min-width: 40rem) and (min-height: 44rem) {
+  @media (min-width: 68.75rem), (min-width: 40rem) and (min-height: 44rem) {
     @slot;
   }
 }

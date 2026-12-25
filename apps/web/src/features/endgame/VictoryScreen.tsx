@@ -100,7 +100,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
             {facts.map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-tinta-media">{label}</dt>
-                <dd className="dinheiro text-xl leading-tight">{value}</dd>
+                <dd className="dinheiro text-[length:min(1.25rem,6vw)] leading-tight">{value}</dd>
               </div>
             ))}
           </dl>

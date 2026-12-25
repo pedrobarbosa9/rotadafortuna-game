@@ -5,6 +5,8 @@ test.afterEach(({ browser }) => closeAll(browser));
 
 const SCREENS = [
   { name: 'celular pequeno', width: 360, height: 560 },
+  // O mesmo A55 com a letra do sistema em 130%: o Chrome do Android a aplica como ampliação, e a página fica mais estreita.
+  { name: 'celular com letra grande', width: 295, height: 517 },
   // Galaxy A55 no Chrome, descontada a barra do navegador: medido no aparelho.
   { name: 'celular', width: 384, height: 673 },
   { name: 'celular deitado', width: 832, height: 300 },
@@ -31,6 +33,10 @@ async function defects(page: Page): Promise<string[]> {
       // Saldo e preço nunca podem terminar em reticências.
       if (element.matches('.dinheiro') && style.textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth) {
         found.push(`valor abreviado: ${label(element)}`);
+      }
+      // Nem passar da própria caixa: sobre outra coisa, o último dígito some do mesmo jeito.
+      if (element.matches('.dinheiro') && element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1) {
+        found.push(`valor não cabe: ${label(element)}`);
       }
       const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
       if (clips && style.textOverflow !== 'ellipsis' && element.scrollWidth > element.clientWidth + 1) {
@@ -198,7 +204,7 @@ test('com relógio, o prazo da decisão e o patrimônio cabem em qualquer tela',
   problems.push(...mine, ...theirs);
   await expect(second.page.getByRole('timer')).toBeVisible();
   // No computador o patrimônio está sempre à vista, e já foi conferido. No celular fica na janela da sala.
-  for (const { name, width, height } of SCREENS.slice(0, 3)) {
+  for (const { name, width, height } of SCREENS.slice(0, 4)) {
     await second.page.setViewportSize({ width, height });
     const room = second.page.getByRole('dialog', { name: 'Sala' });
     if (!(await room.isVisible())) await second.page.getByRole('button', { name: 'Sala', exact: true }).click();
@@ -231,8 +237,8 @@ test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }
   await first.button('Dar lance').click();
   await expect(second.page.getByText(/Maior lance/)).toBeVisible();
   await dismissNotices(second.page);
-  // O leilão acaba sozinho em segundos: só o menor celular e o celular deitado.
-  for (const { width, height } of [SCREENS[0]!, SCREENS[2]!]) {
+  // O leilão acaba sozinho em segundos: só os celulares menores e o deitado.
+  for (const { width, height } of [SCREENS[0]!, SCREENS[1]!, SCREENS[3]!]) {
     await second.page.setViewportSize({ width, height });
     await settle(second.page);
     problems.push(...(await defects(second.page)).map((defect) => `leilão, ${width}: ${defect}`));

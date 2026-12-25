@@ -255,7 +255,7 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 
 ### Duas mesas
 
-A partir de 1100 px de largura vale a mesa de computador (`pages/TablePage.tsx`). Abaixo disso vale `features/table/MobileTable.tsx`, que ocupa a tela exata e nunca rola: saldos, tabuleiro, decisão e barra de navegação estão sempre à vista. Os painéis são os mesmos nas duas.
+A partir de 1100 px de largura (68,75 rem: mais, para quem usa letra grande no navegador) vale a mesa de computador (`pages/TablePage.tsx`). Abaixo disso vale `features/table/MobileTable.tsx`, que ocupa a tela exata e nunca rola: saldos, tabuleiro, decisão e barra de navegação estão sempre à vista. Os painéis são os mesmos nas duas.
 
 | Peça | Papel |
 | --- | --- |

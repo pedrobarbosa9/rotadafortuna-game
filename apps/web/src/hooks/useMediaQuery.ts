@@ -11,8 +11,11 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-/** Largura suficiente para tabuleiro e painéis lado a lado. */
-export const useIsDesk = (): boolean => useMediaQuery('(min-width: 1100px)');
+/**
+ * Largura suficiente para tabuleiro e painéis lado a lado: 1100 px. Em `rem`, quem usa letra grande no navegador recebe a
+ * mesa de toque antes, porque as colunas de texto já não caberiam. É o `mesa` de styles/index.css.
+ */
+export const useIsDesk = (): boolean => useMediaQuery('(min-width: 68.75rem)');
 
 /** O apontador principal é o dedo: erra mais e não tem como "passar por cima" antes. */
 export const useIsTouch = (): boolean => useMediaQuery('(pointer: coarse)');

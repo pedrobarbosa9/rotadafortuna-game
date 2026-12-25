@@ -19,8 +19,9 @@ interface PlayerListProps {
 /** Colunas para a grade nunca ter mais de duas linhas. */
 const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4 deitado:grid-cols-2' };
 
-/** A altura de um cartão com folga, contando o espaço até o próximo. */
-const CARD_PX = 83;
+/** A altura de um cartão com folga, contando o espaço até o próximo. Cresce com a letra da pessoa. */
+const CARD_REM = 5.2;
+const remOf = (px: number): number => px / parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 /**
  * A coluna do computador. O saldo de todos precisa estar à vista ao mesmo tempo: se os cartões não couberem, como em uma
@@ -33,14 +34,14 @@ export function PlayerColumn({ onSelect }: Pick<PlayerListProps, 'onSelect'>) {
   useLayoutEffect(() => {
     const element = area.current!;
     // A altura vem do que sobra na coluna, e não do conteúdo: trocar de forma não a muda.
-    const observer = new ResizeObserver(() => setHeight(element.clientHeight));
-    setHeight(element.clientHeight);
+    const observer = new ResizeObserver(() => setHeight(remOf(element.clientHeight)));
+    setHeight(remOf(element.clientHeight));
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
   return (
     <div ref={area} className="rolagem min-h-0 flex-1 overflow-y-auto pt-1">
-      <PlayerList onSelect={onSelect} look={height < count * CARD_PX ? 'row' : 'card'} />
+      <PlayerList onSelect={onSelect} look={height < count * CARD_REM ? 'row' : 'card'} />
     </div>
   );
 }
@@ -116,6 +117,7 @@ const BOXES: Record<Look, string> = {
 const PAWNS: Record<Look, string> = { card: 'ml-1.5 size-11', row: 'ml-1.5 size-8', grid: 'size-5' };
 const TEXTS: Record<Look, string> = { card: 'min-w-0 flex-1', row: 'grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center', grid: 'contents' };
 const NAMES: Record<Look, string> = { card: 'gap-1.5', row: 'col-span-2 gap-1.5 text-[0.9rem]', grid: 'gap-1 text-[0.8rem]' };
+/** Na grade, com seis na mesa e a letra do aparelho grande, o saldo encolhe para caber: cortado, ele diria outro valor. */
 const AMOUNTS: Record<Look, string> = { card: 'text-lg', row: 'text-base', grid: 'col-span-2 text-base' };
 
 function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, look, onSelect }: PlayerCardProps) {
@@ -148,8 +150,10 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, look, o
           {isBot && <Bot className="size-4 shrink-0" aria-label={seat.isBot ? 'Bot' : 'Um bot joga por esta pessoa'} />}
           {!isOut && seat?.connected === false && <WifiOff className="size-4 shrink-0 text-coral" aria-label="Sem conexão" />}
         </span>
-        <span className={`dinheiro block ${AMOUNTS[look]} leading-tight`} data-saldo={player.name}>
-          {isOut ? STATUS[player.status as 'BANKRUPT'] : compact ? <SmallCurrency text={formatMoney(cash)} /> : formatMoney(cash)}
+        <span className={`@container block ${AMOUNTS[look]}`}>
+          <span className={`dinheiro block leading-tight ${compact ? 'text-[length:min(1em,17.5cqw)]' : ''}`} data-saldo={player.name}>
+            {isOut ? STATUS[player.status as 'BANKRUPT'] : compact ? <SmallCurrency text={formatMoney(cash)} /> : formatMoney(cash)}
+          </span>
         </span>
         {!compact && !isOut && (
           <span className={`flex flex-wrap items-center gap-x-3 text-xs font-semibold ${isActing ? 'text-tinta-media' : 'text-nevoa'}`}>

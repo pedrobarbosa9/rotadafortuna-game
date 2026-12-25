@@ -377,6 +377,8 @@ Não testado: a vibração sentida na mão (o teste confere o que a página pede
 | 82 | No mesmo caso, o bot esperava a cena acabar pela hora antiga | A mesa parava na vez dele: uma hora, se a hora voltasse uma hora | `steadyClock` |
 | 83 | Em um notebook, a mesa de seis mostrava o saldo de três a cinco pessoas, e o resto só rolando a lista | Para negociar era preciso procurar o saldo do outro, e quem estava na vez podia ficar escondido | `layout` (e2e) |
 | 84 | Com a página traduzida pelo navegador, em um celular em outra língua, saldos e quantidade de títulos paravam de mudar na tela | A pessoa jogava olhando números velhos, sem nenhum erro | `app` (e2e), e um tradutor simulado |
+| 85 | Com a letra do navegador em 150%, o notebook ficava com as três colunas espremidas, e o painel de compra, cortado | Quem enxerga mal precisava rolar um quadro minúsculo para comprar | fotos com a fonte padrão em 24 px |
+| 86 | Com a letra do celular em 130% e seis na mesa, o saldo perdia o último dígito ("CR$ 12.345.50") | Um valor cortado é um valor errado | `layout` (e2e) |
 
 O que melhorou sem ser defeito:
 

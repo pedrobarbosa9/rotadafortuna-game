@@ -79,7 +79,7 @@ function RentLadder({ economy }: { economy: EconomyConfig }) {
             </span>
             {level === 0 ? 'Vazio' : hotelsOf(level) ? 'Hotel' : buildingLabel(level)}
           </dt>
-          <dd className="dinheiro mt-1 text-sm">{formatMoney(rent)}</dd>
+          <dd className="dinheiro mt-1 text-[length:min(0.875rem,4.3vw)]">{formatMoney(rent)}</dd>
         </div>
       ))}
     </dl>

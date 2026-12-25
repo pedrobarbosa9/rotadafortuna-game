@@ -68,6 +68,8 @@ export class Room {
   botFailures = 0;
   /** Em que turno cada bot pediu cada terreno pela última vez. */
   botOffers = new Map<string, number>();
+  /** Partidas vencidas por cada lugar nesta sala. O banco guarda quem venceu cada uma; aqui fica só a soma. */
+  wins = new Map<PlayerId, number>();
   lastActivityAt = Date.now();
   /** Saiu da memória. Quem ainda tiver esta referência precisa buscar a sala de novo. */
   isDiscarded = false;
@@ -179,6 +181,7 @@ export function toRoomView(room: Room, abandonGraceMs: number): RoomView {
         isBot: member.isBot,
         playedByBot: member.playedByBot,
         removableAt: removableAt(room, member, abandonGraceMs),
+        wins: room.wins.get(member.id) ?? 0,
       })),
     spectators: room.spectators.size,
     serverNow: Date.now(),

@@ -56,7 +56,7 @@ Os tipos de ação estão em `packages/shared/src/actions.ts`. A especificação
 
 | Evento | Conteúdo |
 | --- | --- |
-| `room:update` | Sala, participantes, conexão, prazo de abandono, quantos assistem (`spectators`) e quem é bot (`isBot`) ou está sendo jogado por um (`playedByBot`) |
+| `room:update` | Sala, participantes, conexão, prazo de abandono, quantos assistem (`spectators`) e quem é bot (`isBot`) ou está sendo jogado por um (`playedByBot`) e quantas partidas cada um venceu na sala (`wins`) |
 | `game:update` | Estado público, eventos novos, destaques da partida (só no fim), `idleAt` e relógio do servidor |
 | `player:presence` | Caiu, voltou ou saiu, durante a partida |
 | `player:reaction` `{ playerId, reaction }` | Alguém reagiu. Não é gravada, e quem chega depois não a recebe |

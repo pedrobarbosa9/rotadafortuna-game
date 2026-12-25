@@ -33,6 +33,7 @@ const roomViewSchema = z.strictObject({
       isBot: z.boolean(),
       playedByBot: z.boolean(),
       removableAt: instant.nullable(),
+      wins: z.number().int().min(0),
     }),
   ),
   spectators: z.number().int().min(0).max(10),

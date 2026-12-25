@@ -79,6 +79,7 @@ Sockets reais e um banco temporário por teste.
 - `legacy`: partidas gravadas pelo código antigo, abertas e jogadas até a vitória, inclusive uma que passou por um servidor mais velho que ela; formato que muda sem a versão subir, do estado e dos eventos; eventos de antes de haver versão, que viram histórico e destaques; evento desconhecido, estragado ou do futuro, que é pulado e vai para o log; campos que faltam; o que é recusado; migrações em ordem; uma sala ilegível que volta quando o banco é consertado
 - `sleep`: o computador do servidor dorme com a partida, a decisão ou o leilão correndo, com gente fora da sala e com o banco falhando ao acordar; hora do sistema atrasada; pausa curta que não é sono. O sono aqui é um salto na hora
 - `steadyClock`: a hora do sistema volta ou avança uma hora, e nem os limites de pedidos nem os bots percebem
+- `score`: o placar da sala por três revanches, com reinícios entre elas e com a confirmação do fim perdida
 - `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia ou a limpeza falhar
 - `highlights`: os mesmos destaques para quem viu tudo, quem voltou perto do fim e depois de reiniciar o servidor
 - `bots`: bot no lobby e no lugar de quem caiu, partidas inteiras só com o ritmo deles acelerado, a mesma jogada com o baralho embaralhado de outro jeito, recusa das regras que não para a mesa

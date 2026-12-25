@@ -255,8 +255,14 @@ export class RoomRepository {
       }))
       .sort((a, b) => a.seat - b.seat);
 
+    room.wins = await this.winsIn(row.id);
     if (row.currentGameId) await this.loadGameInto(room, row.currentGameId);
     return room;
+  }
+
+  private async winsIn(roomId: string): Promise<Map<PlayerId, number>> {
+    const rows = await this.db.game.groupBy({ by: ['winnerId'], where: { roomId, winnerId: { not: null } }, _count: true });
+    return new Map(rows.map(({ winnerId, _count }) => [winnerId!, _count]));
   }
 
   /** Partida exatamente como está gravada, com os comandos já executados. */

@@ -1,10 +1,11 @@
 import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
-import { Bot, Check, Copy, Crown, LogOut, QrCode, Share2, WifiOff } from 'lucide-react';
+import { Bot, Check, Copy, Crown, LogOut, QrCode, Share2, Trophy, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmTap } from '../components/ConfirmTap';
 import { Logo } from '../components/art/Logo';
 import { PawnIcon } from '../components/art/PawnIcon';
 import { PLAYER_HEX } from '../components/art/palette';
+import { winsText } from '../features/endgame/score';
 import { ColorNotice } from '../features/lobby/ColorNotice';
 import { InviteQr } from '../features/lobby/InviteQr';
 import { PasswordEditor } from '../features/lobby/PasswordEditor';
@@ -211,6 +212,12 @@ function Seat({ player, isHost, isMe, canRemove }: SeatProps) {
           {player.isBot && <Bot className="size-4" aria-hidden="true" />}
           {player.connected && !isHost && !player.isBot && player.ready && <Check className="size-4 text-esmeralda" strokeWidth={3} aria-hidden="true" />}
           {status}
+          {player.wins > 0 && (
+            <span className="ml-1.5 flex items-center gap-1">
+              <Trophy className="size-4 text-ouro-fundo" aria-hidden="true" />
+              {winsText(player.wins)}
+            </span>
+          )}
         </p>
       </div>
       {canRemove && player.connected && (

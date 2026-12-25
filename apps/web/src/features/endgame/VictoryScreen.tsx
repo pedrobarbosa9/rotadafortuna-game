@@ -15,6 +15,7 @@ import { NoticesOffer } from '../preferences/NoticesOffer';
 import { openReplay } from '../replay/player';
 import { ShareResult } from './ShareResult';
 import { gameDuration, summarize } from './resultText';
+import { RoomScore } from './RoomScore';
 import { WorthStory } from './WorthStory';
 
 const CONFETTI = 46;
@@ -145,6 +146,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
               </tbody>
             </table>
           </div>
+          <RoomScore />
           <div className="border-t-2 border-tinta p-5">
             <WorthStory />
           </div>

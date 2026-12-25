@@ -199,6 +199,8 @@ export interface RoomPlayerView {
   playedByBot: boolean;
   /** Instante (relógio do servidor) a partir do qual a ausência pode virar abandono. */
   removableAt: number | null;
+  /** Partidas que venceu nesta sala, de revanche em revanche. */
+  wins: number;
 }
 
 export interface RoomView {

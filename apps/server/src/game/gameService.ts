@@ -295,7 +295,11 @@ export class GameService {
     room.lastActivityAt = Date.now();
     this.trackWaiting(room, actorId);
     this.bots.noteScene(room, events);
-    if (finished) room.status = 'FINISHED';
+    if (finished) {
+      room.status = 'FINISHED';
+      const { winnerId } = state.result!;
+      room.wins.set(winnerId, (room.wins.get(winnerId) ?? 0) + 1);
+    }
     this.broadcaster.gameChanged(room, events);
     if (finished) this.broadcaster.roomChanged(room);
     this.notices.gameChanged(room, before, events);

@@ -103,6 +103,8 @@ Sockets reais e um banco temporário por teste.
 - `lesson`: a lição do começo ao fim, com tudo o que não é o próximo passo recusado, e a mesa sempre igual
 - `replay`: ir, voltar e pular por jogada e por turno; arquivo adulterado, de outra versão ou que não é replay; o patrimônio de cada pessoa em cada jogada
 - `moment`: o que vira cartão no meio da tela, para quem, e quem deu e recebeu em cada caso
+- `shortcuts`: as trocas que fecham um grupo, e as que ficam de fora
+- `ending`: quando só restam bots em jogo
 - `buildAdvice`: o que falta para construir no fim do turno, e a troca que já vem pronta
 - `titleIncome`: os títulos que mais renderam, inclusive os que trocaram de mãos
 - `worthPlot`: escala, traço e marcas do gráfico do patrimônio
@@ -125,7 +127,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
 - `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; o botão que equilibra uma troca; construir onde se para; o prêmio da Praça Livre
-- `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots
+- `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots; quem faliu e encerra a mesa só de bots, com a tela de fim aberta em quem venceu
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
@@ -136,7 +138,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `help`: a dica que aparece uma vez por navegador, sem janela, sem tomar o foco e sem impedir a jogada; desligar e pedir de volta; o "?" de cada painel pelo teclado, com o foco devolvido
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, título da aba, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
 - `resilience`: a tela deixada para trás que não toma o lugar de volta, armazenamento bloqueado e cheio, acontecimento que a página não sabe encenar, volta à mesa pela tela inicial
-- `trade`: título que muda de mãos, ou cujo grupo ganha construções, enquanto a proposta é montada
+- `trade`: título que muda de mãos, ou cujo grupo ganha construções, enquanto a proposta é montada; os atalhos que fecham um grupo
 - `handheld`: tela acesa, vibração e envio do convite, com o aparelho imitado: quando pede, quando solta e quando não faz nada
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
 - `visual` (separado): a aparência da mesa comparada com imagens guardadas (veja [Aparência](#aparência))

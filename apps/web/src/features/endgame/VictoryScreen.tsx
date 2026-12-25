@@ -1,6 +1,6 @@
 import { selectHighlights } from '@rota/game-engine';
 import { formatMoney, type GameOverReason } from '@rota/shared';
-import { Film, Share2 } from 'lucide-react';
+import { Film, Medal, Share2 } from 'lucide-react';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
@@ -14,6 +14,7 @@ import { describeEvent } from '../history/describeEvent';
 import { NoticesOffer } from '../preferences/NoticesOffer';
 import { openReplay } from '../replay/player';
 import { ShareResult } from './ShareResult';
+import { medalsOf } from './medals';
 import { gameDuration, summarize } from './resultText';
 import { RoomScore } from './RoomScore';
 import { WorthStory } from './WorthStory';
@@ -65,6 +66,8 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
   const best = result.standings[0]!;
   // Sem a lista do servidor, vale a desta tela, que pode ser mais curta para quem atualizou a página.
   const moments = highlights ?? selectHighlights(history);
+
+  const medals = medalsOf(game);
 
   const facts = [
     ['Patrimônio final', formatMoney(best.netWorth)],
@@ -132,11 +135,11 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
                           <PawnIcon pawn={player.pawn} color={player.color} className="size-8" />
                           {player.name}
                         </span>
-                        {/* Em tela estreita as outras colunas viram uma linha: nada fica escondido para o lado. */}
-                        <span className="block pb-1 text-xs leading-snug font-normal text-tinta-media sm:hidden">
-                          Aluguéis: recebeu <span className="dinheiro">{formatMoney(player.stats.rentReceived)}</span>, pagou{' '}
-                          <span className="dinheiro">{formatMoney(player.stats.rentPaid)}</span>.{' '}
-                          {player.stats.laps === 1 ? '1 volta' : `${player.stats.laps} voltas`}.
+                        <span className="flex items-start gap-1 pb-1 text-xs leading-snug font-normal text-tinta-media" data-medalha={player.name}>
+                          <Medal className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            <span className="font-bold text-tinta">{medals[playerId]!.name}</span>, {medals[playerId]!.why}
+                          </span>
                         </span>
                       </td>
                       <td className="dinheiro px-5 text-right align-top leading-[2.75rem] whitespace-nowrap sm:px-2">

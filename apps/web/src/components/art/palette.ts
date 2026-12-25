@@ -37,4 +37,10 @@ export const PAWN_NAMES: Record<Pawn, string> = {
   filtro: 'Filtro de barro',
   bonde: 'Bonde',
   tucano: 'Tucano',
+  jacare: 'Jacaré',
+  caju: 'Caju',
+  violao: 'Violão',
+  cafe: 'Café',
+  bola: 'Bola',
+  coco: 'Coco',
 };

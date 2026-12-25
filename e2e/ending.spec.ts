@@ -47,6 +47,8 @@ test('encerrar por acordo: basta um querer continuar; com todos de acordo, vence
   for (const { page } of [ana, caio]) await expect(page.getByRole('heading', { name: 'Bia venceu!' })).toBeVisible();
   await expect(bia.page.getByText(/A mesa decidiu encerrar, e a fortuna foi contada/)).toBeVisible();
   await expect(bia.page.getByRole('row', { name: /1º Bia/ })).toContainText('CR$ 1.860.000');
+  // Uma medalha para cada pessoa, inclusive para quem perdeu.
+  for (const name of ['Ana', 'Bia', 'Caio']) await expect(bia.page.locator(`[data-medalha="${name}"]`)).toBeVisible();
 });
 
 test('a pergunta some se outra pessoa propõe antes, e não volta sozinha', async ({ browser }) => {

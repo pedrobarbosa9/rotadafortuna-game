@@ -107,6 +107,7 @@ Sockets reais e um banco temporário por teste.
 - `moment`: o que vira cartão no meio da tela, para quem, e quem deu e recebeu em cada caso
 - `serverClock`: a hora do servidor deduzida de mensagens que demoram, com qualquer rede
 - `shortcuts`: as trocas que fecham um grupo, e as que ficam de fora
+- `medals`: a medalha de cada pessoa no fim, sem dono repetido nem empate
 - `ending`: quando só restam bots em jogo
 - `buildAdvice`: o que falta para construir no fim do turno, e a troca que já vem pronta
 - `titleIncome`: os títulos que mais renderam, inclusive os que trocaram de mãos

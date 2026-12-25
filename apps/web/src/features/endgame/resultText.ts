@@ -1,5 +1,6 @@
 import { BRAND, formatMoney, type GameEvent, type GameOverReason, type GameView, type PlayerId } from '@rota/shared';
 import { describeEvent } from '../history/describeEvent';
+import { medalsOf } from './medals';
 
 const MOMENTS_SHOWN = 3;
 
@@ -14,7 +15,7 @@ export interface ResultSummary {
   headline: string;
   /** Como terminou, quanto durou e em quantos turnos. */
   detail: string;
-  standings: { id: PlayerId; place: number; name: string; outcome: string }[];
+  standings: { id: PlayerId; place: number; name: string; outcome: string; medal: string }[];
   moments: string[];
 }
 
@@ -27,6 +28,7 @@ export function gameDuration({ startedAt, endedAt }: Pick<GameView, 'startedAt' 
 /** O que vale contar a quem não estava na mesa. Sem código de sala: o convite não vai junto com o resultado. */
 export function summarize(game: GameView, moments: GameEvent[]): ResultSummary {
   const { standings, reason, winnerId } = game.result!;
+  const medals = medalsOf(game);
   const turns = game.turn === 1 ? '1 turno' : `${game.turn} turnos`;
   return {
     headline: `${game.players[winnerId]!.name} venceu!`,
@@ -37,6 +39,7 @@ export function summarize(game: GameView, moments: GameEvent[]): ResultSummary {
         id: playerId,
         place,
         name,
+        medal: medals[playerId]!.name,
         outcome: status === 'ACTIVE' ? formatMoney(netWorth) : status === 'BANKRUPT' ? 'Faliu' : 'Saiu',
       };
     }),
@@ -49,7 +52,7 @@ export function resultText({ headline, detail, standings, moments }: ResultSumma
     `${BRAND.name}: ${headline}`,
     detail,
     '',
-    ...standings.map(({ place, name, outcome }) => `${place}º ${name}: ${outcome}`),
+    ...standings.map(({ place, name, outcome, medal }) => `${place}º ${name}: ${outcome} (${medal})`),
     ...(moments.length > 0 ? ['', ...moments.map((text) => `• ${text}`)] : []),
   ].join('\n');
 }

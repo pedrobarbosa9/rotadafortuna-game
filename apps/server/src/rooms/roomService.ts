@@ -14,7 +14,7 @@ import type { updatePlayerSchema } from '@rota/shared';
 import type { RoomRepository } from '../database/roomRepository';
 import type { GameService } from '../game/gameService';
 import { AppError } from '../services/errors';
-import { hashToken, newId, newRoomCode, newToken } from '../services/identity';
+import { cryptoRng, hashToken, newId, newRoomCode, newToken } from '../services/identity';
 import { logError } from '../services/log';
 import { hashPassword } from '../services/password';
 import { isOffensiveName, looksLike } from '../services/nicknames';
@@ -391,11 +391,13 @@ export class RoomService {
     existing: Member[],
   ): Member {
     const taken = existing.filter((member) => !member.hasLeft);
+    const free = PAWNS.filter((pawn) => !taken.some((member) => member.pawn === pawn));
     return {
       id: newId(),
       name,
       color: PLAYER_COLORS.find((color) => !taken.some((member) => member.color === color))!,
-      pawn: PAWNS.find((pawn) => !taken.some((member) => member.pawn === pawn))!,
+      // Uma pessoa escolhe a peça dela. Bots pegam qualquer uma, para a mesa não ter sempre as mesmas.
+      pawn: isBot ? free[cryptoRng.int(free.length)]! : free[0]!,
       seat: Math.max(-1, ...existing.map((member) => member.seat)) + 1,
       ready: isBot,
       isBot,

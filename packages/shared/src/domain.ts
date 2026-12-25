@@ -9,7 +9,7 @@ export type TradeId = string;
 export const PLAYER_COLORS = ['coral', 'ouro', 'esmeralda', 'violeta', 'celeste', 'rosa'] as const;
 export type PlayerColor = (typeof PLAYER_COLORS)[number];
 
-export const PAWNS = ['capivara', 'jangada', 'pipa', 'filtro', 'bonde', 'tucano'] as const;
+export const PAWNS = ['capivara', 'jangada', 'pipa', 'filtro', 'bonde', 'tucano', 'jacare', 'caju', 'violao', 'cafe', 'bola', 'coco'] as const;
 export type Pawn = (typeof PAWNS)[number];
 
 export const MIN_PLAYERS = 2;

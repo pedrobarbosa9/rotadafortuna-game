@@ -37,7 +37,7 @@ export function PieceEditor({ me, others }: { me: RoomPlayerView; others: RoomPl
         </button>
       </form>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label="Peão">
+      <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6" role="group" aria-label="Peão">
         {PAWNS.map((pawn) => {
           const takenBy = others.find((player) => player.pawn === pawn);
           const isMine = me.pawn === pawn;
@@ -60,7 +60,7 @@ export function PieceEditor({ me, others }: { me: RoomPlayerView; others: RoomPl
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap justify-between gap-2.5 sm:justify-start" role="group" aria-label="Cor">
+      <div className="mt-4 flex flex-wrap justify-between gap-1.5 sm:justify-start sm:gap-2.5" role="group" aria-label="Cor">
         {PLAYER_COLORS.map((color) => {
           const takenBy = others.find((player) => player.color === color);
           const isMine = me.color === color;

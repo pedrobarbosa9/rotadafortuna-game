@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (147) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (148) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 19
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -10,7 +10,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 10
-- [Interface da mesa](#interface-da-mesa): 25
+- [Interface da mesa](#interface-da-mesa): 26
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 17
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
@@ -159,6 +159,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 140 | "Equilibrar" sugere só dinheiro, em dezenas de mil, e a proposta que nasce do título de alguém já vem com ele | Montar uma oferta do zero era a parte difícil de negociar, sobretudo no celular. É a mesma estimativa que os dois lados veem, então o ponto de partida é igual para todos |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
+| 147 | As medalhas do fim são calculadas na página, a partir dos números que o estado já guarda, e um empate não é de ninguém | Nada novo a gravar nem a enviar, e as partidas antigas também as têm. Todos saem com uma: quem perdeu costuma ser quem menos teria o que mostrar |
 
 ## Aparelhos, instalação e avisos
 

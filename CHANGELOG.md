@@ -47,6 +47,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **O relógio do leilão acompanha o do servidor.** Antes, uma mensagem atrasada na rede fazia a tela mostrar segundos a mais, e a disputa acabava antes do zero. Quando ela acaba cedo porque ninguém mais cobre o lance, o resultado diz isso.
 - **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
 - Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém já encontra um preço justo por ele, e um botão equilibra a troca com dinheiro. As propostas mostram lado a lado o que você dá e o que recebe.
+- **Seis peões novos:** jacaré, caju, violão, café, bola e coco. Os bots pegam qualquer um, e a mesa não tem sempre as mesmas peças.
+- **Uma medalha para cada pessoa no fim**, pelo que ela fez mais que as outras: aluguel recebido, construções, trocas, voltas, detenções... Vai também no resultado em texto.
 - O ritmo dos bots também muda no meio da partida, em Preferências, para quem hospeda.
 - O lobby ficou menor: as regras menos usadas ficam recolhidas, e quem não é anfitrião lê o que está escolhido, sem botões que não funcionam.
 - Senha da sala, bots, "Aprender jogando", dicas na primeira vez e um "?" em cada painel.

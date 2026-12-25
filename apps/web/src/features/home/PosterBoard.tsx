@@ -4,14 +4,15 @@ import { Dice } from '../board/Dice';
 import type { BoardPlayer } from '../board/PawnLayer';
 
 /** Vitrine da página inicial: o tabuleiro de verdade, sem partida, visto em perspectiva. */
-const PLAYERS: BoardPlayer[] = PAWNS.map((pawn, i) => ({
+const SHOWN = PAWNS.slice(0, PLAYER_COLORS.length);
+const PLAYERS: BoardPlayer[] = SHOWN.map((pawn, i) => ({
   id: pawn,
   name: pawn,
   pawn,
   color: PLAYER_COLORS[i]!,
   jailed: false,
 }));
-const POSITIONS = Object.fromEntries(PAWNS.map((pawn, i) => [pawn, [0, 3, 37, 34, 31, 7][i]!]));
+const POSITIONS = Object.fromEntries(SHOWN.map((pawn, i) => [pawn, [0, 3, 37, 34, 31, 7][i]!]));
 
 export function PosterBoard() {
   return (

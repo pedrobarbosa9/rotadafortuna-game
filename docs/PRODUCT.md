@@ -25,7 +25,7 @@ Abrir o site, mandar um código para os amigos e jogar uma partida inteira, do p
 - **Assinatura:** cada grupo de cidades tem cor **e** motivo gráfico (fitas, frevo, dunas, azulejo...). A informação nunca depende só da cor.
 - **Princípio:** papel é jogo, azul é mesa. O que pertence à partida é claro; a interface em volta é azul-marinho.
 - **Tipos:** Gabarito (fundição brasileira Naipe) e Sofia Sans Condensed, servidas pelo próprio site.
-- **Peças:** capivara, jangada, pipa, filtro de barro, bonde e tucano, desenhadas para o projeto.
+- **Peças:** capivara, jangada, pipa, filtro de barro, bonde, tucano, jacaré, caju, violão, café, bola e coco, desenhadas para o projeto.
 - **Empresas:** fictícias, batizadas com figuras do folclore.
 - **Voz:** direta, em português do Brasil, com humor leve nas cartas. Erros dizem o que houve e o que fazer.
 
@@ -41,7 +41,7 @@ Nomes, textos, ilustrações, distribuição das casas e valores são próprios.
 | Bots | Ocupam lugares ou jogam por quem caiu. Negociam, constroem e jogam para vencer |
 | A sala | Código, QR Code, senha, plateia, reações prontas, revanche com placar |
 | Para aprender | Partida guiada, dicas na primeira vez, regras e um "?" em cada painel |
-| Depois do fim | O que marcou a partida, gráfico do patrimônio, títulos que mais renderam, replay, resultado para compartilhar |
+| Depois do fim | Uma medalha para cada pessoa, o que marcou a partida, gráfico do patrimônio, títulos que mais renderam, replay, resultado para compartilhar |
 | No aparelho | Instalável, abre sem rede, avisos de vez, som, vibração, tela acesa, padrões realçados |
 
 ## O que ficou de fora, por decisão

@@ -471,6 +471,7 @@ export function createGateway(
     on('game:action', gameCommandSchema, (command) =>
       inRoom((room, playerId) => games.act(room, playerId, command)),
     );
+    register('game:end-bots', null, () => inRoom((room) => games.endForBots(room)));
     register('game:sync', null, () =>
       inRoom((room, playerId) => toSession(room, room.findMember(playerId)!)),
     );

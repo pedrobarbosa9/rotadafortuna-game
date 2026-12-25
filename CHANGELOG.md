@@ -13,6 +13,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **Prêmio na Praça Livre**, opcional: impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.
 - **Encerrar por acordo.** Qualquer pessoa propõe parar, com ou sem relógio. Se a mesa inteira concordar, vence quem tem o maior patrimônio.
+- **Faliu e só restam bots?** Dá para encerrar ali e ver o resultado, sem assistir até o fim.
 - **Meta de patrimônio**, opcional: vence quem começar a própria vez com o patrimônio combinado. Sozinha ou junto com o relógio.
 
 ### Formato da partida

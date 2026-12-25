@@ -1,5 +1,5 @@
 import { chooseBotMove, seededRng } from '@rota/game-engine/testing';
-import { FAST_BOT_DELAY_MS, type GameEvent, type GameState, type RoomPreview } from '@rota/shared';
+import { FAST_BOT_DELAY_MS, type GameAction, type GameEvent, type GameState, type RoomPreview } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BotPlayer } from '../src/game/botPlayer';
 import type { Room } from '../src/rooms/room';
@@ -28,7 +28,7 @@ async function tableWithBots(count: number, settings = settingsWith()): Promise<
 }
 
 /** Joga pela pessoa, com a mesma cabeça do bot, até a condição valer. Os bots da sala jogam sozinhos. */
-async function playUntil(people: TestClient[], done: () => boolean, seed = 5): Promise<void> {
+async function playUntil(people: TestClient[], done: () => boolean, seed = 5, choose = (action: GameAction): GameAction => action): Promise<void> {
   const rng = seededRng(seed);
   const [leader] = people;
   for (let i = 0; i < 12_000 && !done(); i++) {
@@ -36,7 +36,7 @@ async function playUntil(people: TestClient[], done: () => boolean, seed = 5): P
     const { version } = leader!.game!;
     const actor = people.find((client) => client.playerId === playerId);
     // Um bot pode ter mudado a mesa no caminho: a recusa é normal, e a próxima volta decide de novo.
-    if (actor) await actor.send('game:action', actor.command(action));
+    if (actor) await actor.send('game:action', actor.command(choose(action)));
     else await until(() => leader!.game!.version !== version || done(), `jogada do bot na fase ${leader!.game!.phase}`);
   }
 }
@@ -264,5 +264,22 @@ describe('um bot no lugar de quem sumiu', () => {
     await pause(GRACE_MS + 20);
     await back.ok('player:remove-absent', { playerId: gone.playerId });
     await until(() => back.game!.players[gone.playerId]!.status === 'ABANDONED', 'saída');
+  });
+});
+
+describe('quando só restam bots', () => {
+  it('quem faliu pede o fim, e a mesa acaba por acordo com o resultado contado', async () => {
+    const host = await tableWithBots(2, settingsWith({ startingCash: 500_000, salary: 50_000 }));
+    expect(await host.refused('game:end-bots')).toBe('NOT_ALLOWED');
+    // Com o menor salário e sem comprar nada, o dinheiro acaba. Na primeira conta que não puder pagar, a pessoa desiste.
+    await playUntil([host], () => host.me.status !== 'ACTIVE', 5, (action) =>
+      action.type === 'BUY' ? { type: 'DECLINE_PURCHASE' } : host.game!.phase === 'DEBT_RESOLUTION' ? { type: 'DECLARE_BANKRUPTCY' } : action,
+    );
+    expect(host.me.status).toBe('BANKRUPT');
+    await host.ok('game:end-bots');
+    // Pedir duas vezes não é erro: a proposta já está na mesa.
+    await host.send('game:end-bots', undefined);
+    await until(() => host.game!.phase === 'GAME_OVER', 'fim por acordo');
+    expect(await host.refused('game:end-bots')).toBe('NOT_ALLOWED');
   });
 });

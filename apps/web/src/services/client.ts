@@ -161,6 +161,7 @@ export const updatePlayer = (changes: Payload<'player:update'>): Promise<null> =
 export const updateSettings = (settings: RoomSettings): Promise<null> => request('room:settings', settings);
 /** Nulo tira a senha. */
 export const updatePassword = (password: string | null): Promise<null> => request('room:password', { password });
+export const endBotsMatch = (): Promise<null> => request('game:end-bots');
 export const startGame = (): Promise<null> => request('game:start');
 export const rematch = (): Promise<null> => request('room:rematch');
 /** Segue sem quem caiu ou parou de agir. */

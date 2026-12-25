@@ -3,6 +3,7 @@ import { formatMoney } from '@rota/shared';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
 import { useGame, useIsReplay, useMyId } from '../../hooks/useGame';
+import { onlyBotsRemain } from '../ending/ending';
 import { setScene, useClient } from '../../services/store';
 
 /** Resumo do que aconteceu com os bens de quem saiu. */
@@ -10,6 +11,7 @@ export function EliminationNotice() {
   const game = useGame();
   const myId = useMyId();
   const event = useClient((state) => state.scene.elimination);
+  const seats = useClient((state) => state.room?.players);
   // No replay, uma janela a fechar interromperia a cena: o resumo da mesa já conta o que houve.
   const isReplay = useIsReplay();
   if (!event || isReplay) return null;
@@ -58,7 +60,11 @@ export function EliminationNotice() {
           </p>
         )}
         {isMe && game.phase !== 'GAME_OVER' && (
-          <p className="mt-3 font-semibold">Você pode continuar assistindo até o fim.</p>
+          <p className="mt-3 font-semibold">
+            {onlyBotsRemain(game, myId, seats)
+              ? 'Só restam bots em jogo. Assista até o fim ou encerre quando quiser: vence quem tiver o maior patrimônio.'
+              : 'Você pode continuar assistindo até o fim.'}
+          </p>
         )}
         <button type="button" className="botao botao-ouro mt-4 w-full" onClick={close}>
           Voltar à mesa

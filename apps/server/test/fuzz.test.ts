@@ -34,6 +34,7 @@ const SAMPLES = {
   'push:subscribe': { endpoint: 'https://fcm.googleapis.com/fcm/send/x', p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
   'push:unsubscribe': { endpoint: 'https://fcm.googleapis.com/fcm/send/x' },
   'game:start': null,
+  'game:end-bots': null,
   'game:sync': null,
   'game:replay': null,
   'game:history': { beforeSeq: 10 },

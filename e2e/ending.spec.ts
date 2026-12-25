@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import { closeAll, startTable, type Player } from './support';
+import { arrangeTable, closeAll, openLobby, startTable, type Player } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
 
@@ -71,4 +71,30 @@ test('contra bots, quem decide é a pessoa', async ({ page }) => {
   await page.getByRole('button', { name: 'Propor à mesa' }).click();
   await expect(page.getByRole('dialog', { name: 'Fim de partida' })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText(/A mesa decidiu encerrar/)).toBeVisible();
+});
+
+test('quem faliu e só vê bots encerra na hora e vê quem venceu', async ({ browser }) => {
+  const { code, players } = await openLobby(browser, ['Ana'], [devices['Galaxy S9+']]);
+  const ana = players[0]!;
+  for (let i = 0; i < 2; i++) await ana.button('Adicionar um bot').click();
+  const [first, second] = await ana.page.locator('[data-participante]').evaluateAll((seats) => seats.slice(1).map((seat) => seat.getAttribute('data-participante')!));
+  await ana.button('Iniciar partida').click();
+  await expect(ana.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  await arrangeTable(code, players, {
+    order: ['Ana', first!, second!],
+    properties: { pelourinho: { owner: first!, level: 5 }, 'rio-vermelho': { owner: first!, level: 5 }, barra: { owner: first!, level: 5 } },
+    players: { Ana: { cash: 1_000, position: 0 } },
+  });
+  await ana.roll(2, 3);
+  await ana.button('Declarar falência').click();
+  await ana.page.getByRole('dialog').getByRole('button', { name: 'Declarar falência' }).click();
+  const notice = ana.page.getByRole('dialog', { name: 'Você faliu' });
+  await expect(notice).toContainText('Só restam bots em jogo.');
+  await notice.getByRole('button', { name: 'Voltar à mesa' }).click();
+  await ana.page.screenshot({ path: test.info().outputPath('so-bots.png') });
+  await ana.button('Encerrar e ver o resultado').click();
+  await ana.page.waitForTimeout(400);
+  await ana.button('Confirmar?').click();
+  await expect(ana.page.getByRole('dialog', { name: 'Fim de partida' })).toBeVisible({ timeout: 25_000 });
+  await expect(ana.page.getByRole('heading', { name: `${first} venceu!` })).toBeVisible();
 });

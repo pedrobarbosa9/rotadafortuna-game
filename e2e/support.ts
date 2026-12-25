@@ -134,6 +134,25 @@ export async function openLobby(
   return { code, players };
 }
 
+/** Monta uma situação na partida em andamento. */
+export async function arrangeTable(code: string, players: Player[], scenario: Scenario): Promise<void> {
+  const response = await fetch(`${control}/cenario`, {
+    method: 'POST',
+    body: JSON.stringify({ code, ...scenario }),
+  });
+  if (!response.ok) throw new Error(await response.text());
+  // O servidor religa; cada janela cai e recupera a própria sessão sozinha.
+  for (const { page } of players) {
+    await expect(page.getByRole('alert')).toBeHidden({ timeout: 15_000 });
+    for (const [name, { position }] of Object.entries(scenario.players ?? {})) {
+      if (position === undefined) continue;
+      await expect(page.locator(`[data-peao="${name}"]`)).toHaveAttribute('data-posicao', String(position), {
+        timeout: 15_000,
+      });
+    }
+  }
+}
+
 export async function startTable(
   browser: Browser,
   names: string[],
@@ -155,23 +174,7 @@ export async function startTable(
     code,
     players,
     seats,
-    async arrange(scenario) {
-      const response = await fetch(`${control}/cenario`, {
-        method: 'POST',
-        body: JSON.stringify({ code, ...scenario }),
-      });
-      if (!response.ok) throw new Error(await response.text());
-      // O servidor religa; cada janela cai e recupera a própria sessão sozinha.
-      for (const { page } of players) {
-        await expect(page.getByRole('alert')).toBeHidden({ timeout: 15_000 });
-        for (const [name, { position }] of Object.entries(scenario.players ?? {})) {
-          if (position === undefined) continue;
-          await expect(page.locator(`[data-peao="${name}"]`)).toHaveAttribute('data-posicao', String(position), {
-            timeout: 15_000,
-          });
-        }
-      }
-    },
+    arrange: (scenario) => arrangeTable(code, players, scenario),
   };
 }
 

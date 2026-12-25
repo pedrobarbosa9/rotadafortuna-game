@@ -1,6 +1,7 @@
 import {
   OfferMemory,
   actingPlayerId,
+  activePlayers,
   applyAction,
   applySystemAction,
   createGame,
@@ -132,6 +133,22 @@ export class GameService {
       const transition = this.transition(game, { by: playerId, action: command.action });
       return this.commit(room, transition, { playerId, requestId: command.requestId });
     });
+  }
+
+  /**
+   * Só restam bots: quem saiu pode parar de assistir e ver o resultado. Um bot propõe e os outros concordam, pela regra
+   * de sempre. Com alguém ainda na partida não vale, nem com um bot no lugar: a pessoa pode voltar.
+   */
+  async endForBots(room: Room): Promise<void> {
+    await this.reconcileIfNeeded(room);
+    const { game } = room;
+    if (!game || room.status !== 'PLAYING') throw new AppError('NOT_ALLOWED', 'Não há partida em andamento nesta sala.');
+    const playing = activePlayers(game);
+    if (!playing.every(({ id }) => room.findMember(id)?.isBot)) {
+      throw new AppError('NOT_ALLOWED', 'Ainda há gente na partida. Só quem joga pode propor o fim.');
+    }
+    if (game.ending) return;
+    await this.commit(room, this.transition(game, { by: playing[0]!.id, action: { type: 'PROPOSE_END' } }), null);
   }
 
   async abandon(room: Room, playerId: PlayerId): Promise<void> {

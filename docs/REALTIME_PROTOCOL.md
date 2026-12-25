@@ -31,6 +31,7 @@ Toda mensagem recebe resposta `{ ok: true, data }` ou `{ ok: false, error: { cod
 | `player:kick` `{ playerId }` | Anfitrião tira alguém do lobby, mesmo conectado |
 | `game:start` | Anfitrião inicia |
 | `game:action` | Qualquer ação de jogo (abaixo) |
+| `game:end-bots` | Quem já saiu da partida pede o fim, quando só restam bots em jogo. Um bot propõe e os outros concordam |
 | `game:sync` | Pede a sessão completa |
 | `game:history` `{ beforeSeq }` | Página de eventos anteriores. Vale também para quem assiste |
 | `game:replay` | O replay da partida, só depois do fim |

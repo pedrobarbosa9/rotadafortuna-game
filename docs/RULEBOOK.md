@@ -201,7 +201,8 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 - **Decisão:** basta uma pessoa preferir continuar para a proposta cair. Quem já concordou pode voltar atrás enquanto falta alguém. Outra proposta espera uma volta completa, para ninguém insistir a cada jogada.
 - **Decisão:** a ausência não conta como concordância. Se a pessoa não volta, a mesa usa a seção 13: deixa um bot no lugar ou segue sem ela.
 - **Decisão:** quem sai da partida não decide mais. Se só faltava a resposta dela, vale a dos outros.
-- **Decisão:** bots não propõem e concordam quando todas as pessoas já concordaram, inclusive o que está no lugar de alguém. Essa pessoa é classificada pelo que tem, o que é melhor do que ser deixada para trás.
+- **Decisão:** quando só restam bots em jogo, quem já saiu pode pedir o fim. Eles encerram por acordo na hora, e a mesa vê o resultado sem ter de assistir até a última falência. Se um bot só está no lugar de alguém, não vale: a pessoa pode voltar.
+- **Decisão:** fora esse caso, bots não propõem. Eles concordam quando todas as pessoas já concordaram, inclusive o que está no lugar de alguém. Essa pessoa é classificada pelo que tem, o que é melhor do que ser deixada para trás.
 - A proposta não mexe no prazo de ninguém nem segura a jogada de quem está na vez.
 
 **Desempate:** mais dinheiro; depois mais títulos; depois quem joga mais tarde na ordem, por ter tido menos turnos.

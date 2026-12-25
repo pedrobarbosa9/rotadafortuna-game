@@ -7,7 +7,9 @@ import { useGame, useMyId } from '../../hooks/useGame';
 import { useServerNow } from '../../hooks/useNow';
 import { letBotPlay, removeAbsent } from '../../services/client';
 import { useClient } from '../../services/store';
+import { EndBotsButton } from '../ending/EndBotsButton';
 import { clockText } from '../table/clockTime';
+import { onlyBotsRemain } from '../ending/ending';
 import { turnQueueText } from './turnQueue';
 
 function activity(game: PublicGameState, name: string): string {
@@ -104,11 +106,21 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
   const myId = useMyId();
   const actingId = actingPlayerId(game);
   const acting = actingId ? game.players[actingId] : undefined;
-  const seat = useClient((state) => state.room?.players.find((player) => player.id === actingId));
+  const seats = useClient((state) => state.room?.players);
+  const seat = seats?.find((player) => player.id === actingId);
   const idleAt = useClient((state) => state.idleAt);
   const now = useServerNow(1_000);
   const isWatching = useClient((state) => state.watching !== null);
   if (!acting) return null;
+  // Quem faliu e só vê bots tem o que decidir em qualquer momento: o botão não some a cada animação.
+  if (!isWatching && onlyBotsRemain(game, myId, seats)) {
+    return (
+      <div className="flex flex-col items-center gap-2 text-center">
+        <p className="text-sm text-white/85">Só restam bots em jogo.</p>
+        <EndBotsButton />
+      </div>
+    );
+  }
   const isAway = seat !== undefined && !seat.connected && !seat.playedByBot;
   const queue = turnQueueText(game, myId);
   if (busy) {

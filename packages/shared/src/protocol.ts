@@ -328,6 +328,8 @@ export interface ClientToServerEvents {
   'room:rematch': (reply: Reply) => void;
   'game:start': (reply: Reply) => void;
   'game:action': (payload: GameCommand, reply: Reply) => void;
+  /** Quem já saiu da partida pede o fim quando só restam bots em jogo. */
+  'game:end-bots': (reply: Reply) => void;
   'game:sync': (reply: Reply<Session>) => void;
   'game:history': (payload: z.input<typeof historySchema>, reply: Reply<GameEvent[]>) => void;
   /** A partida terminada, para rever passo a passo. */

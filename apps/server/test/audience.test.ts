@@ -55,6 +55,7 @@ describe('só assistir', () => {
     for (const [event, payload] of [
       ['game:action', client.command({ type: 'BUY' })],
       ['game:start', undefined],
+      ['game:end-bots', undefined],
       ['game:sync', undefined],
       ['room:settings', OPEN],
       ['room:add-bot', undefined],

@@ -427,3 +427,45 @@ No Galaxy A55, com toques de verdade: seis turnos contra bots com as animações
 | Mutação em todas as regras | 93,9% dos estragos percebidos. Faltavam casos em `debt.ts`, `liquidation.ts` e `elimination.ts`: detido que paga por uma carta, várias pessoas devendo ao mesmo tempo, saldo exato e a escolha do que vender. As regras estavam certas em todos; com os testes novos, os três foram de 86% para 95%, e os que sobram não mudam nada |
 | Mutação em `trade.ts` e `movement.ts` | De 93% para 96% e 94%. Entraram a resposta à segunda de duas propostas, a proposta a quem já saiu e cair no próprio título |
 | `npm run test:e2e` | 155 de 155, no Chromium e no motor do Safari. Depois dele, uma releitura do código do dia achou os defeitos 73 a 76, e os 63 testes das telas mexidas passaram de novo |
+
+# Terceira rodada de 24/12/2026: auditoria antes de publicar no GitHub
+
+Uma releitura de tudo o que mudou desde o último envio, com 38 commits, e a bateria inteira repetida no fim.
+
+| # | Defeito | Consequência | Prova |
+| --- | --- | --- | --- |
+| 87 | O começo de uma partida gravada ia do banco para a página como estava, sem passar pelo esquema | O replay de uma partida anterior à meta de patrimônio chegaria sem o campo dela, e a tela faria conta com um valor que não existe. Achado antes de sair daqui | `goal` (servidor) |
+| 88 | Em uma mesa de seis no notebook, com relógio e meta, um saldo saía da vista | O mesmo do defeito 83, em uma combinação nova | `layout` (e2e) |
+
+O que melhorou sem ser defeito:
+
+- **Meta de patrimônio** (seção 14 do [RULEBOOK.md](RULEBOOK.md)), medida em 90 mil partidas simuladas: todas terminam.
+- **O risco do próximo lançamento**, o **placar da sala** entre revanches e **os títulos que mais renderam**.
+- **Abertura da página.** Processador seis vezes mais lento e 4G lento, mediana de sete aberturas: a primeira imagem foi de 1,83 para 0,74 segundo, e os controles ficam prontos 0,18 segundo antes.
+
+## Rede ruim e hora trocada
+
+| Verificação | Resultado |
+| --- | --- |
+| Duas telas com 0,2 a 1,2 segundo de atraso, 12 paradas, 39 quedas e disco lento | As telas batem com o banco no fim, e o dinheiro fecha. Fica só lento |
+| Página aberta durante uma atualização do servidor, com service worker de verdade | Renova uma vez, em menos de 2 segundos, e a partida continua, nos dois motores |
+| Relógio do computador atrasado com a mesa em jogo | Bots, limites e espera da senha seguem no ritmo certo |
+
+## Testes desta rodada
+
+| Verificação | Resultado |
+| --- | --- |
+| `npm run check` | Sem erros, 850 testes |
+| `npm run test:e2e` e `npm run test:visual` | 172 de 172 em 34 minutos, no Chromium e no motor do Safari, com a comparação de imagens. Uma imagem foi refeita: agora ela mostra o risco do próximo lançamento |
+| Rodada anterior dos testes de navegador, antes das últimas novidades | 161 de 162. A que falhou era do próprio teste: dados combinados que sobravam de um caso saíam no seguinte. Agora a fila é esvaziada a cada caso |
+| `npm run test:property` | As oito propriedades com 1.500 casos cada, já com metas sorteadas, sem falha |
+| Regra da meta estragada de três formas | Os testes acusam as três |
+| Partida do caos, 42 vezes seguidas | Em 3 a mesa concordava em encerrar cedo demais para provar alguma coisa. Agora ela recusa, e as 36 partidas seguintes chegaram ao fim do ensaio |
+| `npm audit` | Nenhuma vulnerabilidade conhecida |
+| Procura por senhas, chaves e bancos no que foi enviado | Nada |
+
+## O que fica para depois
+
+- **A faixa de casas do celular mede a própria posição a cada jogada.** Com o processador seis vezes mais lento e jogadas muito mais rápidas que as reais, isso tomou 11 dos 60 segundos medidos. No uso normal não se percebe, e a troca pede tempo de observação.
+- **Relógio do celular, renovação da página e meta não foram vistos no Galaxy A55.** Ele não estava conectado; as três foram conferidas em navegadores que imitam celulares.
+- **Atualizações de Vite, `plugin-react`, `lucide-react` e `typescript-eslint`** saíram há menos de quatro dias e esperam assentar.

@@ -20,8 +20,8 @@ import { createGateway } from './sockets/gateway';
 
 const SWEEP_INTERVAL_MS = 10 * 60_000;
 const IDLE_ROOM_MS = 30 * 60_000;
-/** Lobby em que nada começou não tem o que guardar: some bem antes das partidas. */
 const DAY_MS = 24 * 3_600_000;
+/** Lobby em que nada começou não tem o que guardar: some bem antes das partidas. */
 const LOBBY_RETENTION_MS = DAY_MS;
 
 export interface RunningServer {

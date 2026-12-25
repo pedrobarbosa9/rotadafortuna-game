@@ -31,6 +31,7 @@ const CORNER_CLASS: Partial<Record<BoardSpace['kind'], string>> = {
 function caption(space: BoardSpace, amount: Money | null): string | null {
   if ('propertyId' in space) return formatMoneyShort(getTitle(space.propertyId).price);
   if (amount === null) return null;
+  if (space.kind === 'FREE' && amount === 0) return 'sem prêmio por enquanto';
   return `${{ TAX: 'paga', FREE: 'prêmio' }[space.kind as string] ?? 'recebe'} ${formatMoneyShort(amount)}`;
 }
 

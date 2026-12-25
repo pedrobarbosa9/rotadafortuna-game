@@ -103,7 +103,8 @@ for (const [name, device, height] of [
     await expect.poll(() => b.page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');
     await keyboard(b.page, 0);
     await expect(b.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
-    for (const player of [a, b]) await expect(player.page.getByText(`Maior lance: ${b.name}`)).toBeVisible();
+    await expect(a.page.getByText(`Maior lance: ${b.name}`)).toBeVisible();
+    await expect(b.page.getByText('Maior lance: seu')).toBeVisible();
     await tap(a, 'Sair do leilão');
     for (const player of [a, b]) await player.expectCash(b.name, '1.425.000');
   });

@@ -109,7 +109,9 @@ test('o celular vibra quando chega a vez, uma vez só, e não com a opção desl
   await second.endTurn();
   await first.roll(1, 1);
   await first.button('Comprar').click();
-  await first.roll(1, 2);
+  // Uma empresa, e não uma casa de carta: a que manda para a detenção encerraria o turno sozinha.
+  await first.roll(2, 3);
+  await first.button('Recusar').click();
   await first.endTurn();
   await expect(second.button('Lançar dados')).toBeVisible();
   expect((await spied(second.page)).buzzes).toHaveLength(1);

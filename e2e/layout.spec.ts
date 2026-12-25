@@ -197,7 +197,7 @@ test('com relógio e meta, o prazo da decisão e o patrimônio cabem em qualquer
   const problems: string[] = [];
   const table = await startTable(browser, NAMES, [], async (host) => {
     await host.page.getByText('30 min', { exact: true }).click();
-    await host.page.getByText('4,5 milhões', { exact: true }).click();
+    await host.chooseRule('4,5 milhões');
   });
   const [first, second] = [table.seats[0]!, table.seats[1]!];
   // O aviso só existe nos últimos 30 segundos, e cada varredura leva alguns.

@@ -58,7 +58,7 @@ export function CornerContent({ space, amount }: { space: BoardSpace; amount: Mo
         <>
           <SquareArt />
           <span className="tile-nome">{space.name}</span>
-          {amount !== null && <span className="tile-premio">{formatMoneyShort(amount)}</span>}
+          {amount !== null && amount > 0 && <span className="tile-premio">{formatMoneyShort(amount)}</span>}
         </>
       );
     default:

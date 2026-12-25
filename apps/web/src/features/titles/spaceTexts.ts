@@ -10,7 +10,7 @@ export function spaceText(space: BoardSpace, { ruleset, bank }: Pick<GameView, '
       return `Quem para aqui com os dados está só de visita. Quem foi detido sai pagando ${formatMoney(economy.bail)}, tirando uma dupla em até ${economy.maxJailAttempts} turnos ou usando uma carta de saída.`;
     case 'FREE':
       return squarePrize
-        ? `Impostos, multas de cartas e fianças ficam aqui, e quem parar leva tudo. Agora são ${formatMoney(bank.squarePrize)}.`
+        ? `Impostos, multas de cartas e fianças ficam aqui, e quem parar leva tudo. ${bank.squarePrize > 0 ? `Agora são ${formatMoney(bank.squarePrize)}.` : 'Por enquanto, não há nada.'}`
         : 'Sente no banco da praça e respire: aqui não se paga nem se recebe nada.';
     case 'GO_TO_JAIL':
       return 'Vá direto para a detenção. Você não recebe salário pelo caminho, e o turno termina.';

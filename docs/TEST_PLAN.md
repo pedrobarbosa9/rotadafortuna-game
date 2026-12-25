@@ -124,6 +124,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
+- `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; o botão que equilibra uma troca; construir onde se para; o prêmio da Praça Livre
 - `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso

@@ -1,5 +1,6 @@
-import { activeOpponents, checkTradeTerms, getTurnActions, tradeFees } from '@rota/game-engine';
-import { formatMoney, type PlayerId, type TradeId, type TradeSide } from '@rota/shared';
+import { activeOpponents, checkTradeTerms, getTurnActions, tradeEstimate, tradeFees } from '@rota/game-engine';
+import { formatMoney, type Money, type PlayerId, type PublicGameState, type TradeId, type TradeSide } from '@rota/shared';
+import { Scale } from 'lucide-react';
 import { useState } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
@@ -11,7 +12,7 @@ import { TopicHelp } from '../help/TopicHelp';
 import { EstimateNote } from './EstimateNote';
 import { GroupNotice } from './GroupNotice';
 import { TradeSideEditor } from './TradeSideEditor';
-import { EMPTY_SIDE, hasMortgaged, referenceValue } from './tradeValue';
+import { EMPTY_SIDE, evenCash, hasMortgaged, referenceValue } from './tradeValue';
 
 export interface TradeDraft {
   toId?: PlayerId;
@@ -21,12 +22,23 @@ export interface TradeDraft {
   replyTo?: TradeId;
 }
 
+/** Quem chega pelo título de alguém já encontra um preço justo por ele, para ajustar em vez de adivinhar. */
+function firstOffer(game: PublicGameState, myId: PlayerId, { toId, request }: TradeDraft): TradeSide {
+  if (!toId || !request) return EMPTY_SIDE;
+  return { ...EMPTY_SIDE, cash: evenCash(game, { fromId: myId, toId, offer: EMPTY_SIDE, request })?.offer ?? 0 };
+}
+
+const evenText = ({ offer, request }: { offer: Money; request: Money }, name: string): string => {
+  if (offer > 0) return `você paga ${formatMoney(offer)}`;
+  return request > 0 ? `${name} paga ${formatMoney(request)}` : 'sem dinheiro';
+};
+
 export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: () => void }) {
   const game = useGame();
   const myId = useMyId();
   const opponents = activeOpponents(game, myId);
   const [toId, setToId] = useState(draft.toId ?? opponents[0]?.id ?? '');
-  const [offer, setOffer] = useState(draft.offer ?? EMPTY_SIDE);
+  const [offer, setOffer] = useState(() => draft.offer ?? firstOffer(game, myId, draft));
   const [request, setRequest] = useState(draft.request ?? EMPTY_SIDE);
   /** Os títulos hipotecados que a pessoa viu ao declarar ciência. */
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
@@ -52,6 +64,8 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const problem = checkTradeTerms(game, { fromId: myId, toId, offer, request });
   const fee = problem ? 0 : tradeFees(game, request);
   const needsAck = !problem && hasMortgaged(game, request);
+  const terms = { fromId: myId, toId, offer, request };
+  const even = tradeEstimate(game, terms).favors === null ? null : evenCash(game, terms);
   const given = referenceValue(game, offer);
   const received = referenceValue(game, request);
 
@@ -140,8 +154,21 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
       <div className="sticky bottom-0 teclado:static border-t-2 border-tinta bg-papel px-5 pt-3 pb-4 text-sm leading-snug sm:flex sm:items-center sm:justify-between sm:gap-5">
         <div>
           {untouched && <p>Marque o que cada lado entrega. Dinheiro sozinho não vale: inclua um título ou uma carta.</p>}
-          {!untouched && <EstimateNote game={game} terms={{ fromId: myId, toId, offer, request }} myId={myId} />}
-          {!untouched && <GroupNotice game={game} terms={{ fromId: myId, toId, offer, request }} myId={myId} />}
+          {!untouched && <EstimateNote game={game} terms={terms} myId={myId} />}
+          {!untouched && <GroupNotice game={game} terms={terms} myId={myId} />}
+          {even && (
+            <button
+              type="button"
+              className="botao botao-papel botao-compacto mt-2"
+              onClick={() => {
+                setOffer({ ...offer, cash: even.offer });
+                setRequest({ ...request, cash: even.request });
+              }}
+            >
+              <Scale className="size-4" aria-hidden="true" />
+              Equilibrar: {evenText(even, recipient.name)}
+            </button>
+          )}
           {needsAck && (
             <label className="mt-2 flex items-start gap-2.5 font-semibold toque:min-h-11">
               <input

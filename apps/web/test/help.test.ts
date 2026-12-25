@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { hintText, takeHint, type HintId } from '../src/features/help/hints';
 import { answers, topicHelp, type TopicId } from '../src/features/help/rulesText';
 
-const TOPICS: TopicId[] = ['tabuleiro', 'vez', 'compra', 'detencao', 'divida', 'leilao', 'negociacao', 'escritura', 'gestao'];
+const TOPICS: TopicId[] = ['tabuleiro', 'compra', 'detencao', 'divida', 'leilao', 'negociacao', 'escritura', 'gestao'];
 const HINTS: HintId[] = ['compra', 'leilao', 'detencao', 'divida', 'construir'];
 const TABLES = [...PRESETS.map(({ rules }) => rulesetWith(rules)), rulesetWith({ housesPerHotel: 3, doublesFullGroupRent: false })];
 
@@ -32,7 +32,7 @@ describe('ajuda de cada painel', () => {
     expect(text('detencao')).toContain(formatMoney(200_000));
     expect(text('tabuleiro')).toContain(formatMoney(70_000));
     expect(text('escritura')).toContain('Depois de três casas vem o hotel');
-    expect(text('vez')).toContain('45 segundos');
+    expect(text('tabuleiro')).toContain('45 segundos');
     expect(text('leilao')).toContain('15 segundos');
     expect(text('compra')).toContain('vai a leilão');
     expect(topicHelp('compra', rulesetWith(), false).paragraphs.join(' ')).toContain('continua sem dono');

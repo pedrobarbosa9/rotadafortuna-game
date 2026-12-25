@@ -103,7 +103,7 @@ test('negocia título por dinheiro fora da vez', async ({ browser }) => {
 });
 
 test('leiloa o título recusado quando a mesa escolhe esse modo', async ({ browser }) => {
-  const { seats } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.button('Com leilão').click());
+  const { seats } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Com leilão'));
   const [first, second] = [seats[0]!, seats[1]!];
   await first.roll(3, 4);
   await first.button('Mandar a leilão').click();

@@ -159,7 +159,9 @@ test.describe('jogo atualizado com a página aberta', () => {
       async (route) => {
         const isVisit = route.request().isNavigationRequest();
         if (isVisit) visits += 1;
-        const response = await route.fetch();
+        // Com o servidor religando, a página pergunta e não há quem responda: o navegador também veria uma falha.
+        const response = await route.fetch().catch(() => null);
+        if (!response) return route.abort();
         const html = await response.text();
         await route.fulfill({ response, body: !isUpdated || (isVisit && sticks) ? toOld(html) : html });
       },

@@ -195,6 +195,12 @@ export class Robot {
     const { page, name } = this.player;
     const cash = digits(await page.locator(`[data-saldo="${name}"]`).innerText());
     if (cash < 350_000) return false;
+    const direct = this.player.button(/^Construir em /);
+    if (await direct.isVisible()) {
+      await direct.click({ timeout: 4_000 });
+      this.actions['construir pelo fim do turno'] = (this.actions['construir pelo fim do turno'] ?? 0) + 1;
+      return true;
+    }
     const manage = this.player.button('Administrar');
     if (await manage.isVisible()) {
       await manage.click({ timeout: 4_000 });

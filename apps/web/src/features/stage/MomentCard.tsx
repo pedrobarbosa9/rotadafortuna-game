@@ -36,9 +36,10 @@ function useMoment(): Moment | null {
 
 /** O resultado da última jogada, com o valor em destaque. O resto da conversa está no histórico. */
 export function MomentCard() {
-  const { players } = useGame();
+  const { players, phase } = useGame();
   const moment = useMoment();
-  if (!moment) return null;
+  // No leilão, o painel já conta cada lance, e com pressa.
+  if (!moment || phase === 'AUCTION') return null;
   const { seq, actors, title, amount, tone, detail, sides } = moment;
   const pawns = actors.flatMap((id) => players[id] ?? []);
   return (

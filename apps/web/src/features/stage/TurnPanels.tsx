@@ -198,7 +198,7 @@ export function EndTurnPanel({ onManage, onTrade, onSelect }: EndTurnProps) {
         {buildId && (
           <button type="button" className="botao botao-esmeralda" data-acao="BUILD" disabled={locked} onClick={() => onSelect(spaceOf(buildId))}>
             <House className="size-5" aria-hidden="true" />
-            Construir
+            Construir<span className="sr-only"> em {getTitle(buildId).name}</span>
           </button>
         )}
         {propose.allowed && (

@@ -129,7 +129,7 @@ test('carta, detenção e dívida cabem no painel do celular', async ({ browser 
 });
 
 test('dar lance com o teclado aberto, em pé e deitado', async ({ browser }) => {
-  const table = await startTable(browser, ['Ana', 'Bia'], [A55, A55], (host) => host.button('Com leilão').tap());
+  const table = await startTable(browser, ['Ana', 'Bia'], [A55, A55], (host) => host.chooseRule('Com leilão'));
   const [a, b] = seatsOf(table);
   await nextDice(3, 4);
   await tap(a, 'Lançar dados');
@@ -148,7 +148,7 @@ test('dar lance com o teclado aberto, em pé e deitado', async ({ browser }) => 
 });
 
 test('com uma janela aberta, avisa que a mesa está esperando', async ({ browser }) => {
-  const table = await startTable(browser, ['Ana', 'Bia'], [A55, A55], (host) => host.button('Com leilão').tap());
+  const table = await startTable(browser, ['Ana', 'Bia'], [A55, A55], (host) => host.chooseRule('Com leilão'));
   const [a, b] = seatsOf(table);
   await table.arrange({ properties: { barra: { owner: b.name } } });
   // Montando uma negociação, a pessoa não vê o leilão abrir, e ele tem relógio.
@@ -230,7 +230,7 @@ test('quatro celulares, em pé e deitados, jogam rodadas inteiras e veem o mesmo
     browser,
     ['Ana', 'Bia', 'Caio', 'Duda'],
     [A55, A55_DEITADO, devices['Pixel 7'], devices['Galaxy Tab S4']],
-    (host) => host.button('Com leilão').tap(),
+    (host) => host.chooseRule('Com leilão'),
   );
   const random = seeded(77);
   const robots = table.players.map((player) => new Robot(player, random, 0.4));

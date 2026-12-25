@@ -82,7 +82,7 @@ test('desistir da contraproposta mantém a original; enviá-la substitui', async
 });
 
 test('o título da aba chama para a vez, o leilão e a proposta', async ({ browser }) => {
-  const table = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.button('Com leilão').click());
+  const table = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Com leilão'));
   const [a, b] = [table.seats[0]!, table.seats[1]!];
   await expect(a.page).toHaveTitle('Sua vez! Rota da Fortuna');
   await expect(b.page).toHaveTitle('Rota da Fortuna');
@@ -158,7 +158,7 @@ test('sessão assumida em outra tela bloqueia também a janela que estava aberta
 
 test('quem ainda lê a carta de outra pessoa vê o leilão assim que ele abre', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia'], [], (host) =>
-    host.page.getByText('Com leilão', { exact: true }).click(),
+    host.chooseRule('Com leilão'),
   );
   const [a, b] = [table.seats[0]!, table.seats[1]!];
   await table.arrange({ players: { [a.name]: { position: 0 } }, nextCard: 'op-visita-tecnica' });

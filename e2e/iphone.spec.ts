@@ -84,7 +84,7 @@ for (const [name, device, height] of [
   ['iPhone SE', IPHONE_SE, 304],
 ] as const) {
   test(`lance com o teclado cobrindo a página: ${name}`, async ({ browser }) => {
-    const table = await startTable(browser, ['Ana', 'Bia'], [device, device], (host) => host.button('Com leilão').tap());
+    const table = await startTable(browser, ['Ana', 'Bia'], [device, device], (host) => host.chooseRule('Com leilão'));
     await withKeyboard(browser);
     const [a, b] = seatsOf(table);
     await nextDice(3, 4);
@@ -155,7 +155,7 @@ test('janelas: abrem por cima, rolam por dentro e devolvem o foco a quem as abri
 });
 
 test('segurar o dedo não seleciona texto, e o Safari não amplia a página ao focar um campo', async ({ browser }) => {
-  const table = await startTable(browser, ['Ana', 'Bia'], [IPHONE_14, IPHONE_14], (host) => host.button('Com leilão').tap());
+  const table = await startTable(browser, ['Ana', 'Bia'], [IPHONE_14, IPHONE_14], (host) => host.chooseRule('Com leilão'));
   const [a, b] = seatsOf(table);
   await nextDice(3, 4);
   await tap(a, 'Lançar dados');

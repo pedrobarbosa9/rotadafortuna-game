@@ -66,6 +66,13 @@ export class Player {
     await this.button('Confirmar?').click();
   }
 
+  /** No lobby, muda uma regra da mesa. Fora o conjunto e a duração, elas ficam recolhidas. */
+  async chooseRule(option: string): Promise<void> {
+    const choice = this.button(option).first();
+    if (!(await choice.isVisible())) await this.page.getByText('Personalizar', { exact: true }).click();
+    await choice.click();
+  }
+
   /** Abandona a partida pelo botão da sala, confirmando na janela. */
   async abandon(): Promise<void> {
     await this.button('Abandonar').click();

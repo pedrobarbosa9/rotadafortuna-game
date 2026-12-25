@@ -4,7 +4,7 @@ import { closeAll, nextDice, openLobby, setIdleGrace, startTable, type Player, t
 test.afterEach(({ browser }) => closeAll(browser));
 
 const timed = (host: Player): Promise<void> => host.page.getByText('30 min', { exact: true }).click();
-const auction = (host: Player): Promise<void> => host.page.getByText('Com leilão', { exact: true }).click();
+const auction = (host: Player): Promise<void> => host.chooseRule('Com leilão');
 
 test('o anfitrião tira alguém do lobby em dois cliques, e a pessoa fica sabendo', async ({ browser }) => {
   const { players } = await openLobby(browser, ['Ana', 'Bia', 'Caio']);

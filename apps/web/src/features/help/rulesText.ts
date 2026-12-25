@@ -61,7 +61,7 @@ export const answers = ({ economy, auctionOnDecline, buildRule }: Ruleset): Reco
 });
 
 /** Um lugar da tela que tem o próprio "?". */
-export type TopicId = 'tabuleiro' | 'vez' | 'compra' | 'detencao' | 'divida' | 'leilao' | 'negociacao' | 'escritura' | 'gestao';
+export type TopicId = 'tabuleiro' | 'compra' | 'detencao' | 'divida' | 'leilao' | 'negociacao' | 'escritura' | 'gestao';
 
 interface Topic {
   title: string;
@@ -76,24 +76,17 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
   switch (topic) {
     case 'tabuleiro':
       return {
-        title: 'O tabuleiro',
+        title: 'A mesa e a sua vez',
         paragraphs: [
-          'Os peões andam no sentido horário. Toque em qualquer casa para ver o que ela faz.',
-          'A cor da faixa é a do grupo do bairro, e a marca do dono aparece em cada título comprado. Um título riscado está hipotecado.',
-          `Quem passa ou para no Início recebe ${formatMoney(economy.salary)}.`,
-        ],
-      };
-    case 'vez':
-      return {
-        title: 'Sua vez',
-        paragraphs: [
-          'Lance os dados, resolva a casa em que parou e encerre o turno. Uma dupla dá outra jogada, e a terceira seguida leva à detenção.',
-          'Antes de lançar e antes de encerrar, você pode construir, vender, hipotecar, resgatar e negociar.',
+          'Na sua vez, lance os dados, resolva a casa em que parou e encerre o turno. Uma dupla dá outra jogada, e a terceira seguida leva à detenção.',
           ...(isTimed
             ? [
                 `A primeira decisão do turno tem ${economy.decisionMs / 1_000} segundos. As outras usam o que sobrar, com pelo menos ${least}. Se o prazo acabar, o jogo conclui o turno sem comprar nada por você.`,
               ]
             : []),
+          'Os peões andam no sentido horário. Toque em qualquer casa para ver o que ela faz.',
+          'A cor da faixa é a do grupo do bairro, e a marca do dono aparece em cada título comprado. Um título riscado está hipotecado.',
+          `Quem passa ou para no Início recebe ${formatMoney(economy.salary)}.`,
         ],
       };
     case 'compra':

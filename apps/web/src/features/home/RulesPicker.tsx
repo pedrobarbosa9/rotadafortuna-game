@@ -31,7 +31,7 @@ export function RulesPicker({ settings, onChange }: RulesPickerProps) {
         <Modal title="Regras da partida" onClose={() => setIsOpen(false)} width="34rem">
           <div className="px-5 pt-1 pb-5">
             <p className="leading-snug font-semibold">{settingsSummary(settings)}</p>
-            <RulesForm settings={settings} disabled={false} onChange={onChange} />
+            <RulesForm settings={settings} disabled={false} startsOpen onChange={onChange} />
             <button type="button" className="botao botao-ouro mt-5 w-full" onClick={() => setIsOpen(false)}>
               Usar estas regras
             </button>

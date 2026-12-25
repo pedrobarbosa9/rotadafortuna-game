@@ -12,10 +12,10 @@ test('lobby sincroniza peça, confirmação e regras entre as telas', async ({ b
   await bia.button('Estou pronto').click();
   await expect(ana.page.getByText('Todo mundo pronto.')).toBeVisible();
 
-  await ana.button('Com leilão').click();
+  await ana.chooseRule('Com leilão');
   await expect(bia.page.locator('[data-resumo-regras]').getByText('com leilão')).toBeVisible();
   await expect(bia.button('Estou pronto')).toBeVisible();
-  await expect(bia.button('Continua livre')).toBeDisabled();
+  await expect(bia.button('Continua livre')).toHaveCount(0);
 });
 
 test('iniciar com alguém sem confirmar pede um segundo clique, e com todos prontos não', async ({ browser }) => {
@@ -64,7 +64,6 @@ test('personalizar parte do conjunto escolhido, diz o que mudou e desmarca quem 
   await host.button('Rápida').click();
   await host.button('Personalizar').click();
   const dialog = host.page.getByRole('dialog', { name: 'Regras da partida' });
-  await dialog.getByText('Personalizar as outras regras').click();
   await dialog.getByRole('group', { name: 'Casas antes do hotel' }).getByRole('button', { name: '3' }).click();
   await expect(dialog.getByText('Partida personalizada · CR$ 1.000.000')).toBeVisible();
   await host.button('Usar estas regras').click();
@@ -79,12 +78,15 @@ test('personalizar parte do conjunto escolhido, diz o que mudou e desmarca quem 
   await guest.button('Entrar em partida').click();
   await guest.button('Estou pronto').click();
   await expect(host.page.getByText('Todo mundo pronto.')).toBeVisible();
-  await host.page.getByText('Personalizar as outras regras').click();
+  await host.page.getByText('Personalizar', { exact: true }).click();
   await host.page.getByRole('group', { name: 'Salário por volta' }).getByRole('button', { name: '200 mil' }).click();
   await expect(fact(guest.page, 'Salário por volta')).toContainText('200 mil');
   await expect(guest.button('Estou pronto')).toBeVisible();
-  // Quem não é anfitrião vê tudo, e não tem o que abrir para mudar.
-  await expect(guest.page.getByText('Personalizar as outras regras')).toHaveCount(0);
+  // Quem não é anfitrião lê tudo, e não vê botão que não funciona.
+  await expect(guest.page.getByText('Personalizar', { exact: true })).toHaveCount(0);
+  await expect(guest.button('Clássica')).toHaveCount(0);
+  await guest.page.getByText('Os outros valores').click();
+  await expect(fact(guest.page, 'Fiança')).toContainText('50 mil');
 });
 
 test('as regras abrem no lobby e no meio da partida, com os valores da mesa', async ({ browser }) => {
@@ -192,7 +194,7 @@ test('sala com senha: criar, errar, acertar, trocar no lobby e tirar', async ({ 
   await expect(guest.page.locator('[data-participante="Bia"]')).toBeVisible();
 
   await host.button('Tirar senha').click();
-  await expect(guest.page.getByText('Sala sem senha: basta o código')).toBeVisible();
+  await expect(guest.page.getByText('Quem entrar também precisa da senha.')).toHaveCount(0);
   await late.page.reload();
   await expect(late.page.getByRole('heading', { name: 'Mesa de Ana' })).toBeVisible();
   await late.page.getByLabel('Seu apelido').fill('Caio');

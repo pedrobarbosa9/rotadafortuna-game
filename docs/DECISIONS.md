@@ -141,6 +141,9 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 135 | O bot aceita e propõe trocas entre bots do mesmo jeito que com pessoas | Dar preferência a um ou a outro seria jogar a mesa contra alguém |
 | 136 | "Onde construir" é uma regra da mesa com três opções, e nenhum conjunto pronto a usa | Construir sem o grupo tira parte da razão de negociar. Quem quer casas mais cedo pode escolher, e a Clássica continua a mesma |
 | 137 | O cartão do último acontecimento fica 5 segundos quando mexe com quem está olhando, e o resto da tela mostra menos | Aluguel pago, leilão vencido e troca aceita passavam em uma linha do histórico. O valor em letra grande, com os dois peões, conta quem pagou a quem sem precisar ler |
+| 138 | O prêmio da Praça Livre é uma promessa dentro do saldo do banco (`bank.squarePrize`), e não um lugar a mais para o dinheiro | A conta do dinheiro total continua a mesma, e nenhuma regra que olha para o banco precisou mudar. O evento novo (`SQUARE_PRIZE`) é o único sinal de fora |
+| 139 | O convidado lê as regras da mesa em texto; só o anfitrião vê botões | Desabilitados, eles tomavam três telas de celular para dizer o que cabe em cinco linhas |
+| 140 | "Equilibrar" sugere só dinheiro, em dezenas de mil, e a proposta que nasce do título de alguém já vem com ele | Montar uma oferta do zero era a parte difícil de negociar, sobretudo no celular. É a mesma estimativa que os dois lados veem, então o ponto de partida é igual para todos |
 
 ## Vulnerabilidades de dependências
 

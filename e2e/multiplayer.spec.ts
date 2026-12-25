@@ -17,7 +17,7 @@ for (const count of [2, 3, 4, 5, 6]) {
       [],
       async (host) => {
         // Metade das mesas usa o modo com leilão, em que todos agem ao mesmo tempo.
-        if (count % 2 === 1) await host.page.getByText('Com leilão', { exact: true }).click();
+        if (count % 2 === 1) await host.chooseRule('Com leilão');
       },
     );
     for (const { page, name } of table.players) {

@@ -95,7 +95,7 @@ for (const [format, device] of FORMATS) {
     await ana.button('QR Code').click();
     await inspector.look(ana.page, 'QR Code');
     await ana.button('Fechar').click();
-    await ana.page.getByText('Personalizar as outras regras').click();
+    await ana.page.getByText('Personalizar', { exact: true }).click();
     await inspector.look(ana.page, 'lobby com todas as regras abertas');
     await ana.button('Ver regras').click();
     const questions = ana.page.getByRole('dialog', { name: 'Como jogar' }).locator('summary');
@@ -123,7 +123,7 @@ for (const [format, device] of FORMATS) {
   test(`decisões, janelas e vitória: ${format}`, async ({ browser }) => {
     test.setTimeout(180_000);
     const inspector = new Inspector();
-    const table = await startTable(browser, ['Ana', 'Bia'], [device, device], (host) => host.button('Com leilão').click());
+    const table = await startTable(browser, ['Ana', 'Bia'], [device, device], (host) => host.chooseRule('Com leilão'));
     const [a, b] = [table.seats[0]!, table.seats[1]!];
     const close = (player: Player): Promise<void> => player.button('Fechar').click();
     await inspector.look(a.page, 'lançar dados');

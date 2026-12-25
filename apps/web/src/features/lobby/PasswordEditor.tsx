@@ -6,8 +6,8 @@ import { useAsync } from '../../hooks/useAsync';
 import { updatePassword } from '../../services/client';
 import { toast } from '../../services/store';
 
-/** Todos veem se a sala tem senha. Só o anfitrião a põe, troca ou tira, e isso não mexe com quem já entrou. */
-export function PasswordEditor({ hasPassword, isHost }: { hasPassword: boolean; isHost: boolean }) {
+/** Pôr, trocar ou tirar a senha, só para o anfitrião. Não mexe com quem já entrou. */
+export function PasswordEditor({ hasPassword }: { hasPassword: boolean }) {
   const { pending, run } = useAsync();
   const [isEditing, setIsEditing] = useState(false);
   const [password, setPassword] = useState('');
@@ -32,13 +32,13 @@ export function PasswordEditor({ hasPassword, isHost }: { hasPassword: boolean; 
     });
 
   return (
-    <section className="sobre-papel rounded-xl bg-papel p-5 text-tinta" aria-label="Senha da sala">
+    <div className="mt-2" role="group" aria-label="Senha da sala">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <p className="flex items-center gap-2 leading-snug font-bold">
           <Icon className="size-5 shrink-0" aria-hidden="true" />
           {hasPassword ? 'Sala com senha' : 'Sala sem senha: basta o código'}
         </p>
-        {isHost && !isEditing && (
+        {!isEditing && (
           <div className="flex gap-2">
             <button type="button" className="botao botao-papel botao-compacto" disabled={pending} onClick={() => setIsEditing(true)}>
               {hasPassword ? 'Trocar senha' : 'Pôr senha'}
@@ -51,7 +51,7 @@ export function PasswordEditor({ hasPassword, isHost }: { hasPassword: boolean; 
           </div>
         )}
       </div>
-      {isHost && isEditing && (
+      {isEditing && (
         <form onSubmit={save} className="mt-3">
           <label htmlFor="senha-lobby" className="text-sm font-bold">
             Senha nova
@@ -70,6 +70,6 @@ export function PasswordEditor({ hasPassword, isHost }: { hasPassword: boolean; 
           </div>
         </form>
       )}
-    </section>
+    </div>
   );
 }

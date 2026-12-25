@@ -50,6 +50,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `referee`, `refereeAuction` | Um juiz que não usa o código das regras relê os eventos de 360 partidas, com e sem leilão, e compara cada cobrança, movimento, posse e fim de leilão com o texto do RULEBOOK |
 | `propertyBased` | Oito propriedades com turnos sorteados (veja [Propriedades](#propriedades)) |
 | `edges` | O último valor que passa e o primeiro que não passa em cada regra. Nasceu dos [testes de mutação](#testes-de-mutação) |
+| `squarePrize` | O que entra no prêmio da Praça Livre, quem o leva e a mesa sem ele |
 | `bot` | O que o bot compra, constrói, oferece e recusa; que ele não insiste, não oferece o que a tela chama de ruim, nunca tenta o que a regra não deixa e nunca fica preso na própria vez |
 | `replay` | A partida refeita só com o começo, as ações e os sorteios dá o mesmo estado |
 | `refereeTimers` | O mesmo juiz em 120 partidas com relógio e gente que perde o prazo, e em dez situações raras montadas à mão: falência coletiva fora da vez, grupo com hotel sem casas no banco, terceira falha na detenção sem saldo, fim do tempo com dívida e com leilão |

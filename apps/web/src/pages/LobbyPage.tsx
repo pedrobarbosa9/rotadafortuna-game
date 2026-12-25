@@ -1,5 +1,5 @@
 import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
-import { Bot, Check, Copy, Crown, LogOut, QrCode, Share2, Trophy, WifiOff } from 'lucide-react';
+import { Bot, Check, Copy, Crown, Lock, LogOut, QrCode, Share2, Trophy, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmTap } from '../components/ConfirmTap';
 import { Logo } from '../components/art/Logo';
@@ -8,9 +8,9 @@ import { PLAYER_HEX } from '../components/art/palette';
 import { winsText } from '../features/endgame/score';
 import { ColorNotice } from '../features/lobby/ColorNotice';
 import { InviteQr } from '../features/lobby/InviteQr';
-import { PasswordEditor } from '../features/lobby/PasswordEditor';
 import { PieceEditor } from '../features/lobby/PieceEditor';
-import { SettingsEditor } from '../features/lobby/SettingsEditor';
+import { RoomOptions } from '../features/lobby/RoomOptions';
+import { TableRulesCard } from '../features/lobby/TableRulesCard';
 import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
 import { addBot, kickPlayer, leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
@@ -76,6 +76,12 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                 </button>
               </div>
             </div>
+            {room.hasPassword && (
+              <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold">
+                <Lock className="size-4 shrink-0" aria-hidden="true" />
+                Quem entrar também precisa da senha.
+              </p>
+            )}
             {isShowingQr && <InviteQr code={room.code} onClose={() => setIsShowingQr(false)} />}
           </section>
 
@@ -146,15 +152,17 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
 
         <div className="space-y-4 sm:space-y-5">
           <PieceEditor key={me.name} me={me} others={others} />
-          <PasswordEditor hasPassword={room.hasPassword} isHost={isHost} />
-          <SettingsEditor
-            settings={room.settings}
-            isHost={isHost}
-            playerCount={room.players.length}
-            hasBots={room.players.some((player) => player.isBot)}
-            code={room.code}
-            spectators={room.spectators}
-          />
+          <TableRulesCard settings={room.settings} isHost={isHost} code={room.code} spectators={room.spectators} />
+          {isHost && (
+            <RoomOptions
+              settings={room.settings}
+              hasPassword={room.hasPassword}
+              playerCount={room.players.length}
+              hasBots={room.players.some((player) => player.isBot)}
+              code={room.code}
+              spectators={room.spectators}
+            />
+          )}
         </div>
       </div>
     </main>

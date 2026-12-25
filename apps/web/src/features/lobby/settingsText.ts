@@ -1,4 +1,4 @@
-import { CLASSIC, MIN_DECISION_MS, presetOf, worthGoalOf } from '@rota/game-engine';
+import { CLASSIC, MIN_DECISION_MS, createRuleset, presetOf, worthGoalOf } from '@rota/game-engine';
 import { formatMoney, type RoomSettings, type TableRules } from '@rota/shared';
 
 export const durationLabel = (minutes: number | null): string =>
@@ -24,6 +24,16 @@ function endingLabel(settings: RoomSettings): string {
   return timeLimitMinutes === null ? goalText : `${duration} ou ${goalText}`;
 }
 
+/** Como se vence, em uma ou duas frases. Os prazos de cada decisão ficam na ajuda. */
+export function durationText({ timeLimitMinutes, goalPercent, rules }: RoomSettings): string {
+  if (timeLimitMinutes !== null) {
+    return `Quando o tempo acabar, vence o maior patrimônio. As construções contam ${createRuleset(rules).economy.buildingSalePercent}% do que custaram.`;
+  }
+  return goalPercent === null
+    ? 'Vence a última pessoa que não falir. Pode passar de duas horas.'
+    : 'Sem relógio: a partida acaba na meta, ou quando só uma pessoa não tiver falido.';
+}
+
 /** Uma linha para quem vai entrar: o que mais pesa na decisão. */
 export function settingsSummary(settings: RoomSettings): string {
   const { rules } = settings;
@@ -33,6 +43,7 @@ export function settingsSummary(settings: RoomSettings): string {
     `salário de ${formatMoney(rules.salary)}`,
     rules.auctionOnDecline ? 'com leilão' : 'sem leilão',
     ...(rules.buildRule === 'FULL_GROUP' ? [] : [rules.buildRule === 'ON_VISIT' ? 'construção onde parar' : 'construção em qualquer terreno']),
+    ...(rules.squarePrize ? ['prêmio na Praça Livre'] : []),
     endingLabel(settings),
   ].join(' · ');
 }
@@ -41,31 +52,45 @@ export function settingsSummary(settings: RoomSettings): string {
 export interface RuleText<R extends keyof TableRules = keyof TableRules> {
   rule: R;
   label: string;
-  effect: string;
+  /** Uma frase, ou uma para cada opção quando elas mudam coisas diferentes. */
+  effect: string | ((value: TableRules[R]) => string);
   choices: readonly TableRules[R][];
   show: (value: TableRules[R]) => string;
 }
 
 const describe = <R extends keyof TableRules>(text: RuleText<R>): RuleText => text as unknown as RuleText;
 
-export const AUCTION_RULE = describe({
-  rule: 'auctionOnDecline',
-  label: 'Título que alguém recusou',
-  effect: 'Com leilão, todos disputam na hora o que uma pessoa não quis comprar, e os títulos acabam mais cedo.',
-  choices: [false, true],
-  show: (isOn) => (isOn ? 'Com leilão' : 'Continua livre'),
-});
-
-export const BUILD_RULE = describe({
-  rule: 'buildRule',
-  label: 'Onde construir',
-  effect:
-    'Só com o grupo completo, juntar a cor é a chave da partida. Ao parar, cada visita a um terreno seu vale uma construção. Em qualquer terreno, as casas aparecem cedo, a partida fica mais curta e a sorte pesa mais.',
-  choices: ['FULL_GROUP', 'ON_VISIT', 'ANY_LAND'],
-  show: (rule) => ({ FULL_GROUP: 'Grupo completo', ON_VISIT: 'Também onde parar', ANY_LAND: 'Qualquer terreno seu' })[rule],
-});
-
-export const CUSTOM_RULES: readonly RuleText[] = [
+/** Na ordem em que se costuma querer mudar. */
+export const TABLE_RULES: readonly RuleText[] = [
+  describe({
+    rule: 'auctionOnDecline',
+    label: 'Título que alguém recusou',
+    effect: 'Com leilão, todos disputam na hora o que uma pessoa não quis comprar.',
+    choices: [false, true],
+    show: (isOn) => (isOn ? 'Com leilão' : 'Continua livre'),
+  }),
+  describe({
+    rule: 'buildRule',
+    label: 'Onde construir',
+    effect: (rule) =>
+      ({
+        FULL_GROUP: 'Juntar todos os terrenos de uma cor é a chave da partida.',
+        ON_VISIT: 'Sem o grupo, cada parada em um terreno seu vale uma construção ali.',
+        ANY_LAND: 'As casas aparecem cedo: a partida fica mais curta, e a sorte pesa mais.',
+      })[rule],
+    choices: ['FULL_GROUP', 'ON_VISIT', 'ANY_LAND'],
+    show: (rule) => ({ FULL_GROUP: 'Grupo completo', ON_VISIT: 'Também onde parar', ANY_LAND: 'Qualquer terreno seu' })[rule],
+  }),
+  describe({
+    rule: 'squarePrize',
+    label: 'Praça Livre',
+    effect: (has) =>
+      has
+        ? 'Impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo. Entra mais dinheiro na mesa, e a partida dura mais.'
+        : 'Uma casa de descanso: não se paga nem se recebe.',
+    choices: [false, true],
+    show: (has) => (has ? 'Com prêmio' : 'Só descanso'),
+  }),
   describe({
     rule: 'startingCash',
     label: 'Dinheiro inicial',
@@ -140,7 +165,7 @@ export interface RuleFact {
 
 /** As regras da mesa, com o que muda para quem só conhece as do livro. */
 export function ruleFacts(rules: TableRules): RuleFact[] {
-  return [AUCTION_RULE, BUILD_RULE, ...CUSTOM_RULES].map(({ rule, label, show }) => ({
+  return TABLE_RULES.map(({ rule, label, show }) => ({
     label,
     value: show(rules[rule]),
     usual: rules[rule] === CLASSIC.rules[rule] ? null : show(CLASSIC.rules[rule]),

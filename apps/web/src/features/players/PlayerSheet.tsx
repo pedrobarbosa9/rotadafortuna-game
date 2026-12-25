@@ -73,7 +73,7 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
       </p>
       {seat?.isBot && (
         <p className="px-5 pb-4 text-sm leading-snug">
-          É um bot: joga com o que está à vista de todos, aceita ou recusa propostas e não faz contraproposta.
+          É um bot: joga só com o que está à vista de todos. Propõe trocas, aceita as que o ajudam e às vezes responde com outra.
         </p>
       )}
       {seat?.playedByBot && (

@@ -222,7 +222,7 @@ test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }
   test.setTimeout(240_000);
   const problems: string[] = [];
   const table = await startTable(browser, NAMES.slice(0, 2), [], (host) =>
-    host.page.getByText('Com leilão', { exact: true }).click(),
+    host.chooseRule('Com leilão'),
   );
   const [first, second] = [table.seats[0]!, table.seats[1]!];
   await table.arrange({ players: { [first.name]: { cash: 20_000, position: 10, jailed: true } } });

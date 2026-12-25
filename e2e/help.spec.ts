@@ -56,7 +56,7 @@ test('a dica aparece uma vez por navegador, não toma o foco e não impede a jog
 });
 
 test('dá para desligar todas as dicas, e pedi-las de volta nas regras', async ({ browser }) => {
-  const { seats } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.button('Com leilão').click());
+  const { seats } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Com leilão'));
   const [first, second] = [seats[0]!, seats[1]!];
   await first.roll(1, 2);
   await expect(hint(first.page, 'compra')).toContainText('vai a leilão');
@@ -94,7 +94,6 @@ test('o "?" de cada painel abre pelo teclado, fecha com Esc e devolve o foco', a
     await expect(help).toBeFocused();
   };
   await check('tabuleiro', 'Os peões andam no sentido horário');
-  await check('vez', 'Lance os dados');
   await check('gestao', 'O banco adianta 50% do preço');
   await first.roll(1, 2);
   await check('compra', 'continua sem dono');

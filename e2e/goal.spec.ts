@@ -6,7 +6,7 @@ test.afterEach(({ browser }) => closeAll(browser));
 test('meta de patrimônio: a mesa vê quem chegou, tem uma volta para reagir, e a partida acaba', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia'], [{}, devices['Galaxy S9+']], (host) =>
     // Na Clássica, o dobro do dinheiro inicial.
-    host.page.getByRole('button', { name: '3 milhões' }).first().click(),
+    host.chooseRule('3 milhões'),
   );
   const [first, second] = [table.seats[0]!, table.seats[1]!];
   await table.arrange({ players: { [first.name]: { cash: 2_950_000, position: 0 } } });

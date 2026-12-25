@@ -96,5 +96,8 @@ test('quem faliu e só vê bots encerra na hora e vê quem venceu', async ({ bro
   await ana.page.waitForTimeout(400);
   await ana.button('Confirmar?').click();
   await expect(ana.page.getByRole('dialog', { name: 'Fim de partida' })).toBeVisible({ timeout: 25_000 });
-  await expect(ana.page.getByRole('heading', { name: `${first} venceu!` })).toBeVisible();
+  // No celular a janela é mais alta que a tela: ela abre em quem venceu, e não nos botões do fim.
+  const winner = ana.page.getByRole('heading', { name: `${first} venceu!` });
+  await expect(winner).toBeInViewport();
+  await expect(winner).toBeFocused();
 });

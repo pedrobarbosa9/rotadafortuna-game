@@ -90,7 +90,11 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
       <Confetti />
       <div className="relative mx-auto max-w-3xl px-4 py-8 text-center">
         <PawnIcon pawn={winner.pawn} color={winner.color} className="mx-auto size-32 drop-shadow-lg" title={`Peão de ${winner.name}`} />
-        <h1 className="placa mx-auto mt-2 w-fit px-8 py-3 text-4xl font-extrabold sm:text-5xl">
+        <h1
+          className="placa mx-auto mt-2 w-fit px-8 py-3 text-4xl font-extrabold outline-none sm:text-5xl"
+          tabIndex={-1}
+          data-foco-inicial
+        >
           {winner.id === myId ? 'Você venceu!' : `${winner.name} venceu!`}
         </h1>
         <p className="mt-4 text-lg">

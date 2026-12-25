@@ -19,7 +19,7 @@ const canFocus = (element: HTMLElement): boolean => element.isConnected && !elem
 const FALLBACK = '[data-decisao]';
 
 /**
- * Abre a janela e, ao fechar, devolve o foco a quem a abriu. Sem isso, quem usa teclado ou leitor de
+ * Abre a janela, com o foco em `data-foco-inicial`, se houver, e, ao fechar, devolve o foco a quem a abriu. Sem isso, quem usa teclado ou leitor de
  * tela recomeçaria do topo da página a cada consulta. O `close()` precisa rodar antes de o elemento
  * sair da página.
  */
@@ -28,6 +28,12 @@ export function useModalDialog(ref: RefObject<HTMLDialogElement | null>): void {
     const dialog = ref.current!;
     const opener = focused() ?? lastPressed;
     if (!dialog.open) dialog.showModal();
+    // O navegador foca o primeiro botão e rola até ele. Se ele fica no fim, a janela abriria já no fim.
+    const start = dialog.querySelector<HTMLElement>('[data-foco-inicial]');
+    if (start) {
+      start.focus({ preventScroll: true });
+      dialog.scrollTop = 0;
+    }
     return () => {
       dialog.close();
       // Havendo outra janela aberta, o foco é dela.

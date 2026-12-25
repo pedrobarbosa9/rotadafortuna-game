@@ -6,11 +6,12 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Regras
 
-- Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda doze valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, onde construir, prêmio na Praça Livre, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
+- Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda treze valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, onde construir, prêmio na Praça Livre, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
 - Bots ocupam lugares livres ou jogam por quem caiu, até a volta.
 - **Bots que jogam para vencer.** Propõem trocas, respondem com contraproposta, completam grupos e constroem. Não veem dados nem cartas, e não insistem com quem recusa.
 - **Onde construir**, opcional: só no grupo completo, como sempre, também no terreno em que você parar, ou em qualquer terreno seu.
 - **Prêmio na Praça Livre**, opcional: impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
+- **Títulos no começo**, opcional: cada pessoa começa com 2 ou 3 títulos sorteados, e o banco completa em dinheiro quem recebeu os mais baratos. As trocas e as casas vêm logo, o que combina com partidas curtas.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.
 - **Encerrar por acordo.** Qualquer pessoa propõe parar, com ou sem relógio. Se a mesa inteira concordar, vence quem tem o maior patrimônio.
 - **Faliu e só restam bots?** Dá para encerrar ali e ver o resultado, sem assistir até o fim.

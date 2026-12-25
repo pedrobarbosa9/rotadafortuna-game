@@ -9,6 +9,8 @@ export const ROOM_CODE_LENGTH = 6;
 export const TIME_LIMIT_OPTIONS = [20, 30, 45, 60, 90, 120] as const;
 /** A meta de patrimônio, em porcentagem do dinheiro inicial. O tamanho de cada uma foi medido: docs/ECONOMY.md. */
 export const GOAL_PERCENT_OPTIONS = [150, 200, 300] as const;
+/** Títulos que cada pessoa recebe, sorteados, antes do primeiro turno. O efeito de cada um: docs/ECONOMY.md. */
+export const STARTING_TITLES_OPTIONS = [0, 2, 3] as const;
 export const NAME_MAX_LENGTH = 16;
 /** Dias sem atividade até a sala ser apagada. É o padrão do servidor e o que o aviso de privacidade promete. */
 export const ROOM_RETENTION_DAYS = 30;

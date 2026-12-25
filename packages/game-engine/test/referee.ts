@@ -69,6 +69,8 @@ export class Referee {
   private auction: { id: PropertyId; best: { by: PlayerId; amount: number } | null; out: Set<PlayerId> } | null = null;
   /** O que impostos, cartas e fianças deixaram na Praça Livre. */
   private prize = 0;
+  /** O patrimônio de cada um logo depois do sorteio, antes da diferença em dinheiro. */
+  private dealt = new Map<PlayerId, number>();
   private owed: Owed[] = [];
   private isPending = false;
   /** O que o livro manda acontecer já, nesta ordem. */
@@ -90,7 +92,7 @@ export class Referee {
   /** `goal` é a meta de patrimônio, em dinheiro. */
   constructor(
     private readonly rules: TableRules,
-    private readonly goal: number | null = null,
+    private goal: number | null = null,
   ) {}
 
   /** Começa de uma mesa montada pelo teste, no início de um turno. Copia a situação, sem consultar regra nenhuma. */
@@ -460,7 +462,29 @@ export class Referee {
         }
         return;
 
+      // Seção 15: os títulos do começo, com a diferença de preço em dinheiro. Um grupo inteiro nunca sai de um sorteio.
+      case 'TITLES_DEALT': {
+        const { playerId, propertyIds } = event;
+        if (this.dealt.size !== this.order.indexOf(playerId)) this.fail(event, 'sorteio fora da ordem');
+        if (propertyIds.length !== this.rules.startingTitles) this.fail(event, 'número de títulos do começo');
+        for (const id of propertyIds) {
+          if (this.deed(id).owner) this.fail(event, `${id} já tinha dono`);
+          this.deed(id).owner = playerId;
+          const title = titleOf(id);
+          if (title.kind === 'LAND' && this.hasWholeGroup(title, playerId)) this.fail(event, 'começou com um grupo completo');
+        }
+        this.dealt.set(playerId, this.worth(playerId));
+        if (this.dealt.size < this.order.length) return;
+        const most = Math.max(...this.dealt.values());
+        for (const id of this.order) this.expectMoney('BANK', id, most - this.dealt.get(id)!, 'DEAL_BALANCE');
+        if (this.goal !== null) this.goal += most - this.rules.startingCash;
+        return;
+      }
+
       case 'TURN_STARTED': {
+        if (!this.current && this.dealt.size !== (this.rules.startingTitles > 0 ? this.order.length : 0)) {
+          this.fail(event, 'alguém ficou sem os títulos do começo');
+        }
         if (this.owed.length > 0 || this.offer || this.auction) this.fail(event, 'turno passou com algo pendente');
         if (this.current && this.mustRoll) this.fail(event, 'turno passou devendo uma jogada');
         const following = this.current ? this.opponents(this.current)[0] : this.order[0];

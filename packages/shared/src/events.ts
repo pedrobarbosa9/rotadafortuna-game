@@ -18,7 +18,7 @@ const EVENT_MIGRATIONS: EventMigrations = {
   1: (event) => event,
   // Entrou o fim pela meta de patrimônio.
   2: (event) => event,
-  // Entrou o motivo `SQUARE_PRIZE`, o prêmio da Praça Livre.
+  // Entraram o prêmio da Praça Livre (`SQUARE_PRIZE`) e o sorteio de títulos do começo (`TITLES_DEALT` e `DEAL_BALANCE`).
   3: (event) => event,
 };
 
@@ -27,7 +27,7 @@ const count = z.number().int().min(0);
 const money = count;
 
 export const moneyReasonSchema = z.enum([
-  'SALARY', 'PURCHASE', 'AUCTION', 'RENT', 'TAX', 'BONUS', 'CARD', 'BAIL', 'SQUARE_PRIZE', 'BUILD', 'BUILDING_SALE',
+  'SALARY', 'PURCHASE', 'AUCTION', 'RENT', 'TAX', 'BONUS', 'CARD', 'BAIL', 'SQUARE_PRIZE', 'DEAL_BALANCE', 'BUILD', 'BUILDING_SALE',
   'MORTGAGE', 'REDEEM', 'TRADE', 'TRANSFER_FEE', 'BANKRUPTCY',
 ]);
 
@@ -77,6 +77,7 @@ const byPlayerOnTitle = { playerId: id, propertyId: id };
 /** Um esquema por tipo. Criou um evento em `GameEventBody`, o compilador cobra o dele aqui. */
 export const EVENT_SCHEMAS = {
   GAME_STARTED: event('GAME_STARTED', { order: z.array(id), startingCash: money }),
+  TITLES_DEALT: event('TITLES_DEALT', { ...byPlayer, propertyIds: z.array(id) }),
   TURN_STARTED: event('TURN_STARTED', { ...byPlayer, turn: count }),
   TURN_TIMED_OUT: event('TURN_TIMED_OUT', byPlayer),
   DICE_ROLLED: event('DICE_ROLLED', {

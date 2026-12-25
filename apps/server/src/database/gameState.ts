@@ -47,8 +47,8 @@ const MIGRATIONS: Migrations = {
   3: (state) => state,
   // Entrou a meta de patrimônio. Uma partida de antes não tem nenhuma.
   4: (state) => state,
-  // Entraram a escolha de onde se pode construir e o prêmio da Praça Livre. Até aqui era só com o grupo completo, e
-  // sem prêmio.
+  // Entraram a escolha de onde se pode construir, o prêmio da Praça Livre e os títulos no começo. Até aqui era só com o grupo completo,
+  // sem prêmio e sem título nenhum.
   5: (state) => state,
 };
 
@@ -99,6 +99,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     auctionOnDecline: z.boolean(),
     buildRule: z.enum(BUILD_RULES).default('FULL_GROUP'),
     squarePrize: z.boolean().default(false),
+    startingTitles: count.default(0),
     economy: z.looseObject({
       startingCash: money,
       bankReserve: money,

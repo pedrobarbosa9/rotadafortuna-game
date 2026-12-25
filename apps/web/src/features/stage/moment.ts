@@ -85,6 +85,9 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
         isMine: isAuction || playerId === myId,
       });
     }
+    case 'TITLES_DEALT':
+      // Cada um vê o que recebeu. O dos outros está no tabuleiro e no histórico.
+      return event.playerId === myId ? moment([myId], `Você começa com ${listSide({ cash: 0, cardIds: [], propertyIds: event.propertyIds })}`) : null;
     case 'AUCTION_UNSOLD':
       return moment([], describeEvent(event, scene)!.text, { isMine: true });
     case 'BUILT': {

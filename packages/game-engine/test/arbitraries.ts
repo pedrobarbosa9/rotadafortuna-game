@@ -1,4 +1,4 @@
-import { BUILD_RULES, PAWNS, PLAYER_COLORS, RULE_LIMITS, type GameAction, type GameState, type PlayerId, type TableRules } from '@rota/shared';
+import { BUILD_RULES, PAWNS, PLAYER_COLORS, RULE_LIMITS, STARTING_TITLES_OPTIONS, type GameAction, type GameState, type PlayerId, type TableRules } from '@rota/shared';
 import * as fc from 'fast-check';
 import {
   GROUPS,
@@ -42,6 +42,7 @@ export const arbitraryRules: fc.Arbitrary<TableRules> = fc.oneof(
     auctionOnDecline: fc.boolean(),
     buildRule: fc.constantFrom(...BUILD_RULES),
     squarePrize: fc.boolean(),
+    startingTitles: fc.constantFrom(...STARTING_TITLES_OPTIONS),
     auctionSeconds: limited('auctionSeconds'),
     doublesFullGroupRent: fc.boolean(),
     housesPerHotel: fc.constantFrom(3 as const, 4 as const),

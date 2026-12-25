@@ -10,6 +10,7 @@ import {
   ROOM_CODE_LENGTH,
   ROOM_PASSWORD,
   RULE_LIMITS,
+  STARTING_TITLES_OPTIONS,
   TIME_LIMIT_OPTIONS,
 } from './limits';
 import { pushTargetSchema } from './push';
@@ -103,6 +104,7 @@ export const tableRulesSchema = z.strictObject({
   auctionOnDecline: z.boolean(),
   buildRule: z.enum(BUILD_RULES),
   squarePrize: z.boolean(),
+  startingTitles: z.literal(STARTING_TITLES_OPTIONS),
   /** Duração do leilão sem lances. O tempo que cada lance garante acompanha este. */
   auctionSeconds: limited('auctionSeconds'),
   doublesFullGroupRent: z.boolean(),

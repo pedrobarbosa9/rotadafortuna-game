@@ -64,6 +64,7 @@ function withNewFields(old: Stored): Stored {
       id: old.ruleset.id === 'leilao' ? 'personalizada' : 'classica',
       buildRule: 'FULL_GROUP',
       squarePrize: false,
+      startingTitles: 0,
       economy: {
         ...old.ruleset.economy,
         decisionMs,
@@ -75,13 +76,13 @@ function withNewFields(old: Stored): Stored {
   };
 }
 
-/** Até a versão 5 só se construía com o grupo completo, e a Praça Livre não tinha prêmio. */
+/** Até a versão 5 só se construía com o grupo completo, a Praça Livre não tinha prêmio e ninguém começava com títulos. */
 const withNewRules = (old: Stored): Stored => ({
   ...old,
   schemaVersion: GAME_STATE_VERSION,
   openVisit: null,
   bank: { ...old.bank, squarePrize: 0 },
-  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', squarePrize: false },
+  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', squarePrize: false, startingTitles: 0 },
 });
 
 /** Campos que têm valor neutro: somem daqui como se ainda não existissem quando a partida foi gravada. */
@@ -261,7 +262,7 @@ const OLD_EVENTS = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/e
 
 describe('eventos gravados', () => {
   it('os de antes do campo de versão são lidos como estavam, e há um de cada tipo que existia', () => {
-    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED'];
+    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED', 'TITLES_DEALT'];
     const types = new Set<string>();
     for (const { payload } of OLD_EVENTS) {
       const { event, problem } = readStoredEvent(payload);

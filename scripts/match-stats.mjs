@@ -32,6 +32,7 @@ function firstFullGroup(events) {
   let turn = 1;
   for (const event of events) {
     if (event.type === 'TURN_STARTED') turn = event.turn;
+    else if (event.type === 'TITLES_DEALT') for (const id of event.propertyIds) owners.set(id, event.playerId);
     else if (event.type === 'PROPERTY_BOUGHT' || event.type === 'AUCTION_WON') owners.set(event.propertyId, event.playerId);
     else if (event.type === 'TRADE_ACCEPTED') {
       const { fromId, toId, offer, request } = event.trade;

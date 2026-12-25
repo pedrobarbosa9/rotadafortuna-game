@@ -227,6 +227,7 @@ O que mais se pode mudar, e o efeito de cada valor nas outras seções:
 - **Grupo completo** (seção 5): o aluguel dos terrenos vazios dobra ou não. Sem dobrar, completar um grupo serve só para construir.
 - **Onde construir** (seção 8): só no grupo completo, também onde parar, ou em qualquer terreno seu. Os detalhes estão logo abaixo.
 - **Praça Livre** (seção 3): só descanso, ou com prêmio. Com ele, impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
+- **Títulos no começo**: nenhum, 2 ou 3 para cada pessoa. Os detalhes estão logo abaixo.
 - **Casas antes do hotel** (seção 8): quatro ou três. Com três, o hotel exige três casas em todo o grupo, devolve três ao banco, e vendê-lo devolve três ao terreno.
 - **Aluguel do hotel** (seção 5): de 100% a 200% do valor da escritura.
 - **Tempo do leilão** (seção 10): cada um dos dez primeiros lances garante ao menos metade dele; os seguintes, um quarto, e nunca menos de 5 segundos.
@@ -253,6 +254,12 @@ O que mais se pode mudar, e o efeito de cada valor nas outras seções:
 - **Decisão:** a dívida entra quando é paga. A de quem quebra não entra.
 - **Decisão:** a praça começa vazia e volta a zero depois de cada prêmio. Um valor inicial faria a primeira parada valer mais que o jogo.
 - O dinheiro continua no banco até alguém parar ali. Se a partida acabar antes, o prêmio não é de ninguém.
+
+**Títulos no começo.** Desligado em todos os conjuntos prontos. Antes do primeiro turno, cada pessoa recebe 2 ou 3 títulos sorteados entre todos, um por vez, na ordem de jogada. Eles são dela como os comprados: cobram aluguel, e podem ser trocados e hipotecados.
+
+- **Decisão:** o banco completa em dinheiro quem ficou com os mais baratos, até todos terem o mesmo patrimônio. O sorteio decide o que cada um tem, e não quem começa ganhando.
+- **Decisão:** ninguém recebe um grupo completo. O título que o completaria volta para o sorteio, e sai o seguinte.
+- **Decisão:** com meta de patrimônio, o valor recebido é somado à meta. Sem isso, a mesa começaria quase lá.
 
 Decisões:
 

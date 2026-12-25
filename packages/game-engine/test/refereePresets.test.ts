@@ -16,6 +16,8 @@ const TABLES: [name: string, rules: TableRules, alsoRequired?: string[]][] = [
   ['construindo onde se para', { ...CLASSIC.rules, buildRule: 'ON_VISIT' }, ['BUILDING_SOLD', 'construiu sem o grupo']],
   ['construindo em qualquer terreno', { ...CLASSIC.rules, buildRule: 'ANY_LAND', auctionOnDecline: true }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED', 'construiu sem o grupo']],
   ['com prêmio na Praça Livre', { ...CLASSIC.rules, squarePrize: true }, ['MONEY:SQUARE_PRIZE', 'MONEY:BAIL', 'MONEY:TAX']],
+  ['com dois títulos no começo', { ...CLASSIC.rules, startingTitles: 2 }, ['TITLES_DEALT', 'MONEY:DEAL_BALANCE']],
+  ['com três títulos no começo, na Rápida', { ...PRESETS[1]!.rules, startingTitles: 3 }, ['TITLES_DEALT', 'MONEY:DEAL_BALANCE', 'BUILDING_SOLD']],
   ['três casas e hotel a 200%', { ...CLASSIC.rules, housesPerHotel: 3, hotelRentPercent: 200 }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED']],
 ];
 

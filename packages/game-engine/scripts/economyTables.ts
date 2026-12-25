@@ -4,7 +4,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { GOAL_PERCENT_OPTIONS, RULE_LIMITS, TIME_LIMIT_OPTIONS, type BuildRule, type TableRules } from '@rota/shared';
+import { GOAL_PERCENT_OPTIONS, RULE_LIMITS, STARTING_TITLES_OPTIONS, TIME_LIMIT_OPTIONS, type BuildRule, type TableRules } from '@rota/shared';
 import { CARDS, CLASSIC, COMPANIES, GROUPS, PRESETS, createRuleset, landsOfGroup } from '../src';
 
 const FILE = resolve(import.meta.dirname, '../../../docs/ECONOMY.md');
@@ -51,6 +51,7 @@ const choices: [name: string, show: (rules: TableRules) => string, limit: string
   ['Grupo completo dobra o aluguel do terreno vazio', (rules) => yesNo(rules.doublesFullGroupRent), 'sim ou não'],
   ['Onde construir', ({ buildRule }) => PLACES[buildRule], Object.values(PLACES).join(', ')],
   ['Prêmio na Praça Livre', (rules) => yesNo(rules.squarePrize), 'sim ou não'],
+  ['Títulos no começo', (rules) => String(rules.startingTitles), STARTING_TITLES_OPTIONS.join(', ')],
   ['Casas antes do hotel', (rules) => String(rules.housesPerHotel), '3 ou 4'],
   ['Aluguel do hotel, sobre o da escritura', (rules) => percent(rules.hotelRentPercent), range('hotelRentPercent', percent)],
   ['Seguir sem quem está parado, sem relógio', (rules) => yesNo(rules.skipsIdle), 'sim ou não'],

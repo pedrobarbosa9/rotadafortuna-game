@@ -86,3 +86,25 @@ test('com prêmio na Praça Livre, o imposto fica nela até alguém parar', asyn
   await second.expectCash(second.name, '1.620.000');
   await expect(first.space('praca-livre')).toHaveAccessibleName(/sem prêmio por enquanto/);
 });
+
+test('com títulos no começo, cada um vê o que recebeu, e a mesa parte com o mesmo patrimônio', async ({ browser }) => {
+  const { players } = await startTable(browser, ['Ana', 'Bia', 'Caio'], [{}, devices['Galaxy S9+'], {}], async (host) => {
+    await host.chooseRule('3 para cada');
+  });
+  const received = await Promise.all(
+    players.map(async ({ page }) => {
+      const card = page.locator('[data-acontecimento]');
+      await expect(card).toContainText(/Você começa com .+, .+ e .+/);
+      return (await card.innerText()).replace(/^[\s\S]*Você começa com /, '').trim().split(/, | e /);
+    }),
+  );
+  // Nove títulos diferentes: ninguém recebeu o de outra pessoa.
+  expect(new Set(received.flat()).size).toBe(9);
+  await players[0]!.expectHistory(/^Bia começou com /);
+  await players[1]!.page.screenshot({ path: test.info().outputPath('comeco.png') });
+  await players[0]!.page.screenshot({ path: test.info().outputPath('comeco-mesa.png') });
+  // Quem recebeu os mais caros fica com o dinheiro de sempre; os outros, com mais.
+  const balances = await players[0]!.page.locator('[data-saldo]').allInnerTexts();
+  const cash = balances.map((text) => Number(text.replace(/\D/g, '')));
+  expect(Math.min(...cash)).toBe(1_500_000);
+});

@@ -65,7 +65,7 @@ export function RulesForm({ settings, disabled, startsOpen, onChange }: RulesFor
           effect={
             goalPercent === null
               ? 'Com uma meta, vence quem começar a própria vez com esse patrimônio.'
-              : `Vence quem começar a própria vez com esse patrimônio${timeLimitMinutes === null ? '' : ', se o tempo não acabar antes'}. Quem chega à meta ainda precisa segurá-la por uma volta.`
+              : `Vence quem começar a própria vez com esse patrimônio${timeLimitMinutes === null ? '' : ', se o tempo não acabar antes'}. Quem chega à meta ainda precisa segurá-la por uma volta.${rules.startingTitles > 0 ? ' O valor dos títulos do começo é somado à meta.' : ''}`
           }
         >
           {[null, ...GOAL_PERCENT_OPTIONS].map((percent) => (

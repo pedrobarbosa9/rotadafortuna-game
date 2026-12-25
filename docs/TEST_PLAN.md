@@ -41,6 +41,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `auction` | Lances, tempo que diminui, quem não tem saldo, desistência, abandono |
 | `timeout` | Prazo da decisão: quanto cada uma tem, o que pausa, o turno mais longo possível e como o jogo conclui o turno em cada fase |
 | `endgame` | Tempo, patrimônio, desempate, dívida em aberto no fim (esperar não compensa), abandono |
+| `startingTitles` | O sorteio do começo: mesmo patrimônio, nenhum grupo completo, a meta ajustada e nada mudado quando ele está desligado |
 | `ending` | Encerrar por acordo: todos de acordo, uma recusa, a espera de uma volta, saída de quem faltava, leilão e dívida no meio, bots |
 | `goal` | Meta de patrimônio: chegar e começar a vez com ela, um real a menos, quem é derrubado no meio da volta, outra pessoa com mais, abandono, relógio |
 | `highlights` | Escolha do que marcou a partida |

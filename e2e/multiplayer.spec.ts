@@ -22,6 +22,7 @@ for (const count of [2, 3, 4, 5, 6]) {
         if (count === 3) await host.chooseRule('Também onde parar');
         if (count === 4) await host.chooseRule('Qualquer terreno seu');
         if (count >= 4) await host.chooseRule('Com prêmio');
+        if (count >= 5) await host.chooseRule('2 para cada');
       },
     );
     for (const { page, name } of table.players) {

@@ -147,6 +147,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 141 | Quem saiu encerra a mesa que ficou só com bots por uma mensagem própria (`game:end-bots`), que faz um bot propor pela regra de sempre | Uma ação de jogo exigiria aceitar jogada de quem não está em jogo. Assim o mecanismo não ganha exceção, e o replay chega ao mesmo fim |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
+| 144 | Começar com títulos é uma regra opcional, com o patrimônio de todos igualado em dinheiro | Na Rápida entre pessoas, metade das partidas acabava sem uma casa. Com 2 títulos são 5%, e a vantagem de quem joga primeiro quase some. Cobrar pelos títulos deixaria sem saldo quem recebesse os caros |
 
 ## Vulnerabilidades de dependências
 

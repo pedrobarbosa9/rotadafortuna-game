@@ -1,5 +1,5 @@
 import { CLASSIC, MIN_DECISION_MS, createRuleset, presetOf, worthGoalOf } from '@rota/game-engine';
-import { formatMoney, type RoomSettings, type TableRules } from '@rota/shared';
+import { STARTING_TITLES_OPTIONS, formatMoney, type RoomSettings, type TableRules } from '@rota/shared';
 
 export const durationLabel = (minutes: number | null): string =>
   minutes === null ? 'Até restar um' : minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`;
@@ -44,6 +44,7 @@ export function settingsSummary(settings: RoomSettings): string {
     rules.auctionOnDecline ? 'com leilão' : 'sem leilão',
     ...(rules.buildRule === 'FULL_GROUP' ? [] : [rules.buildRule === 'ON_VISIT' ? 'construção onde parar' : 'construção em qualquer terreno']),
     ...(rules.squarePrize ? ['prêmio na Praça Livre'] : []),
+    ...(rules.startingTitles > 0 ? [`${rules.startingTitles} títulos para cada no começo`] : []),
     endingLabel(settings),
   ].join(' · ');
 }
@@ -90,6 +91,16 @@ export const TABLE_RULES: readonly RuleText[] = [
         : 'Uma casa de descanso: não se paga nem se recebe.',
     choices: [false, true],
     show: (has) => (has ? 'Com prêmio' : 'Só descanso'),
+  }),
+  describe({
+    rule: 'startingTitles',
+    label: 'Títulos no começo',
+    effect: (count) =>
+      count === 0
+        ? 'Todos começam só com dinheiro.'
+        : 'Cada pessoa recebe títulos sorteados, e quem fica com os mais baratos ganha a diferença. As trocas e as casas vêm logo: bom para partidas curtas.',
+    choices: STARTING_TITLES_OPTIONS,
+    show: (count) => (count === 0 ? 'Nenhum' : `${count} para cada`),
   }),
   describe({
     rule: 'startingCash',

@@ -19,6 +19,7 @@ import { createTimer } from './core/timer';
 import { START_POSITION } from './data/board';
 import { cardIdsOfDeck } from './data/cards';
 import { TITLES } from './data/titles';
+import { dealStartingTitles } from './rules/startingTitles';
 import { renewTurnTimer } from './rules/timeout';
 import { settle, startTurn } from './rules/turn';
 
@@ -26,6 +27,7 @@ export interface GameSetup {
   id: string;
   ruleset: Ruleset;
   timeLimitMs: number | null;
+  /** Sem contar os títulos do começo: o que eles valem entra aqui depois do sorteio. */
   worthGoal: Money | null;
   players: { id: PlayerId; name: string; color: PlayerColor; pawn: Pawn }[];
 }
@@ -112,6 +114,9 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
 
   const draft = new Draft(initial, context);
   draft.emit({ type: 'GAME_STARTED', order, startingCash: economy.startingCash });
+  const dealt = dealStartingTitles(draft);
+  // A meta pede o mesmo esforço com ou sem títulos no começo.
+  if (draft.state.worthGoal !== null) draft.state.worthGoal += dealt;
   startTurn(draft, order[0]!);
   settle(draft);
   renewTurnTimer(draft);

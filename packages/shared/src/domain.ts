@@ -147,6 +147,8 @@ export interface Ruleset {
   buildRule: BuildRule;
   /** Se impostos, multas e fianças ficam na Praça Livre para quem parar nela. Sem isto, vão só para o banco. */
   squarePrize: boolean;
+  /** Quantos títulos cada pessoa recebeu no sorteio do começo. */
+  startingTitles: number;
   economy: EconomyConfig;
 }
 
@@ -364,6 +366,7 @@ export type MoneyReason =
   | 'CARD'
   | 'BAIL'
   | 'SQUARE_PRIZE'
+  | 'DEAL_BALANCE'
   | 'BUILD'
   | 'BUILDING_SALE'
   | 'MORTGAGE'
@@ -377,6 +380,8 @@ export type ReleaseMethod = 'BAIL' | 'DOUBLES' | 'CARD';
 
 export type GameEventBody =
   | { type: 'GAME_STARTED'; order: PlayerId[]; startingCash: Money }
+  /** O sorteio de títulos do começo, na mesa que o escolheu. */
+  | { type: 'TITLES_DEALT'; playerId: PlayerId; propertyIds: PropertyId[] }
   | { type: 'TURN_STARTED'; playerId: PlayerId; turn: number }
   /** O prazo da decisão acabou. Os eventos seguintes são o que o jogo fez para concluir o turno. */
   | { type: 'TURN_TIMED_OUT'; playerId: PlayerId }

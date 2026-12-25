@@ -72,6 +72,8 @@ function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming, e
       return `${name(from)} pagou ${amount} de fiança.`;
     case 'SQUARE_PRIZE':
       return `${name(to)} parou na Praça Livre e levou o prêmio de ${amount}.`;
+    case 'DEAL_BALANCE':
+      return `${name(to)} recebeu ${amount}, a diferença para os títulos mais caros do sorteio.`;
     case 'BUILDING_SALE':
       return `${name(to)} recebeu ${amount} pelas construções vendidas.`;
     case 'MORTGAGE':
@@ -98,6 +100,8 @@ export function describeEvent(event: GameEvent, { players, ruleset: { economy } 
   switch (event.type) {
     case 'GAME_STARTED':
       return line(null, `A partida começou. Cada jogador recebeu ${formatMoney(event.startingCash)}.`);
+    case 'TITLES_DEALT':
+      return line(event.playerId, `${name(event.playerId)} começou com ${new Intl.ListFormat('pt-BR').format(event.propertyIds.map(title))}.`, 'good');
     case 'TURN_STARTED':
       return line(event.playerId, `Turno ${event.turn}: vez de ${name(event.playerId)}.`);
     case 'TURN_TIMED_OUT':

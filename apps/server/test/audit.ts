@@ -47,6 +47,12 @@ export function auditDatabase(file: string, gameId?: string): string[] {
           problems.push(`saldo negativo no evento ${event.seq}`);
         }
       }
+      if (event.type === 'TITLES_DEALT') {
+        for (const id of event.propertyIds) {
+          if (owner.get(id)) problems.push(`${id} sorteado duas vezes`);
+          owner.set(id, event.playerId);
+        }
+      }
       if (event.type === 'PROPERTY_BOUGHT' || event.type === 'AUCTION_WON') {
         if (owner.get(event.propertyId)) problems.push(`${event.propertyId} vendido duas vezes`);
         owner.set(event.propertyId, event.playerId);

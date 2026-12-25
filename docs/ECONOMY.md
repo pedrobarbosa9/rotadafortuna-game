@@ -73,7 +73,7 @@ Limites:
 
 ## Regras opcionais
 
-As duas novas, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:
+Onde construir e o prêmio da Praça Livre, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:
 
 | Jogadores | Clássica | Construindo também onde parar | Em qualquer terreno | Com prêmio na Praça Livre |
 | --- | --- | --- | --- | --- |
@@ -92,6 +92,22 @@ As duas novas, na mesa Clássica até restar um, em 500 partidas por célula. Tu
 - **"Também onde parar" quase não muda a partida.** As casas soltas aparecem um pouco antes, e o grupo continua valendo a pena. É a opção para quem acha chato esperar.
 - **"Qualquer terreno seu" é outro jogo.** A partida cai pela metade, ninguém precisa negociar e quem começa ganha até 14 pontos a mais que o último. A tela avisa que a sorte pesa mais. Combina com partidas curtas: na Rápida de 30 minutos, toda mesa constrói desde a primeira volta.
 - **O prêmio da Praça Livre não alonga a partida**, ao contrário do que se costuma dizer dessa regra: ele devolve o que já era da mesa, e poucas vezes.
+
+### Títulos no começo
+
+Cada pessoa recebe 2 ou 3 títulos sorteados, e quem fica com os mais baratos recebe a diferença. Medido em 25/12/2026, em 1.000 partidas por célula na Rápida de 30 minutos e 500 na Clássica até restar um:
+
+| Jogadores | Rápida: sem construção com 0, 2 e 3 títulos | Rápida: vitórias por assento com 0 | com 2 | com 3 | Clássica: turnos com 0, 2 e 3 |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 56%, 48%, 45% | 45% 55% | 50% 50% | 49% 51% | 151, 129, 125 |
+| 3 | 59%, 15%, 4% | 36% 34% 30% | 34% 34% 32% | 36% 34% 31% | 130, 110, 106 |
+| 4 | 47%, 5%, 1% | 29% 23% 22% 27% | 27% 25% 24% 24% | 25% 27% 24% 24% | 148, 128, 124 |
+| 5 | 44%, 3%, 1% | 27% 22% 18% 18% 16% | 24% 22% 19% 19% 16% | 21% 25% 20% 21% 14% | 168, 145, 136 |
+| 6 | 34%, 2%, 0% | 26% 21% 18% 12% 11% 13% | 20% 21% 17% 16% 13% 13% | 21% 21% 16% 16% 14% 12% | 183, 161, 158 |
+
+- **É o melhor remédio para a partida curta que acaba sem casas.** Com três ou mais pessoas e 2 títulos, sobram de 2% a 15% dessas partidas, no lugar de um terço a mais da metade. Entre dois ajuda pouco, porque os bots não trocam entre si.
+- **A ordem de jogada pesa menos na Rápida.** O que favorecia quem joga antes era chegar primeiro aos títulos livres, e parte deles já tem dono.
+- **Os conjuntos prontos continuam sem sorteio.** Chegar ao primeiro título é uma parte boa do jogo, e quem quer pular essa parte escolhe.
 
 ## Meta de patrimônio
 
@@ -138,7 +154,7 @@ A mesma mesa a 10 segundos por turno, como contra bots (500 partidas por linha):
 | 5 | 25% 22% 20% 16% 16% | 3,3 | 0% | 2,7 | 0,6 |
 | 6 | 27% 22% 16% 12% 12% 9% | 3,6 | 0% | 3,3 | 0,6 |
 
-- **Entre pessoas, 72 turnos são poucos** para juntar um grupo com CR$ 1.000.000: de um terço a pouco mais da metade das partidas se decide por títulos e dinheiro, sem uma casa. Nenhum valor foi mudado por isso: é o preço de acabar em meia hora. Quem quer casas nela tem "Também onde parar", que deixa só uma em cada dez sem construção.
+- **Entre pessoas, 72 turnos são poucos** para juntar um grupo com CR$ 1.000.000: de um terço a pouco mais da metade das partidas se decide por títulos e dinheiro, sem uma casa. Nenhum valor foi mudado por isso: é o preço de acabar em meia hora. Quem quer casas nela tem duas opções: títulos no começo, que resolvem quase sempre, ou "Também onde parar", que deixa uma em cada dez sem construção.
 - **Contra bots, quase toda partida tem construções e falências.**
 
 **Maratona**, com 2 horas:
@@ -252,6 +268,7 @@ O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida
 | Grupo completo dobra o aluguel do terreno vazio | sim | sim | sim | sim ou não |
 | Onde construir | grupo completo | grupo completo | grupo completo | grupo completo, também onde parar, qualquer terreno seu |
 | Prêmio na Praça Livre | não | não | não | sim ou não |
+| Títulos no começo | 0 | 0 | 0 | 0, 2, 3 |
 | Casas antes do hotel | 4 | 4 | 4 | 3 ou 4 |
 | Aluguel do hotel, sobre o da escritura | 100% | 100% | 100% | 100% a 200%, de 25% em 25% |
 | Seguir sem quem está parado, sem relógio | sim | sim | sim | sim ou não |

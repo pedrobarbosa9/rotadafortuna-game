@@ -44,6 +44,12 @@
      "default": false,
      "type": "boolean"
     },
+    "startingTitles": {
+     "default": 0,
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
     "economy": {
      "type": "object",
      "properties": {
@@ -726,6 +732,7 @@
        "CARD",
        "BAIL",
        "SQUARE_PRIZE",
+       "DEAL_BALANCE",
        "BUILD",
        "BUILDING_SALE",
        "MORTGAGE",

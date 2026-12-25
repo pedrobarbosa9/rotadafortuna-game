@@ -1,13 +1,13 @@
 import type { GameAction, GameView, PlayerId, PropertyId, Trade } from '@rota/shared';
 import { getTurnActions } from '../availableActions';
 import type { Rng } from '../core/rng';
-import { activePlayers, getPlayer } from '../core/selectors';
+import { activePlayers, getPlayer, hasReachedGoal } from '../core/selectors';
 import { contenders } from '../rules/auction';
 import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
 import { Dealer } from './dealing';
 import { decideBid, decidePurchase, invest, raiseFunds, wantsOut } from './spending';
-import { Appraiser } from './worth';
+import { Appraiser, afterDeal } from './worth';
 
 export { tradeSide } from './dealing';
 export { OfferMemory } from './memory';
@@ -60,6 +60,8 @@ export function nextBotMove(state: GameView, rng: Rng, table: BotTable): BotMove
     case 'WAITING_FOR_ROLL':
       return act({ type: 'ROLL' });
     default:
+      // Na meta, basta começar a próxima vez com ela: qualquer gasto jogaria a vitória fora.
+      if (hasReachedGoal(state, playerId)) return act({ type: 'END_TURN' });
       return act(invest(appraise(state, table), playerId) ?? proposeTrade(state, playerId, table) ?? { type: 'END_TURN' });
   }
 }
@@ -142,12 +144,14 @@ function answerTrade(state: GameView, trade: Trade, table: BotTable): BotMove {
   const act = (action: GameAction): BotMove => ({ playerId: toId, action });
   const decline = act({ type: 'DECLINE_TRADE', tradeId });
   if (table.isStandIn?.(toId)) return decline;
+  const isWinning = hasReachedGoal(state, toId);
+  if (isWinning && !hasReachedGoal(afterDeal(state, trade), toId)) return decline;
   const dealer = new Dealer(appraise(state, table));
   if (dealer.accepts(trade)) return act({ type: 'ACCEPT_TRADE', tradeId, acknowledgeMortgages: true });
   // Uma resposta por assunto: sem isto, duas pessoas teimosas trocariam contrapropostas para sempre.
   const isNews = [...trade.offer.propertyIds, ...trade.request.propertyIds].every((id) => table.mayOffer?.(toId, id) ?? false);
   const hasAnswered = state.trades.some((item) => item.fromId === toId && item.toId === fromId);
-  const counter = !isNews || hasAnswered || table.isBot(fromId) ? null : dealer.counter(trade);
+  const counter = isWinning || !isNews || hasAnswered || table.isBot(fromId) ? null : dealer.counter(trade);
   return counter ? act(counter) : decline;
 }
 

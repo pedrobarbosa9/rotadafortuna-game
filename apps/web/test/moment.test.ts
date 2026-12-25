@@ -53,7 +53,8 @@ describe('o cartão do último acontecimento', () => {
     expect(closed('DECLINED', 'c')).toBeNull();
     expect(closed('CANCELED', 'b')).toMatchObject({ title: 'A retirou a proposta' });
     expect(closed('CANCELED', 'a')).toBeNull();
-    expect(closed('INVALIDATED', 'a')!.title).toContain('caiu');
+    // Vem logo depois do negócio ou da cobrança que a derrubou: um cartão dela esconderia o que importa.
+    expect(closed('INVALIDATED', 'a')).toBeNull();
   });
 
   it('o que não muda a partida de ninguém fica só no histórico', () => {

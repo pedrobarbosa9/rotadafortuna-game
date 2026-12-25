@@ -98,13 +98,13 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
       return tradeMoment(event.trade);
     case 'TRADE_CLOSED': {
       const { fromId, toId } = event.trade;
-      if (fromId !== myId && toId !== myId) return null;
+      // A proposta que caiu vem logo depois do negócio ou da cobrança que a derrubou, e esconderia o que importa.
+      if (event.outcome === 'INVALIDATED' || (fromId !== myId && toId !== myId)) return null;
       // Quem recusou ou cancelou já sabe.
       if (event.outcome === 'DECLINED' ? toId === myId : event.outcome === 'CANCELED' && fromId === myId) return null;
       const title = {
         DECLINED: `${name(toId)} recusou sua proposta`,
         CANCELED: `${name(fromId)} retirou a proposta`,
-        INVALIDATED: 'Uma proposta sua caiu: a situação mudou',
       }[event.outcome];
       return moment([event.outcome === 'DECLINED' ? toId : fromId], title, { detail: describeTerms(event.trade), isMine: true });
     }

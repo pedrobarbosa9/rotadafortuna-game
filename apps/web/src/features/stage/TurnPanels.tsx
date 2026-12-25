@@ -190,6 +190,8 @@ export function EndTurnPanel({ onManage, onTrade, onSelect }: EndTurnProps) {
   const { locked, send } = useAct();
   const { text, buildId, deal } = useMemo(() => buildAdvice(game, me.id), [game, me.id]);
   const { propose } = getTurnActions(game, me.id);
+  // Na lição só vale o passo do roteiro: a proposta nunca sairia.
+  const isLocal = useClient((state) => state.local !== null);
   const offer = (): void =>
     onTrade(deal && { toId: deal.toId, request: { ...EMPTY_SIDE, propertyIds: deal.propertyIds } });
   return (
@@ -201,7 +203,7 @@ export function EndTurnPanel({ onManage, onTrade, onSelect }: EndTurnProps) {
             Construir<span className="sr-only"> em {getTitle(buildId).name}</span>
           </button>
         )}
-        {propose.allowed && (
+        {propose.allowed && !isLocal && (
           <button type="button" className="botao botao-papel" disabled={locked} onClick={offer}>
             <Handshake className="size-5" aria-hidden="true" />
             {deal ? 'Propor troca' : 'Fazer proposta'}

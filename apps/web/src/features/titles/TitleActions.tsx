@@ -77,7 +77,9 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
     });
   }
   if (title.kind === 'LAND' && property.level > 0) {
-    const groupValue = landsOfGroup(title.groupId).reduce((sum, land) => sum + buildingsWorth(game, land), 0);
+    // Onde se constrói sem o grupo, os outros terrenos da cor podem ser de outra pessoa.
+    const mine = landsOfGroup(title.groupId).filter(({ id }) => game.properties[id]!.ownerId === myId);
+    const groupValue = mine.reduce((sum, land) => sum + buildingsWorth(game, land), 0);
     options.push({
       label: 'Vender tudo do grupo',
       value: `recebe ${formatMoney(groupValue)}`,

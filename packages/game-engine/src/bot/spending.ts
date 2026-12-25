@@ -6,7 +6,6 @@ import {
   buildingSteps,
   getPlayer,
   getProperty,
-  hasReachedGoal,
   isBlockedByBuildings,
   levelAfterSale,
   mortgageValue,
@@ -134,8 +133,6 @@ const isBuildable = (state: GameView, playerId: PlayerId, { id, buildCost }: Lan
 
 export function invest(appraiser: Appraiser, playerId: PlayerId): GameAction | null {
   const { state } = appraiser;
-  // Na meta, basta esperar a próxima vez: construir vale metade do que custa, e jogaria a vitória fora.
-  if (hasReachedGoal(state, playerId)) return null;
   const { cash } = getPlayer(state, playerId);
   const budget = appraiser.affordable(state, playerId);
   const visit = appraiser.visitProject(state, playerId, budget);

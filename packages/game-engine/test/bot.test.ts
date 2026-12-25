@@ -121,6 +121,21 @@ describe('bot', () => {
     expect(next(2_000_000)).toBe('END_TURN');
   });
 
+  it('na meta, não troca a vitória por uma peça: nem propõe, nem aceita o que o tiraria dela', () => {
+    const offered = (worthGoal: number) => {
+      const game = new TestGame({ players: 3, worthGoal }).give('a', 'cidade-velha').give('b', 'umarizal').place('a', 0).roll('a', 4, 6);
+      return nextBotMove(toPublicState(game.state), always(0), { ...onlyBots('a'), mayOffer: () => true })!.action.type;
+    };
+    expect(offered(10_000_000)).toBe('PROPOSE_TRADE');
+    expect(offered(1_500_000)).toBe('END_TURN');
+
+    // Uma peça que fecha o grupo dele, por um preço que ele pagaria em qualquer outra hora.
+    const answer = (worthGoal: number) =>
+      answerTo(new TestGame({ players: 3, worthGoal }).give('a', 'umarizal').give('b', 'cidade-velha'), side(0, ['umarizal']), side(150_000));
+    expect(answer(10_000_000)).toBe('ACCEPT_TRADE');
+    expect(answer(1_560_000)).toBe('DECLINE_TRADE');
+  });
+
   it('no lugar de uma pessoa, não negocia: uma troca não tem volta', () => {
     const game = new TestGame().give('a', 'umarizal').give('b', 'cidade-velha');
     const table = { ...onlyBots('b'), isStandIn: () => true };

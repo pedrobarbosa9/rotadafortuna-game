@@ -18,6 +18,10 @@ for (const count of [2, 3, 4, 5, 6]) {
       async (host) => {
         // Metade das mesas usa o modo com leilão, em que todos agem ao mesmo tempo.
         if (count % 2 === 1) await host.chooseRule('Com leilão');
+        // Cada regra opcional em uma mesa, para as telas delas também passarem por jogadas ao acaso.
+        if (count === 3) await host.chooseRule('Também onde parar');
+        if (count === 4) await host.chooseRule('Qualquer terreno seu');
+        if (count >= 4) await host.chooseRule('Com prêmio');
       },
     );
     for (const { page, name } of table.players) {

@@ -51,11 +51,17 @@ export class BotPlayer {
     };
   }
 
-  private next(room: Room): BotMove | null {
-    if (room.isDiscarded || room.status !== 'PLAYING' || !room.game || room.connected.length === 0) return null;
-    // Duas recusas seguidas: a jogada preferida tem um defeito, e a mais simples tira a mesa dali.
-    const view = toPublicState(room.game);
+  /** Se algum bot tem o que fazer, sem pensar no quê: isto roda a cada mudança na mesa, inclusive na vez dos outros. */
+  private hasMove(room: Room): boolean {
+    if (room.isDiscarded || room.status !== 'PLAYING' || !room.game || room.connected.length === 0) return false;
+    return plainBotMove(room.game, this.table(room)) !== null;
+  }
+
+  private choose(room: Room): BotMove | null {
+    if (!this.hasMove(room)) return null;
+    const view = toPublicState(room.game!);
     const table = this.table(room);
+    // Duas recusas seguidas: a jogada preferida tem um defeito, e a mais simples tira a mesa dali.
     return room.botFailures > 1 ? plainBotMove(view, table) : nextBotMove(view, this.rng, table);
   }
 
@@ -76,7 +82,7 @@ export class BotPlayer {
   schedule(room: Room): void {
     if (room.botTimer) clearTimeout(room.botTimer);
     room.botTimer = null;
-    if (!this.next(room)) return;
+    if (!this.hasMove(room)) return;
     const pause = room.botFailures > 0 ? RETRY_MS : room.settings.botDelayMs;
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
@@ -85,7 +91,7 @@ export class BotPlayer {
   }
 
   private async move(room: Room): Promise<void> {
-    const move = this.next(room);
+    const move = this.choose(room);
     if (!move) return;
     const { turn } = room.game!;
     try {

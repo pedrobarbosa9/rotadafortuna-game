@@ -20,7 +20,7 @@ export function SpaceModal({ space, onClose, onTrade }: SpaceModalProps) {
   if (!('propertyId' in space)) {
     return (
       <Modal title={space.name} onClose={onClose} width="26rem">
-        <p className="px-5 pt-2 pb-6 leading-relaxed">{spaceText(space, game.ruleset.economy)}</p>
+        <p className="px-5 pt-2 pb-6 leading-relaxed">{spaceText(space, game)}</p>
       </Modal>
     );
   }

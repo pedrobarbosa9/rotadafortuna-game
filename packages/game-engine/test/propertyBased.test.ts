@@ -45,6 +45,7 @@ function expectedChange({ from, to, amount, reason, propertyId }: Money): number
   switch (reason) {
     case 'SALARY':
     case 'BONUS':
+    case 'SQUARE_PRIZE':
       return amount;
     case 'CARD':
       return from === 'BANK' ? amount : -amount;

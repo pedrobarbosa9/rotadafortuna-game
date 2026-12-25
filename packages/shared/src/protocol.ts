@@ -102,6 +102,7 @@ export const tableRulesSchema = z.strictObject({
   decisionSeconds: limited('decisionSeconds'),
   auctionOnDecline: z.boolean(),
   buildRule: z.enum(BUILD_RULES),
+  squarePrize: z.boolean(),
   /** Duração do leilão sem lances. O tempo que cada lance garante acompanha este. */
   auctionSeconds: limited('auctionSeconds'),
   doublesFullGroupRent: z.boolean(),

@@ -11,6 +11,8 @@ interface BoardProps {
   positions: Record<PlayerId, number>;
   properties?: Record<PropertyId, PropertyState>;
   economy?: EconomyConfig;
+  /** O que há na Praça Livre. Null na mesa sem prêmio. */
+  squarePrize?: Money | null;
   currentPlayerId?: PlayerId | null;
   highlight?: PropertyId | null;
   gliding?: boolean;
@@ -20,8 +22,9 @@ interface BoardProps {
   children?: ReactNode;
 }
 
-function amountOf(space: BoardSpace, economy: EconomyConfig): Money | null {
+function amountOf(space: BoardSpace, economy: EconomyConfig, squarePrize: Money | null): Money | null {
   if (space.kind === 'TAX') return economy.taxAmount;
+  if (space.kind === 'FREE') return squarePrize;
   return space.kind === 'BONUS' ? economy.bonusAmount : null;
 }
 
@@ -30,6 +33,7 @@ export function Board({
   positions,
   properties,
   economy = CLASSIC_ECONOMY,
+  squarePrize = null,
   currentPlayerId = null,
   highlight = null,
   gliding = false,
@@ -48,7 +52,7 @@ export function Board({
               space={space}
               property={property}
               owner={owner ?? null}
-              amount={amountOf(space, economy)}
+              amount={amountOf(space, economy, squarePrize)}
               highlighted={highlight !== null && 'propertyId' in space && space.propertyId === highlight}
               onSelect={onSelect}
             />

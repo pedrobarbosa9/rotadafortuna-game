@@ -145,6 +145,8 @@ export interface Ruleset {
   description: string;
   auctionOnDecline: boolean;
   buildRule: BuildRule;
+  /** Se impostos, multas e fianças ficam na Praça Livre para quem parar nela. Sem isto, vão só para o banco. */
+  squarePrize: boolean;
   economy: EconomyConfig;
 }
 
@@ -205,6 +207,8 @@ export interface BankState {
   cash: Money;
   /** Dinheiro emitido além da reserva inicial (o banco nunca quebra). */
   issued: Money;
+  /** Quanto do saldo do banco está prometido a quem parar na Praça Livre. Sempre zero na mesa sem prêmio. */
+  squarePrize: Money;
   houses: number;
   hotels: number;
 }
@@ -359,6 +363,7 @@ export type MoneyReason =
   | 'BONUS'
   | 'CARD'
   | 'BAIL'
+  | 'SQUARE_PRIZE'
   | 'BUILD'
   | 'BUILDING_SALE'
   | 'MORTGAGE'

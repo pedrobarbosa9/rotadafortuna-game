@@ -57,11 +57,13 @@ function withNewFields(old: Stored): Stored {
     endRefusedTurn: null,
     worthGoal: null,
     openVisit: null,
+    bank: { ...old.bank, squarePrize: 0 },
     auction: old.auction && { bids: 0, ...old.auction },
     ruleset: {
       ...old.ruleset,
       id: old.ruleset.id === 'leilao' ? 'personalizada' : 'classica',
       buildRule: 'FULL_GROUP',
+      squarePrize: false,
       economy: {
         ...old.ruleset.economy,
         decisionMs,
@@ -73,18 +75,20 @@ function withNewFields(old: Stored): Stored {
   };
 }
 
-/** Até a versão 5 só se construía com o grupo completo. */
-const withBuildRule = (old: Stored): Stored => ({
+/** Até a versão 5 só se construía com o grupo completo, e a Praça Livre não tinha prêmio. */
+const withNewRules = (old: Stored): Stored => ({
   ...old,
   schemaVersion: GAME_STATE_VERSION,
   openVisit: null,
-  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP' },
+  bank: { ...old.bank, squarePrize: 0 },
+  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', squarePrize: false },
 });
 
 /** Campos que têm valor neutro: somem daqui como se ainda não existissem quando a partida foi gravada. */
 function stripNeutral(state: Stored): Stored {
   const old: Stored = Object.fromEntries(Object.entries(structuredClone(state)).filter(([field]) => !NEUTRAL.has(field)));
   delete old.bank.issued;
+  delete old.bank.squarePrize;
   for (const player of Object.values<Stored>(old.players)) {
     delete player.eliminationOrder;
     delete player.jailAttempts;
@@ -124,7 +128,7 @@ describe('partidas da versão 3, de antes de se poder encerrar por acordo', () =
   it.each(Object.keys(VERSION_3))('"%s" abre idêntica, sem proposta nenhuma, e vai até o fim', (name) => {
     const old = VERSION_3[name]!;
     const state = hydrateGameState(JSON.stringify(old));
-    expect(state).toEqual({ ...withBuildRule(old), ending: null, endRefusedTurn: null, worthGoal: null });
+    expect(state).toEqual({ ...withNewRules(old), ending: null, endRefusedTurn: null, worthGoal: null });
     expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });
@@ -133,7 +137,7 @@ describe('partidas da versão 4, de antes da meta de patrimônio', () => {
   it.each(Object.keys(VERSION_4))('"%s" abre idêntica, sem meta, e vai até o fim', (name) => {
     const old = VERSION_4[name]!;
     const state = hydrateGameState(JSON.stringify(old));
-    expect(state).toEqual({ ...withBuildRule(old), worthGoal: null });
+    expect(state).toEqual({ ...withNewRules(old), worthGoal: null });
     expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });
@@ -142,7 +146,7 @@ describe('partidas da versão 5, de antes de se escolher onde construir', () => 
   it.each(Object.keys(VERSION_5))('"%s" abre idêntica, construindo só com o grupo, e vai até o fim', (name) => {
     const old = VERSION_5[name]!;
     const state = hydrateGameState(JSON.stringify(old));
-    expect(state).toEqual(withBuildRule(old));
+    expect(state).toEqual(withNewRules(old));
     expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });

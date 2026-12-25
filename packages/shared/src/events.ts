@@ -8,7 +8,7 @@ import type { GameEventBody, GameEventType } from './domain';
  */
 
 /** Versão em que os eventos são gravados. Sobe quando a forma de algum muda; os de antes do campo existir são a 1. */
-export const EVENT_VERSION = 3;
+export const EVENT_VERSION = 4;
 
 type StoredEvent = Record<string, unknown>;
 /** `EVENT_MIGRATIONS[n]` leva um evento da versão n para a n + 1. Quem não mudou volta como veio. */
@@ -18,6 +18,8 @@ const EVENT_MIGRATIONS: EventMigrations = {
   1: (event) => event,
   // Entrou o fim pela meta de patrimônio.
   2: (event) => event,
+  // Entrou o motivo `SQUARE_PRIZE`, o prêmio da Praça Livre.
+  3: (event) => event,
 };
 
 const id = z.string().min(1);
@@ -25,7 +27,7 @@ const count = z.number().int().min(0);
 const money = count;
 
 export const moneyReasonSchema = z.enum([
-  'SALARY', 'PURCHASE', 'AUCTION', 'RENT', 'TAX', 'BONUS', 'CARD', 'BAIL', 'BUILD', 'BUILDING_SALE',
+  'SALARY', 'PURCHASE', 'AUCTION', 'RENT', 'TAX', 'BONUS', 'CARD', 'BAIL', 'SQUARE_PRIZE', 'BUILD', 'BUILDING_SALE',
   'MORTGAGE', 'REDEEM', 'TRADE', 'TRANSFER_FEE', 'BANKRUPTCY',
 ]);
 

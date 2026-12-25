@@ -77,6 +77,7 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
     bank: {
       cash: economy.bankReserve - economy.startingCash * players.length,
       issued: 0,
+      squarePrize: 0,
       houses: economy.houseStock,
       hotels: economy.hotelStock,
     },

@@ -50,6 +50,7 @@ const choices: [name: string, show: (rules: TableRules) => string, limit: string
   ['Duração do leilão', (rules) => seconds(rules.auctionSeconds), range('auctionSeconds', seconds)],
   ['Grupo completo dobra o aluguel do terreno vazio', (rules) => yesNo(rules.doublesFullGroupRent), 'sim ou não'],
   ['Onde construir', ({ buildRule }) => PLACES[buildRule], Object.values(PLACES).join(', ')],
+  ['Prêmio na Praça Livre', (rules) => yesNo(rules.squarePrize), 'sim ou não'],
   ['Casas antes do hotel', (rules) => String(rules.housesPerHotel), '3 ou 4'],
   ['Aluguel do hotel, sobre o da escritura', (rules) => percent(rules.hotelRentPercent), range('hotelRentPercent', percent)],
   ['Seguir sem quem está parado, sem relógio', (rules) => yesNo(rules.skipsIdle), 'sim ou não'],

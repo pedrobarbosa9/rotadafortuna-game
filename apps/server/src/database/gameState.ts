@@ -47,7 +47,8 @@ const MIGRATIONS: Migrations = {
   3: (state) => state,
   // Entrou a meta de patrimônio. Uma partida de antes não tem nenhuma.
   4: (state) => state,
-  // Entrou a escolha de onde se pode construir. Até aqui era só com o grupo completo.
+  // Entraram a escolha de onde se pode construir e o prêmio da Praça Livre. Até aqui era só com o grupo completo, e
+  // sem prêmio.
   5: (state) => state,
 };
 
@@ -97,6 +98,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     description: z.string(),
     auctionOnDecline: z.boolean(),
     buildRule: z.enum(BUILD_RULES).default('FULL_GROUP'),
+    squarePrize: z.boolean().default(false),
     economy: z.looseObject({
       startingCash: money,
       bankReserve: money,
@@ -136,7 +138,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
   currentPlayerId: id,
   players: z.record(id, player),
   properties: z.record(id, z.looseObject({ ownerId: id.nullable(), mortgaged: z.boolean(), level: count })),
-  bank: z.looseObject({ cash: money, issued: money.default(0), houses: count, hotels: count }),
+  bank: z.looseObject({ cash: money, issued: money.default(0), squarePrize: money.default(0), houses: count, hotels: count }),
   decks: z.looseObject({
     OPORTUNIDADE: z.looseObject({ draw: z.array(id), discard: z.array(id) }),
     CONTRATEMPO: z.looseObject({ draw: z.array(id), discard: z.array(id) }),

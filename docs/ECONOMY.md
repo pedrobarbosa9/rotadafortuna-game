@@ -236,6 +236,7 @@ O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida
 | Duração do leilão | 20 s | 15 s | 20 s | 15 s a 60 s, de 5 s em 5 s |
 | Grupo completo dobra o aluguel do terreno vazio | sim | sim | sim | sim ou não |
 | Onde construir | grupo completo | grupo completo | grupo completo | grupo completo, também onde parar, qualquer terreno seu |
+| Prêmio na Praça Livre | não | não | não | sim ou não |
 | Casas antes do hotel | 4 | 4 | 4 | 3 ou 4 |
 | Aluguel do hotel, sobre o da escritura | 100% | 100% | 100% | 100% a 200%, de 25% em 25% |
 | Seguir sem quem está parado, sem relógio | sim | sim | sim | sim ou não |

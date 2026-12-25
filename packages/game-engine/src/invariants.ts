@@ -22,6 +22,9 @@ export function findInvariantViolations(state: GameState): string[] {
   const total = players.reduce((sum, player) => sum + player.cash, state.bank.cash);
   expect(total === economy.bankReserve + state.bank.issued, `dinheiro total divergente: ${total}`);
   expect(Number.isSafeInteger(state.bank.cash) && state.bank.cash >= 0, 'saldo do banco inválido');
+  const { squarePrize } = state.bank;
+  expect(Number.isSafeInteger(squarePrize) && squarePrize >= 0, 'prêmio da praça inválido');
+  expect(state.ruleset.squarePrize || squarePrize === 0, 'prêmio da praça em uma mesa sem ele');
   for (const player of players) {
     expect(Number.isSafeInteger(player.cash) && player.cash >= 0, `saldo inválido: ${player.id}`);
     expect(player.position >= 0 && player.position < BOARD_SIZE, `posição inválida: ${player.id}`);

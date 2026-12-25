@@ -208,6 +208,17 @@
 .tile-praca {
   background: #d5ecdc;
 }
+/* O valor cabe até no tabuleiro pequeno, onde os nomes somem: é ele que faz a praça valer a parada. */
+.tile-premio {
+  padding: 0.1cqw 0.7cqw;
+  border-radius: 99px;
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  font-family: var(--font-cond);
+  font-size: 1.5cqw;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .tile-va {
   background: #f7cfc4;
 }
@@ -349,6 +360,9 @@
   .tile-icone {
     width: 4.4cqw;
     height: 4.4cqw;
+  }
+  .tile-premio {
+    font-size: 2.7cqw;
   }
   .tile-canto svg {
     width: 9cqw;

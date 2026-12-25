@@ -47,8 +47,9 @@ function resolveSpace(draft: Draft, playerId: PlayerId): void {
   switch (space.kind) {
     case 'START':
     case 'JAIL':
-    case 'FREE':
       return;
+    case 'FREE':
+      return collectSquarePrize(draft, playerId);
     case 'GO_TO_JAIL':
       return sendToJail(draft, playerId, 'SPACE');
     case 'TAX':
@@ -61,6 +62,14 @@ function resolveSpace(draft: Draft, playerId: PlayerId): void {
     case 'COMPANY':
       return visitProperty(draft, playerId, space.propertyId);
   }
+}
+
+/** Na mesa sem prêmio ele é sempre zero, e nada acontece. */
+function collectSquarePrize(draft: Draft, playerId: PlayerId): void {
+  const { bank } = draft.state;
+  const amount = bank.squarePrize;
+  bank.squarePrize = 0;
+  draft.transfer('BANK', playerId, amount, 'SQUARE_PRIZE');
 }
 
 function visitProperty(draft: Draft, playerId: PlayerId, propertyId: PropertyId): void {

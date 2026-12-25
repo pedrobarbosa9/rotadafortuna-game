@@ -68,7 +68,7 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
       }
       const paid = { TAX: 'na Malha Fina', BAIL: 'de fiança' }[reason as string];
       if (paid) return moment([from], `${name(from)} pagou ${paid}`, { amount, tone: from === myId ? 'bad' : 'neutral' });
-      const received = { SALARY: 'o salário', BONUS: 'a restituição' }[reason as string];
+      const received = { SALARY: 'o salário', BONUS: 'a restituição', SQUARE_PRIZE: 'o prêmio da Praça Livre' }[reason as string];
       return received ? moment([to], `${name(to)} recebeu ${received}`, { amount, tone: to === myId ? 'good' : 'neutral' }) : null;
     }
     case 'PROPERTY_BOUGHT':

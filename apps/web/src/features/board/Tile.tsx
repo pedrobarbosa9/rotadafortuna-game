@@ -31,7 +31,7 @@ const CORNER_CLASS: Partial<Record<BoardSpace['kind'], string>> = {
 function caption(space: BoardSpace, amount: Money | null): string | null {
   if ('propertyId' in space) return formatMoneyShort(getTitle(space.propertyId).price);
   if (amount === null) return null;
-  return `${space.kind === 'TAX' ? 'paga' : 'recebe'} ${formatMoneyShort(amount)}`;
+  return `${{ TAX: 'paga', FREE: 'prêmio' }[space.kind as string] ?? 'recebe'} ${formatMoneyShort(amount)}`;
 }
 
 function describe({ space, property, owner, amount }: Omit<TileProps, 'highlighted'>): string {
@@ -69,7 +69,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
   } as CSSProperties;
 
   const content = isCorner ? (
-    <CornerContent space={space} />
+    <CornerContent space={space} amount={amount} />
   ) : (
     <>
       {owner && (

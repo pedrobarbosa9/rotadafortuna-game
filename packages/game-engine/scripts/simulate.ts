@@ -7,6 +7,7 @@
  *   --players 4         só uma quantidade de jogadores (padrão: de 2 a 6)
  *   --timed             com a duração de cada conjunto, em vez de até restar um
  *   --minutes 30        com esta duração
+ *   --pace 10           segundos por turno, como em uma mesa cheia de bots (o normal é 25)
  *   --goal 200          com a meta de patrimônio, em porcentagem do dinheiro inicial
  *   --rules '{"salary":120000}'  troca valores do conjunto, para experimentar antes de mudar
  *   --without op-bolao  sem uma carta, para medir o peso dela (ou "all": uma linha para cada carta)
@@ -20,8 +21,8 @@ import { CARDS, PRESETS, applyAction, applySystemAction, createGame, createRules
 import { chooseBotMove, seededRng } from '../src/testing';
 
 const MAX_TURNS = 3_000;
-/** Ritmo estimado de uma partida humana, para converter turnos em minutos. */
-const SECONDS_PER_TURN = 25;
+/** Ritmo estimado de uma partida entre pessoas, para converter turnos em minutos. */
+const USUAL_PACE = 25;
 const MINUTE_MS = 60_000;
 /** Partidas por entrega a um núcleo: poucas para a fila andar, muitas para a conversa não pesar. */
 const BATCH = 25;
@@ -31,6 +32,8 @@ interface Table {
   changes: Partial<TableRules>;
   players: number;
   minutes: number | null;
+  /** Segundos por turno. */
+  pace: number;
   goalPercent: RoomSettings['goalPercent'];
   withoutCard: string | null;
 }
@@ -53,7 +56,7 @@ interface Batch extends Table {
   seeds: number[];
 }
 
-function simulate(seed: number, { preset, changes, players, minutes, goalPercent, withoutCard }: Table): Sample {
+function simulate(seed: number, { preset, changes, players, minutes, pace, goalPercent, withoutCard }: Table): Sample {
   const rng = seededRng(seed);
   const rules = { ...PRESETS.find(({ id }) => id === preset)!.rules, ...changes };
   let { state } = createGame(
@@ -71,7 +74,7 @@ function simulate(seed: number, { preset, changes, players, minutes, goalPercent
   let firstBuilding: number | null = null;
   let trades = 0;
   while (state.phase !== 'GAME_OVER' && state.turn < MAX_TURNS) {
-    const now = state.turn * SECONDS_PER_TURN * 1_000;
+    const now = state.turn * pace * 1_000;
     if (minutes !== null && now >= minutes * MINUTE_MS) {
       state = applySystemAction(state, { type: 'TIME_UP' }, { rng, now }).state;
       break;
@@ -105,6 +108,7 @@ function readOptions(): { games: number; json: boolean; tables: Table[] } {
       rules: { type: 'string' },
       minutes: { type: 'string' },
       goal: { type: 'string' },
+      pace: { type: 'string' },
       without: { type: 'string' },
       timed: { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
@@ -117,12 +121,14 @@ function readOptions(): { games: number; json: boolean; tables: Table[] } {
   if (cards.some((id) => id !== null && !CARDS.some((card) => card.id === id))) throw new Error(`Não há a carta "${values.without}".`);
   const goalPercent = GOAL_PERCENT_OPTIONS.find((percent) => percent === Number(values.goal)) ?? null;
   if (values.goal && goalPercent === null) throw new Error(`Não há a meta "${values.goal}". Use: ${GOAL_PERCENT_OPTIONS.join(', ')}.`);
+  const pace = Number(values.pace ?? USUAL_PACE);
+  if (!(pace > 0)) throw new Error(`Ritmo inválido: "${values.pace}". Use os segundos de cada turno.`);
   const changes = tableRulesSchema.partial().parse(JSON.parse(values.rules ?? '{}'));
   const tables = presets.flatMap((preset) =>
     cards.flatMap((withoutCard) =>
       counts.map((players): Table => {
         const minutes = values.minutes ? Number(values.minutes) : values.timed ? preset.timeLimitMinutes : null;
-        return { preset: preset.id, changes, players, minutes, goalPercent, withoutCard };
+        return { preset: preset.id, changes, players, minutes, pace, goalPercent, withoutCard };
       }),
     ),
   );
@@ -178,7 +184,7 @@ function report(table: Table, samples: Sample[]) {
     games: samples.length,
     finishedPercent: share(finished.length, samples.length),
     turns: { p10: quantile(turns, 0.1), p50: quantile(turns, 0.5), p90: quantile(turns, 0.9) },
-    minutesEstimate: Math.round((quantile(turns, 0.5) * SECONDS_PER_TURN) / 60),
+    minutesEstimate: Math.round((quantile(turns, 0.5) * table.pace) / 60),
     /** Porcentagem de vitórias de cada lugar, com a margem de 95%. */
     seats: Array.from({ length: table.players }, (_, seat) => {
       const percent = share(finished.filter(({ winnerSeat }) => winnerSeat === seat).length, finished.length);

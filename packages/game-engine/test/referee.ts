@@ -67,6 +67,8 @@ export class Referee {
   /** Terreno próprio em que a pessoa da vez acabou de parar e em que ainda não construiu. */
   private visit: PropertyId | null = null;
   private auction: { id: PropertyId; best: { by: PlayerId; amount: number } | null; out: Set<PlayerId> } | null = null;
+  /** O que impostos, cartas e fianças deixaram na Praça Livre. */
+  private prize = 0;
   private owed: Owed[] = [];
   private isPending = false;
   /** O que o livro manda acontecer já, nesta ordem. */
@@ -104,6 +106,7 @@ export class Referee {
     }
     judge.houses = state.bank.houses;
     judge.hotels = state.bank.hotels;
+    judge.prize = state.bank.squarePrize;
     judge.current = state.currentPlayerId;
     judge.mustRoll = true;
     return judge;
@@ -222,6 +225,10 @@ export class Referee {
     if (space.kind === 'BONUS') this.expectMoney('BANK', playerId, BOOK.bonus, 'BONUS');
     if (space.kind === 'EVENT') this.next.push({ type: 'CARD_DRAWN', playerId });
     if (space.kind === 'GO_TO_JAIL') this.goToJail(playerId, 'SPACE');
+    if (space.kind === 'FREE') {
+      this.expectMoney('BANK', playerId, this.prize, 'SQUARE_PRIZE');
+      this.prize = 0;
+    }
     if (space.kind !== 'LAND' && space.kind !== 'COMPANY') return;
     const { owner, mortgaged } = this.deed(space.propertyId);
     if (owner === null) this.offer = space.propertyId;
@@ -412,6 +419,7 @@ export class Referee {
       }
       this.owed.shift();
       this.isPending = false;
+      if (this.rules.squarePrize && to === 'BANK') this.prize += amount;
       if (reason === 'BAIL') this.next.push({ type: 'RELEASED', playerId: from, method: 'BAIL' });
     }
     if (from !== 'BANK') {

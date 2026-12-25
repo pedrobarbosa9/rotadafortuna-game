@@ -70,6 +70,8 @@ function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming, e
       return `${name(to)} recebeu ${amount} de restituição.`;
     case 'BAIL':
       return `${name(from)} pagou ${amount} de fiança.`;
+    case 'SQUARE_PRIZE':
+      return `${name(to)} parou na Praça Livre e levou o prêmio de ${amount}.`;
     case 'BUILDING_SALE':
       return `${name(to)} recebeu ${amount} pelas construções vendidas.`;
     case 'MORTGAGE':

@@ -1,0 +1,1274 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "oneOf": [
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "GAME_STARTED"
+    },
+    "order": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "startingCash": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "order",
+    "startingCash"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "TURN_STARTED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "turn": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "turn"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "TURN_TIMED_OUT"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "DICE_ROLLED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "dice": {
+     "type": "array",
+     "prefixItems": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 6
+      },
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 6
+      }
+     ],
+     "items": false,
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "purpose": {
+     "type": "string",
+     "enum": [
+      "MOVE",
+      "JAIL"
+     ]
+    },
+    "doublesCount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "dice",
+    "purpose",
+    "doublesCount"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "PLAYER_MOVED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "from": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "to": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "FORWARD",
+      "BACKWARD",
+      "DIRECT"
+     ]
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "from",
+    "to",
+    "mode"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "MONEY"
+    },
+    "from": {
+     "type": "string",
+     "minLength": 1
+    },
+    "to": {
+     "type": "string",
+     "minLength": 1
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "SALARY",
+      "PURCHASE",
+      "AUCTION",
+      "RENT",
+      "TAX",
+      "BONUS",
+      "CARD",
+      "BAIL",
+      "SQUARE_PRIZE",
+      "BUILD",
+      "BUILDING_SALE",
+      "MORTGAGE",
+      "REDEEM",
+      "TRADE",
+      "TRANSFER_FEE",
+      "BANKRUPTCY"
+     ]
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "from",
+    "to",
+    "amount",
+    "reason"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "PROPERTY_BOUGHT"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "price": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId",
+    "price"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "PURCHASE_DECLINED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "RENT_SKIPPED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "ownerId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId",
+    "ownerId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "CARD_DRAWN"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "cardId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "cardId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "JAILED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "reason": {
+     "type": "string",
+     "enum": [
+      "SPACE",
+      "DOUBLES",
+      "CARD"
+     ]
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "reason"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "JAIL_ROLL_FAILED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "attempts": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "attempts"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "RELEASED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "method": {
+     "type": "string",
+     "enum": [
+      "BAIL",
+      "DOUBLES",
+      "CARD"
+     ]
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "method"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "BUILT"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId",
+    "level"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "BUILDING_SOLD"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId",
+    "level"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "GROUP_LIQUIDATED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "groupId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "groupId",
+    "amount"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "MORTGAGED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "REDEEMED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "AUCTION_STARTED"
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "propertyId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "BID_PLACED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId",
+    "amount"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "BID_PASSED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "AUCTION_WON"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "amount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "propertyId",
+    "amount"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "AUCTION_UNSOLD"
+    },
+    "propertyId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "propertyId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "TRADE_PROPOSED"
+    },
+    "trade": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "fromId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "toId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "offer": {
+       "type": "object",
+       "properties": {
+        "cash": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "propertyIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "cardIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       "required": [
+        "cash",
+        "propertyIds",
+        "cardIds"
+       ],
+       "additionalProperties": {}
+      },
+      "request": {
+       "type": "object",
+       "properties": {
+        "cash": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "propertyIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "cardIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       "required": [
+        "cash",
+        "propertyIds",
+        "cardIds"
+       ],
+       "additionalProperties": {}
+      },
+      "mortgagedIds": {
+       "default": [],
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "required": [
+      "id",
+      "fromId",
+      "toId",
+      "offer",
+      "request"
+     ],
+     "additionalProperties": {}
+    }
+   },
+   "required": [
+    "type",
+    "trade"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "TRADE_ACCEPTED"
+    },
+    "trade": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "fromId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "toId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "offer": {
+       "type": "object",
+       "properties": {
+        "cash": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "propertyIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "cardIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       "required": [
+        "cash",
+        "propertyIds",
+        "cardIds"
+       ],
+       "additionalProperties": {}
+      },
+      "request": {
+       "type": "object",
+       "properties": {
+        "cash": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "propertyIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "cardIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       "required": [
+        "cash",
+        "propertyIds",
+        "cardIds"
+       ],
+       "additionalProperties": {}
+      },
+      "mortgagedIds": {
+       "default": [],
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "required": [
+      "id",
+      "fromId",
+      "toId",
+      "offer",
+      "request"
+     ],
+     "additionalProperties": {}
+    }
+   },
+   "required": [
+    "type",
+    "trade"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "TRADE_CLOSED"
+    },
+    "trade": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "fromId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "toId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "offer": {
+       "type": "object",
+       "properties": {
+        "cash": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "propertyIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "cardIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       "required": [
+        "cash",
+        "propertyIds",
+        "cardIds"
+       ],
+       "additionalProperties": {}
+      },
+      "request": {
+       "type": "object",
+       "properties": {
+        "cash": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991
+        },
+        "propertyIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        },
+        "cardIds": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       "required": [
+        "cash",
+        "propertyIds",
+        "cardIds"
+       ],
+       "additionalProperties": {}
+      },
+      "mortgagedIds": {
+       "default": [],
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "required": [
+      "id",
+      "fromId",
+      "toId",
+      "offer",
+      "request"
+     ],
+     "additionalProperties": {}
+    },
+    "outcome": {
+     "type": "string",
+     "enum": [
+      "DECLINED",
+      "CANCELED",
+      "INVALIDATED"
+     ]
+    }
+   },
+   "required": [
+    "type",
+    "trade",
+    "outcome"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "END_PROPOSED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "type",
+    "playerId"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "END_ANSWERED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "agrees": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "agrees"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "DEBT_PENDING"
+    },
+    "debt": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "debtorId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "creditorId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "amount": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "SALARY",
+        "PURCHASE",
+        "AUCTION",
+        "RENT",
+        "TAX",
+        "BONUS",
+        "CARD",
+        "BAIL",
+        "SQUARE_PRIZE",
+        "BUILD",
+        "BUILDING_SALE",
+        "MORTGAGE",
+        "REDEEM",
+        "TRADE",
+        "TRANSFER_FEE",
+        "BANKRUPTCY"
+       ]
+      },
+      "propertyId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "awaitingDebtor": {
+       "type": "boolean"
+      },
+      "onPaid": {
+       "type": "string",
+       "const": "RELEASE_FROM_JAIL"
+      }
+     },
+     "required": [
+      "id",
+      "debtorId",
+      "creditorId",
+      "amount",
+      "reason",
+      "awaitingDebtor"
+     ],
+     "additionalProperties": {}
+    }
+   },
+   "required": [
+    "type",
+    "debt"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "PLAYER_ELIMINATED"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "BANKRUPT",
+      "ABANDONED"
+     ]
+    },
+    "creditorId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "cash": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "propertyIds": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "buildingsValue": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "cardIds": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "status",
+    "creditorId",
+    "cash",
+    "propertyIds",
+    "buildingsValue",
+    "cardIds"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "BOT_CONTROL"
+    },
+    "playerId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "isOn": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "type",
+    "playerId",
+    "isOn"
+   ],
+   "additionalProperties": {}
+  },
+  {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "const": "GAME_OVER"
+    },
+    "result": {
+     "type": "object",
+     "properties": {
+      "winnerId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "LAST_STANDING",
+        "TIME_UP",
+        "AGREEMENT",
+        "GOAL"
+       ]
+      },
+      "standings": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "playerId": {
+          "type": "string",
+          "minLength": 1
+         },
+         "place": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "netWorth": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         "cash": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "lands": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "companies": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "houses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         },
+         "hotels": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+         }
+        },
+        "required": [
+         "playerId",
+         "place",
+         "netWorth",
+         "cash",
+         "lands",
+         "companies",
+         "houses",
+         "hotels"
+        ],
+        "additionalProperties": {}
+       }
+      }
+     },
+     "required": [
+      "winnerId",
+      "reason",
+      "standings"
+     ],
+     "additionalProperties": {}
+    }
+   },
+   "required": [
+    "type",
+    "result"
+   ],
+   "additionalProperties": {}
+  }
+ ]
+}

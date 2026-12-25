@@ -42,9 +42,11 @@ const steps = (economy: EconomyConfig): Step[] => [
 ];
 
 /** Onde a memória de outros jogos do gênero mais engana. */
-const differences = ({ economy, auctionOnDecline, buildRule }: Ruleset): string[] => [
+const differences = ({ economy, auctionOnDecline, buildRule, squarePrize }: Ruleset): string[] => [
   `Parar no Início paga o mesmo que passar por ele: ${formatMoney(economy.salary)}.`,
-  'A Praça Livre não tem prêmio acumulado. Impostos e multas vão para o banco.',
+  squarePrize
+    ? 'Nesta mesa, impostos, multas de cartas e fianças ficam na Praça Livre. Quem parar ali leva tudo.'
+    : 'A Praça Livre não tem prêmio acumulado. Impostos e multas vão para o banco.',
   auctionOnDecline
     ? 'Nesta mesa, o título recusado vai a leilão, e quem recusou também pode dar lances.'
     : 'Nesta mesa, o título que ninguém comprou continua livre, sem leilão.',

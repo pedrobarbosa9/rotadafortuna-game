@@ -1,4 +1,4 @@
-import type { BoardSpace } from '@rota/shared';
+import { formatMoneyShort, type BoardSpace, type Money } from '@rota/shared';
 
 const ink = { stroke: '#14213d', strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 
@@ -34,7 +34,7 @@ function SirenArt() {
   );
 }
 
-export function CornerContent({ space }: { space: BoardSpace }) {
+export function CornerContent({ space, amount }: { space: BoardSpace; amount: Money | null }) {
   switch (space.kind) {
     case 'START':
       return (
@@ -58,6 +58,7 @@ export function CornerContent({ space }: { space: BoardSpace }) {
         <>
           <SquareArt />
           <span className="tile-nome">{space.name}</span>
+          {amount !== null && <span className="tile-premio">{formatMoneyShort(amount)}</span>}
         </>
       );
     default:

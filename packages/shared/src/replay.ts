@@ -38,8 +38,11 @@ export const replayStepSchema = z.union([
 export type ReplayStep = z.infer<typeof replayStepSchema>;
 
 export const replayStartSchema = z.strictObject({
-  /** As partidas gravadas antes de se escolher onde construir não têm o campo: só valia o grupo completo. */
-  rules: tableRulesSchema.extend({ buildRule: tableRulesSchema.shape.buildRule.default('FULL_GROUP') }),
+  /** As partidas gravadas antes de haver estas escolhas não têm os campos: entram com o que valia. */
+  rules: tableRulesSchema.extend({
+    buildRule: tableRulesSchema.shape.buildRule.default('FULL_GROUP'),
+    squarePrize: tableRulesSchema.shape.squarePrize.default(false),
+  }),
   timeLimitMs: z.number().int().positive().nullable(),
   /** As partidas gravadas antes de haver meta não têm o campo. */
   worthGoal: z.number().int().positive().nullable().default(null),

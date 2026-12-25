@@ -26,6 +26,8 @@ function payFirstDebt(draft: Draft): void {
   const { state } = draft;
   const debt = state.debts[0]!;
   draft.transfer(debt.debtorId, debt.creditorId, debt.amount, debt.reason, debt.propertyId);
+  // O que se deve ao banco por obrigação é sempre imposto, carta ou fiança. É isso que o prêmio da Praça Livre junta.
+  if (debt.creditorId === 'BANK' && state.ruleset.squarePrize) state.bank.squarePrize += debt.amount;
   if (debt.reason === 'RENT' && debt.creditorId !== 'BANK') {
     getPlayer(state, debt.debtorId).stats.rentPaid += debt.amount;
     getPlayer(state, debt.creditorId).stats.rentReceived += debt.amount;

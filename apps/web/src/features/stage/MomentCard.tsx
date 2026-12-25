@@ -60,7 +60,7 @@ export function MomentCard() {
             ))}
           </span>
         )}
-        <span className="min-w-0">{title}</span>
+        <span className="min-w-0 text-balance">{title}</span>
       </p>
       {(amount !== null || detail) && (
         <p className="flex flex-wrap items-baseline justify-center gap-x-2 leading-tight mesa:gap-x-3">

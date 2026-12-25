@@ -88,7 +88,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
                 focus={positions[followId] ?? 0}
                 onSelect={openSpace}
               />
-              <TableDice size="clamp(1.7rem, 10.5cqw, 3.4rem)" />
+              <TableDice size="clamp(1.7rem, 9cqw, 3.4rem)" />
               <MomentCard />
             </div>
           </TableBoard>

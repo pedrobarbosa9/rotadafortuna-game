@@ -26,6 +26,12 @@ async function defects(page: Page): Promise<string[]> {
       `${element.tagName.toLowerCase()} "${(element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 50)}"`;
     if (document.documentElement.scrollWidth > window.innerWidth + 1) found.push('a página rola para o lado');
     const root = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
+    // Os dois ficam um sobre o outro no meio da mesa, e o cartão muda de altura com os apelidos.
+    const [card, dice] = ['[data-acontecimento]', '[data-dados]'].map((selector) => document.querySelector(selector));
+    if (card?.checkVisibility() && dice?.checkVisibility()) {
+      const covered = dice.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
+      if (covered > 4) found.push(`o cartão do último acontecimento cobre ${Math.round(covered)}px dos dados`);
+    }
 
     for (const element of root.querySelectorAll<HTMLElement>('button, .dinheiro, h1, h2, h3, p, dd, dt, label, .placa')) {
       if (!element.checkVisibility() || element.closest('.sr-only, .tile, .percurso, nav, [aria-hidden="true"]')) continue;

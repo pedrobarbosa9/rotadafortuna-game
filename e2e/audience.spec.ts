@@ -83,7 +83,7 @@ test('a partida terminada pode ser revista, salva em arquivo e aberta de novo se
   await first.roll(1, 2);
   await first.button('Comprar').click();
   await first.endTurn();
-  await second.roll(3, 4);
+  await second.roll(1, 2);
   await second.abandon();
   const { page } = first;
   await expect(page.getByRole('heading', { name: 'Você venceu!' })).toBeVisible();
@@ -96,6 +96,9 @@ test('a partida terminada pode ser revista, salva em arquivo e aberta de novo se
   await moment.press('Home');
   await expect(worth.getByText('1,5 mi')).toHaveCount(2);
   await expect(moment).toHaveAttribute('aria-valuetext', 'Turno 1 de 2');
+  const ranking = page.getByRole('region', { name: 'Os títulos que mais renderam' }).getByRole('listitem');
+  await expect(ranking).toHaveCount(1);
+  await expect(ranking).toContainText(`1 aluguel para ${first.name}`);
   // Tocar o gráfico leva àquele ponto, e o controle vai junto.
   const chart = page.getByRole('img', { name: /^Patrimônio de cada pessoa/ });
   const { width, height } = (await chart.boundingBox())!;
@@ -120,7 +123,7 @@ test('a partida terminada pode ser revista, salva em arquivo e aberta de novo se
   await first.button('Tocar').click();
   await expect(page.getByText(`Fim: venceu ${first.name}`)).toBeVisible({ timeout: 20_000 });
   // Quem saiu não tem mais peão na mesa, mas a jogada está no histórico.
-  await first.expectHistory(`${second.name} lançou os dados: 3 + 4.`);
+  await first.expectHistory(`${second.name} lançou os dados: 1 + 2.`);
 
   const download = page.waitForEvent('download');
   await first.button('Salvar arquivo').click();

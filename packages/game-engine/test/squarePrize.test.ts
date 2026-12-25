@@ -46,6 +46,12 @@ describe('prêmio da Praça Livre', () => {
     expect(broke.state.bank.squarePrize).toBe(0);
   });
 
+  it('aluguel é entre jogadores: não passa pela praça', () => {
+    const game = new TestGame(PRIZE).give('b', 'umarizal').roll('a', 1, 2);
+    expect(game.player('b').cash).toBeGreaterThan(1_500_000);
+    expect(game.state.bank.squarePrize).toBe(0);
+  });
+
   it('sem a regra, nada se junta', () => {
     const game = new TestGame().place('a', TAX - 3).roll('a', 1, 2).act('a', { type: 'END_TURN' });
     game.place('b', SQUARE - 3).roll('b', 1, 2);

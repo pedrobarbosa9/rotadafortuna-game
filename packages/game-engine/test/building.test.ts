@@ -1,5 +1,6 @@
 import type { PropertyId } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
+import { getPropertyActions } from '../src';
 import { TestGame } from '../src/testing';
 import { CASH, expectRule } from './helpers';
 
@@ -115,6 +116,11 @@ describe('vender construções', () => {
   });
 });
 
+it('na mesa comum, vender tudo exige o grupo inteiro', () => {
+  const game = new TestGame().give('a', 'pelourinho', 'barra').give('b', 'rio-vermelho');
+  expectRule('NOT_OWNER', () => game.act('a', { type: 'LIQUIDATE_GROUP', groupId: 'salvador' }));
+});
+
 describe('mesa em que se constrói onde se para', () => {
   // Pelourinho fica na casa 5: a 5 passos do Início.
   const visiting = (): TestGame =>
@@ -149,6 +155,25 @@ describe('mesa em que se constrói onde se para', () => {
     build(game, 'pelourinho');
     expectRule('UNEVEN', () => build(game, 'pelourinho'));
     expect(build(game, 'barra').property('barra').level).toBe(2);
+  });
+
+  it('construir em outro lugar não gasta a parada', () => {
+    const game = new TestGame({ rules: { buildRule: 'ON_VISIT' } }).giveGroup('a', 'belem').give('a', 'pelourinho').roll('a', 2, 3);
+    build(game, 'umarizal');
+    expect(game.state.openVisit).toBe('pelourinho');
+    expect(build(game, 'pelourinho').property('pelourinho').level).toBe(1);
+  });
+
+  it('parar em uma empresa própria não abre obra nenhuma', () => {
+    const game = new TestGame({ rules: { buildRule: 'ON_VISIT' } }).give('a', 'saci').roll('a', 1, 3);
+    expect(game.state).toMatchObject({ phase: 'PROPERTY_MANAGEMENT', openVisit: null });
+  });
+
+  it('a recusa diz os dois jeitos de construir, e só nesta mesa', () => {
+    const reason = (buildRule: 'ON_VISIT' | 'FULL_GROUP') =>
+      getPropertyActions(new TestGame({ rules: { buildRule } }).give('a', 'barra').state, 'a', 'barra').build.reason;
+    expect(reason('ON_VISIT')).toBe('Complete o grupo de cor ou pare neste terreno para construir.');
+    expect(reason('FULL_GROUP')).toBe('Complete o grupo de cor para construir.');
   });
 
   it('um terreno hipotecado não recebe construção nem com o peão nele', () => {

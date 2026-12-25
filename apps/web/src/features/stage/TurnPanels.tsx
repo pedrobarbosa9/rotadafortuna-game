@@ -1,6 +1,7 @@
 import { getPropertyActions, getTitle, getTurnActions, hasManagementOptions, propertiesOf } from '@rota/game-engine';
 import { formatMoney } from '@rota/shared';
 import { Dices, KeyRound, ScrollText } from 'lucide-react';
+import { useMemo } from 'react';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
@@ -8,6 +9,7 @@ import { HintCard } from '../help/HintCard';
 import { TopicHelp } from '../help/TopicHelp';
 import { TitleDeed } from '../titles/TitleDeed';
 import { PanelShell } from './PanelShell';
+import { riskText } from './riskText';
 
 interface PanelProps {
   onManage?: () => void;
@@ -45,6 +47,7 @@ export function RollPanel({ onManage }: PanelProps) {
         </button>
         <TopicHelp topic="vez" />
       </div>
+      <RollRisk isRolling={isRolling} />
       {onManage && (
         <div className="mt-3">
           <ManageButton onManage={onManage} />
@@ -52,6 +55,15 @@ export function RollPanel({ onManage }: PanelProps) {
       )}
     </div>
   );
+}
+
+/** O que o lançamento pode custar, a tempo de decidir se vale construir agora ou guardar dinheiro. */
+function RollRisk({ isRolling }: { isRolling: boolean }) {
+  const game = useGame();
+  const me = useMe()!;
+  const text = useMemo(() => riskText(game, me.id), [game, me.id]);
+  if (!text) return null;
+  return <p className={`mx-auto mt-2 max-w-xs text-sm leading-snug text-balance text-white/85 mesa:max-w-60 ${isRolling ? 'invisible' : ''}`}>{text}</p>;
 }
 
 export function JailPanel({ onManage }: PanelProps) {

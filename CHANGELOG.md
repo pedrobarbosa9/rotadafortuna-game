@@ -42,6 +42,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Dá para adicionar o jogo à tela de início, e ele abre sem rede. Avisos de "é sua vez", sons e padrões realçados, tudo em Preferências e desligado de início.
 - "Jogar contra bots" em um clique, e os lugares guardados neste navegador, na tela inicial. "Enviar convite" pela folha de compartilhar do celular.
 - Quantos turnos faltam para a sua vez, o aluguel de hoje em cada título e o gráfico do patrimônio, no fim e no replay.
+- Antes de lançar os dados, a chance de pagar aluguel e o pior caso, para decidir se vale construir agora ou guardar dinheiro.
 - Na partida com tempo, o relógio está sempre à vista também no celular, e a mesa é avisada quando faltam 5 minutos e 1 minuto.
 - No computador, os saldos de todos ficam à vista mesmo com seis na mesa, e várias propostas ao mesmo tempo não empurram mais os títulos para fora da tela.
 - Quem usa letra grande, no navegador ou no aparelho, joga em uma mesa que se ajusta a ela.

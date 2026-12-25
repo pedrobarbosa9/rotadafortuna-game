@@ -131,6 +131,7 @@ Decisões de regra estão em [RULEBOOK.md](RULEBOOK.md). Aqui ficam as técnicas
 | 125 | A cada conexão, a página confere qual programa o servidor entrega e, se mudou, recarrega sozinha. Espera a pessoa fechar a janela e parar de escrever, e só tenta uma vez por versão | Quem hospeda atualiza o jogo com a partida em curso, e a aba aberta seguiria com o programa antigo, sem conhecer as jogadas novas. Comparar o nome do arquivo não pede número de versão nem mensagem nova. Com o armazenamento bloqueado ela não recarrega: o lugar na mesa só existe naquela página |
 | 126 | A página pede ao navegador que não a traduza | O tradutor troca os nós de texto por outros, e o React continua atualizando os antigos, fora da tela. Quem não lê português perde a tradução, mas ela mostrava um jogo que não era o da mesa. Traduzir de verdade seria ter os textos em outra língua |
 | 127 | A largura que separa a mesa de computador da de toque é medida em `rem` | Quem aumenta a letra do navegador precisa de mais largura para as mesmas colunas. Em um notebook com letra grande, a mesa de toque mostra tudo; com a letra de sempre, nada muda |
+| 128 | Antes de lançar, a mesa diz a chance de pagar aluguel e o pior caso. O que uma carta faria depois não entra | Dá para construir antes dos dados, e a escolha era no escuro para quem não sabe de cor as chances de cada soma. Tudo o que entra na conta já está à vista. A ordem das cartas é segredo, e o aviso diria algo sobre ela |
 
 ## Vulnerabilidades de dependências
 

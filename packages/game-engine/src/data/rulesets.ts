@@ -44,7 +44,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'maratona',
     name: 'Maratona',
-    description: 'Mais dinheiro e mais tempo para pensar e negociar. Para duas horas ou mais: sem relógio, pode não acabar nunca.',
+    description: 'Mais dinheiro e mais tempo para pensar e negociar. Para até duas horas.',
     timeLimitMinutes: 120,
     rules: { ...CLASSIC_RULES, startingCash: 2_000_000, salary: 120_000, decisionSeconds: 150 },
   },

@@ -25,118 +25,133 @@ Cada partida guarda uma cópia dos parâmetros gerais no próprio estado. Mudar 
 
 ## Equilíbrio medido
 
-`npm run simulate -- 150` roda partidas completas entre bots. Com 150 por linha, diferenças de até uns 8 pontos entre assentos são ruído. As tabelas abaixo têm 2.000 partidas por linha, de 21/12/2026, e nelas o ruído é de uns 2 pontos.
+`npm run simulate -- 150` roda partidas completas entre bots. Com 150 por linha, diferenças de até uns 8 pontos entre assentos são ruído. As tabelas abaixo são de 25/12/2026, com os bots que negociam (decisões 81 e 134), em 1.000 partidas por linha: o ruído é de uns 3 pontos.
 
-**Com leilão, até restar um:**
+**Os números mudaram com os bots, e não com as regras.** Os anteriores não propunham trocas que prestassem: na Rápida de quatro, 91% das partidas acabavam sem uma casa e 93% sem uma troca, e até 9% das Clássicas de seis nunca acabavam. Entre pessoas, que conversam, o de agora deve ser o retrato mais fiel.
 
-| Jogadores | Partidas que terminam | Turnos (mediana) | Vitórias por assento |
-| --- | --- | --- | --- |
-| 2 | 100% | 167 | 50% 50% |
-| 3 | 100% | 222 | 36% 33% 31% |
-| 4 | 99% | 240 | 26% 26% 26% 22% |
-| 5 | 97% | 264 | 21% 22% 19% 20% 17% |
-| 6 | 92% | 286 | 18% 18% 16% 16% 16% 16% |
+**Clássica**, sem leilão e até restar um:
 
-Começar ajuda pouco, e quase nada a partir de quatro. Os 57% a 43% que esta página já mostrou para dois jogadores eram ruído de uma amostra pequena.
+| Jogadores | Terminam | Turnos (mediana) | Vitórias por assento | Trocas | Primeira construção (turno) | Sem construção |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 99% | 151 | 50% 50% | 0,0 | 43 | 5% |
+| 3 | 100% | 130 | 38% 32% 31% | 2,1 | 22 | 0% |
+| 4 | 100% | 148 | 30% 26% 22% 22% | 3,0 | 23 | 0% |
+| 5 | 100% | 168 | 23% 24% 18% 18% 17% | 3,6 | 26 | 0% |
+| 6 | 100% | 183 | 17% 19% 18% 16% 16% 14% | 4,0 | 29 | 0% |
 
-**Com relógio, a ordem pesa.** Seis jogadores, mesa Clássica:
+**A mesma mesa com leilão:**
 
-| Duração | Vitórias por assento, do 1º ao 6º | Títulos no fim, do 1º ao 6º |
+| Jogadores | Terminam | Turnos (mediana) | Vitórias por assento | Trocas | Primeira construção (turno) | Sem construção |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 98% | 110 | 46% 54% | 0,0 | 34 | 0% |
+| 3 | 100% | 128 | 37% 35% 28% | 2,3 | 22 | 0% |
+| 4 | 100% | 142 | 31% 25% 23% 22% | 3,1 | 23 | 0% |
+| 5 | 100% | 154 | 28% 22% 18% 18% 15% | 3,6 | 26 | 0% |
+| 6 | 100% | 169 | 24% 19% 16% 16% 12% 13% | 4,1 | 27 | 0% |
+
+- **Tudo acaba.** Uma ou duas partidas de dois em cada cem ainda empacam: entre dois, o que um ganha em uma troca o outro perde, e os bots não trocam.
+- **Uma troca destrava a mesa.** Com três ou mais pessoas, o primeiro grupo sai perto do turno 22, quase sempre por uma troca, e a primeira casa logo depois.
+- **Começar ajuda.** Na Clássica são até 8 pontos entre o primeiro e o último com três e quatro pessoas, e 3 com seis. Com leilão, até 11: os títulos acabam antes, e quem chega primeiro escolhe.
+
+**Com relógio, a ordem pesa.** Mesa Clássica de seis pessoas:
+
+| Duração | Vitórias por assento, do 1º ao 6º | Sem construção |
 | --- | --- | --- |
-| 20 min | 25% 21% 18% 13% 12% 11% | 4,1 a 3,1 |
-| 30 min | 23% 20% 18% 15% 13% 12% | 4,7 a 3,6 |
-| 60 min | 22% 19% 18% 15% 15% 12% | 5,2 a 4,0 |
-| 120 min | 18% 19% 17% 16% 17% 15% | 5,0 a 4,0 |
+| 20 min | 25% 23% 18% 14% 10% 10% | 73% |
+| 30 min | 21% 22% 17% 14% 12% 13% | 17% |
+| 60 min | 18% 19% 18% 15% 15% 14% | 0% |
+| 120 min | 17% 19% 18% 16% 16% 14% | 0% |
 
 - **A causa são os títulos livres.** Quem joga antes chega primeiro a eles. Todos têm o mesmo número de turnos, e terminar a rodada antes de encerrar não muda nada: o resultado é idêntico.
-- **Partida mais longa dilui a vantagem**, porque negócios e aluguéis passam a pesar mais. Sem relógio ela quase some.
-- Com 4 jogadores em 30 minutos é 31% 27% 24% 18%; com 3, 39% 33% 28%. O leilão não muda o quadro.
-- **Não foi corrigida:** é uma mudança de valores. Na simulação, começar com CR$ 20.000 a mais por posição (o 6º com CR$ 1.600.000) leva os seis a 18% 17% 18% 15% 17% 15% em 30 minutos.
-
-**Leilão.** Com bots que recusam metade das compras, uma partida de 60 minutos tem uns 15 leilões, com 20 lances na mediana e 42 no máximo. Eles disputam até o preço de tabela, então isto mede a duração, e não quanto as pessoas pagariam.
+- **Partida mais longa dilui a vantagem**, porque negócios e aluguéis passam a pesar mais. Com 4 jogadores em 30 minutos é 32% 28% 22% 19%; com 3, 39% 31% 30%.
+- **Não foi corrigida:** é uma mudança de valores. Dar um pouco mais de dinheiro a quem joga depois a reduz (medido em 21/12/2026: CR$ 20.000 por posição bastavam).
 
 Limites:
 
-- As partidas que não terminam em 3.000 turnos são impasses em que ninguém completa grupos: os bots negociam mal. Pessoas tendem a destravar isso conversando, e a opção com tempo existe para quem quer garantia de fim. Sem ela, a mesa ainda pode encerrar por acordo.
-- Os bots são razoáveis, não bons. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
+- Os minutos supõem 25 segundos por turno, o ritmo entre pessoas. Em uma mesa cheia de bots um turno leva uns 8 a 10, e cabe o dobro de jogadas no mesmo tempo: `--pace 10` mede isso.
+- Um bot só joga contra cópias dele mesmo. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
+
+## Regras opcionais
+
+As duas novas, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:
+
+| Jogadores | Clássica | Construindo também onde parar | Em qualquer terreno | Com prêmio na Praça Livre |
+| --- | --- | --- | --- | --- |
+| 2 | 151 | 139 | 36 | 140 |
+| 3 | 130 | 135 | 60 | 129 |
+| 4 | 148 | 153 | 74 | 150 |
+| 5 | 168 | 166 | 86 | 169 |
+| 6 | 183 | 186 | 94 | 188 |
+
+| Onde construir | Assentos com 4 | Assentos com 6 | Trocas com 4 | Primeira construção (turno) |
+| --- | --- | --- | --- | --- |
+| Grupo completo | 30% 26% 22% 22% | 17% 19% 18% 16% 16% 14% | 3,0 | 23 |
+| Também onde parar | 28% 25% 23% 24% | 18% 21% 19% 15% 17% 10% | 2,9 | 21 |
+| Qualquer terreno seu | 33% 32% 18% 18% | 24% 21% 21% 13% 10% 10% | 0,0 | 1 |
+
+- **"Também onde parar" quase não muda a partida.** As casas soltas aparecem um pouco antes, e o grupo continua valendo a pena. É a opção para quem acha chato esperar.
+- **"Qualquer terreno seu" é outro jogo.** A partida cai pela metade, ninguém precisa negociar e quem começa ganha até 14 pontos a mais que o último. A tela avisa que a sorte pesa mais. Combina com partidas curtas: na Rápida de 30 minutos, toda mesa constrói desde a primeira volta.
+- **O prêmio da Praça Livre não alonga a partida**, ao contrário do que se costuma dizer dessa regra: ele devolve o que já era da mesa, e poucas vezes.
 
 ## Meta de patrimônio
 
-Medida em 24/12/2026, em 2.000 partidas por célula: a mediana de turnos e, entre parênteses, quanto isso dá a 25 segundos por turno.
+Medida em 25/12/2026, em 500 partidas por célula: a mediana de turnos e, entre parênteses, quanto isso dá a 25 segundos por turno.
 
 | Mesa | Meta | 2 | 3 | 4 | 5 | 6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Clássica | 150% | 67 (28 min) | 82 (34 min) | 92 (38 min) | 102 (43 min) | 107 (45 min) |
-| Clássica | 200% | 128 (53 min) | 146 (61 min) | 153 (64 min) | 159 (66 min) | 168 (70 min) |
-| Clássica | 300% | 200 (83 min) | 202 (84 min) | 203 (85 min) | 207 (86 min) | 218 (91 min) |
-| Rápida, sem relógio | 150% | 18 (8 min) | 29 (12 min) | 43 (18 min) | 64 (27 min) | 89 (37 min) |
-| Rápida, sem relógio | 200% | 26 (11 min) | 44 (18 min) | 75 (31 min) | 133 (55 min) | 178 (74 min) |
-| Rápida, sem relógio | 300% | 48 (20 min) | 101 (42 min) | 185 (77 min) | 245 (102 min) | 266 (111 min) |
-| Maratona, sem relógio | 150% | 75 (31 min) | 87 (36 min) | 99 (41 min) | 115 (48 min) | 130 (54 min) |
-| Maratona, sem relógio | 200% | 131 (55 min) | 135 (56 min) | 145 (60 min) | 177 (74 min) | 227 (95 min) |
-| Maratona, sem relógio | 300% | 167 (70 min) | 175 (73 min) | 190 (79 min) | 239 (100 min) | 415 (173 min) |
+| Clássica | 150% | 66 (28 min) | 74 (31 min) | 72 (30 min) | 77 (32 min) | 79 (33 min) |
+| Clássica | 200% | 122 (51 min) | 96 (40 min) | 98 (41 min) | 98 (41 min) | 101 (42 min) |
+| Clássica | 300% | 151 (63 min) | 127 (53 min) | 133 (55 min) | 132 (55 min) | 133 (55 min) |
+| Rápida, sem relógio | 150% | 18 (8 min) | 29 (12 min) | 45 (19 min) | 61 (25 min) | 72 (30 min) |
+| Rápida, sem relógio | 200% | 25 (10 min) | 47 (20 min) | 73 (30 min) | 99 (41 min) | 105 (44 min) |
+| Rápida, sem relógio | 300% | 46 (19 min) | 96 (40 min) | 127 (53 min) | 143 (60 min) | 143 (60 min) |
+| Maratona, sem relógio | 150% | 72 (30 min) | 68 (28 min) | 68 (28 min) | 71 (30 min) | 74 (31 min) |
+| Maratona, sem relógio | 200% | 119 (50 min) | 89 (37 min) | 89 (37 min) | 93 (39 min) | 96 (40 min) |
+| Maratona, sem relógio | 300% | 130 (54 min) | 116 (48 min) | 123 (51 min) | 126 (52 min) | 127 (53 min) |
 
-- **Toda partida termina**, inclusive as de seis que, até restar um, empacavam em 9% das vezes. Quem não completa grupo ainda junta aluguéis e salários.
-- **A ordem pesa menos que com relógio.** Na Clássica com seis pessoas, a meta de 200% dá 19% 19% 17% 15% 16% 14% do 1º ao 6º assento; 60 minutos de relógio, que é mais ou menos a mesma duração, dão 22% 19% 18% 15% 15% 12%.
-- **Quase ninguém quebra** com 150% e 200%: a corrida acaba antes das falências. Com 300%, há perto de uma por partida na Clássica.
-- **As porcentagens** saíram de uma primeira medida com 150%, 200%, 250%, 300% e 400%. A de 250% ficava perto demais das vizinhas. A de 400% não chegava a ninguém em quatro de cada cinco partidas de três pessoas, e com duas quase nunca.
+- **Toda partida termina**, em qualquer mesa e com qualquer meta.
+- **Quase ninguém quebra** com 150%: a corrida acaba antes das falências. Com 300%, são perto de duas por partida na Clássica.
+- **As porcentagens** saíram de uma primeira medida com 150%, 200%, 250%, 300% e 400%. A de 250% ficava perto demais das vizinhas, e a de 400% demorava demais.
 - **Em porcentagem, e não em dinheiro**, a meta acompanha o dinheiro inicial. CR$ 3.000.000 fixos seriam o dobro do que se tem no começo da Clássica, e só um quinto a mais em uma mesa que comece com CR$ 2.500.000.
 
 ## Presets
 
-Medidos em 24/12/2026 com os mesmos bots para todos, em **10 mil partidas por conjunto**: 2.000 para cada número de jogadores, cada conjunto com a duração que ele sugere. O ruído é de uns 2 pontos por assento.
+A Clássica está na primeira tabela. Os outros, em 1.000 partidas por linha, com a duração que cada um sugere.
 
-**Clássica**, sem leilão e até restar um:
+**Rápida**, com leilão e 30 minutos, a 25 segundos por turno:
 
-| Jogadores | Terminam | Turnos (mediana) | Vitórias por assento |
-| --- | --- | --- | --- |
-| 2 | 100% | 212 | 51% 49% |
-| 3 | 100% | 228 | 37% 33% 30% |
-| 4 | 99% | 244 | 26% 25% 25% 23% |
-| 5 | 97% | 263 | 21% 21% 19% 20% 19% |
-| 6 | 91% | 290 | 18% 18% 16% 15% 17% 15% |
+| Jogadores | Vitórias por assento | Trocas | Sem construção | Falências | Títulos livres no fim |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 45% 55% | 0,0 | 56% | 0,2 | 3,7 |
+| 3 | 36% 34% 30% | 0,6 | 59% | 0,1 | 3,3 |
+| 4 | 29% 23% 22% 27% | 1,0 | 47% | 0,1 | 3,4 |
+| 5 | 27% 22% 18% 18% 16% | 1,2 | 44% | 0,1 | 3,3 |
+| 6 | 26% 21% 18% 12% 11% 13% | 1,3 | 34% | 0,1 | 3,4 |
 
-**Rápida**, com leilão e 30 minutos:
+A mesma mesa a 10 segundos por turno, como contra bots (500 partidas por linha):
 
-| Jogadores | Vitórias por assento | Títulos livres no fim |
-| --- | --- | --- |
-| 2 | 49% 51% | 3,3 |
-| 3 | 31% 34% 36% | 3,2 |
-| 4 | 26% 26% 24% 24% | 3,0 |
-| 5 | 22% 20% 21% 19% 18% | 3,0 |
-| 6 | 20% 19% 18% 14% 15% 14% | 2,9 |
+| Jogadores | Vitórias por assento | Trocas | Sem construção | Falências | Títulos livres no fim |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 45% 55% | 0,0 | 2% | 0,9 | 2,5 |
+| 3 | 37% 33% 30% | 2,0 | 0% | 1,7 | 1,4 |
+| 4 | 30% 27% 20% 23% | 2,9 | 0% | 2,2 | 0,7 |
+| 5 | 25% 22% 20% 16% 16% | 3,3 | 0% | 2,7 | 0,6 |
+| 6 | 27% 22% 16% 12% 12% 9% | 3,6 | 0% | 3,3 | 0,6 |
+
+- **Entre pessoas, 72 turnos são poucos** para juntar um grupo com CR$ 1.000.000: de um terço a pouco mais da metade das partidas se decide por títulos e dinheiro, sem uma casa. Nenhum valor foi mudado por isso: é o preço de acabar em meia hora. Quem quer casas nela tem "Também onde parar", que deixa só uma em cada dez sem construção.
+- **Contra bots, quase toda partida tem construções e falências.**
 
 **Maratona**, com 2 horas:
 
-| Jogadores | Vitórias por assento | Falências por partida | Títulos livres no fim |
-| --- | --- | --- | --- |
-| 2 | 52% 48% | 1,0 | 3,1 |
-| 3 | 36% 34% 31% | 1,8 | 1,2 |
-| 4 | 26% 26% 25% 22% | 2,2 | 0,5 |
-| 5 | 24% 22% 19% 19% 16% | 2,0 | 0,2 |
-| 6 | 21% 19% 17% 16% 16% 11% | 1,7 | 0,1 |
+| Jogadores | Vitórias por assento | Trocas | Sem construção | Falências | Títulos livres no fim |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 52% 48% | 0,0 | 7% | 0,9 | 7,7 |
+| 3 | 38% 31% 31% | 2,2 | 0% | 2,0 | 8,6 |
+| 4 | 26% 29% 22% 24% | 3,1 | 0% | 3,0 | 6,6 |
+| 5 | 24% 21% 19% 17% 19% | 3,9 | 0% | 4,0 | 5,0 |
+| 6 | 18% 19% 16% 17% 15% 14% | 4,3 | 0% | 4,9 | 3,7 |
 
-**A vantagem de quem começa** é pequena em todos, e nenhum valor foi mudado por causa dela:
-
-- Na Clássica sem relógio, é de até 7 pontos entre o primeiro e o último com três jogadores, e de uns 3 daí para cima.
-- Na Rápida, o leilão distribui os títulos cedo: a diferença é de 6 pontos entre seis, contra 11 da Clássica com os mesmos 30 minutos. Com três, quem joga por último até leva uma vantagem pequena.
-- Na Maratona com seis, é de 10 pontos, e metade dela é só do sexto, que vence 11% das vezes. A Clássica com a mesma duração tem 3. O motivo provável é todos terem dinheiro para comprar cada título em que param, e então chegar antes vale mais. Isso não foi testado à parte.
-
-Na Rápida quase ninguém quebra: a partida se decide por patrimônio. Sem relógio ela **não** é rápida: menos dinheiro também adia as construções, e em 300 partidas de seis jogadores a mediana foi de 368 turnos, contra 290 da Clássica. É a duração de 30 minutos que a torna rápida.
-
-**Por que a Maratona não tem mais dinheiro.** A primeira ideia era CR$ 2.500.000 com salário de CR$ 150.000. Partidas que terminam, sem relógio, em 300 por linha (150 na última coluna):
-
-| Jogadores | 2.500.000 e 150.000 (antes) | 2.000.000 e 120.000 (depois) |
-| --- | --- | --- |
-| 2 | 98% | 100% |
-| 3 | 72% | 96% |
-| 4 | 51% | 84% |
-| 5 | 43% | 67% |
-| 6 | 29% | 45% |
-
-- Dinheiro demais compra um título de cada cor para cada um e paga qualquer aluguel sem construção: ninguém completa grupo e ninguém quebra. O salário pesa menos que o dinheiro inicial: baixar só ele para 120.000 levou os seis de 29% para 35%.
-- Mesmo assim a Maratona sem relógio pode não acabar. Por isso ela já vem com 2 horas, e a descrição na tela avisa.
-- Os bots negociam mal, e é a negociação que desfaz esse impasse. Entre pessoas a diferença deve ser menor, mas isso não foi medido.
+Sem relógio ela também acaba: 99% das vezes com dois e sempre daí para cima, com a mediana entre 116 e 188 turnos. Antes, com bots que não trocavam, a de seis acabava em 45% das vezes, e uma primeira versão com CR$ 2.500.000 e salário de CR$ 150.000, em 29%. Foi por isso que ela ficou com menos dinheiro. O motivo continua valendo para uma mesa em que ninguém queira negociar: dinheiro demais compra um título de cada cor para cada um, e aí ninguém completa grupo nem quebra. A duração de 2 horas é a garantia.
 
 `npm run simulate -- 300 --preset maratona --rules '{"salary":100000}'` experimenta uma troca sem mexer no código.
 
@@ -155,9 +170,9 @@ O servidor recusa o que estiver fora. Os números estão na tabela gerada mais a
 
 ## O peso de cada carta
 
-A mesma mesa Clássica de quatro pessoas, sem relógio, com uma carta a menos no baralho por vez. São 600 partidas por linha, de 24/12/2026.
+A mesma mesa Clássica de quatro pessoas, sem relógio, com uma carta a menos no baralho por vez. São 300 partidas por linha, de 25/12/2026.
 
-**Nenhuma carta decide a partida.** Tirar qualquer uma muda a mediana em no máximo 7 turnos, de 241, e a vitória de cada assento em no máximo 4 pontos. As duas diferenças cabem no ruído de uma amostra deste tamanho. Nem as que se destacariam pelo valor (Aplicativo no ar, CR$ 150.000) ou pelo efeito (Contrato suspeito, Temporal de verão) aparecem. Nenhuma foi mudada.
+**Nenhuma carta decide a partida.** Sem uma delas a mediana fica entre 142 e 156 turnos, contra 148 com todas, e a vitória de cada assento muda no máximo 5 pontos: diferenças que cabem no ruído de uma amostra deste tamanho. Nem as que se destacariam pelo valor (Aplicativo no ar, CR$ 150.000) ou pelo efeito (Contrato suspeito, Temporal de verão) aparecem. Nenhuma foi mudada.
 
 O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida específica. Ela só diz que o baralho não tem uma peça desequilibrada.
 
@@ -166,43 +181,43 @@ O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida
 
 | Sem a carta | Turnos (mediana) | Terminam | Vitórias por assento |
 | --- | --- | --- | --- |
-| *nenhuma (referência)* | 241 | 98% | 29% 25% 24% 23% |
-| Edital aprovado | 245 | 99% | 27% 27% 24% 22% |
-| Safra recorde | 246 | 99% | 27% 27% 23% 23% |
-| Pastel esgotado | 240 | 99% | 27% 26% 25% 22% |
-| Aplicativo no ar | 244 | 100% | 30% 24% 23% 22% |
-| Cristaleira da avó | 242 | 99% | 28% 24% 26% 22% |
-| Mutirão do bairro | 234 | 99% | 26% 25% 26% 23% |
-| Troco esquecido | 241 | 99% | 29% 23% 26% 22% |
-| Vaquinha da laje | 234 | 100% | 27% 26% 25% 21% |
-| Bolão da firma | 245 | 99% | 28% 24% 24% 23% |
-| Roda de samba | 241 | 99% | 26% 28% 23% 23% |
-| Feriadão na praia | 242 | 99% | 27% 27% 24% 22% |
-| Convite para a capital | 243 | 100% | 26% 26% 27% 21% |
-| Vento a favor | 240 | 100% | 27% 27% 22% 24% |
-| Visita técnica | 246 | 99% | 29% 24% 24% 23% |
-| Terreno alugado | 240 | 99% | 25% 27% 24% 24% |
-| Habeas corpus | 244 | 100% | 28% 25% 26% 22% |
-| Infiltração no teto | 241 | 99% | 31% 26% 21% 21% |
-| Obra embargada | 242 | 99% | 29% 23% 26% 22% |
-| Iluminação pública | 236 | 99% | 30% 25% 23% 22% |
-| Celular no mar | 240 | 99% | 30% 23% 24% 23% |
-| Boleto vencido | 240 | 98% | 30% 25% 22% 22% |
-| Mudança atrapalhada | 240 | 99% | 29% 25% 25% 21% |
-| Apagão no condomínio | 240 | 99% | 30% 26% 23% 21% |
-| Rodada por sua conta | 239 | 98% | 29% 26% 24% 21% |
-| Churrasco de última hora | 241 | 99% | 28% 26% 25% 21% |
-| Temporal de verão | 240 | 99% | 30% 24% 25% 22% |
-| Vistoria da fachada | 240 | 99% | 28% 24% 25% 22% |
-| Rua interditada | 246 | 99% | 27% 29% 23% 22% |
-| Chave esquecida | 240 | 99% | 28% 27% 22% 23% |
-| Bagagem extraviada | 243 | 99% | 28% 24% 27% 21% |
-| Contrato suspeito | 242 | 99% | 29% 26% 24% 21% |
-| Prima advogada | 240 | 99% | 29% 26% 24% 21% |
+| *nenhuma (referência)* | 148 | 100% | 28% 26% 23% 23% |
+| Edital aprovado | 142 | 100% | 26% 28% 24% 22% |
+| Safra recorde | 148 | 100% | 28% 25% 25% 22% |
+| Pastel esgotado | 145 | 100% | 29% 27% 24% 21% |
+| Aplicativo no ar | 148 | 100% | 30% 24% 23% 23% |
+| Cristaleira da avó | 151 | 100% | 30% 26% 24% 19% |
+| Mutirão do bairro | 147 | 100% | 30% 23% 28% 19% |
+| Troco esquecido | 147 | 100% | 29% 26% 25% 20% |
+| Vaquinha da laje | 145 | 100% | 29% 24% 25% 22% |
+| Bolão da firma | 149 | 100% | 31% 27% 20% 22% |
+| Roda de samba | 156 | 100% | 29% 26% 25% 20% |
+| Feriadão na praia | 149 | 100% | 28% 25% 23% 25% |
+| Convite para a capital | 150 | 100% | 29% 23% 26% 22% |
+| Vento a favor | 149 | 100% | 29% 25% 24% 23% |
+| Visita técnica | 149 | 100% | 29% 26% 22% 24% |
+| Terreno alugado | 153 | 100% | 30% 27% 22% 21% |
+| Habeas corpus | 149 | 100% | 29% 25% 25% 21% |
+| Infiltração no teto | 148 | 100% | 27% 24% 24% 25% |
+| Obra embargada | 148 | 100% | 26% 25% 25% 24% |
+| Iluminação pública | 146 | 100% | 25% 27% 23% 25% |
+| Celular no mar | 149 | 100% | 26% 27% 22% 25% |
+| Boleto vencido | 150 | 100% | 27% 26% 23% 24% |
+| Mudança atrapalhada | 148 | 100% | 26% 28% 22% 24% |
+| Apagão no condomínio | 149 | 100% | 27% 24% 24% 25% |
+| Rodada por sua conta | 148 | 100% | 26% 28% 22% 24% |
+| Churrasco de última hora | 149 | 100% | 26% 28% 23% 23% |
+| Temporal de verão | 148 | 100% | 28% 28% 22% 22% |
+| Vistoria da fachada | 148 | 100% | 27% 29% 25% 19% |
+| Rua interditada | 152 | 100% | 30% 24% 22% 23% |
+| Chave esquecida | 150 | 100% | 31% 22% 21% 26% |
+| Bagagem extraviada | 148 | 100% | 27% 26% 22% 25% |
+| Contrato suspeito | 146 | 100% | 27% 25% 25% 23% |
+| Prima advogada | 146 | 100% | 29% 26% 21% 24% |
 
 </details>
 
-`npm run simulate -- 600 --preset classica --players 4 --without all` refaz a tabela.
+`npm run simulate -- 300 --preset classica --players 4 --without all` refaz a tabela.
 
 ## Partidas de verdade
 

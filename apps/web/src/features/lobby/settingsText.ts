@@ -76,7 +76,7 @@ export const TABLE_RULES: readonly RuleText[] = [
       ({
         FULL_GROUP: 'Juntar todos os terrenos de uma cor é a chave da partida.',
         ON_VISIT: 'Sem o grupo, cada parada em um terreno seu vale uma construção ali.',
-        ANY_LAND: 'As casas aparecem cedo: a partida fica mais curta, e a sorte pesa mais.',
+        ANY_LAND: 'As casas aparecem desde a primeira volta. A partida cai pela metade, e a sorte pesa mais que as trocas.',
       })[rule],
     choices: ['FULL_GROUP', 'ON_VISIT', 'ANY_LAND'],
     show: (rule) => ({ FULL_GROUP: 'Grupo completo', ON_VISIT: 'Também onde parar', ANY_LAND: 'Qualquer terreno seu' })[rule],
@@ -86,7 +86,7 @@ export const TABLE_RULES: readonly RuleText[] = [
     label: 'Praça Livre',
     effect: (has) =>
       has
-        ? 'Impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo. Entra mais dinheiro na mesa, e a partida dura mais.'
+        ? 'Impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.'
         : 'Uma casa de descanso: não se paga nem se recebe.',
     choices: [false, true],
     show: (has) => (has ? 'Com prêmio' : 'Só descanso'),

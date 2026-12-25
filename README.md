@@ -1,6 +1,16 @@
 # Rota da Fortuna
 
-Jogo de tabuleiro imobiliário brasileiro para navegador. De 2 a 6 pessoas, cada uma no seu aparelho, em tempo real.
+Jogo de tabuleiro imobiliário brasileiro para navegador. De 2 a 6 pessoas, cada uma no seu aparelho, em tempo real, sem cadastro nem instalação.
+
+![A mesa no computador, no fim de um turno](docs/img/mesa.png)
+
+<img src="docs/img/celular.png" alt="A mesma mesa no celular" width="240" align="right">
+
+- **Joga-se com gente ou com bots.** Um código abre a mesa para os amigos. Os bots compram, negociam, constroem e jogam para ganhar, sem ver dados nem cartas.
+- **Aguenta o mundo real.** Página recarregada, internet que cai, servidor que reinicia: cada pessoa volta ao mesmo lugar, e nenhuma jogada confirmada se perde.
+- **As regras são da mesa.** Clássica, Rápida ou Maratona, ou cada valor escolhido à mão: leilão, onde construir, títulos no começo, meta de patrimônio e mais.
+- **Cabe no celular**, em pé ou deitado, e funciona com teclado e leitor de tela.
+- **Ensina a jogar.** Uma partida guiada, dicas na primeira vez e um "?" em cada painel.
 
 ## Começar
 
@@ -12,54 +22,53 @@ npm run setup
 npm run dev
 ```
 
-Abra http://localhost:5173, crie uma partida e mande o código para quem vai jogar.
-
-Para jogar sozinho, use "Jogar contra bots". Para conhecer o jogo antes, "Aprender jogando". Os dois estão na página inicial.
-
-Funciona no computador e no celular Android, em pé ou deitado. Sem instalar nada: é só abrir o link. Quem quiser pode adicionar o jogo à tela de início.
+Abra http://localhost:5173, crie uma partida e mande o código para quem vai jogar. Para experimentar sozinho, use "Jogar contra bots" ou "Aprender jogando", na página inicial.
 
 ## Jogar com outras pessoas
-
-**Na mesma rede (Wi-Fi de casa).** Gere a versão final e inicie:
 
 ```
 npm run build
 npm start
 ```
 
-O terminal mostra o endereço para os outros aparelhos. O passo a passo, com firewall, roteiro de teste e solução de problemas, está em [docs/LOCAL_NETWORK.md](docs/LOCAL_NETWORK.md).
+| Onde estão os outros | O que fazer |
+| --- | --- |
+| Na mesma casa | O terminal mostra o endereço para os aparelhos da rede. [Passo a passo](docs/HOSTING.md) |
+| Em outra casa | Um túnel gratuito leva o jogo até lá sem abrir o roteador. [Como e com que limites](docs/HOSTING.md#pela-internet-com-túnel-da-cloudflare) |
+| Em qualquer lugar, sempre no ar | Exige um servidor alugado. Ainda não foi feito. [O que falta](docs/DEPLOYMENT.md) |
 
-**Com quem está em outra casa.** Um túnel da Cloudflare leva o jogo até lá sem abrir a porta do roteador. Leia antes [o que acontece se ele cair](docs/LOCAL_NETWORK.md#pela-internet-com-túnel-da-cloudflare).
+Não abra a porta do seu roteador para jogar pela internet.
 
-**Publicado na internet.** Ainda não está. O que falta, o que escolher e os riscos estão em [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Não abra a porta do seu roteador para isso.
+As partidas ficam em `data/rota.db`. Salas paradas por 30 dias são apagadas; lobbies em que nada começou, em 24 horas. Para mudar portas, prazos e limites, copie `.env.example` para `.env`: tudo tem valor padrão.
+
+## Como é feito
+
+TypeScript de ponta a ponta, em quatro pacotes:
+
+| Caminho | O que é | Com quê |
+| --- | --- | --- |
+| `packages/shared` | Tipos, protocolo e limites que página e servidor combinam | Zod |
+| `packages/game-engine` | As regras, puras e sem relógio nem rede, e os bots | Nada |
+| `apps/server` | Salas, gravação e transmissão. É quem decide tudo | Express, Socket.IO, Prisma, SQLite |
+| `apps/web` | A mesa, em CSS e SVG | React, Tailwind, Vite |
+| `e2e` | Navegadores de verdade jogando entre si | Playwright |
 
 ## Comandos
 
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | Desenvolvimento, com recarga |
-| `npm run build` e `npm start` | Versão final, em um processo só |
-| `npm test` | Testes das regras e do servidor |
-| `npm run test:e2e` | Testes em navegadores reais (antes: `npx playwright install chromium webkit`) |
-| `npm run test:e2e:partida` | Uma partida completa pela interface, com quedas e reinícios |
-| `npm run check` | Tipos, lint, testes e build |
+| `npm run build` e `npm start` | Versão final, em um processo só. `npm run start:log` também guarda o log em `data/logs` |
+| `npm run check` | Tipos, lint, testes, links da documentação e build. Rode antes de enviar |
+| `npm test` | Regras, servidor e lógica da interface |
+| `npm run test:e2e` | Navegadores reais. Na primeira vez, `npx playwright install chromium webkit` |
 | `npm run simulate -- 150` | Mede o equilíbrio com partidas entre bots |
-| `npm run start:log` | O mesmo que `npm start`, guardando em `data/logs` o que o servidor escreve e por que ele parou |
-| `npm run db:backup` | Copia o banco, mesmo com o servidor ligado |
-| `npm run db:restore -- copia.db` | Volta o banco para uma cópia, com o jogo desligado |
-| `npm run db:prune -- --days 7` | Apaga cópias de segurança com mais de 7 dias. Com `--dry-run`, só mostra |
-| `npm run db:restore-drill` | Ensaia a restauração da cópia mais recente, sem tocar no banco. Uma vez por semana |
-| `npm run db:check` | Antes de atualizar: diz se as partidas gravadas abrem nesta versão, sem alterar nada |
-| `npm run db:stats` | Duração, ritmo e desfecho das partidas já jogadas, sem apelidos |
+| `npm run db:backup` | Copia o banco, mesmo com o jogo ligado |
 
-## Configuração
-
-Tudo tem valor padrão. Para mudar, copie `.env.example` para `.env`.
-
-As partidas ficam em `data/rota.db`. Salas paradas por 30 dias são apagadas, e lobbies em que nada começou, em 24 horas.
-
-Cada envio à `main` e cada pull request rodam no GitHub o `npm run check`, os testes essenciais no navegador e o `npm audit` (`.github/workflows/ci.yml`).
+Os outros testes estão em [TESTING.md](docs/TESTING.md), e os de cópia e restauração, em [HOSTING.md](docs/HOSTING.md#backup-diário-no-windows).
 
 ## Documentação
 
-O índice está em [docs/README.md](docs/README.md). Para mudar o jogo, comece por [CONTRIBUTING.md](CONTRIBUTING.md). O que mudou em cada versão está em [CHANGELOG.md](CHANGELOG.md).
+O índice está em [docs/README.md](docs/README.md). Para mudar o jogo, comece por [CONTRIBUTING.md](CONTRIBUTING.md). As novidades estão em [CHANGELOG.md](CHANGELOG.md).
+
+Todos os direitos reservados. Fontes e bibliotecas de terceiros têm as próprias licenças, em `/licencas.txt`, dentro do jogo.

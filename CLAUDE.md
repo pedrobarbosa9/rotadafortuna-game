@@ -10,15 +10,16 @@ npm install && npm run setup   primeira vez (gera o Prisma e cria o banco)
 npm run dev                    servidor (3001) e interface (5173)
 npm run build && npm start     tudo em um processo só, na porta 3001
 npm run start:log              o mesmo, gravando em data/logs por que o servidor parou
-npm run check                  tipos, lint, testes e build
+npm run check                  tipos, lint, links, testes e build
 npm test                       Vitest (regras, servidor e lógica da interface)
 npm run test:e2e               Playwright (navegadores reais)
 npm run test:e2e:partida       uma partida inteira pela interface (dezenas de minutos)
 npm run test:visual            compara a mesa com imagens guardadas
 npm run test:property          propriedades das regras com 5 mil casos (--num-runs, --seed)
-npm run test:mutation          estraga as regras e vê se os testes percebem (uns 6 minutos)
+npm run test:mutation          estraga as regras e vê se os testes percebem (de 6 a 25 minutos)
 npm run test:postgres          testes do banco em PostgreSQL (precisa de TEST_POSTGRES_URL)
 npm run simulate -- 150        equilíbrio econômico com bots
+npm run docs:check             confere os links da documentação
 npm run docs:economy           atualiza as tabelas de docs/ECONOMY.md
 npm run db:migrate             nova migração após mudar prisma/schema.prisma
 npm run db:backup              cópia do banco, mesmo com o servidor ligado

@@ -7,10 +7,11 @@
 | `npm run test:e2e:partida` | Uma partida inteira pela interface, com quedas e reinícios. Leva dezenas de minutos, e falha se a mesa passar 30 segundos sem uma jogada. Sem vitória até o turno 360, a mesa encerra por acordo |
 | `npm run test:visual` | A aparência da mesa comparada com imagens guardadas |
 | `npm run test:property` | As propriedades das regras com 5 mil casos cada |
-| `npm run test:mutation` | Estraga as regras uma linha por vez e vê se os testes percebem. Uns 6 minutos |
+| `npm run test:mutation` | Estraga as regras uma linha por vez e vê se os testes percebem. De 6 a 25 minutos |
 | `npm run test:postgres` | Os testes que mais dependem do banco, em PostgreSQL |
 | `npm run simulate -- 150` | Equilíbrio econômico com bots |
-| `npm run check` | Tipos, lint, testes e build |
+| `npm run docs:check` | Os links entre as páginas da documentação |
+| `npm run check` | Tipos, lint, links, testes e build |
 
 No GitHub:
 
@@ -104,6 +105,7 @@ Sockets reais e um banco temporário por teste.
 - `lesson`: a lição do começo ao fim, com tudo o que não é o próximo passo recusado, e a mesa sempre igual
 - `replay`: ir, voltar e pular por jogada e por turno; arquivo adulterado, de outra versão ou que não é replay; o patrimônio de cada pessoa em cada jogada
 - `moment`: o que vira cartão no meio da tela, para quem, e quem deu e recebeu em cada caso
+- `serverClock`: a hora do servidor deduzida de mensagens que demoram, com qualquer rede
 - `shortcuts`: as trocas que fecham um grupo, e as que ficam de fora
 - `ending`: quando só restam bots em jogo
 - `buildAdvice`: o que falta para construir no fim do turno, e a troca que já vem pronta
@@ -127,11 +129,11 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
-- `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; o botão que equilibra uma troca; construir onde se para; o prêmio da Praça Livre
+- `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; o botão que equilibra uma troca; construir onde se para; o prêmio da Praça Livre; os títulos do começo
 - `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots; quem faliu e encerra a mesa só de bots, com a tela de fim aberta em quem venceu
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
-- `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa
+- `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa, o relógio do leilão com a hora do aparelho errada e um aviso atrasado
 - `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, som só depois de ligado, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando; o peso da primeira visita
 - `audience`: assistir do lobby ao fim, com queda; sala fechada; reação que some; replay revisto, salvo e aberto sem servidor; imagem do resultado sem o código da sala; o gráfico do patrimônio e os títulos que mais renderam
 - `bots`: partida contra bots pela tela, em um clique desde a tela inicial, e bot no lugar de quem caiu
@@ -166,24 +168,21 @@ O `npm test` experimenta 200 casos por propriedade. `npm run test:property -- --
 
 Em fast-check 5, `fc.assert` devolve uma promessa. **Sem `await`, o teste passa sempre.**
 
-O que elas acharam ao serem escritas: a quarta proposta só era recusada ao enviar, e o bot tentava pagar uma fiança maior que o saldo.
-
 ## Testes de mutação
 
 Cobertura diz que uma linha rodou, e não que alguém notaria um erro nela. `npm run test:mutation` estraga uma linha das regras por vez e vê se algum teste falha. A nota é a parte dos estragos percebidos.
 
-| Onde | Nota em 24/12/2026 | Bom | Mínimo |
+| Onde | Nota em 25/12/2026 | Bom | Mínimo |
 | --- | --- | --- | --- |
-| `src/rules` | 93% | 85% | 70% |
-| `src/data` | 87% | 75% | 50% |
+| `src/rules` | 96% | 85% | 70% |
+| `src/data` | 87%, em 24/12 | 75% | 50% |
 
-- Demora uns 6 minutos com metade do processador deste computador, que é o padrão (`--concurrency` muda). Um arquivo só: `npm run test:mutation -- --mutate src/rules/jail.ts`. O relatório fica em `packages/game-engine/reports/mutation/index.html`.
+- Demora de 6 a 25 minutos, conforme quanto do processador se deixa para ela. O padrão é metade (`--concurrency` muda). Um arquivo só: `npm run test:mutation -- --mutate src/rules/jail.ts`. O relatório fica em `packages/game-engine/reports/mutation/index.html`.
 - Ficam de fora o juiz, a simulação e as propriedades, que levariam horas repetidos a cada estrago. Eles também percebem erros, então a proteção real é maior que a nota.
 - Textos não são trocados: quase todos são nomes fechados, que o compilador confere, ou mensagens.
 - Em `src/data` a exigência é menor, porque o Stryker não troca números. Quem protege as tabelas é o arquivo `data`, que as compara com o texto das cartas e a curva de preços.
 - Parte do que sobra não é falha de teste: são conferências repetidas de propósito, em que tirar uma ainda deixa a outra.
 - No GitHub, um pedido de mudança testa só as regras que alterou, e a noite testa todas.
-- As regras começaram em 83% e as tabelas em 77%. O que faltava eram os limites exatos de cada regra e uma carta que prometesse dinheiro sem dar nada.
 
 ## Aparência
 
@@ -203,33 +202,20 @@ O jogo roda em SQLite. `npm run test:postgres` roda `recovery`, `races`, `databa
 
 ## Celular Android de verdade
 
-A emulação do Playwright usa o motor do computador. Ela não mostra a barra do navegador, o teclado do sistema, o gesto de voltar nem o modo escuro forçado. Para conferir em um aparelho, veja [LOCAL_NETWORK.md](LOCAL_NETWORK.md#android-pelo-cabo).
+A emulação do Playwright usa o motor do computador. Ela não mostra a barra do navegador, o teclado do sistema, o gesto de voltar nem o modo escuro forçado. Para conferir em um aparelho, veja [HOSTING.md](HOSTING.md#android-pelo-cabo).
 
-Conferido em 19/12/2026 em um Galaxy A55 (Android 17, Chrome 159), com toques reais enviados pelo ADB:
+O aparelho usado é um Galaxy A55, com Android 17 e Chrome 159. A última vez foi em 25/12/2026:
 
 | O quê | Resultado |
 | --- | --- |
-| Criar sala, iniciar, lançar, comprar, encerrar, pagar aluguel, dispensar carta, vencer | Passou |
-| Construir, hipotecar com confirmação, resgatar | Passou |
-| Leilão com o teclado aberto, negociação enviada e aceita | Passou |
-| Percurso com o dedo, tabuleiro ampliado e arrastado | Passou |
-| Pinça | Passou, com dois dedos simulados no Chrome do aparelho |
-| Gesto de voltar, puxar para recarregar | Passou |
-| Em pé, deitado e tela cheia | Passou. O giro foi pedido pela página, não girando o aparelho |
-| Túnel cortado e servidor reiniciado no meio da partida | Passou |
-| Fluidez ao lançar e andar | 16,7 ms por quadro na mediana, nenhum acima de 50 ms |
-| Aviso de vez por cima de uma escritura aberta (20/12/2026) | Passou |
-| Mesa deitada em tela cheia, longe do recorte da câmera (20/12/2026) | Passou: 32 px de afastamento, sem rolagem |
+| Partida contra bots, com aluguel, construção e troca | Sem erro no console |
+| Fluidez | 60 quadros por segundo; o pior quadro levou 67 ms |
+| Memória da página | Estável em uns 4 MB |
+| A tela de fim abre em quem venceu | Passou |
 
-Não conferido no aparelho: outros modelos, partida por Wi-Fi ou rede móvel, e partida no Samsung Internet. Neste último não houve partida: só medimos as cores do tabuleiro com o modo escuro ligado (abaixo). Vender construções, sair da detenção e resolver dívida pelo celular têm teste emulado em quatro formatos, não no aparelho.
+Em dezembro também passaram nele, com toques reais: criar sala, comprar, leilão com o teclado aberto, negociação, hipoteca, pinça, gesto de voltar, mesa deitada em tela cheia, túnel cortado e servidor reiniciado no meio da partida.
 
-**Cores no Samsung Internet 31**, medidas na tela do mesmo aparelho em 20/12/2026, com o tabuleiro aberto. Um aviso do próprio navegador escurecia a página por igual, e a conta desconta esse véu.
-
-| Bairro | Cor certa | Faixa no CSS (antes) | Faixa no SVG (agora) |
-| --- | --- | --- | --- |
-| Recife e Olinda | `#f0b01e`, amarelo | `#4d1706`, marrom | `#d7a339`, amarelo |
-| Salvador | `#e0542b`, laranja | `#6d1109`, vinho | `#ee7b56`, laranja |
-| Maior desvio de matiz entre os oito | | 32° | 8° |
+**Não conferido:** outros modelos, partida por rede móvel e partida no Samsung Internet. Neste, o modo escuro repinta a página: as faixas dos bairros mantêm a cor por serem SVG (decisão 27).
 
 ## Safari do iPhone, só no motor
 
@@ -251,7 +237,7 @@ O Chromium do Playwright recusa toda notificação e não tem serviço de push. 
 
 ## Ao mudar algo
 
-- **Regra:** teste no mecanismo, com o caso permitido e o recusado. Atualize o RULEBOOK.
+- **Regra:** teste no mecanismo, com o caso permitido e o recusado. Atualize o [RULEBOOK](RULEBOOK.md).
 - **Valor:** `npm test`, `npm run simulate -- 150` e `npm run docs:economy`.
-- **Protocolo:** teste no servidor. Atualize REALTIME_PROTOCOL.
+- **Protocolo:** teste no servidor. Atualize o [REALTIME_PROTOCOL](REALTIME_PROTOCOL.md).
 - **Tela:** teste de navegador se envolver fluxo entre jogadores, e `npm run test:visual` se mudar a mesa.

@@ -31,7 +31,7 @@ jobs:
       - run: npm run check
 
   # O essencial em um navegador de verdade: entrar, jogar, cair, voltar e terminar. A bateria inteira leva muito mais
-  # e roda no computador antes de cada envio (docs/TEST_PLAN.md).
+  # e roda no computador antes de cada envio (docs/TESTING.md).
   browser:
     name: Partidas no navegador
     runs-on: ubuntu-latest

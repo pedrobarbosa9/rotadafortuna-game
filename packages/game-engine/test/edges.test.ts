@@ -6,7 +6,7 @@ import { CASH, expectRule } from './helpers';
 
 /**
  * Os limites exatos de cada regra: o último valor que passa e o primeiro que não passa. Nasceram dos testes de mutação,
- * que trocam um `<` por `<=` e veem se alguém percebe (docs/TEST_PLAN.md).
+ * que trocam um `<` por `<=` e veem se alguém percebe (docs/TESTING.md).
  */
 
 const none = { cash: 0, propertyIds: [] as string[], cardIds: [] as string[] };

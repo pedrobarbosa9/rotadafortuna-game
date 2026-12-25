@@ -5,7 +5,7 @@ O objetivo é a WCAG 2.1 nível AA. O que segue diz o que foi conferido por máq
 ## O que o jogo faz
 
 - **Cor nunca é a única pista.** Cada grupo tem um motivo, cada dono um peão e cada aviso um ícone ou texto. "Realçar padrões", em Preferências, deixa os motivos bem mais fortes.
-- **Teclado:** tudo se faz sem mouse. O foco volta a quem abriu a janela ou, se esse botão sumiu, ao painel da decisão.
+- **Teclado:** tudo se faz sem mouse. A tela de fim começa em quem venceu. O foco volta a quem abriu a janela ou, se esse botão sumiu, ao painel da decisão.
 - **Leitor de tela:** vez, carta, aluguel, leilão, dívida, falência e reações são falados por uma região viva, também dentro das janelas.
 - **Movimento reduzido:** respeita a opção do sistema. O peão chega sem andar casa a casa, e as reações não pulam.
 - **Toque:** botões com pelo menos 44 px.

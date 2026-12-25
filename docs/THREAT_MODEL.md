@@ -27,6 +27,7 @@ As letras são do STRIDE: **S** se passar por outro, **T** adulterar, **R** nega
 | T | Mandar preço, saldo, dado sorteado ou jogada fora da vez | O cliente só envia intenção. Esquemas Zod estritos recusam campo a mais, e as regras são conferidas no servidor |
 | T | Repetir ou atrasar um comando | `requestId` gravado com o efeito e `expectedStep` nas ações de turno |
 | R | "Não fui eu" | Cada ação executada fica gravada com quem a pediu, e o histórico é da mesa inteira |
+| E | Encerrar a partida dos outros com `game:end-bots` | Só vale quando todos em jogo são bots de verdade. Com alguém ainda na partida, mesmo ausente, é recusado |
 | I | Pedir o replay no meio da partida, que diria os sorteios | Só depois do fim |
 | I | Receber a ordem dos baralhos ou o token alheio | `toPublicState` e `RoomView`. Todo teste de servidor confere cada aviso contra um esquema que recusa campo a mais |
 | D | Uma conexão ocupando vários lugares, para prender salas na memória | Ela ocupa só o último que pediu. O anterior é solto na hora |
@@ -136,7 +137,7 @@ Lista fechada, sem texto. Uma a cada 2 segundos por pessoa e 20 por minuto na sa
 
 | | Ameaça | Defesa |
 | --- | --- | --- |
-| E | Mexer na partida em andamento | Depois do início ele só tem o que qualquer um tem. Regras, senha e tirar gente são do lobby |
+| E | Mexer na partida em andamento | Depois do início ele só tem, a mais que os outros, o ritmo dos bots, que não é regra. Regras, senha e tirar gente são do lobby |
 | E | Tirar um adversário que está jogando | "Seguir sem" é da mesa inteira, e só depois do prazo de ausência |
 | D | Anfitrião que some | O papel passa adiante em 20 segundos |
 

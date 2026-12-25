@@ -159,7 +159,7 @@ ok "fail2ban protegendo o SSH."
 
 cat <<NOTE
 
-Pronto. Próximos passos (docs/DEPLOY_LOCAWEB.md):
+Pronto. Próximos passos (deploy/README.md):
   1. Revise a configuração:   sudo nano $ENV_FILE
   2. Publique a versão:       sudo bash $here/deploy.sh --tarball ARQUIVO.tar.gz
   3. Ligue o HTTPS:           sudo bash $here/enable-https.sh SEU-NOME.duckdns.org --agree-tos

@@ -1,6 +1,6 @@
 # Publicar em uma VPS da Locaweb
 
-Roteiro para Ubuntu 24.04, Nginx, systemd e um nome gratuito do DuckDNS. Os arquivos estão em `deploy/`. O porquê de cada escolha está em [DEPLOYMENT.md](DEPLOYMENT.md).
+Roteiro para Ubuntu 24.04, Nginx, systemd e um nome gratuito do DuckDNS. Os arquivos estão nesta pasta. O porquê de cada escolha está em [DEPLOYMENT.md](../docs/DEPLOYMENT.md).
 
 **Nada disto foi executado em uma VPS de verdade.** Os scripts foram ensaiados no Windows, com imitações do `systemctl` e do `journalctl`. Nginx, Certbot, firewall e systemd serão postos à prova na primeira instalação: faça-a com calma, antes de convidar alguém.
 

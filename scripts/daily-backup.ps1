@@ -12,7 +12,7 @@ para data\backups\backup.log.
 A página promete apagar tudo em 30 dias, e o prazo do banco se soma ao das cópias. Com cópias de 7 dias, ponha
 ROOM_RETENTION_DAYS=23 no arquivo .env.
 
-Como agendar: docs/LOCAL_NETWORK.md, "Backup diário no Windows".
+Como agendar: docs/HOSTING.md, "Backup diário no Windows".
 
 .PARAMETER KeepDays
 Quantos dias, no máximo, guardar cada cópia. Pelo menos 2.

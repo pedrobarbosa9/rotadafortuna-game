@@ -1,8 +1,13 @@
-# Jogar na rede local
+# Hospedar no próprio computador
 
-Um computador hospeda. Os outros aparelhos só precisam do navegador e da mesma rede.
+Um computador hospeda, e os outros aparelhos só precisam do navegador.
 
-## 1. No computador que hospeda
+- **Jogar:** [na rede de casa](#na-rede-de-casa), [pela internet](#pela-internet-com-túnel-da-cloudflare), [se não abrir](#se-não-abrir)
+- **Manter:** [por que parou](#saber-por-que-o-jogo-parou), [atualizar](#atualizar-o-jogo), [backup](#backup-diário-no-windows), [se algo der errado durante o jogo](#se-algo-der-errado-durante-o-jogo)
+
+## Na rede de casa
+
+### 1. No computador que hospeda
 
 ```
 npm run build
@@ -20,11 +25,11 @@ Outros aparelhos da mesma rede: http://192.168.0.10:3001
 
 Se aparecer mais de um endereço, use o que começa igual ao do celular (veja nas configurações de Wi-Fi dele). Os demais costumam ser de máquinas virtuais ou VPN.
 
-## 2. Firewall do Windows
+### 2. Firewall do Windows
 
 Na primeira vez, o Windows pode perguntar se o Node.js tem acesso à rede. Permita em **redes privadas** e deixe as públicas desmarcadas. A rede da casa precisa estar como "Privada" em Configurações > Rede e Internet.
 
-## 3. Nos outros aparelhos
+### 3. Nos outros aparelhos
 
 Aponte a câmera para o QR Code do lobby, ou abra o endereço ou o link do convite. Cada pessoa usa o próprio aparelho.
 
@@ -34,7 +39,7 @@ Para testar com menos gente, cada janela abaixo vale como uma pessoa diferente:
 - uma janela anônima;
 - outra aba, escolhendo "Ou entre com outro apelido" em vez de "Voltar como...".
 
-## Android pelo cabo
+### Android pelo cabo
 
 Para desenvolver ou testar sem depender do Wi-Fi. Exige a depuração USB ligada e o computador autorizado no aparelho.
 
@@ -72,6 +77,13 @@ cloudflared tunnel --url http://127.0.0.1:3001
 | `TRUST_PROXY=true` | Todos parecem vir de um lugar só e dividem as mesmas 60 conexões e as mesmas tentativas de código |
 | `HOST=127.0.0.1` | Alguém da sua rede pode falar direto com o servidor e inventar o próprio endereço |
 
+### Antes da primeira partida assim
+
+- As duas linhas do `.env` acima.
+- `ROOM_RETENTION_DAYS=23` no `.env`, se usar o [backup diário](#backup-diário-no-windows).
+- A suspensão automática do Windows desligada enquanto se joga.
+- Uma partida curta com alguém em outra rede. É o único jeito de conferir o túnel, a rede móvel e o QR Code juntos.
+
 ### O endereço muda a cada vez
 
 O túnel rápido (`trycloudflare.com`) sorteia um endereço novo sempre que o `cloudflared` inicia. Se ele fechar no meio de uma partida, **não há como voltar por ele**:
@@ -96,6 +108,14 @@ A Cloudflare diz que o túnel rápido é para testes: não garante que fique no 
 
 O arquivo é trocado a cada 5 MB, e ficam três antigos. O log identifica cada sala por um número interno, sem o código do convite. Mesmo assim traz detalhes deste computador: não o publique.
 
+## Se algo der errado durante o jogo
+
+1. **Não apague nada em `data/`.** As partidas estão lá, inclusive em `rota.db-wal`.
+2. O jogo caiu, mas o túnel continua aberto: rode `npm run start:log`. Todos voltam sozinhos.
+3. O túnel caiu: o endereço mudou, e a partida em andamento [não tem como ser retomada por ele](#o-endereço-muda-a-cada-vez). Comece outra.
+4. Uma sala diz que a partida não pôde ser aberta: rode `npm run db:check`. Costuma ser uma versão antiga do jogo no ar.
+5. O banco não abre: guarde uma cópia da pasta `data/` e siga [Restaurar](#restaurar).
+
 ## Atualizar o jogo
 
 Desligue com Ctrl+C antes: com o jogo ligado, o Windows pode impedir a troca de um arquivo em uso, e a página quebraria para quem a abrisse no meio. Depois, nesta ordem:
@@ -111,7 +131,7 @@ npm run start:log
 
 O `db:check` diz se as partidas gravadas abrem na versão nova. Se alguma não abrir, pare nele e volte à versão anterior: o banco ainda não foi tocado.
 
-As telas que ficaram abertas reconectam sozinhas, e as partidas continuam. Quem quiser as novidades da tela precisa recarregar a página. Confira criando uma sala e lançando os dados uma vez.
+As telas que ficaram abertas reconectam sozinhas, e as partidas continuam. Quem estava com a página aberta recebe a versão nova sozinho, assim que fechar o que estiver escrevendo. Confira criando uma sala e lançando os dados uma vez.
 
 **Para voltar atrás**, desligue, rode `git log --oneline` para achar o commit anterior e `git checkout` com o número dele, depois `npm install`, `npm run build` e `npm run start:log`. Quando quiser a versão nova de novo, `git checkout main`. Só restaure a cópia do banco se a versão antiga não abrir as partidas: tudo o que foi jogado depois da cópia se perde.
 

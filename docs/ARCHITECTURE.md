@@ -194,7 +194,7 @@ Apagar uma sala leva tudo o que está ligado a ela. O código e os apelidos só 
 
 Partidas em andamento atravessam atualizações do servidor. Todo estado lido do banco passa por `hydrateGameState`, que falha em vez de adivinhar.
 
-**Toda mudança de formato sobe `GAME_STATE_VERSION`**, em `domain.ts`, e ganha um passo em `MIGRATIONS[versão anterior]`. Mesmo um campo novo e opcional: sem isso, um servidor mais antigo abriria a partida, guardaria o campo sem o atualizar e a devolveria incoerente. Aconteceu com o prazo da decisão (defeito 51 em [AUDIT.md](AUDIT.md)).
+**Toda mudança de formato sobe `GAME_STATE_VERSION`**, em `domain.ts`, e ganha um passo em `MIGRATIONS[versão anterior]`. Mesmo um campo novo e opcional: sem isso, um servidor mais antigo abriria a partida, guardaria o campo sem o atualizar e a devolveria incoerente. Aconteceu com o prazo da decisão.
 
 | Mudança em `GameState` | Além de subir a versão |
 | --- | --- |
@@ -245,6 +245,8 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 
 **Tela acesa.** No celular, `keepAwake.ts` pede ao sistema para não apagar a tela enquanto a partida corre, porque com ela apagada a conexão é cortada. Solta no fim, na eliminação, com a página fora da frente e depois de dez minutos sem nada acontecer. Só existe em `https` e em `localhost`: pela rede local, em `http`, o navegador não oferece.
 
+**Hora do servidor.** Os prazos vêm como instantes do servidor, e o aparelho pode estar com a hora errada. `services/serverClock.ts` cruza o que cada mensagem prova: um aviso saiu antes de chegar, e uma resposta saiu depois da pergunta (`clock:read`, quatro vezes ao conectar e a cada minuto). O resultado erra no máximo metade da ida e volta mais rápida, e uma mensagem atrasada não o move.
+
 **Leilão tem pressa.** Se um leilão já corre no servidor, o `presenter` abandona a animação em curso: ninguém perde tempo de lance lendo a carta de outra pessoa.
 
 **Camada do topo.** Um `<dialog>` aberto cobre qualquer `z-index`. Avisos, situação da conexão e tela de vitória usam a camada do topo do navegador (`useTopLayer` ou `showModal`), para nunca ficarem atrás de uma janela.
@@ -286,7 +288,7 @@ A partir de 1100 px de largura (68,75 rem: mais, para quem usa letra grande no n
 3. `prisma.config.ts` e `apps/server/src/config.ts`: aceitar uma URL em vez de um arquivo.
 4. Recriar as migrações.
 
-O esquema não usa nada específico do SQLite. A cada envio, o GitHub confere isso: gera o mesmo esquema para PostgreSQL e roda nele os testes de disputa, recuperação, migração e gravação (`npm run test:postgres`, em [TEST_PLAN.md](TEST_PLAN.md#postgresql)). O adaptador usado ali, em `apps/server/test/postgres/client.ts`, serve de ponto de partida para o passo 2.
+O esquema não usa nada específico do SQLite. A cada envio, o GitHub confere isso: gera o mesmo esquema para PostgreSQL e roda nele os testes de disputa, recuperação, migração e gravação (`npm run test:postgres`, em [TESTING.md](TESTING.md#postgresql)). O adaptador usado ali, em `apps/server/test/postgres/client.ts`, serve de ponto de partida para o passo 2.
 
 ## Mais de uma instância
 

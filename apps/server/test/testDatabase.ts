@@ -5,7 +5,7 @@ import { ROOT } from '../src/config';
 
 /**
  * O banco visto pelos testes, por fora do servidor. É o único lugar em que eles abrem o arquivo, para que
- * `postgres/testDatabase.ts` possa tomar o lugar deste (docs/TEST_PLAN.md).
+ * `postgres/testDatabase.ts` possa tomar o lugar deste (docs/TESTING.md).
  */
 export interface TestDatabase {
   get(sql: string, ...params: unknown[]): unknown;

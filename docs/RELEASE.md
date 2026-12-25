@@ -35,4 +35,4 @@ Na ordem. Um passo que falha para a lista.
 
 Só voltar o código basta se o formato da partida não mudou. Se mudou, a versão antiga se recusa a abrir as partidas novas, sem estragá-las: elas voltam junto com a versão nova. Volte também o banco (`npm run db:restore -- <cópia>`) apenas se ele estiver danificado, porque isso desfaz o que foi jogado depois da cópia.
 
-Se alguém ficou sem jogar, escreva o que houve com o [modelo de incidente](POSTMORTEM_TEMPLATE.md).
+Se alguém ficou sem jogar, anote a hora, o que as pessoas viram e a causa provada. Todo defeito vira um teste que falha sem a correção.

@@ -15,9 +15,9 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 | Dupla | Os dois dados iguais: joga de novo. Na terceira seguida, detenção | `extraRoll`, `doublesCount` |
 | Empresa | Título sem construção. O aluguel depende dos dados e de quantas a pessoa tem | `CompanyTitle` |
 | Escritura | O cartão de um título: preço, aluguéis, dono | `TitleDeed` |
+| Encerrar por acordo | A mesa inteira concorda em parar, e vence o maior patrimônio | `EndProposal`, `AGREEMENT` |
 | Falência | A pessoa sai, e o que ela tinha vai para o credor ou para o banco | `BANKRUPT` |
 | Meta de patrimônio | Vence quem começar a própria vez com o patrimônio combinado | `goalPercent` na sala, `worthGoal` na partida, `GOAL` |
-| Encerrar por acordo | A mesa inteira concorda em parar, e vence o maior patrimônio | `EndProposal`, `AGREEMENT` |
 | Fiança | O preço para sair da detenção | `bail` |
 | Grupo | Os terrenos de uma cor e um motivo. Completo, dobra o aluguel e permite construir | `groupId` |
 | Hipoteca | O banco adianta metade do preço, e o título para de render até o resgate, 20% mais caro | `mortgaged`, `REDEEM` |
@@ -26,18 +26,19 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 | Lugar, assento | A posição na ordem de jogada | `order` |
 | Malha Fina, Restituição | As casas de imposto e de bônus | `TAX`, `BONUS` |
 | Patrimônio | Dinheiro, títulos e construções. Decide a partida com relógio | `netWorth` |
-| Praça Livre | Casa em que nada acontece | `FREE` |
+| Praça Livre | Casa de descanso. Na mesa que quiser, guarda um prêmio para quem parar nela | `FREE`, `squarePrize` |
 | Proposta | Troca de dinheiro, títulos e cartas de saída entre duas pessoas | `Trade` |
 | Salário | O que se recebe ao passar ou parar no Início | `salary` |
 | Terreno | Título em que se constrói | `LandTitle` |
 | Título | Terreno ou empresa: o que se compra | `Title`, `propertyId` |
+| Títulos no começo | Na mesa que os liga, os títulos sorteados que cada um recebe antes do primeiro turno | `startingTitles`, `TITLES_DEALT` |
 | Turno, volta | A vez de uma pessoa, com as duplas; uma volta completa no tabuleiro | `turn`, `laps` |
 
 ## Na sala
 
 | Palavra | O que é | No código |
 | --- | --- | --- |
-| Anfitrião | Quem cuida das regras e do início. Durante a partida não tem poder nenhum a mais | `hostId` |
+| Anfitrião | Quem cuida das regras e do início. Durante a partida só escolhe, a mais que os outros, o ritmo dos bots | `hostId` |
 | Aprender jogando | Uma partida curta contra um bot, no próprio navegador, com o próximo passo destacado | `features/lesson` |
 | Bot | Jogador automático. Ocupa um lugar ou joga por quem caiu | `isBot`, `playedByBot` |
 | Conjunto de regras, preset | Clássica, Rápida ou Maratona. Mudou um valor, é Personalizada | `PRESETS` |

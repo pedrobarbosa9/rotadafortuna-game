@@ -33,8 +33,23 @@ Nomes, textos, ilustrações, distribuição das casas e valores são próprios.
 
 ## O que existe hoje
 
-Tudo o que a especificação do MVP pede: salas por código, lobby, reconexão, persistência, tabuleiro completo, 32 cartas, detenção, construções, hipotecas, negociação, falência, leilão opcional e partida com tempo.
+| | |
+| --- | --- |
+| A mesa | 40 casas, 32 cartas, detenção, construções, hipotecas, negociação com contraproposta, leilão, falência |
+| Como acaba | Quando resta um, pelo relógio, por uma meta de patrimônio ou por acordo |
+| Regras da mesa | Três conjuntos prontos e treze valores para mudar |
+| Bots | Ocupam lugares ou jogam por quem caiu. Negociam, constroem e jogam para vencer |
+| A sala | Código, QR Code, senha, plateia, reações prontas, revanche com placar |
+| Para aprender | Partida guiada, dicas na primeira vez, regras e um "?" em cada painel |
+| Depois do fim | O que marcou a partida, gráfico do patrimônio, títulos que mais renderam, replay, resultado para compartilhar |
+| No aparelho | Instalável, abre sem rede, avisos de vez, som, vibração, tela acesa, padrões realçados |
 
-Fora da especificação, por necessidade de uso: nova partida com a mesma mesa, contraproposta, tirar alguém do lobby, seguir sem quem parou de agir, prazo por decisão no modo com tempo, regras dentro do jogo e convite por QR Code.
+## O que ficou de fora, por decisão
 
-Acrescentado depois, a pedido: senha, conjuntos de regras e personalização, bots, plateia, replay, reações prontas, "Aprender jogando", dicas, resultado para compartilhar, avisos fora da tela, sons e uso sem rede do que não depende do servidor. Por iniciativa própria: encerrar por acordo, o gráfico do patrimônio e animações rápidas.
+Contas, bate-papo, ranking, vários servidores ao mesmo tempo e PostgreSQL. Nenhum deles faz falta para uma mesa de amigos.
+
+## O que ainda não se sabe
+
+- **Se a economia agrada a pessoas.** O equilíbrio foi medido com bots. `npm run db:stats` resume as partidas de verdade: com umas 30 dá para decidir se algum valor precisa mudar.
+- **Como é em um iPhone de verdade.** Só o motor do Safari foi testado.
+- **Se os avisos fora da tela chegam.** O envio foi testado com um serviço de mentira.

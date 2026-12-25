@@ -1,6 +1,6 @@
 # Publicar na internet
 
-Avaliação feita em dezembro de 2026. **Nada foi publicado nem contratado.** Passo a passo para uma VPS Ubuntu com Nginx e systemd: [DEPLOY_LOCAWEB.md](DEPLOY_LOCAWEB.md).
+Avaliação feita em dezembro de 2026. **Nada foi publicado nem contratado.** Para hospedar no próprio computador, veja [HOSTING.md](HOSTING.md). O passo a passo para uma VPS Ubuntu com Nginx e systemd está em [deploy/README.md](../deploy/README.md).
 
 ## Recomendação
 
@@ -143,7 +143,7 @@ O `npm` escreve algumas linhas em texto ao começar. Para um log só de JSON, us
 
 O teto fica perto de 420 ações por segundo, limitado pela gravação em disco. Antes do modo WAL, a mesma medida dava 185. Uma mesa de verdade faz cerca de uma ação a cada dois segundos: com 150 mesas nesse ritmo, a resposta mediana foi de 10 ms. Um começo pequeno usa uma fração disso.
 
-Se migrar, os passos estão em [ARCHITECTURE.md](ARCHITECTURE.md#migrar-para-postgresql). Os testes que mais dependem do banco também rodam em PostgreSQL, em uma tarefa do GitHub (veja [TEST_PLAN.md](TEST_PLAN.md#postgresql)). Isso prova as gravações, não a operação: **o servidor de verdade nunca rodou com PostgreSQL**, e backup, restauração e `db:check` são só para SQLite.
+Se migrar, os passos estão em [ARCHITECTURE.md](ARCHITECTURE.md#migrar-para-postgresql). Os testes que mais dependem do banco também rodam em PostgreSQL, em uma tarefa do GitHub (veja [TESTING.md](TESTING.md#postgresql)). Isso prova as gravações, não a operação: **o servidor de verdade nunca rodou com PostgreSQL**, e backup, restauração e `db:check` são só para SQLite.
 
 ## Uma instância por vez
 
@@ -153,7 +153,7 @@ Por isso, ao atualizar, **desligue a versão antiga antes de ligar a nova**. Mui
 
 **Antes de atualizar**, com o código novo já baixado e `npm install` feito, rode `npm run db:check`. Ele abre cada partida gravada como o servidor novo abriria e lista as salas que falhariam. Só lê, e pode rodar com o jogo ligado. Aceita também uma cópia: `npm run db:check -- caminho/da/copia.db`. Precisa das dependências de desenvolvimento, que o kit de `deploy/` retira da versão instalada: lá, rode-o na sua máquina, sobre uma cópia do banco.
 
-O passo a passo no Windows está em [LOCAL_NETWORK.md](LOCAL_NETWORK.md#atualizar-o-jogo).
+O passo a passo no Windows está em [HOSTING.md](HOSTING.md#atualizar-o-jogo).
 
 Partidas em andamento atravessam a atualização. **Voltar a uma versão anterior** pode não funcionar: se o formato da partida tiver mudado, o servidor antigo recusa abri-la, sem estragar nada, até a versão nova voltar.
 
@@ -174,7 +174,7 @@ Sem caminho, a cópia vai para `data/backups/`, com data e hora no nome. O scrip
 
 Para restaurar, pare o servidor e rode `npm run db:restore -- caminho/da/copia.db`. O banco atual fica guardado em `data/backups`, e as partidas voltam ao ponto da cópia. Um teste restaura sobre um banco com `-wal` e `-shm` mais novos, deixados por um processo morto à força, e confere que o jogo sobe com os dados da cópia. No Linux com o kit, use `deploy/scripts/restore-backup.sh`, que faz o mesmo e cuida do serviço.
 
-No Windows, o agendamento diário está em [LOCAL_NETWORK.md](LOCAL_NETWORK.md#backup-diário-no-windows).
+No Windows, o agendamento diário está em [HOSTING.md](HOSTING.md#backup-diário-no-windows).
 
 ## Antes de abrir para desconhecidos
 
@@ -186,7 +186,7 @@ Jogar com amigos exige só o que está acima. Para público aberto, faltam ainda
 
 Já resolvido no código:
 
-- **Aviso de privacidade** na página inicial e no convite, junto do campo de apelido. O prazo que a página mostra é a constante `ROOM_RETENTION_DAYS` de `packages/shared/src/protocol.ts`. A variável de mesmo nome pode ser menor, para dar lugar às cópias de segurança, mas nunca maior.
+- **Aviso de privacidade** na página inicial e no convite, junto do campo de apelido. O prazo que a página mostra é a constante `ROOM_RETENTION_DAYS` de `packages/shared/src/limits.ts`. A variável de mesmo nome pode ser menor, para dar lugar às cópias de segurança, mas nunca maior.
 - **Apelidos ofensivos** são recusados ao criar, entrar e trocar de apelido. É um filtro leve de termos óbvios em português: quem se esforçar passa, e nomes como Pinto são aceitos de propósito. A lista está em `apps/server/src/services/nicknames.ts`.
 
 ## Adiado de propósito

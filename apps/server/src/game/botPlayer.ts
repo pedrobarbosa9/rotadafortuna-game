@@ -12,8 +12,6 @@ const SCENE_MS = { dice: 1_300, step: 165, glide: 650, card: 4_500, money: 380, 
 /** Uma jogada com muitas cenas não pode deixar a mesa olhando para o nada. */
 const LONGEST_SCENE_MS = 9_000;
 const RETRY_MS = 1_500;
-/** Turnos até um bot pedir de novo o mesmo terreno. Insistir a cada volta cansaria quem já disse não. */
-const TURNS_BETWEEN_OFFERS = 12;
 
 function durationOf(event: GameEvent): number {
   switch (event.type) {
@@ -48,7 +46,8 @@ export class BotPlayer {
     return {
       isBot: (playerId) => room.isPlayedByBot(playerId),
       isStandIn: (playerId) => room.findMember(playerId)?.playedByBot === true,
-      mayOffer: (fromId, propertyId) => turn - (room.botOffers.get(`${fromId}:${propertyId}`) ?? -Infinity) >= TURNS_BETWEEN_OFFERS,
+      mayOffer: (fromId, propertyId) => room.botOffers.mayOffer(turn, fromId, propertyId),
+      now: Date.now(),
     };
   }
 
@@ -92,9 +91,7 @@ export class BotPlayer {
     try {
       await this.play(room, move);
       room.botFailures = 0;
-      if (move.action.type === 'PROPOSE_TRADE') {
-        for (const id of move.action.request.propertyIds) room.botOffers.set(`${move.playerId}:${id}`, turn);
-      }
+      room.botOffers.note(turn, move);
     } catch (error) {
       // Com o banco fora do ar por horas, a mesma falha se repetiria a cada tentativa: vai para o log só a primeira.
       if (room.botFailures === 0) logError(error instanceof RuleError ? 'bot recusado' : 'bot', error, room.logContext);

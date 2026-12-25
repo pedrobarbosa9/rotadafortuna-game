@@ -1,6 +1,6 @@
 import type { GameAction, GameState, PlayerId, PropertyId } from '@rota/shared';
 import { getPropertyActions, getTurnActions } from '../availableActions';
-import { nextBotMove, raiseFunds, tradeSide as side, type BotMove } from '../bot';
+import { OfferMemory, nextBotMove, payOrRaise, tradeSide as side, type BotMove } from '../bot';
 import type { Rng } from '../core/rng';
 import { activeOpponents, activePlayers, getPlayer, isActive, propertiesOf } from '../core/selectors';
 import { getTitle } from '../data/titles';
@@ -10,10 +10,17 @@ import { checkTradeTerms } from '../rules/trade';
 
 export type { BotMove };
 
+/** Uma memória por partida simulada: cada uma tem o próprio sorteio. */
+const memories = new WeakMap<Rng, OfferMemory>();
+
 /** O mesmo bot do jogo, no lugar de todos. É ele que joga na simulação econômica. */
-export function chooseBotMove(state: GameState, rng: Rng): BotMove {
-  const move = nextBotMove(state, rng, { isBot: () => true });
+export function chooseBotMove(state: GameState, rng: Rng, now?: number): BotMove {
+  const memory = memories.get(rng) ?? new OfferMemory();
+  memories.set(rng, memory);
+  const mayOffer = (fromId: PlayerId, propertyId: PropertyId): boolean => memory.mayOffer(state.turn, fromId, propertyId);
+  const move = nextBotMove(state, rng, { isBot: () => true, mayOffer, now });
   if (!move) throw new Error(`Sem decisão possível na fase ${state.phase}`);
+  memory.note(state.turn, move);
   return move;
 }
 
@@ -68,7 +75,7 @@ export function chooseRandomMove(state: GameState, rng: Rng): BotMove {
     }
   }
   // Um devedor pode só ter como saída liquidar um grupo, quando falta casa no estoque.
-  if (options.length === 0) options.push(raiseFunds(state, playerId) ?? { type: 'DECLARE_BANKRUPTCY' });
+  if (options.length === 0) options.push(payOrRaise(state, playerId));
   return { playerId, action: pick(options) };
 }
 

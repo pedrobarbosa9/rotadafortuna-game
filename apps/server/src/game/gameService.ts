@@ -1,4 +1,5 @@
 import {
+  OfferMemory,
   actingPlayerId,
   applyAction,
   applySystemAction,
@@ -102,7 +103,7 @@ export class GameService {
     room.pausedAt = null;
     for (const member of room.members) member.waitedMs = 0;
     room.botFailures = 0;
-    room.botOffers = new Map();
+    room.botOffers = new OfferMemory();
     this.publish(room, state, events);
   }
 

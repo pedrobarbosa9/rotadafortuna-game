@@ -43,6 +43,9 @@ interface Sample {
   hasIssued: boolean;
   bankrupt: number;
   freeTitles: number;
+  /** Turno da primeira construção, ou null se ninguém construiu. */
+  firstBuilding: number | null;
+  trades: number;
 }
 
 interface Batch extends Table {
@@ -65,19 +68,23 @@ function simulate(seed: number, { preset, changes, players, minutes, goalPercent
   );
   // Só aqui: o servidor recusaria um baralho incompleto.
   for (const deck of Object.values(state.decks)) deck.draw = deck.draw.filter((id) => id !== withoutCard);
+  let firstBuilding: number | null = null;
+  let trades = 0;
   while (state.phase !== 'GAME_OVER' && state.turn < MAX_TURNS) {
     const now = state.turn * SECONDS_PER_TURN * 1_000;
     if (minutes !== null && now >= minutes * MINUTE_MS) {
       state = applySystemAction(state, { type: 'TIME_UP' }, { rng, now }).state;
       break;
     }
-    const { playerId, action } = chooseBotMove(state, rng);
+    const { playerId, action } = chooseBotMove(state, rng, now);
     state = applyAction(state, playerId, action, { rng, now }).state;
+    if (action.type === 'BUILD') firstBuilding ??= state.turn;
+    if (action.type === 'ACCEPT_TRADE') trades += 1;
   }
-  return summarize(state);
+  return { ...summarize(state), firstBuilding, trades };
 }
 
-function summarize(state: GameState): Sample {
+function summarize(state: GameState): Omit<Sample, 'firstBuilding' | 'trades'> {
   const { result, turn, order, players, bank, properties } = state;
   return {
     turns: turn,
@@ -181,6 +188,9 @@ function report(table: Table, samples: Sample[]) {
     bankIssuedPercent: share(samples.filter(({ hasIssued }) => hasIssued).length, samples.length),
     bankruptcies: mean(finished.map(({ bankrupt }) => bankrupt)),
     freeTitles: mean(finished.map(({ freeTitles }) => freeTitles)),
+    trades: mean(finished.map((sample) => sample.trades)),
+    firstBuilding: quantile(finished.flatMap((sample) => sample.firstBuilding ?? []), 0.5),
+    unbuiltPercent: share(finished.filter((sample) => sample.firstBuilding === null).length, finished.length),
   };
 }
 
@@ -194,6 +204,9 @@ function print(line: ReturnType<typeof report>): void {
       `~${line.minutesEstimate} min`,
       `vitórias por assento ${line.seats.map(({ percent }) => `${percent.toFixed(0)}%`).join(' ')} (±${margin.toFixed(1)})`,
       `patrimônio do vencedor ${formatMoney(line.winnerWorth)}`,
+      `trocas ${line.trades.toFixed(1)}`,
+      `1ª construção ${line.firstBuilding}`,
+      `sem construção ${line.unbuiltPercent.toFixed(0)}%`,
       `falências ${line.bankruptcies.toFixed(1)}`,
       `livres ${line.freeTitles.toFixed(1)}`,
       `banco emitiu em ${line.bankIssuedPercent.toFixed(0)}%`,

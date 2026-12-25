@@ -22,7 +22,7 @@ As setas apontam para as dependências. Servidor e interface não se conhecem: s
 | `applyAction.ts` | Entrada das ações de jogadores e do sistema |
 | `availableActions.ts` | O que cada um pode fazer agora, e por que não pode |
 | `invariants.ts` | Verdades que nenhuma jogada pode quebrar |
-| `bot.ts` | O bot que joga à mesa e na simulação |
+| `bot/` | O bot que joga à mesa e na simulação: `odds` (onde mais se para), `worth` (quanto vale), `dealing` (trocas), `spending` (compras, lances, obras) e `memory` (o que já propôs) |
 | `replay.ts` | Anota os sorteios de uma partida e a refaz a partir das ações |
 | `testing/` | Jogadas aleatórias, dados roteirizados e cenários |
 

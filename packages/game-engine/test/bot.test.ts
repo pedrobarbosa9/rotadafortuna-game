@@ -1,4 +1,4 @@
-import type { GameState, TradeSide } from '@rota/shared';
+import { BUILD_RULES, type GameState, type TableRules, type TradeSide } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
 import {
   actingPlayerId,
@@ -13,7 +13,7 @@ import {
   PRESETS,
   type BotTable,
 } from '../src';
-import { TestGame, chooseRandomMove, seededRng } from '../src/testing';
+import { TestGame, chooseBotMove, chooseRandomMove, seededRng } from '../src/testing';
 
 const side = (cash = 0, propertyIds: string[] = [], cardIds: string[] = []): TradeSide => ({ cash, propertyIds, cardIds });
 const onlyBots = (...ids: string[]): BotTable => ({ isBot: (id) => ids.includes(id) });
@@ -98,9 +98,17 @@ describe('bot', () => {
     expect(answerTo(game(), side(900_000), side(0, ['cidade-velha']))).toBe('ACCEPT_TRADE');
   });
 
-  it('não gasta o que o deixaria sem reserva, mesmo em um bom negócio', () => {
-    const game = new TestGame().give('a', 'umarizal').give('b', 'cidade-velha').setCash('b', 260_000);
-    expect(answerTo(game, side(0, ['umarizal']), side(50_000))).toBe('DECLINE_TRADE');
+  it('não gasta o que o deixaria sem trocado, mesmo na peça que completa um grupo', () => {
+    const answer = (cash: number) => answerTo(new TestGame().give('a', 'umarizal').give('b', 'cidade-velha').setCash('b', cash), side(0, ['umarizal']), side(50_000));
+    expect(answer(260_000)).toBe('ACCEPT_TRADE');
+    expect(answer(80_000)).toBe('DECLINE_TRADE');
+  });
+
+  it('não vende barato a peça que daria um grupo a quem pede, e sabe quando o dinheiro compensa', () => {
+    const answer = (cash: number, players = 4) =>
+      answerTo(new TestGame({ players }).give('a', 'pampulha', 'savassi').give('b', 'santa-tereza'), side(cash), side(0, ['santa-tereza']));
+    expect(answer(300_000)).toBe('DECLINE_TRADE');
+    expect(answer(1_400_000)).toBe('ACCEPT_TRADE');
   });
 
   it('na meta, espera a próxima vez em vez de construir e sair dela', () => {
@@ -122,21 +130,136 @@ describe('bot', () => {
   it('pede a peça que falta uma vez, e não insiste enquanto a mesa não deixar', () => {
     const game = new TestGame().give('a', 'cidade-velha').give('b', 'umarizal').roll('a', 4, 6);
     const view = toPublicState({ ...game.state, phase: 'PROPERTY_MANAGEMENT', pendingPurchase: null });
-    const move = (table: Partial<BotTable>) => nextBotMove(view, always(0), { ...onlyBots('a'), ...table })!.action;
+    const move = (table: Partial<BotTable>) => nextBotMove(view, always(0), { ...onlyBots('a'), mayOffer: () => true, ...table })!.action;
     expect(move({})).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'b', request: { propertyIds: ['umarizal'] } });
     expect(move({ mayOffer: () => false })).toEqual({ type: 'END_TURN' });
+    expect(move({ mayOffer: undefined })).toEqual({ type: 'END_TURN' });
     expect(move({ isStandIn: () => true })).toEqual({ type: 'END_TURN' });
   });
 
-  it('não oferece uma fiança que o saldo não cobre, por maior que a mesa a tenha escolhido', () => {
-    const decide = (cash: number, attempts = 0) => {
-      const game = new TestGame({ rules: { bail: 300_000 } }).setCash('a', cash).jail('a', attempts);
+  it('o que ele propõe nunca parece pior para o outro na estimativa que a tela mostra', () => {
+    let proposals = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const rng = seededRng(seed * 7);
+      let state = newGame(seed, 2 + (seed % 4));
+      for (let i = 0; i < 500 && state.phase !== 'GAME_OVER'; i++) {
+        const { playerId, action } = chooseBotMove(state, rng);
+        if (action.type === 'PROPOSE_TRADE') {
+          proposals += 1;
+          expect(tradeEstimate(state, { fromId: playerId, ...action }).favors).not.toBe(playerId);
+        }
+        state = applyAction(state, playerId, action, { rng, now: i }).state;
+      }
+    }
+    expect(proposals).toBeGreaterThan(20);
+  });
+
+  it('retira na vez seguinte a proposta que ninguém respondeu', () => {
+    const game = new TestGame({ players: 3 }).give('a', 'cidade-velha').give('b', 'umarizal');
+    game.act('a', { type: 'PROPOSE_TRADE', toId: 'b', offer: side(200_000), request: side(0, ['umarizal']), acknowledgeMortgages: true });
+    expect(nextBotMove(toPublicState(game.state), always(0), onlyBots('a'))!.action).toEqual({ type: 'CANCEL_TRADE', tradeId: game.state.trades[0]!.id });
+  });
+
+  it('a gente que pede barato demais, responde com o preço que serviria, e só então recusa', () => {
+    const game = new TestGame({ players: 4 }).give('a', 'pampulha', 'savassi').give('b', 'santa-tereza');
+    const table = { ...onlyBots('b', 'c', 'd'), mayOffer: () => true };
+    game.act('a', { type: 'PROPOSE_TRADE', toId: 'b', offer: side(250_000), request: side(0, ['santa-tereza']), acknowledgeMortgages: true });
+    const counter = nextBotMove(toPublicState(game.state), always(0), table)!;
+    expect(counter).toMatchObject({ playerId: 'b', action: { type: 'PROPOSE_TRADE', toId: 'a', offer: { cash: 0, propertyIds: ['santa-tereza'] } } });
+    const asked = counter.action.type === 'PROPOSE_TRADE' ? counter.action.request.cash : 0;
+    expect(asked).toBeGreaterThan(250_000);
+    game.act('b', counter.action);
+    expect(nextBotMove(toPublicState(game.state), always(0), table)!.action.type).toBe('DECLINE_TRADE');
+    // Outro bot não recebe contraproposta: os dois já fazem a mesma conta.
+    const amongBots = { ...onlyBots('a', 'b', 'c', 'd'), mayOffer: () => true };
+    game.state.trades = game.state.trades.slice(0, 1);
+    expect(nextBotMove(toPublicState(game.state), always(0), amongBots)!.action.type).toBe('DECLINE_TRADE');
+  });
+
+  it('com o grupo na mão, constrói por igual até a terceira casa, hipotecando o que está solto se faltar dinheiro', () => {
+    const game = new TestGame({ players: 4 }).giveGroup('a', 'salvador').give('a', 'savassi', 'urca').setCash('a', 330_000).place('a', 0).roll('a', 4, 6);
+    const done: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      const { action } = nextBotMove(toPublicState(game.state), always(0), onlyBots('a'))!;
+      if (action.type === 'END_TURN') break;
+      done.push(action.type);
+      game.act('a', action);
+    }
+    const levels = ['pelourinho', 'rio-vermelho', 'barra'].map((id) => game.property(id).level);
+    expect(Math.min(...levels)).toBeGreaterThanOrEqual(2);
+    expect(done).toContain('MORTGAGE');
+    expect([game.property('savassi').mortgaged, game.property('urca').mortgaged]).toContain(true);
+  });
+
+  it('hipoteca para comprar só a peça que completa um grupo', () => {
+    const offered = (owned: string[]) => {
+      const game = new TestGame({ players: 3 }).give('a', ...owned).setCash('a', 60_000).place('a', 0).roll('a', 1, 2);
       return nextBotMove(toPublicState(game.state), always(0), onlyBots('a'))!.action.type;
     };
-    expect(decide(299_000)).toBe('ROLL');
-    expect(decide(300_000)).toBe('PAY_BAIL');
+    expect(offered(['cidade-velha', 'savassi'])).toBe('MORTGAGE');
+    expect(offered(['pelourinho', 'savassi'])).toBe('DECLINE_PURCHASE');
+  });
+
+  it('com o leilão ligado e os outros sem dinheiro, manda a leilão o que sairia mais caro na compra', () => {
+    const rules = { auctionOnDecline: true };
+    const decide = (rival: number) => {
+      const game = new TestGame({ rules }).setCash('b', rival).place('a', 14).roll('a', 4, 6);
+      return nextBotMove(toPublicState(game.state), always(0), onlyBots('a'))!.action.type;
+    };
+    expect(decide(1_500_000)).toBe('BUY');
+    expect(decide(100_000)).toBe('DECLINE_PURCHASE');
+  });
+
+  it('no leilão, dá mais pela peça que completa o grupo dele, e nunca fica sem trocado', () => {
+    const highest = (game: TestGame) => {
+      let last = 0;
+      for (let price = 10_000; price < 1_500_000; price += 10_000) {
+        game.state.auction!.highestBid = price === 10_000 ? null : { playerId: 'b', amount: price - 10_000 };
+        const { action } = nextBotMove(toPublicState(game.state), always(0), onlyBots('a'))!;
+        if (action.type !== 'BID') break;
+        expect(action.amount).toBeLessThan(game.player('a').cash);
+        last = price;
+      }
+      return last;
+    };
+    const auction = (...owned: string[]) =>
+      new TestGame({ players: 3, rules: { auctionOnDecline: true } }).give('a', ...owned).place('a', 0).roll('a', 1, 2).act('a', { type: 'DECLINE_PURCHASE' });
+    const loose = highest(auction());
+    const completing = highest(auction('cidade-velha'));
+    expect(loose).toBeGreaterThanOrEqual(50_000);
+    expect(completing).toBeGreaterThan(loose);
+  });
+
+  it('nunca gasta um turno inteiro andando em círculos, em nenhuma regra de construção', () => {
+    for (const buildRule of BUILD_RULES) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const rng = seededRng(seed * 31);
+        let state = newGame(seed, 2 + (seed % 5), 'classica', { buildRule });
+        let [turn, moves] = [0, 0];
+        for (let i = 0; i < 1_500 && state.phase !== 'GAME_OVER'; i++) {
+          moves = state.turn === turn ? moves + 1 : 0;
+          turn = state.turn;
+          if (moves > 150) expect.fail(`${buildRule}, semente ${seed}, turno ${turn}`);
+          const { playerId, action } = chooseBotMove(state, rng);
+          state = applyAction(state, playerId, action, { rng, now: i }).state;
+        }
+      }
+    }
+  });
+
+  it('paga para sair enquanto há o que comprar lá fora, e só quando o saldo cobre', () => {
+    const decide = (game: TestGame) => nextBotMove(toPublicState(game.state), always(0), onlyBots('a'))!.action.type;
+    expect(decide(new TestGame().jail('a'))).toBe('PAY_BAIL');
+    expect(decide(new TestGame().jail('a').setCash('a', 49_000))).toBe('ROLL');
     // Sem mais tentativas ela é obrigatória, e vira uma dívida a resolver.
-    expect(decide(10_000, 3)).toBe('PAY_BAIL');
+    expect(decide(new TestGame().jail('a', 3).setCash('a', 10_000))).toBe('PAY_BAIL');
+    expect(decide(new TestGame().jail('a').holdCard('a', 'op-habeas-corpus'))).toBe('USE_JAIL_PASS');
+  });
+
+  it('com o tabuleiro cheio de casas dos outros, a detenção é o lugar mais barato', () => {
+    const game = new TestGame().jail('a').holdCard('a', 'op-habeas-corpus');
+    for (const group of ['recife-olinda', 'fortaleza-natal', 'belo-horizonte']) game.giveGroup('b', group, 3);
+    expect(nextBotMove(toPublicState(game.state), always(0), onlyBots('a'))!.action).toEqual({ type: 'ROLL' });
   });
 
   it('espera quando a vez é de gente', () => {
@@ -190,8 +313,8 @@ function humanMove(state: GameState, bots: BotTable, rng: ReturnType<typeof seed
   throw new Error(`ninguém para jogar na fase ${state.phase}`);
 }
 
-function newGame(seed: number, players: number, preset = 'classica'): GameState {
-  const { rules } = PRESETS.find(({ id }) => id === preset)!;
+function newGame(seed: number, players: number, preset = 'classica', changes: Partial<TableRules> = {}): GameState {
+  const rules = { ...PRESETS.find(({ id }) => id === preset)!.rules, ...changes };
   return createGame(
     {
       id: `bot-${seed}`,

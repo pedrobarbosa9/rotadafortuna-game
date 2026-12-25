@@ -11,6 +11,7 @@ import type {
   RoomView,
   PushTarget,
 } from '@rota/shared';
+import { OfferMemory } from '@rota/game-engine';
 import type { LogContext } from '../services/log';
 import { SerialQueue } from '../services/serialQueue';
 
@@ -66,8 +67,8 @@ export class Room {
   sceneEndsAt = 0;
   /** Recusas seguidas de uma jogada de bot. */
   botFailures = 0;
-  /** Em que turno cada bot pediu cada terreno pela última vez. */
-  botOffers = new Map<string, number>();
+  /** O que os bots já propuseram nesta partida. */
+  botOffers = new OfferMemory();
   /** Partidas vencidas por cada lugar nesta sala. O banco guarda quem venceu cada uma; aqui fica só a soma. */
   wins = new Map<PlayerId, number>();
   lastActivityAt = Date.now();

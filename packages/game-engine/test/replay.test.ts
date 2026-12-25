@@ -1,4 +1,4 @@
-import { PAWNS, PLAYER_COLORS, REPLAY_FORMAT, REPLAY_VERSION, type GameEvent, type Replay, type ReplayStep } from '@rota/shared';
+import { PAWNS, PLAYER_COLORS, REPLAY_FORMAT, REPLAY_VERSION, replaySchema, type GameEvent, type Replay, type ReplayStep } from '@rota/shared';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PRESETS, ReplayError, applyReplayStep, createRuleset, createGame, pauseAllTimers, playReplay, recordDraws, startReplay } from '../src';
@@ -40,6 +40,13 @@ describe('replay', () => {
     expect(results.at(-1)!.state).toEqual(final);
     expect(results.flatMap((result) => result.events)).toEqual(events);
     expect(results).toHaveLength(replay.steps.length + 1);
+  });
+
+  it('um arquivo de antes de se escolher onde construir ainda abre, com a regra que valia', () => {
+    const old = JSON.parse(JSON.stringify(replay)) as { start: { rules: Record<string, unknown>; worthGoal?: unknown } };
+    delete old.start.rules.buildRule;
+    delete old.start.worthGoal;
+    expect(replaySchema.parse(old)).toEqual(replay);
   });
 
   it('percebe um sorteio trocado, a menos ou a mais', () => {

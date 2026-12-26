@@ -168,6 +168,7 @@ export function createGateway(
       dropSlowConnections(room.id);
     },
     presence: (room, playerId, kind) => void io.to(room.id).emit('player:presence', { playerId, kind }),
+    reacted: (room, playerId, reaction) => void io.to(room.id).emit('player:reaction', { playerId, reaction }),
     dismissSpectators: (room, reason) => {
       const watching = [...room.spectators];
       room.spectators.clear();
@@ -490,7 +491,7 @@ export function createGateway(
         if (!reactionLimiter.take(playerId) || !roomReactionLimiter.take(room.id)) {
           throw new AppError('RATE_LIMITED', 'Espere um instante para reagir de novo.');
         }
-        io.to(room.id).emit('player:reaction', { playerId, reaction });
+        broadcaster.reacted(room, playerId, reaction);
       }),
     );
 

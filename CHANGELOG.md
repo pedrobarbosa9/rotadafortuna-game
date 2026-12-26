@@ -9,6 +9,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda catorze valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, onde construir, prêmio na Praça Livre, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
 - Bots ocupam lugares livres ou jogam por quem caiu, até a volta.
 - **Bots que jogam para vencer.** Propõem trocas, respondem com contraproposta, completam grupos e constroem. Não veem dados nem cartas, e não insistem com quem recusa.
+- **O bot diz o quanto uma proposta passou longe** quando recusa: "Faltou pouco", "Quero bem mais" ou "Nem pensar". As três frases valem também para gente.
 - **Cada bot tem um jeito de jogar:** o Saci arrisca, a Iara negocia, o Curupira guarda títulos, o Boitatá poupa e a Cuca equilibra. São sorteados, sem repetir jeito enquanto dá, e o lobby diz qual é o de cada um.
 - **Onde construir**, opcional: só no grupo completo, como sempre, também no terreno em que você parar, ou em qualquer terreno seu.
 - **Prêmio na Praça Livre**, opcional: impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.

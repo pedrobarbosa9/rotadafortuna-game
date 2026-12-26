@@ -1,14 +1,15 @@
-import type {
-  GameEvent,
-  Highlights,
-  IdleAt,
-  Money,
-  PlayerId,
-  PropertyId,
-  PublicGameState,
-  ReactionId,
-  RemovalReason,
-  RoomView,
+import {
+  REACTION_NAMES,
+  type GameEvent,
+  type Highlights,
+  type IdleAt,
+  type Money,
+  type PlayerId,
+  type PropertyId,
+  type PublicGameState,
+  type ReactionId,
+  type RemovalReason,
+  type RoomView,
 } from '@rota/shared';
 import { useSyncExternalStore } from 'react';
 
@@ -174,7 +175,8 @@ export function dismissToast(id: number): void {
 
 // --- Reações -------------------------------------------------------------------
 
-const REACTION_MS = 3_000;
+/** Uma figura se vê de relance. Uma frase pode ser a resposta a uma proposta, e quem espera por ela olha para outro lado. */
+const REACTION_MS = { figure: 3_000, phrase: 5_000 };
 let nextReactionId = 1;
 
 export function showReaction(playerId: PlayerId, reaction: ReactionId): void {
@@ -182,7 +184,7 @@ export function showReaction(playerId: PlayerId, reaction: ReactionId): void {
   setState({ reactions: { ...state.reactions, [playerId]: { id, reaction } } });
   setTimeout(() => {
     if (state.reactions[playerId]?.id === id) setState({ reactions: { ...state.reactions, [playerId]: undefined } });
-  }, REACTION_MS);
+  }, REACTION_NAMES[reaction] ? REACTION_MS.figure : REACTION_MS.phrase);
 }
 
 // --- Leitores de tela ----------------------------------------------------------

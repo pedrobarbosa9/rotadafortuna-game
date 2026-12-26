@@ -71,7 +71,7 @@ test('uma reação aparece para a mesa toda e some sozinha', async ({ browser })
   await bia.page.screenshot({ path: test.info().outputPath('reacao.png') });
   await expect(bia.page.locator('[data-anuncios]').first()).toContainText('Ana: Boa sorte!');
   await expect(ana.page.getByRole('dialog', { name: 'Reagir' })).toBeHidden();
-  await expect(bia.page.locator('[data-reacao]')).toHaveCount(0, { timeout: 5_000 });
+  await expect(bia.page.locator('[data-reacao]')).toHaveCount(0, { timeout: 7_000 });
   await bia.button('Reagir').click();
   await bia.button('risada').click();
   await expect(ana.page.locator('[data-jogador="Bia"] [data-reacao="risada"]')).toBeVisible();

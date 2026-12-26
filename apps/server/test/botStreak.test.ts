@@ -28,7 +28,7 @@ async function watchBot(): Promise<{ type: GameActionType; at: number }[]> {
     bot.noteScene(room, game.lastEvents);
     if (action.type === 'END_TURN') room.status = 'FINISHED';
     return Promise.resolve();
-  });
+  }, () => undefined);
   bot.schedule(room);
   await vi.advanceTimersByTimeAsync(60_000);
   return played;

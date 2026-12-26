@@ -16,6 +16,10 @@ export const REACTIONS = {
   boaCompra: 'Boa compra',
   grupoCompleto: 'Grupo completo!',
   cuidadoAluguel: 'Cuidado com o aluguel',
+  // De quem recusa um negócio. É também como um bot diz o quanto a proposta passou longe.
+  faltouPouco: 'Faltou pouco',
+  queroMais: 'Quero bem mais',
+  nemPensar: 'Nem pensar',
 } as const;
 
 export type ReactionId = keyof typeof REACTIONS;

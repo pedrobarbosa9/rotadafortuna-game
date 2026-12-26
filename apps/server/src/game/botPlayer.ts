@@ -1,5 +1,5 @@
-import { RuleError, nextBotMove, plainBotMove, styleOfBot, toPublicState, type BotMove, type BotTable, type Rng } from '@rota/game-engine';
-import { FAST_BOT_DELAY_MS, FAST_MOTION, followStreak, streakSpeed, type GameActionType, type GameEvent, type PlayerId } from '@rota/shared';
+import { RuleError, nextBotMove, plainBotMove, styleOfBot, toPublicState, type BotMove, type BotTable, type Rng, type TradeRemark } from '@rota/game-engine';
+import { FAST_BOT_DELAY_MS, FAST_MOTION, followStreak, streakSpeed, type GameActionType, type GameEvent, type PlayerId, type ReactionId } from '@rota/shared';
 import type { Room } from '../rooms/room';
 import { logError } from '../services/log';
 import { steadyNow } from '../services/steadyClock';
@@ -12,6 +12,7 @@ const SCENE_MS = { dice: 1_300, step: 165, glide: 650, card: 4_500, money: 380, 
 /** Uma jogada com muitas cenas não pode deixar a mesa olhando para o nada. */
 const LONGEST_SCENE_MS = 9_000;
 const RETRY_MS = 1_500;
+const REMARKS: Record<TradeRemark, ReactionId> = { CLOSE: 'faltouPouco', FAR: 'queroMais', NEVER: 'nemPensar' };
 /** Entre uma casa e a seguinte. Com a pausa normal, um bot que fechou um grupo deixava a mesa olhando por meio minuto. */
 const STREAK_PAUSE_MS = 150;
 const MANAGEMENT: ReadonlySet<GameActionType> = new Set<GameActionType>(['BUILD', 'SELL_BUILDING', 'LIQUIDATE_GROUP', 'MORTGAGE', 'REDEEM']);
@@ -42,6 +43,7 @@ export class BotPlayer {
     /** Multiplica as esperas. Só os testes trocam, e só por código. */
     private readonly pace: number,
     private readonly play: (room: Room, move: BotMove) => Promise<void>,
+    private readonly say: (room: Room, playerId: PlayerId, reaction: ReactionId) => void,
   ) {}
 
   private table(room: Room): BotTable {
@@ -115,6 +117,7 @@ export class BotPlayer {
       await this.play(room, move);
       room.botFailures = 0;
       room.botOffers.note(turn, move);
+      if (move.remark) this.say(room, move.playerId, REMARKS[move.remark]);
     } catch (error) {
       // Com o banco fora do ar por horas, a mesma falha se repetiria a cada tentativa: vai para o log só a primeira.
       if (room.botFailures === 0) logError(error instanceof RuleError ? 'bot recusado' : 'bot', error, room.logContext);

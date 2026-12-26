@@ -2,14 +2,14 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (160) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (161) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
 - [Salas, sessão e presença](#salas-sessão-e-presença): 20
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
-- [Bots e equilíbrio](#bots-e-equilíbrio): 12
+- [Bots e equilíbrio](#bots-e-equilíbrio): 13
 - [Interface da mesa](#interface-da-mesa): 30
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
@@ -75,7 +75,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 79 | A sala com alguém conectado nunca sai da memória, mesmo passando de `MAX_LOADED_ROOMS` | Ela voltaria do banco na jogada seguinte, e o relógio dela pararia no meio. O limite existe para quem abre convites em sequência, e essas salas estão vazias |
 | 89 | Assistir é uma escolha da sala, desligada por padrão, com até 10 pessoas, sem token e sem apelido | Quem assiste vê o que qualquer jogador vê, mas pode contar a alguém da mesa o que um terceiro negociou. Quem abre a sala decide. Sem identidade não há o que guardar nem apagar |
 | 90 | A plateia não conta como presença: não faz relógio correr, não segura a sala na mesa e não recebe `idleAt` de ninguém | Uma aba esquecida manteria a partida viva sem jogadores |
-| 91 | **Reações são uma lista fechada, sem texto livre.** Não há conversa no jogo | Texto livre exigiria moderação, denúncia e um lugar para guardar o que foi dito, e quem hospeda é uma pessoa só. Uma lista de treze figuras e frases prontas não tem o que moderar. Elas não são gravadas e somem em 3 segundos |
+| 91 | **Reações são uma lista fechada, sem texto livre.** Não há conversa no jogo | Texto livre exigiria moderação, denúncia e um lugar para guardar o que foi dito, e quem hospeda é uma pessoa só. Uma lista de dezesseis figuras e frases prontas não tem o que moderar. Elas não são gravadas e somem em 3 segundos |
 | 109 | A tela que perdeu o lugar para outra se desconecta e só volta com um clique | Conectada, ela retomava o lugar sozinha a cada queda da rede ou reinício do servidor, e tirava a pessoa da tela em que estava jogando |
 | 110 | A tela inicial lista os lugares guardados neste navegador, e pergunta ao servidor se cada sala ainda existe | O convite some no meio da conversa, e o lugar já estava guardado aqui. A resposta também serve para apagar do aparelho o token de uma sala que acabou |
 | 114 | "Jogar contra bots" faz pela tela o que já existia: cria a sala, soma três bots e inicia | Sem comando novo no servidor. Se algo falhar no meio, a pessoa cai no lobby da sala que já existe. Três bots dão negociação e disputa sem a espera de uma volta de seis |
@@ -130,6 +130,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 122 | No ritmo mais rápido dos bots, 0,5 segundo, o servidor conta dados e peões pela metade, e todas as telas da mesa os mostram assim | Só encurtar a espera não bastava: o que mais demora é a cena que o bot espera acabar. Uma volta de três bots cai de uns 19 para uns 8 segundos. Se só o servidor andasse mais rápido, a fila de animações pularia jogadas. As cartas mantêm o tempo de leitura |
 | 134 | O bot propõe pouco: uma troca por vez, só se a estimativa de troca (decisão 86) não for pior para o outro lado, e com espera que dobra a cada recusa | Uma versão que insistia fazia 12 propostas por partida a quem recusava tudo. Uma proposta ruim atrás da outra só ensina a pessoa a recusar sem ler |
 | 159 | Nenhuma regra encurta o final entre dois | Uma partida real passou metade do tempo nele, mas em 200 partidas de quatro bots na Clássica ele dura 17 turnos na mediana, 15% da partida. Quem entra com mais de 70% da riqueza vence sempre, e em 10 a 16 turnos. Só demora quando os dois chegam parelhos, e aí ele ainda decide. Quem quiser parar tem "Encerrar por acordo", que o bot aceita |
+| 160 | Ao recusar uma pessoa, o bot reage: "Faltou pouco", "Quero bem mais" ou "Nem pensar" | Em uma partida real, duas ofertas seguidas foram recusadas sem pista nenhuma, e a pessoa só podia adivinhar. Ele diz para que lado tentar, e não o preço: por pouco é até um quinto dele, e "nem pensar" quer dizer que nem todo o dinheiro da pessoa bastaria. É fala, pela lista fechada da decisão 91: não entra no histórico nem no estado |
 | 135 | O bot aceita e propõe trocas entre bots do mesmo jeito que com pessoas | Dar preferência a um ou a outro seria jogar a mesa contra alguém |
 | 152 | Cada bot tem um jeito de jogar, que vem com o nome. O bot no lugar de uma pessoa sempre equilibra | Dez bots iguais eram um adversário só. Pelo nome, não há nada a mais para gravar nem para enviar, e quem jogou contra a Cuca ontem sabe o que esperar hoje. Os pesos foram medidos em torneio para nenhum ser o fraco da mesa ([ECONOMY.md](ECONOMY.md)) |
 

@@ -136,6 +136,27 @@ describe('bot', () => {
     expect(answer(1_560_000)).toBe('DECLINE_TRADE');
   });
 
+  it('ao recusar uma pessoa, diz o quanto passou longe, e a pista leva mesmo ao preço', () => {
+    const reply = (cash: number, table: BotTable = onlyBots('b'), purse = 3_000_000) => {
+      const game = new TestGame({ players: 3 }).give('a', 'cidade-velha').give('b', 'umarizal').setCash('a', purse);
+      game.act('a', { type: 'PROPOSE_TRADE', toId: 'b', offer: side(cash), request: side(0, ['umarizal']), acknowledgeMortgages: true });
+      const { action, remark } = nextBotMove(toPublicState(game.state), always(1), table)!;
+      return remark ?? action.type;
+    };
+    const replies = Array.from({ length: 150 }, (_, step) => reply((step + 1) * 10_000));
+    // Conforme a oferta sobe: longe, depois perto, depois sim. Nunca volta atrás.
+    expect(replies.filter((item, index) => item !== replies[index - 1])).toEqual(['FAR', 'CLOSE', 'ACCEPT_TRADE']);
+    const price = replies.indexOf('ACCEPT_TRADE') + 1;
+    expect((replies.indexOf('CLOSE') + 1) / price).toBeCloseTo(0.8, 1);
+
+    // Nem com tudo o que há em caixa: a mesma oferta, de quem não tem como subir.
+    expect(reply(10_000, onlyBots('b'), 20_000)).toBe('NEVER');
+
+    // Entre bots não há a quem dizer, e no lugar de uma pessoa ele não fala por ela.
+    expect(reply(10_000, onlyBots('a', 'b'))).toBe('DECLINE_TRADE');
+    expect(reply(10_000, { ...onlyBots('b'), isStandIn: () => true })).toBe('DECLINE_TRADE');
+  });
+
   it('no lugar de uma pessoa, não negocia: uma troca não tem volta', () => {
     const game = new TestGame().give('a', 'umarizal').give('b', 'cidade-velha');
     const table = { ...onlyBots('b'), isStandIn: () => true };

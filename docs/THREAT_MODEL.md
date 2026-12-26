@@ -114,7 +114,7 @@ Quem assiste pode contar o que vê a alguém da mesa. Não há defesa contra iss
 
 ### Reações
 
-Lista fechada, sem texto. Uma a cada 2 segundos por pessoa e 20 por minuto na sala, e não são gravadas.
+Lista fechada, sem texto. Uma a cada 2 segundos por pessoa e 20 por minuto na sala, e não são gravadas. As dos bots saem do servidor, uma por proposta de pessoa recusada: quem propõe sem parar esbarra antes nos limites de comandos.
 
 ### Apelido
 

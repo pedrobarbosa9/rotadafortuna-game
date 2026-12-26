@@ -6,6 +6,11 @@ import { tradeEstimate } from '../rules/valuation';
 import type { Tuning } from './tuning';
 import { afterDeal, type Appraiser, type Deal } from './worth';
 
+/** O quanto uma proposta recusada passou longe: por pouco, por muito, ou nem com tudo o que a pessoa tem em caixa. */
+export type TradeRemark = 'CLOSE' | 'FAR' | 'NEVER';
+/** Até que parte do preço dele ainda é "por pouco". */
+const CLOSE_SHARE = 0.2;
+
 /** As ofertas em dinheiro são números redondos, como os de uma pessoa. */
 const ROUND: Money = 10_000;
 const MOST_MISSING = 2;
@@ -157,6 +162,25 @@ export class Dealer {
     }
     const deal = at(high);
     return checkTradeTerms(this.state, deal) ? null : deal;
+  }
+
+  /** Quanto falta para ele aceitar, em palavras. Não diz o preço: só para que lado e com que força tentar de novo. */
+  remarkOn(trade: Trade): TradeRemark {
+    const { offer } = trade;
+    const withMore = (steps: number): Trade => ({ ...trade, offer: { ...offer, cash: offer.cash + steps * ROUND } });
+    const isGood = (steps: number): boolean => this.accepts(withMore(steps));
+    let low = 0;
+    let high = Math.floor((getPlayer(this.state, trade.fromId).cash - offer.cash) / ROUND);
+    // Pista de que o caminho é oferecer um título, e não mais dinheiro.
+    if (high < 0 || !isGood(high)) return 'NEVER';
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (isGood(middle)) high = middle;
+      else low = middle + 1;
+    }
+    const missing = high * ROUND;
+    const given = offer.cash + offer.propertyIds.reduce((sum, id) => sum + getTitle(id).price, 0);
+    return missing <= Math.max(2 * ROUND, (given + missing) * CLOSE_SHARE) ? 'CLOSE' : 'FAR';
   }
 
   /** A mesma troca com o dinheiro que a tornaria boa para ele. Null se nenhum valor resolve. */

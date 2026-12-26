@@ -5,18 +5,21 @@ import { activePlayers, getPlayer, hasReachedGoal } from '../core/selectors';
 import { contenders } from '../rules/auction';
 import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
-import { Dealer } from './dealing';
+import { Dealer, type TradeRemark } from './dealing';
 import { decideBid, decidePurchase, invest, raiseFunds, wantsOut } from './spending';
 import { TUNING, type Tuning } from './tuning';
 import { Appraiser, afterDeal } from './worth';
 
 export { tradeSide } from './dealing';
+export type { TradeRemark } from './dealing';
 export { OfferMemory } from './memory';
 export { styleOfBot, type BotStyle } from './styles';
 
 export interface BotMove {
   playerId: PlayerId;
   action: GameAction;
+  /** O que ele diz junto, ao recusar a proposta de uma pessoa: sem pista nenhuma, ela só pode adivinhar o preço. */
+  remark?: TradeRemark;
 }
 
 export interface BotTable {
@@ -157,7 +160,9 @@ function answerTrade(state: GameView, trade: Trade, table: BotTable): BotMove {
   const isNews = [...trade.offer.propertyIds, ...trade.request.propertyIds].every((id) => table.mayOffer?.(toId, id) ?? false);
   const hasAnswered = state.trades.some((item) => item.fromId === toId && item.toId === fromId);
   const counter = isWinning || !isNews || hasAnswered || table.isBot(fromId) ? null : dealer.counter(trade);
-  return counter ? act(counter) : decline;
+  if (counter) return act(counter);
+  // Com a contraproposta na mesa, o preço dele já está dito.
+  return hasAnswered || isWinning || table.isBot(fromId) ? decline : { ...decline, remark: dealer.remarkOn(trade) };
 }
 
 function bidOrPass(state: GameView, rng: Rng, table: BotTable): BotMove | null {

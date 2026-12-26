@@ -70,8 +70,11 @@ export class GameService {
     private readonly notices: TableNotices,
     botPace: number,
   ) {
-    this.bots = new BotPlayer(rng, botPace, (room, { playerId, action }) =>
-      this.act(room, playerId, { gameId: room.game!.id, requestId: newId(), expectedStep: room.game!.step, action }),
+    this.bots = new BotPlayer(
+      rng,
+      botPace,
+      (room, { playerId, action }) => this.act(room, playerId, { gameId: room.game!.id, requestId: newId(), expectedStep: room.game!.step, action }),
+      (room, playerId, reaction) => this.broadcaster.reacted(room, playerId, reaction),
     );
   }
 

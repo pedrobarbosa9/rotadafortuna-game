@@ -102,7 +102,7 @@ describe('bots no lobby', () => {
     const sceneFor = (botDelayMs: number, ...events: object[]): number => {
       const room = { settings: { botDelayMs }, game: { auction: null }, sceneEndsAt: 0 } as unknown as Room;
       const before = steadyNow();
-      new BotPlayer(cryptoRng, 1, () => Promise.resolve()).noteScene(room, events as GameEvent[]);
+      new BotPlayer(cryptoRng, 1, () => Promise.resolve(), () => undefined).noteScene(room, events as GameEvent[]);
       return Math.round((room.sceneEndsAt - before) / 100) * 100;
     };
     const roll = { type: 'DICE_ROLLED', dice: [3, 4] };
@@ -163,6 +163,24 @@ describe('partida com bots', () => {
     expect(host.room!.players).toHaveLength(humans + count);
     expect(bots(host).every(({ ready }) => ready)).toBe(true);
   }, 240_000);
+
+  it('ao recusar uma pessoa, o bot diz à mesa que foi por muito, e não diz o preço', async () => {
+    const host = await tableWithBots(1, settingsWith({ startingTitles: 2 }));
+    const [bot] = bots(host);
+    const title = Object.keys(host.game!.properties).find((id) => host.game!.properties[id]!.ownerId === bot!.id)!;
+    const side = (cash: number, propertyIds: string[] = []) => ({ cash, propertyIds, cardIds: [] });
+    // Da primeira vez ele pode responder com uma contraproposta, que já diz o preço. Da segunda, só recusa.
+    for (let round = 0; round < 2 && host.reactions.length === 0; round++) {
+      await host.act({ type: 'PROPOSE_TRADE', toId: bot!.id, offer: side(10_000), request: side(0, [title]), acknowledgeMortgages: true });
+      await until(() => !host.game!.trades.some(({ fromId }) => fromId === host.playerId), 'resposta do bot');
+      for (const { id } of host.game!.trades) await host.act({ type: 'DECLINE_TRADE', tradeId: id });
+      await pause(60);
+    }
+    expect(host.reactions).toEqual([`${bot!.id}:queroMais`]);
+    // É fala, e não jogada: não fica no histórico nem no banco.
+    expect(JSON.stringify(host.events)).not.toContain('queroMais');
+    expect(JSON.stringify(server.savedGame())).not.toContain('queroMais');
+  });
 
   it('nada do que chega diz a ordem das cartas nem o que é do bot no servidor', async () => {
     const host = await tableWithBots(2);

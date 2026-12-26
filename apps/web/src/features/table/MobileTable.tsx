@@ -103,13 +103,13 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
           }`}
         >
           {isAsked && (
-            <button type="button" className="botao botao-papel w-full max-w-md" onClick={() => setSheet({ kind: 'ending' })}>
+            <button type="button" className="botao botao-papel w-full max-w-md border-ouro" onClick={() => setSheet({ kind: 'ending' })}>
               <Flag className="size-5" aria-hidden="true" />
               Encerrar a partida? Responder
             </button>
           )}
           {offers > 0 && (
-            <button type="button" className="botao botao-papel w-full max-w-md" onClick={() => setSheet({ kind: 'offers' })}>
+            <button type="button" className="botao botao-papel w-full max-w-md border-ouro" onClick={() => setSheet({ kind: 'offers' })}>
               <Handshake className="size-5" aria-hidden="true" />
               {offers === 1 ? 'Ver proposta recebida' : `Ver ${offers} propostas recebidas`}
             </button>

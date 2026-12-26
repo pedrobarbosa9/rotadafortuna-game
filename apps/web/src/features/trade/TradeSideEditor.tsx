@@ -3,6 +3,7 @@ import { formatMoney, type PlayerId, type PublicGameState, type TradeSide } from
 import { KeyRound } from 'lucide-react';
 import { MotifFill } from '../../components/art/Motif';
 import { GROUP_COLORS } from '../../components/art/palette';
+import { CompanyIcon } from '../board/spaceIcons';
 
 interface TradeSideEditorProps {
   game: PublicGameState;
@@ -97,10 +98,12 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
                   disabled={blocked && !isChosen}
                   onChange={() => onChange({ ...side, propertyIds: toggle(side.propertyIds, id) })}
                 />
-                {title.kind === 'LAND' && (
+                {title.kind === 'LAND' ? (
                   <span className="relative h-6 w-4 shrink-0 overflow-hidden" style={{ background: GROUP_COLORS[title.groupId] }}>
                     <MotifFill groupId={title.groupId} />
                   </span>
+                ) : (
+                  <CompanyIcon id={id} className="size-4 shrink-0" />
                 )}
                 <span className="flex-1">
                   {title.name}

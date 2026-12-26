@@ -47,6 +47,7 @@ export function AuctionPanel() {
         </>
       }
       help="leilao"
+      propertyId={auction.propertyId}
     >
       {/* Fica à vista do primeiro ao último lance: é a medida de tudo o que se oferece. */}
       <div className="flex items-baseline justify-between gap-3 text-left text-sm text-tinta-media">

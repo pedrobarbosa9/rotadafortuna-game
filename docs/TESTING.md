@@ -151,7 +151,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `resilience`: a tela deixada para trás que não toma o lugar de volta, armazenamento bloqueado e cheio, acontecimento que a página não sabe encenar, volta à mesa pela tela inicial
 - `trade`: título que muda de mãos, ou cujo grupo ganha construções, enquanto a proposta é montada; os atalhos que fecham um grupo
 - `handheld`: tela acesa, vibração e envio do convite, com o aparelho imitado: quando pede, quando solta e quando não faz nada
-- `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos
+- `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos, na mesa e em cada janela de consulta
 - `visual` (separado): a aparência da mesa comparada com imagens guardadas (veja [Aparência](#aparência))
 - `full-match` (separado): do lobby à vitória
 

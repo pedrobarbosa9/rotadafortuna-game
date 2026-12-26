@@ -97,9 +97,13 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
         </BoardViewport>
       </section>
 
-      {/* Painéis mais altos que este espaço crescem para cima, sobre o tabuleiro, sem empurrá-lo. */}
+      {/* Painéis mais altos que este espaço crescem para cima, sobre o tabuleiro, sem empurrá-lo. Param antes dos saldos, que com mais de três pessoas ocupam duas fileiras. */}
       <section aria-label="Sua decisão" data-decisao tabIndex={-1} className="relative z-10 min-h-0 deitado:col-start-2 teclado:col-start-1">
-        <div className="absolute inset-x-0 bottom-0 flex max-h-[calc(100dvh-8rem)] min-h-full flex-col items-center justify-center gap-2 px-2.5 py-2 deitado:max-h-[calc(100dvh-3.5rem)] teclado:max-h-[var(--altura-visivel,100dvh)]">
+        <div
+          className={`absolute inset-x-0 bottom-0 flex min-h-full flex-col items-center justify-center gap-2 px-2.5 py-2 deitado:max-h-[calc(100dvh-3.5rem)] teclado:max-h-[var(--altura-visivel,100dvh)] ${
+            game.order.length > 3 ? 'max-h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))]' : 'max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))]'
+          }`}
+        >
           {isAsked && (
             <button type="button" className="botao botao-papel w-full max-w-md" onClick={() => setSheet({ kind: 'ending' })}>
               <Flag className="size-5" aria-hidden="true" />

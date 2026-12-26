@@ -45,7 +45,7 @@ function RecordModal({ record, onClose, onClear }: { record: PlayRecord; onClose
   return (
     <Modal title="Minhas partidas" onClose={onClose} width="34rem">
       <div className="px-5 pt-3 pb-6">
-        <dl className="grid grid-cols-[auto_auto_1fr] gap-x-6">
+        <dl className="flex flex-wrap gap-x-6 gap-y-2">
           {facts.map(([label, value]) => (
             <div key={label}>
               <dt className="text-sm text-tinta-media">{label}</dt>

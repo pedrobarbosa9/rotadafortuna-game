@@ -224,6 +224,107 @@ test('com relógio e meta, o prazo da decisão e o patrimônio cabem em qualquer
   expect(problems).toEqual([]);
 });
 
+test('as janelas de consulta cabem em qualquer tela', async ({ browser }) => {
+  test.setTimeout(300_000);
+  const problems: string[] = [];
+  // Quem já jogou muito, para a janela das partidas ter o que mostrar.
+  const played = (index: number) => ({ gameId: `g${index}`, playerId: 'a', endedAt: 1_766_700_000_000, place: index + 1, players: 6, worth: 12_345_000, gained: [] });
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.addInitScript(
+    (record) => localStorage.setItem('rota-da-fortuna:partidas', record),
+    JSON.stringify({ games: 125, wins: 60, bestWorth: 123_456_000, achievements: ['primeira-vitoria', 'atlas'], recent: [0, 1, 2, 3, 4, 5].map(played) }),
+  );
+  await visitor.goto('/');
+  for (const name of ['Minhas partidas', 'Preferências']) {
+    await visitor.setViewportSize({ width: 1440, height: 900 });
+    await visitor.getByRole('button', { name }).click();
+    problems.push(...(await sweep(visitor, name)));
+    await visitor.keyboard.press('Escape');
+  }
+
+  const table = await startTable(browser, NAMES, [], async (host) => {
+    await host.chooseRule('Com festa');
+  });
+  const [first, second] = [table.seats[0]!, table.seats[1]!];
+  const { page } = first;
+  await table.arrange({
+    festival: { groupId: 'sul', turnsLeft: 12 },
+    players: { [first.name]: { cash: 12_345_500, position: 3 } },
+    properties: {
+      'cidade-velha': { owner: first.name, level: 1 },
+      umarizal: { owner: first.name },
+      'largo-da-ordem': { owner: first.name },
+      'moinhos-de-vento': { owner: first.name, mortgaged: true },
+      'praia-de-iracema': { owner: first.name },
+      uirapuru: { owner: first.name, mortgaged: true },
+      boitata: { owner: first.name },
+    },
+  });
+  const open = async (what: string, show: () => Promise<void>): Promise<void> => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await show();
+    problems.push(...(await sweep(page, what)));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  await first.roll(3, 4);
+  const task = (name: string) => async (): Promise<void> => {
+    await first.button('Construir').click();
+    await page.getByRole('dialog', { name: 'Meus títulos' }).getByRole('button', { name, exact: true }).click();
+  };
+  for (const name of ['Todos', 'Construir', 'Vender', 'Hipotecar', 'Resgatar']) await open(`gestão, ${name}`, task(name));
+  await open('título em festa', () => page.locator('[data-casa="largo-da-ordem"]').click());
+  await open('empresa', () => page.locator('[data-casa="boitata"]').click());
+  await open('preferências na mesa', () => first.button('Preferências').click());
+
+  // As que só existem no celular.
+  for (const { name, width, height } of SCREENS.slice(0, 4)) {
+    await page.setViewportSize({ width, height });
+    for (const window of ['Histórico', 'Sala', 'Reagir']) {
+      await page.getByRole('navigation', { name: 'Consultas' }).getByRole('button', { name: window, exact: true }).click();
+      await settle(page);
+      problems.push(...(await defects(page)).map((defect) => `${window}, ${name}: ${defect}`));
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+  }
+
+  // A dívida que o jogo pode resolver, com muita coisa para vender.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await first.endTurn();
+  await table.arrange({
+    festival: { groupId: 'brasilia', turnsLeft: 9 },
+    players: { [second.name]: { cash: 1_500, position: 0 } },
+    properties: {
+      'asa-sul': { owner: first.name, level: 5 },
+      'lago-sul': { owner: first.name, level: 5 },
+      pelourinho: { owner: second.name, level: 4 },
+      barra: { owner: second.name, level: 4 },
+      'rio-vermelho': { owner: second.name, level: 4 },
+      saci: { owner: second.name },
+      iara: { owner: second.name },
+    },
+    nextCard: 'co-enchente',
+  });
+  await nextDice(6, 6);
+  await second.button('Lançar dados').click();
+  await second.button('Entendi').click();
+  // Estas moram dentro do painel, que é outro no celular: abrem de novo em cada tamanho.
+  for (const { name, width, height } of SCREENS) {
+    await second.page.setViewportSize({ width, height });
+    for (const [button, title] of [['Resolver por mim', 'Resolver por mim?'], ['Ajuda: Como pagar uma dívida', 'Como pagar uma dívida']] as const) {
+      await settle(second.page);
+      await second.button(button).click();
+      await expect(second.page.getByRole('dialog', { name: title })).toBeVisible();
+      problems.push(...(await defects(second.page)).map((defect) => `${title}, ${name}: ${defect}`));
+      await second.page.keyboard.press('Escape');
+    }
+    problems.push(...(await defects(second.page)).map((defect) => `dívida que dá para pagar, ${name}: ${defect}`));
+  }
+
+  expect(problems).toEqual([]);
+});
+
 test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }) => {
   test.setTimeout(240_000);
   const problems: string[] = [];

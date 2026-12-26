@@ -1,6 +1,7 @@
 import type { STARTING_TITLES_OPTIONS } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
 import { CLASSIC, GROUPS, createGame, createRuleset, getTitle, netWorth, ownsGroup, propertiesOf } from '../src';
+import { TITLES } from '../src/data/titles';
 import { TestGame, seededRng } from '../src/testing';
 import { CASH } from './helpers';
 
@@ -37,6 +38,12 @@ describe('títulos no começo', () => {
       // Quem recebeu os mais caros não ganha nada além deles.
       expect(Math.min(...state.order.map((id) => state.players[id]!.cash))).toBe(CASH);
     }
+  });
+
+  it('qualquer título pode sair, inclusive as empresas', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) for (const [id, { ownerId }] of Object.entries(start(seed, 6, 3).state.properties)) if (ownerId) seen.add(id);
+    expect(seen.size).toBe(TITLES.length);
   });
 
   it('conta quem recebeu o quê e quanto o banco completou', () => {

@@ -1,5 +1,4 @@
 import { actingPlayerId } from '@rota/game-engine';
-import type { BoardSpace } from '@rota/shared';
 import { useGame, useIsReplay, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
 import { ReplayControls } from '../replay/ReplayControls';
@@ -12,14 +11,15 @@ import { WaitingPanel } from './WaitingPanel';
 
 interface ActionPanelProps {
   onTrade: (draft?: TradeDraft) => void;
-  onSelect: (space: BoardSpace) => void;
+  /** Abre a gestão de títulos já em construir. */
+  onBuild: () => void;
   onShowResult: () => void;
   /** Abre a gestão de títulos. Só em telas em que ela não está sempre visível. */
   onManage?: () => void;
 }
 
 /** A decisão do momento. Aparece uma por vez, e só quando a animação anterior terminou. */
-export function ActionPanel({ onTrade, onSelect, onShowResult, onManage }: ActionPanelProps) {
+export function ActionPanel({ onTrade, onBuild, onShowResult, onManage }: ActionPanelProps) {
   const game = useGame();
   const myId = useMyId();
   const busy = useClient((state) => state.scene.busy);
@@ -55,7 +55,7 @@ export function ActionPanel({ onTrade, onSelect, onShowResult, onManage }: Actio
     case 'JAIL_DECISION':
       return <JailPanel onManage={onManage} />;
     case 'PROPERTY_MANAGEMENT':
-      return <EndTurnPanel onManage={onManage} onTrade={onTrade} onSelect={onSelect} />;
+      return <EndTurnPanel onManage={onManage} onTrade={onTrade} onBuild={onBuild} />;
     default:
       return <RollPanel onManage={onManage} />;
   }

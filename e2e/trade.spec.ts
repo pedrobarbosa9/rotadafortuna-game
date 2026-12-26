@@ -89,7 +89,7 @@ test('um clique duplo em "Aceitar" não fecha negócio nenhum, nem o da proposta
   await expect(ana.space('urca')).toHaveAccessibleName(new RegExp(`pertence a ${ana.name}|sua`));
 });
 
-test('quem abre a negociação do zero encontra as trocas que fecham um grupo, já com preço justo', async ({ browser }) => {
+test('quem abre a negociação do zero encontra as trocas que fecham um grupo, já com o preço da escritura', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia', 'Caio'], [{}, {}, {}]);
   const [ana, bia, caio] = [table.seats[0]!, table.seats[1]!, table.seats[2]!];
   await table.arrange({ properties: { 'cidade-velha': { owner: ana.name }, umarizal: { owner: caio.name }, pelourinho: { owner: ana.name }, barra: { owner: bia.name } } });
@@ -100,7 +100,7 @@ test('quem abre a negociação do zero encontra as trocas que fecham um grupo, j
   await shortcuts.getByText(`Umarizal, de ${caio.name}`).click();
   await expect(builder(ana).getByRole('button', { name: caio.name, exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(builder(ana).getByRole('checkbox', { name: /Umarizal/ })).toBeChecked();
-  await expect(builder(ana).getByText('troca equilibrada')).toBeVisible();
+  await expect(builder(ana).getByLabel(/^Dinheiro, em mil/).first()).toHaveValue('90');
   await expect(shortcuts).toHaveCount(0);
   await builder(ana).getByRole('button', { name: 'Enviar proposta' }).click();
   await expect(caio.page.getByText(/quer negociar/)).toBeVisible();

@@ -37,7 +37,7 @@ export const LESSON: readonly LessonStep[] = [
   },
   {
     expects: 'BUILD',
-    text: 'Você completou um grupo de cor, e só assim se pode construir. Abra um dos seus títulos e construa uma casa.',
+    text: 'Você completou um grupo de cor, e só assim se pode construir. Toque em Construir e erga uma casa.',
     meanwhile: 'Cada casa aumenta muito o aluguel.',
   },
   {

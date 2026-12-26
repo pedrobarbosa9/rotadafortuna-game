@@ -48,8 +48,9 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **No fim do turno**, uma frase diz o que falta para construir e, se a peça está com alguém, um botão já abre a troca com ela.
 - **O relógio do leilão acompanha o do servidor.** Antes, uma mensagem atrasada na rede fazia a tela mostrar segundos a mais, e a disputa acabava antes do zero. Quando ela acaba cedo porque ninguém mais cobre o lance, o resultado diz isso.
 - **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
-- Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém já encontra um preço justo por ele, e um botão equilibra a troca com dinheiro. As propostas mostram lado a lado o que você dá e o que recebe.
-- **Som, ligado de fábrica:** treze efeitos suaves, para dados, compra, obra, carta, troca, leilão, detenção, vitória e o dinheiro que você ganha ou perde. O que se repete muito toca mais baixo ou uma vez por sequência. Um botão no lobby e outro na mesa silenciam tudo de uma vez.
+- **"Construir", no fim do turno, abre a lista** do que dá para construir, para erguer uma casa atrás da outra. No computador também.
+- Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém parte do preço da escritura. A tela não diz se o negócio é bom: isso fica com você. As propostas mostram lado a lado o que você dá e o que recebe.
+- **Som, ligado de fábrica:** quatorze efeitos suaves, para dados, compra, obra, carta, proposta recebida, troca, leilão, detenção, vitória e o dinheiro que você ganha ou perde. O que se repete muito toca mais baixo ou uma vez por sequência. Um botão no lobby e outro na mesa silenciam tudo de uma vez.
 - **Música de fundo, também ligada:** doze faixas brasileiras instrumentais, do choro à guitarrada, com umas para a espera e outras para a reta final. Todos na mesma sala ouvem a mesma, no mesmo ponto.
 - **Minhas partidas**, na página inicial: quantas você jogou e venceu, as últimas e treze conquistas. Fica só no aparelho, e dá para apagar.
 - **Seis peões novos:** jacaré, caju, violão, café, bola e coco. Os bots pegam qualquer um, e a mesa não tem sempre as mesmas peças.

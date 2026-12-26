@@ -5,7 +5,7 @@ import { hushMusic } from './music';
 
 /** Um arquivo com este nome em `assets/sons` toma o lugar do som feito na hora. */
 export const SOUNDS = [
-  'dados', 'vez', 'leilao', 'divida', 'compra', 'recebe', 'paga', 'obra', 'carta', 'detencao', 'troca', 'vitoria', 'fim',
+  'dados', 'vez', 'leilao', 'divida', 'compra', 'recebe', 'paga', 'obra', 'carta', 'detencao', 'proposta', 'troca', 'vitoria', 'fim',
 ] as const;
 export type Sound = (typeof SOUNDS)[number];
 
@@ -37,6 +37,8 @@ export function soundOf(event: GameEvent, myId: PlayerId): Sound | null {
       return 'carta';
     case 'JAILED':
       return 'detencao';
+    case 'TRADE_PROPOSED':
+      return event.trade.toId === myId ? 'proposta' : null;
     case 'TRADE_ACCEPTED':
       return 'troca';
     case 'GAME_OVER':
@@ -97,6 +99,12 @@ const TUNES: Record<Exclude<Sound, 'dados'>, Note[]> = {
     [165, 0, 0.12],
     [123, 0.12, 0.35],
   ],
+  // Termina no alto, como uma pergunta.
+  proposta: [
+    [587, 0, 0.08],
+    [587, 0.11, 0.08],
+    [880, 0.24, 0.24],
+  ],
   troca: [
     [523, 0, 0.09],
     [659, 0.09, 0.09],
@@ -123,7 +131,7 @@ let loading: Promise<void> | null = null;
 const lastAsked = new Map<Sound, number>();
 
 /** Os que interrompem a pessoa: a música sai da frente. */
-const CALLS: ReadonlySet<Sound> = new Set<Sound>(['vez', 'divida', 'leilao', 'vitoria', 'fim']);
+const CALLS: ReadonlySet<Sound> = new Set<Sound>(['vez', 'divida', 'leilao', 'proposta', 'vitoria', 'fim']);
 
 /** Um exemplo para quem acabou de ligar o som: espera os arquivos, para ser o mesmo que tocará na partida. */
 export async function sampleSound(sound: Sound): Promise<void> {

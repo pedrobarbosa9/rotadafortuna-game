@@ -15,8 +15,8 @@ import { formatMoney, type GameView, type LandTitle, type PlayerId, type Propert
 
 export interface BuildAdvice {
   text: string;
-  /** Um terreno em que dá para construir agora. */
-  buildId?: PropertyId;
+  /** Se dá para construir agora. */
+  canBuild?: boolean;
   /** Uma pessoa que tem, sozinha, tudo o que falta para fechar um grupo. */
   deal?: { toId: PlayerId; propertyIds: PropertyId[] };
 }
@@ -48,14 +48,14 @@ export function buildAdvice(state: GameView, playerId: PlayerId): BuildAdvice {
   const visited = lands.find(({ id }) => id === state.openVisit);
   if (visited) {
     const { build } = getPropertyActions(state, playerId, visited.id);
-    if (build.allowed) return { text: `Você parou em ${visited.name}: pode construir ali agora, por ${formatMoney(visited.buildCost)}.`, buildId: visited.id };
+    if (build.allowed) return { text: `Você parou em ${visited.name}: pode construir ali agora, por ${formatMoney(visited.buildCost)}.`, canBuild: true };
   }
   const ready = lands.find(({ id }) => getPropertyActions(state, playerId, id).build.allowed);
   if (ready) {
     const text = ownsGroup(state, playerId, ready.groupId)
       ? `${getGroup(ready.groupId).name} está completo: construa para cobrar bem mais.`
       : `Nesta mesa dá para construir em qualquer terreno seu. ${ready.name}: ${formatMoney(ready.buildCost)}.`;
-    return { text, buildId: ready.id };
+    return { text, canBuild: true };
   }
   const whole = GROUPS.find(({ id }) => ownsGroup(state, playerId, id));
   if (whole) return { text: blockedText(state, playerId, whole.id) };

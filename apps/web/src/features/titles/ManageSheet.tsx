@@ -197,7 +197,10 @@ function TaskList({ task }: { task: Exclude<Task, 'all'> }) {
         const { level } = game.properties[id]!;
         const content = (
           <>
-            <span>{verb}</span>
+            <span>
+              {verb}
+              <span className="sr-only"> em {title.name}</span>
+            </span>
             <span className="dinheiro text-sm opacity-90">
               {isIncome ? '+ ' : '− '}
               {formatMoney(value)}
@@ -217,8 +220,10 @@ function TaskList({ task }: { task: Exclude<Task, 'all'> }) {
             )}
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block font-bold">{title.name}</span>
-              <span className="block text-xs text-tinta-media">
-                {availability.reason ?? (title.kind === 'LAND' ? buildingLabel(level) : title.sector)}
+              <span className="block text-xs text-tinta-media">{title.kind === 'LAND' ? buildingLabel(level) : title.sector}</span>
+              {/* O lugar do motivo existe mesmo vazio: em uma sequência de casas, os botões não podem andar sob o dedo. */}
+              <span className="block min-h-4 truncate text-xs text-tinta-media" title={availability.reason ?? undefined}>
+                {availability.reason}
               </span>
             </span>
             {isIncome ? (
@@ -226,7 +231,7 @@ function TaskList({ task }: { task: Exclude<Task, 'all'> }) {
                 {content}
               </ConfirmTap>
             ) : (
-              <button type="button" className={className} disabled={disabled} onClick={() => send(action)}>
+              <button type="button" className={className} data-acao={action.type} disabled={disabled} onClick={() => send(action)}>
                 {content}
               </button>
             )}

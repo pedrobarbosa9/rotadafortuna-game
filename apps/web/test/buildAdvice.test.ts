@@ -43,7 +43,7 @@ describe('o conselho do fim do turno', () => {
   });
 
   it('com o grupo na mão, manda construir ou diz o que impede', () => {
-    expect(advise(table().giveGroup('a', 'belem'))).toEqual({ text: 'Belém está completo: construa para cobrar bem mais.', buildId: 'cidade-velha' });
+    expect(advise(table().giveGroup('a', 'belem'))).toEqual({ text: 'Belém está completo: construa para cobrar bem mais.', canBuild: true });
     expect(advise(table().giveGroup('a', 'belem').setCash('a', 20_000)).text).toBe('Belém está completo. Para construir nele, faltam CR$ 30.000.');
     expect(advise(table().giveGroup('a', 'belem').mortgaged('umarizal')).text).toBe('Belém está completo. Resgate as hipotecas do grupo antes de construir.');
     expect(advise(table().giveGroup('a', 'belem', 5)).text).toBe('Belém já tem hotel em todos os terrenos.');
@@ -51,11 +51,11 @@ describe('o conselho do fim do turno', () => {
 
   it('acompanha a regra da mesa', () => {
     const visit = table({ buildRule: 'ON_VISIT' }).give('a', 'pelourinho').roll('a', 2, 3);
-    expect(advise(visit)).toEqual({ text: 'Você parou em Pelourinho: pode construir ali agora, por CR$ 60.000.', buildId: 'pelourinho' });
+    expect(advise(visit)).toEqual({ text: 'Você parou em Pelourinho: pode construir ali agora, por CR$ 60.000.', canBuild: true });
     expect(advise(table({ buildRule: 'ON_VISIT' })).text).toBe('Para construir, pare em um terreno seu ou complete um grupo.');
     const free = table({ buildRule: 'ANY_LAND' });
     expect(advise(free).text).toBe('Nesta mesa dá para construir em qualquer terreno seu, na sua vez.');
-    expect(advise(free.give('a', 'urca'))).toMatchObject({ buildId: 'urca' });
+    expect(advise(free.give('a', 'urca'))).toMatchObject({ canBuild: true });
   });
 });
 

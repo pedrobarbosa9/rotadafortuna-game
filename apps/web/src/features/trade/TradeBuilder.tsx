@@ -1,6 +1,5 @@
-import { activeOpponents, checkTradeTerms, getTitle, getTurnActions, tradeEstimate, tradeFees } from '@rota/game-engine';
-import { formatMoney, type Money, type PlayerId, type PublicGameState, type TradeId, type TradeSide } from '@rota/shared';
-import { Scale } from 'lucide-react';
+import { activeOpponents, checkTradeTerms, getTitle, getTurnActions, tradeFees } from '@rota/game-engine';
+import { formatMoney, type PlayerId, type PublicGameState, type TradeId, type TradeSide } from '@rota/shared';
 import { useState } from 'react';
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
@@ -11,11 +10,11 @@ import { act } from '../../services/client';
 import { GROUP_COLORS } from '../../components/art/palette';
 import { getState, toast } from '../../services/store';
 import { TopicHelp } from '../help/TopicHelp';
-import { EstimateNote } from './EstimateNote';
+import { listSide } from '../history/describeEvent';
 import { GroupNotice } from './GroupNotice';
 import { groupShortcuts, type Shortcut } from './shortcuts';
 import { TradeSideEditor } from './TradeSideEditor';
-import { EMPTY_SIDE, evenCash, hasMortgaged, referenceValue } from './tradeValue';
+import { EMPTY_SIDE, hasMortgaged, isEmptySide, listPrice } from './tradeValue';
 
 export interface TradeDraft {
   toId?: PlayerId;
@@ -25,25 +24,20 @@ export interface TradeDraft {
   replyTo?: TradeId;
 }
 
-/** Quem chega pelo título de alguém já encontra um preço justo por ele, para ajustar em vez de adivinhar. */
-function firstOffer(game: PublicGameState, myId: PlayerId, { toId, request }: TradeDraft): TradeSide {
-  if (!toId || !request) return EMPTY_SIDE;
-  return { ...EMPTY_SIDE, cash: evenCash(game, { fromId: myId, toId, offer: EMPTY_SIDE, request })?.offer ?? 0 };
+/** Quem chega pelo título de alguém parte do preço da escritura, para ajustar em vez de digitar do zero. */
+function firstOffer(game: PublicGameState, myId: PlayerId, request: TradeSide = EMPTY_SIDE): TradeSide {
+  const price = listPrice(request);
+  return { ...EMPTY_SIDE, cash: price <= game.players[myId]!.cash ? price : 0 };
 }
 
 const list = (items: string[]): string => new Intl.ListFormat('pt-BR').format(items);
-
-const evenText = ({ offer, request }: { offer: Money; request: Money }, name: string): string => {
-  if (offer > 0) return `você paga ${formatMoney(offer)}`;
-  return request > 0 ? `${name} paga ${formatMoney(request)}` : 'sem dinheiro';
-};
 
 export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: () => void }) {
   const game = useGame();
   const myId = useMyId();
   const opponents = activeOpponents(game, myId);
   const [toId, setToId] = useState(draft.toId ?? opponents[0]?.id ?? '');
-  const [offer, setOffer] = useState(() => draft.offer ?? firstOffer(game, myId, draft));
+  const [offer, setOffer] = useState(() => draft.offer ?? firstOffer(game, myId, draft.request));
   const [request, setRequest] = useState(draft.request ?? EMPTY_SIDE);
   /** Os títulos hipotecados que a pessoa viu ao declarar ciência. */
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
@@ -65,21 +59,18 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
     );
   }
 
-  const untouched = [offer, request].every((side) => referenceValue(game, side) === 0 && side.cardIds.length === 0);
+  const untouched = isEmptySide(offer) && isEmptySide(request);
   const problem = checkTradeTerms(game, { fromId: myId, toId, offer, request });
   const fee = problem ? 0 : tradeFees(game, request);
   const needsAck = !problem && hasMortgaged(game, request);
   const terms = { fromId: myId, toId, offer, request };
-  const even = tradeEstimate(game, terms).favors === null ? null : evenCash(game, terms);
-  const given = referenceValue(game, offer);
-  const received = referenceValue(game, request);
 
   const shortcuts = draft.replyTo ? [] : groupShortcuts(game, myId);
   const start = ({ toId, propertyIds }: Shortcut): void => {
     const wanted = { ...EMPTY_SIDE, propertyIds };
     setToId(toId);
     setRequest(wanted);
-    setOffer(firstOffer(game, myId, { toId, request: wanted }));
+    setOffer(firstOffer(game, myId, wanted));
     setVisibleSide('offer');
   };
 
@@ -133,10 +124,10 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
         <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-papel-sombra p-1 sm:hidden" role="group" aria-label="Lado da proposta">
           {(
             [
-              ['offer', 'Você entrega', given],
-              ['request', `${recipient.name} entrega`, received],
+              ['offer', 'Você entrega', offer],
+              ['request', `${recipient.name} entrega`, request],
             ] as const
-          ).map(([side, label, value]) => (
+          ).map(([side, label, content]) => (
             <button
               key={side}
               type="button"
@@ -145,7 +136,8 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
               className={`min-h-13 min-w-0 rounded-lg px-2 leading-tight ${visibleSide === side ? 'bg-papel shadow-sm' : ''}`}
             >
               <span className="block truncate text-sm font-bold">{label}</span>
-              <span className="dinheiro block text-tinta-media">{formatMoney(value)}</span>
+              {/* Com um lado escondido, o resumo dele. O que é, e não quanto vale. */}
+              <span className="block truncate text-sm text-tinta-media">{listSide(content) || 'Nada ainda'}</span>
             </button>
           ))}
         </div>
@@ -186,21 +178,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
               </div>
             </div>
           )}
-          {!untouched && <EstimateNote game={game} terms={terms} myId={myId} />}
           {!untouched && <GroupNotice game={game} terms={terms} myId={myId} />}
-          {even && (
-            <button
-              type="button"
-              className="botao botao-papel botao-compacto mt-2"
-              onClick={() => {
-                setOffer({ ...offer, cash: even.offer });
-                setRequest({ ...request, cash: even.request });
-              }}
-            >
-              <Scale className="size-4" aria-hidden="true" />
-              Equilibrar: {evenText(even, recipient.name)}
-            </button>
-          )}
           {needsAck && (
             <label className="mt-2 flex items-start gap-2.5 font-semibold toque:min-h-11">
               <input

@@ -43,6 +43,8 @@ describe('o que soa', () => {
     const over = { type: 'GAME_OVER', result: { winnerId: 'a', reason: 'AGREEMENT', standings: [] } } as GameEventBody;
     expect([of(over, 'a'), of(over, 'b')]).toEqual(['vitoria', 'fim']);
     expect(of({ type: 'TURN_STARTED', playerId: 'a', turn: 2 }, 'a')).toBeNull();
+    const trade = { id: 't', fromId: 'b', toId: 'a' } as never;
+    expect([of({ type: 'TRADE_PROPOSED', trade }, 'a'), of({ type: 'TRADE_PROPOSED', trade }, 'b'), of({ type: 'TRADE_PROPOSED', trade }, 'c')]).toEqual(['proposta', null, null]);
     // A festa muda de bairro mais de vinte vezes por partida, e o tabuleiro já a mostra.
     expect(of({ type: 'FESTIVAL_STARTED', groupId: 'salvador', turns: 8 }, 'a')).toBeNull();
     expect(new Set(SOUNDS).size).toBe(SOUNDS.length);

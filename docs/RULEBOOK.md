@@ -120,7 +120,7 @@ São até três tentativas de dupla, uma por turno. Depois da terceira falha nã
 - **Decisão:** a proposta cai sozinha se um bem trocar de dono, se faltar saldo ou se a situação de hipoteca de algum título mudar. Assim ninguém aceita algo diferente do que viu.
 - Até três propostas abertas por jogador.
 - Contraproposta é uma proposta nova. A original só é recusada quando a nova é enviada; desistir no meio mantém a original.
-- **Estimativa:** a tela mostra uma ideia do equilíbrio da troca, com preço, três visitas de aluguel e o custo do resgate. Construções não entram, porque um grupo construído não pode ser negociado. É só informação: não impede nem obriga nada.
+- **Decisão:** a tela não diz se a troca é equilibrada nem para quem ela é melhor. Mostra o que muda de mãos, os preços da escritura, as hipotecas e quem completa um grupo. Avaliar o negócio, e cair ou não em um ruim, é parte do jogo.
 - **Decisão:** um devedor pode negociar livremente, inclusive vendendo barato. As regras não impedem que ele favoreça outra pessoa antes de falir.
 
 ## 12. Dívida e falência
@@ -160,7 +160,7 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 - O anfitrião os adiciona no lobby. Cada um ocupa um lugar, com peão e cor, e segue as mesmas regras de todos.
 - Eles sabem só o que está à vista de todos: nem os dados que vêm, nem a ordem dos baralhos. Calculam quanto cada título rende pelas casas em que mais se para, e com isso compram, disputam leilões, constroem, hipotecam e negociam.
 - **Cada um tem um jeito de jogar**, que vem com o nome e aparece no lobby e na ficha dele: arrisca, negocia, guarda, poupa ou equilibra. Muda o quanto ele valoriza dinheiro, títulos e trocas, e não o que ele sabe ou pode fazer. O bot no lugar de uma pessoa sempre equilibra.
-- **Negociação:** propõem trocas que ajudam os dois lados, aceitam o que é bom para eles e respondem com uma contraproposta quando falta pouco. **Decisão:** nenhuma proposta deles parece, na estimativa da tela, pior para quem recebe. Depois de uma recusa, esperam ao menos 12 turnos para voltar ao mesmo título, e o dobro a cada nova recusa. A que ninguém respondeu cai quando a vez do bot volta.
+- **Negociação:** propõem trocas que ajudam os dois lados, aceitam o que é bom para eles e respondem com uma contraproposta quando falta pouco. **Decisão:** eles não propõem o que, pela conta deles, seria pior para quem recebe. A conta não aparece para ninguém. Depois de uma recusa, esperam ao menos 12 turnos para voltar ao mesmo título, e o dobro a cada nova recusa. A que ninguém respondeu cai quando a vez do bot volta.
 - Sem nenhuma pessoa conectada, a mesa para.
 
 **No lobby**, o anfitrião pode tirar qualquer pessoa, conectada ou não. Não há contas: quem saiu pode entrar de novo com o código.

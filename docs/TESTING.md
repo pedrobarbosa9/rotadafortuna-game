@@ -100,7 +100,7 @@ Sockets reais e um banco temporário por teste.
 
 - `geometry`: percurso no perímetro, sentido horário, peões sem sobreposição, medidas iguais às de `board.css`
 - `describeEvent`: toda frase do histórico completa, conferida contra partidas simuladas
-- `tradeValue`: a frase da estimativa, para quem propõe e para quem recebe
+- `tradeValue`: o preço de que parte uma proposta
 - `licenses`: a página de licenças traz cada pacote uma vez, com o texto que a licença exige
 - `rentReason`: o valor do aluguel diz sozinho o que havia no terreno, em todos os bairros e com quaisquer regras da mesa
 - `help`: a ajuda de cada painel com os valores da mesa, em qualquer conjunto de regras; cada dica uma vez só
@@ -134,7 +134,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
-- `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; o botão que equilibra uma troca; construir onde se para; o prêmio da Praça Livre; os títulos do começo; a festa que dobra o aluguel
+- `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; casas em sequência na mesma lista; nada na tela diz se a troca é boa; construir onde se para; o prêmio da Praça Livre; os títulos do começo; a festa que dobra o aluguel
 - `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots; quem faliu e encerra a mesa só de bots, com a tela de fim aberta em quem venceu; "Minhas partidas" e as conquistas novas
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso

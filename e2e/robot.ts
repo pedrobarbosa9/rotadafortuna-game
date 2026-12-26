@@ -148,7 +148,7 @@ export class Robot {
     if (has('Resgatar') && has('Todos') && this.builtThisTurn < 3) {
       // Gestão móvel: uma aba por tarefa, e um botão por título.
       this.builtThisTurn += 1;
-      if (find(/^(Casa|Hotel) − CR\$/)) return this.click(/^(Casa|Hotel) − CR\$/, 'construção');
+      if (find(/^(Casa|Hotel) em /)) return this.click(/^(Casa|Hotel) em /, 'construção');
       return this.click('Construir', 'aba de construir');
     }
     if (has('Fechar')) return this.click('Fechar', 'fechar');
@@ -195,7 +195,7 @@ export class Robot {
     const { page, name } = this.player;
     const cash = digits(await page.locator(`[data-saldo="${name}"]`).innerText());
     if (cash < 350_000) return false;
-    const direct = this.player.button(/^Construir em /);
+    const direct = this.player.button('Construir');
     if (await direct.isVisible()) {
       await direct.click({ timeout: 4_000 });
       this.actions['construir pelo fim do turno'] = (this.actions['construir pelo fim do turno'] ?? 0) + 1;

@@ -1,5 +1,5 @@
-import { BOARD, getTitle, getTurnActions, hasManagementOptions } from '@rota/game-engine';
-import { formatMoney, type BoardSpace } from '@rota/shared';
+import { getTitle, getTurnActions, hasManagementOptions } from '@rota/game-engine';
+import { formatMoney } from '@rota/shared';
 import { Dices, Handshake, House, KeyRound, ScrollText } from 'lucide-react';
 import { useMemo } from 'react';
 import { useAct } from '../../hooks/useAct';
@@ -178,17 +178,15 @@ export function PurchasePanel({ onManage }: PanelProps) {
 
 interface EndTurnProps extends PanelProps {
   onTrade: (draft?: TradeDraft) => void;
-  onSelect: (space: BoardSpace) => void;
+  onBuild: () => void;
 }
 
-const spaceOf = (id: string): BoardSpace => BOARD.find((space) => space.id === id)!;
-
 /** Encerrar e, antes disso, o que mais pesa na partida: o que falta para construir e o negócio que resolveria. */
-export function EndTurnPanel({ onManage, onTrade, onSelect }: EndTurnProps) {
+export function EndTurnPanel({ onManage, onTrade, onBuild }: EndTurnProps) {
   const game = useGame();
   const me = useMe()!;
   const { locked, send } = useAct();
-  const { text, buildId, deal } = useMemo(() => buildAdvice(game, me.id), [game, me.id]);
+  const { text, canBuild, deal } = useMemo(() => buildAdvice(game, me.id), [game, me.id]);
   const { propose } = getTurnActions(game, me.id);
   // Na lição só vale o passo do roteiro: a proposta nunca sairia.
   const isLocal = useClient((state) => state.local !== null);
@@ -197,10 +195,11 @@ export function EndTurnPanel({ onManage, onTrade, onSelect }: EndTurnProps) {
   return (
     <div className="w-full max-w-md text-center">
       <div className="flex flex-wrap justify-center gap-2.5 mesa:gap-3">
-        {buildId && (
-          <button type="button" className="botao botao-esmeralda" data-acao="BUILD" disabled={locked} onClick={() => onSelect(spaceOf(buildId))}>
+        {canBuild && (
+          // Direto na lista do que dá para construir: a regra pede casas por igual, um terreno de cada vez.
+          <button type="button" className="botao botao-esmeralda" data-acao="BUILD" disabled={locked} onClick={onBuild}>
             <House className="size-5" aria-hidden="true" />
-            Construir<span className="sr-only"> em {getTitle(buildId).name}</span>
+            Construir
           </button>
         )}
         {propose.allowed && !isLocal && (
@@ -223,7 +222,7 @@ export function EndTurnPanel({ onManage, onTrade, onSelect }: EndTurnProps) {
       <p className="mx-auto mt-2.5 max-w-sm text-sm leading-snug text-balance text-white" data-conselho>
         {text}
       </p>
-      {buildId && <HintCard id="construir" />}
+      {canBuild && <HintCard id="construir" />}
     </div>
   );
 }

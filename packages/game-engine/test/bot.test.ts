@@ -152,7 +152,7 @@ describe('bot', () => {
     expect(move({ isStandIn: () => true })).toEqual({ type: 'END_TURN' });
   });
 
-  it('o que ele propõe nunca parece pior para o outro na estimativa que a tela mostra', () => {
+  it('o que ele propõe nunca é pior para o outro na estimativa de troca', () => {
     let proposals = 0;
     for (let seed = 1; seed <= 25; seed++) {
       const rng = seededRng(seed * 7);

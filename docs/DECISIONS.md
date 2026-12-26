@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (155) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (157) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -10,7 +10,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 11
-- [Interface da mesa](#interface-da-mesa): 26
+- [Interface da mesa](#interface-da-mesa): 28
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
@@ -128,7 +128,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 85 | O bot espera a animação da jogada anterior, calculada no servidor, e mais 1 a 2 segundos | Jogando assim que o servidor pode, três bots fariam uma volta antes de a tela mostrar o primeiro dado, e a fila pularia as animações |
 | 108 | `db:stats` separa as partidas com bots | Um bot decide em segundos e negocia mal. Misturadas, elas mudariam a duração e o equilíbrio que se quer medir entre pessoas |
 | 122 | No ritmo mais rápido dos bots, 0,5 segundo, o servidor conta dados e peões pela metade, e todas as telas da mesa os mostram assim | Só encurtar a espera não bastava: o que mais demora é a cena que o bot espera acabar. Uma volta de três bots cai de uns 19 para uns 8 segundos. Se só o servidor andasse mais rápido, a fila de animações pularia jogadas. As cartas mantêm o tempo de leitura |
-| 134 | O bot propõe pouco: uma troca por vez, só se a estimativa da tela não for pior para o outro lado, e com espera que dobra a cada recusa | Uma versão que insistia fazia 12 propostas por partida a quem recusava tudo. Uma proposta que a própria tela chama de ruim só ensina a pessoa a recusar sem ler |
+| 134 | O bot propõe pouco: uma troca por vez, só se a estimativa de troca (decisão 86) não for pior para o outro lado, e com espera que dobra a cada recusa | Uma versão que insistia fazia 12 propostas por partida a quem recusava tudo. Uma proposta ruim atrás da outra só ensina a pessoa a recusar sem ler |
 | 135 | O bot aceita e propõe trocas entre bots do mesmo jeito que com pessoas | Dar preferência a um ou a outro seria jogar a mesa contra alguém |
 | 152 | Cada bot tem um jeito de jogar, que vem com o nome. O bot no lugar de uma pessoa sempre equilibra | Dez bots iguais eram um adversário só. Pelo nome, não há nada a mais para gravar nem para enviar, e quem jogou contra a Cuca ontem sabe o que esperar hoje. Os pesos foram medidos em torneio para nenhum ser o fraco da mesa ([ECONOMY.md](ECONOMY.md)) |
 
@@ -146,7 +146,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 56 | "Seguir sem" pede um segundo clique. "Iniciar partida" também, mas só com alguém sem confirmar | Um clique eliminava uma pessoa de vez. Com todos prontos, confirmar o início só atrasaria a mesa |
 | 68 | **O tutorial nunca interrompe a partida.** Nada se abre sozinho: há um "?" em cada painel e uma dica curta na primeira vez em cada situação, dentro do painel e depois dos botões. O que foi visto não volta, a não ser que a pessoa peça | A mesa inteira espera por quem está decidindo. Uma janela no meio da vez custa tempo a todos, e quem já conhece o jogo a fecharia sem ler |
 | 69 | A dica conta como vista quando aparece, e não quando alguém clica em "Entendi" | Quem joga sem clicar nela a veria em todo turno. O custo: quem recarrega a página naquela hora não a vê mais, e as regras continuam no "?". Em tela com menos de 608 pixels de altura ela não aparece nem conta como vista: empurraria o painel por cima dos saldos |
-| 86 | A estimativa da troca soma preço, três visitas de aluguel e resgate, sem construções, e considera equilibrada uma diferença de até 15% | O pedido incluía o valor das construções, mas um grupo construído nunca pode ser negociado: a conta existia e dava sempre zero. Três visitas é uma escolha para o aluguel pesar sem engolir o preço, e não uma medida. O valor é a média entre quem entrega e quem recebe: a última peça de um grupo vale mais do que parece na mão de quem a tem |
+| 86 | A estimativa da troca, que só os bots usam (decisão 155), soma preço, três visitas de aluguel e resgate, sem construções, e considera equilibrada uma diferença de até 15% | O pedido incluía o valor das construções, mas um grupo construído nunca pode ser negociado: a conta existia e dava sempre zero. Três visitas é uma escolha para o aluguel pesar sem engolir o preço, e não uma medida. O valor é a média entre quem entrega e quem recebe: a última peça de um grupo vale mais do que parece na mão de quem a tem |
 | 92 | "Aprender jogando" é uma partida de verdade, no navegador, com dados e cartas escolhidos, e não um passo a passo de janelas | A pessoa clica nos mesmos botões que vai usar depois. Usa o mecanismo que já está na página, então não precisa do servidor nem abre sala. Só começa a pedido, nada avança sozinho e dá para sair em qualquer passo |
 | 113 | Um título marcado em uma proposta que muda de mãos fica à vista, e bloqueia o envio até ser desmarcado | Tirá-lo sozinho mudaria o negócio sem a pessoa notar: o dinheiro oferecido por dois títulos passaria a valer por um |
 | 115 | O patrimônio ao longo da partida é calculado no aparelho, a partir do replay, e no fim da partida só a pedido | O servidor já guarda tudo o que é preciso. Refazer a partida pesa no celular e baixa o replay inteiro: quem só quer ver quem venceu não paga por isso. Na repetição, o que ainda não passou fica apagado |
@@ -158,7 +158,9 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 128 | Antes de lançar, a mesa diz a chance de pagar aluguel e o pior caso. O que uma carta faria depois não entra | Dá para construir antes dos dados, e a escolha era no escuro para quem não sabe de cor as chances de cada soma. Tudo o que entra na conta já está à vista. A ordem das cartas é segredo, e o aviso diria algo sobre ela |
 | 131 | A tela avisa quem chega à meta e quem sai dela, e mostra quanto cada um já tem | A regra só é justa se todos souberem que há uma volta para reagir. A barra em cada jogador dispensa abrir seis janelas para comparar |
 | 137 | O cartão do último acontecimento fica 5 segundos quando mexe com quem está olhando, e o resto da tela mostra menos | Aluguel pago, leilão vencido e troca aceita passavam em uma linha do histórico. O valor em letra grande, com os dois peões, conta quem pagou a quem sem precisar ler |
-| 140 | "Equilibrar" sugere só dinheiro, em dezenas de mil, e a proposta que nasce do título de alguém já vem com ele | Montar uma oferta do zero era a parte difícil de negociar, sobretudo no celular. É a mesma estimativa que os dois lados veem, então o ponto de partida é igual para todos |
+| 140 | A proposta que nasce do título de alguém já vem com o preço da escritura em dinheiro | Montar uma oferta do zero era a parte difícil de negociar, sobretudo no celular. Já veio com um preço "justo" e um botão "Equilibrar", retirados pela decisão 155 |
+| 155 | A negociação não diz se a troca é equilibrada | Pedido de quem hospeda, depois de jogar: entre pessoas, tem graça alguém cair em um negócio ruim. Com o veredicto na tela, toda troca virava a mesma troca. Continua à vista o que é fato: o que muda de mãos, as hipotecas e quem completa um grupo |
+| 156 | "Construir", no fim do turno, abre a lista do que dá para construir, e não a escritura de um terreno | A regra pede casas por igual, uma em cada terreno. Pela escritura, cada casa custava fechar uma janela e abrir outra |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
 | 147 | As medalhas do fim são calculadas na página, a partir dos números que o estado já guarda, e um empate não é de ninguém | Nada novo a gravar nem a enviar, e as partidas antigas também as têm. Todos saem com uma: quem perdeu costuma ser quem menos teria o que mostrar |

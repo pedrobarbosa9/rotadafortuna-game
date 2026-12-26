@@ -91,24 +91,3 @@ test('um bot joga por quem sumiu, e a pessoa retoma o lugar ao voltar', async ({
   await returned.page.waitForTimeout(2_500);
   await expect(returned.button('Lançar dados')).toBeVisible();
 });
-
-test('a estimativa da troca acompanha o que se marca e o que muda na mesa', async ({ browser }) => {
-  const table = await startTable(browser, ['Ana', 'Bia']);
-  const [a, b] = [table.seats[0]!, table.seats[1]!];
-  await table.arrange({ properties: { pelourinho: { owner: a.name }, 'rio-vermelho': { owner: b.name } } });
-  await b.button('Negociar').click();
-  const dialog = b.page.getByRole('dialog', { name: 'Negociar' });
-  const estimate = dialog.locator('[data-estimativa]');
-  await expect(estimate).toHaveCount(0);
-  await dialog.getByRole('checkbox', { name: /Rio Vermelho/ }).check();
-  await expect(estimate).toContainText(`melhor para ${a.name}`);
-  await dialog.getByRole('checkbox', { name: /Pelourinho/ }).check();
-  await expect(estimate).toContainText('troca equilibrada');
-
-  // A hipoteca que a outra pessoa faz agora aparece aqui sem ninguém tocar na proposta.
-  await a.space('pelourinho').click();
-  await a.button(/^Hipotecar/).click();
-  await a.page.waitForTimeout(400);
-  await a.button('Confirmar?').click();
-  await expect(estimate).toContainText(`melhor para ${a.name}`);
-});

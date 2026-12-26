@@ -23,6 +23,7 @@ import { MobileTable, type TableProps } from '../features/table/MobileTable';
 import { RoomInfo } from '../features/table/RoomInfo';
 import { TableBoard } from '../features/table/TableBoard';
 import { tabTitle } from '../features/table/tabTitle';
+import { ManageSheet } from '../features/titles/ManageSheet';
 import { Portfolio } from '../features/titles/Portfolio';
 import { SpaceModal } from '../features/titles/SpaceModal';
 import { TradeBuilder, type TradeDraft } from '../features/trade/TradeBuilder';
@@ -38,6 +39,7 @@ type Overlay =
   | { kind: 'space'; space: BoardSpace }
   | { kind: 'player'; playerId: PlayerId }
   | { kind: 'trade'; draft: TradeDraft }
+  | { kind: 'build' }
   | null;
 
 const NO_TITLES = 'Você ainda não tem títulos. Pare em um terreno livre para comprar o primeiro.';
@@ -56,6 +58,7 @@ export function TablePage() {
   const openSpace = useCallback((space: BoardSpace) => setOverlay({ kind: 'space', space }), []);
   const openPlayer = useCallback((playerId: PlayerId) => setOverlay({ kind: 'player', playerId }), []);
   const openTrade = useCallback((draft: TradeDraft = {}) => setOverlay({ kind: 'trade', draft }), []);
+  const openBuild = useCallback(() => setOverlay({ kind: 'build' }), []);
 
   const isLocal = useClient((state) => state.local !== null);
   const isPlaying = game.players[myId]?.status === 'ACTIVE' && game.phase !== 'GAME_OVER';
@@ -68,6 +71,7 @@ export function TablePage() {
     openSpace,
     openPlayer,
     openTrade,
+    openBuild,
     showResult: () => setHidResult(false),
   };
   const title = tabTitle(game, myId);
@@ -107,6 +111,7 @@ export function TablePage() {
           onTrade={(toId) => openTrade({ toId })}
         />
       )}
+      {overlay?.kind === 'build' && <ManageSheet initialTask="build" onSelect={openSpace} onClose={close} />}
       {overlay?.kind === 'trade' && <TradeBuilder draft={overlay.draft} onClose={close} />}
       {isLeaving && (
         <ConfirmModal
@@ -123,7 +128,7 @@ export function TablePage() {
   );
 }
 
-function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: TableProps) {
+function DeskTable({ canTrade, openSpace, openPlayer, openTrade, openBuild, showResult }: TableProps) {
   const game = useGame();
   const myId = useMyId();
   const canReact = useClient((state) => state.session !== null && state.local === null);
@@ -154,7 +159,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: T
             <TableDice size="clamp(2.4rem, 5.5vh, 3.4rem)" />
             <DeadlineNotice />
             <LessonGuide />
-            <ActionPanel onTrade={openTrade} onSelect={openSpace} onShowResult={showResult} />
+            <ActionPanel onTrade={openTrade} onBuild={openBuild} onShowResult={showResult} />
             <MomentCard />
           </div>
         </TableBoard>

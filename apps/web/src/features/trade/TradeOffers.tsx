@@ -11,7 +11,6 @@ import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
 import { CompanyIcon } from '../board/spaceIcons';
 import { listSide } from '../history/describeEvent';
-import { EstimateNote } from './EstimateNote';
 import { GroupNotice } from './GroupNotice';
 import type { TradeDraft } from './TradeBuilder';
 import { hasMortgaged } from './tradeValue';
@@ -61,7 +60,6 @@ function Incoming({ trade, onCounter }: { trade: Trade; onCounter: (draft: Trade
         <SideList heading="Você recebe" side={trade.offer} />
         <SideList heading="Você entrega" side={trade.request} />
       </dl>
-      <EstimateNote game={game} terms={trade} myId={trade.toId} />
       <GroupNotice game={game} terms={trade} myId={trade.toId} />
       {needsAck && (
         <label className="mt-2 flex items-start gap-2 font-semibold toque:min-h-11">

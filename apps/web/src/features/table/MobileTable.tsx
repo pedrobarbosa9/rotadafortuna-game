@@ -31,6 +31,7 @@ export interface TableProps {
   openSpace: (space: BoardSpace) => void;
   openPlayer: (playerId: PlayerId) => void;
   openTrade: (draft?: TradeDraft) => void;
+  openBuild: () => void;
   showResult: () => void;
 }
 
@@ -41,7 +42,7 @@ type Sheet = { kind: 'titles'; task: Task } | { kind: 'offers' } | { kind: 'endi
  * decisão embaixo, sempre no mesmo lugar. Consultas abrem por cima e fecham sem tirar ninguém da
  * partida. Deitada, o tabuleiro vai para a esquerda e o resto para a direita.
  */
-export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showResult }: TableProps) {
+export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBuild, showResult }: TableProps) {
   const game = useGame();
   const myId = useMyId();
   const positions = useClient((state) => state.scene.positions);
@@ -117,7 +118,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, showRe
           <div className="relative flex min-h-0 w-full flex-col items-center justify-end">
             <ActionPanel
               onTrade={openTrade}
-              onSelect={openSpace}
+              onBuild={openBuild}
               onShowResult={showResult}
               onManage={hasManagementOptions(game, myId) ? () => setSheet({ kind: 'titles', task: 'all' }) : undefined}
             />

@@ -125,7 +125,7 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
         paragraphs: [
           negociar.answer,
           `A proposta só vale quando a outra pessoa aceitar, e cai sozinha se algo nela mudar antes disso. Bairros ${buildRule === 'FULL_GROUP' ? 'de um grupo ' : ''}com construções não podem ser negociados.`,
-          'A estimativa soma o preço e o aluguel que os títulos podem render. É só uma ideia: ela não sabe quem está sem dinheiro nem quem está perto de ganhar.',
+          'O jogo não diz se um negócio é bom: compare o que cada um ganha com ele. Entregar a última peça de um grupo costuma valer bem mais do que o preço da escritura.',
         ],
       };
     case 'escritura':

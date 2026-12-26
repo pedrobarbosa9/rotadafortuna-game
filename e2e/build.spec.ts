@@ -19,12 +19,16 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Galaxy 
 
     await first.button('Propor troca').click();
     const dialog = first.page.getByRole('dialog', { name: 'Negociar' });
-    // O preço sugerido deixa a troca equilibrada: basta enviar.
-    await expect(dialog.locator('[data-estimativa]')).toContainText('troca equilibrada');
+    // Já vem com o preço da escritura, e sem dizer para quem o negócio é bom: descobrir isso é parte do jogo.
+    await expect(dialog.getByLabel(/^Dinheiro, em mil/).first()).toHaveValue('90');
+    await expect(dialog.getByText(/equilibrad|melhor para|Estimativa/)).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Enviar proposta' }).click();
 
     const ask = second.page.getByRole('button', { name: 'Ver proposta recebida' });
     if (format === 'celular') await ask.click();
+    // Quem recebe vê o que muda de mãos e que grupo se fecha, e tira a própria conclusão.
+    await expect(second.page.getByText(`${first.name} completa o grupo Belém.`)).toBeVisible();
+    await expect(second.page.getByText(/equilibrad|melhor para|Estimativa/)).toHaveCount(0);
     await second.confirm('Aceitar');
     for (const { page } of seats) {
       await expect(page.locator('[data-acontecimento]')).toContainText('Negócio fechado com');
@@ -32,27 +36,25 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Galaxy 
     }
     // O grupo está completo: o conselho vira um botão.
     await expect(advice).toContainText('Belém está completo');
-    await first.page.getByRole('button', { name: /^Construir em / }).click();
-    await first.page.getByRole('button', { name: /^Construir casa/ }).click();
-    await expect(first.page.locator('[data-acontecimento]')).toContainText('Você construiu uma casa em');
+    await first.button('Construir').click();
+    const sheet = first.page.getByRole('dialog', { name: 'Meus títulos' });
+    await expect(sheet.getByRole('button', { name: 'Construir', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // Por igual: uma casa em cada terreno, em sequência e sem sair da lista.
+    const next = sheet.getByRole('button', { name: /^Casa em Umarizal/ });
+    // Depois de a janela terminar de abrir.
+    await first.page.waitForTimeout(500);
+    const before = await next.boundingBox();
+    await sheet.getByRole('button', { name: /^Casa em Cidade Velha/ }).click();
+    await expect(sheet.getByRole('button', { name: /^Casa em Cidade Velha/ })).toBeDisabled();
+    await expect(sheet.getByText(/^Construa por igual/)).toBeVisible();
+    // O aviso que apareceu não empurrou o botão seguinte.
+    expect(await next.boundingBox()).toEqual(before);
+    await sheet.getByRole('button', { name: /^Casa em Umarizal/ }).click();
+    await sheet.getByRole('button', { name: /^Casa em Cidade Velha/ }).click();
+    await expect(sheet.getByRole('listitem').filter({ hasText: 'Cidade Velha' })).toContainText('2 casas');
+    await expect(sheet.getByRole('listitem').filter({ hasText: 'Umarizal' })).toContainText('1 casa');
   });
 }
-
-test('"Equilibrar" acerta o dinheiro quando a pessoa muda o que está na mesa', async ({ browser }) => {
-  const { seats, arrange } = await startTable(browser, ['Ana', 'Bia']);
-  const [first, second] = [seats[0]!, seats[1]!];
-  await arrange({ properties: { barra: { owner: first.name }, urca: { owner: second.name } } });
-  await first.button('Negociar').click();
-  const dialog = first.page.getByRole('dialog', { name: 'Negociar' });
-  await expect(dialog.getByRole('button', { name: /^Equilibrar/ })).toHaveCount(0);
-  await dialog.getByRole('checkbox', { name: /Barra/ }).check();
-  await expect(dialog.getByRole('button', { name: /^Equilibrar/ })).toContainText(`${second.name} paga`);
-  await dialog.getByRole('checkbox', { name: /Urca/ }).check();
-  await expect(dialog.getByRole('button', { name: /^Equilibrar/ })).toContainText('você paga');
-  await dialog.getByRole('button', { name: /^Equilibrar/ }).click();
-  await expect(dialog.locator('[data-estimativa]')).toContainText('troca equilibrada');
-  await expect(dialog.getByRole('button', { name: /^Equilibrar/ })).toHaveCount(0);
-});
 
 test('na mesa que deixa construir onde se para, cada parada vale uma casa, sem o grupo', async ({ browser }) => {
   const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Também onde parar'));
@@ -66,11 +68,13 @@ test('na mesa que deixa construir onde se para, cada parada vale uma casa, sem o
 
   await first.roll(2, 3);
   await expect(first.page.locator('[data-conselho]')).toContainText('Você parou em Pelourinho');
-  await first.page.getByRole('button', { name: 'Construir em Pelourinho' }).click();
-  const build = first.page.getByRole('dialog', { name: 'Pelourinho' }).getByRole('button', { name: /^Construir casa/ });
-  await build.click();
+  await first.button('Construir').click();
+  const sheet = first.page.getByRole('dialog', { name: 'Meus títulos' });
+  // Só o terreno da parada: Barra também é de quem joga, mas fica de fora.
+  await expect(sheet.getByRole('listitem')).toHaveCount(1);
+  await sheet.getByRole('button', { name: /^Casa em Pelourinho/ }).click();
   await expect(second.space('pelourinho')).toHaveAccessibleName(/1 casa/);
-  await expect(build).toBeDisabled();
+  await expect(sheet.getByRole('button', { name: /^Casa em Pelourinho/ })).toHaveCount(0);
 });
 
 test('com prêmio na Praça Livre, o imposto fica nela até alguém parar', async ({ browser }) => {

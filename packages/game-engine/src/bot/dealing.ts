@@ -138,7 +138,7 @@ export class Dealer {
 
   /**
    * O menor dinheiro que faz o outro lado sair ganhando. Null se nem tudo que ele pode pagar bastaria. Entre dois, o que
-   * um ganha o outro perde: ali basta a estimativa que a tela mostra não pender para quem propõe.
+   * um ganha o outro perde: ali basta a estimativa de troca não pender para quem propõe.
    */
   private settle(fromId: PlayerId, toId: PlayerId, gives: PropertyId[], takes: PropertyId[]): Deal | null {
     const isDuel = activeOpponents(this.state, fromId).length === 1;

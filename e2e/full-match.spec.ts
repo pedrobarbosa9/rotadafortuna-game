@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { Robot, expectAllAgree, official, seeded } from './robot';
+import { LOST_CLICK, Robot, expectAllAgree, official, seeded } from './robot';
 import { Player, closeAll, restartServer, startTable } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
@@ -117,4 +117,9 @@ test('partida completa com quatro participantes, do início à vitória', async 
   const summary = { vencedor: winner, turnos: state.turn, eventos: state.eventSeq, ...totals, cliques: clicks };
   writeFileSync(test.info().outputPath('resumo.json'), JSON.stringify(summary, null, 2));
   console.log(JSON.stringify(summary, null, 2));
+
+  // Uma mesa que anda sem o robô conseguir usar as telas também chega ao fim, e não prova nada.
+  const total = Object.values(clicks).reduce((sum, count) => sum + count, 0);
+  expect(clicks[LOST_CLICK] ?? 0, 'cliques perdidos').toBeLessThan(total * 0.05);
+  expect(clicks['construção'] ?? 0, 'casas, para cada vez que a lista de construir abriu').toBeGreaterThanOrEqual(clicks['construir pelo fim do turno'] ?? 0);
 });

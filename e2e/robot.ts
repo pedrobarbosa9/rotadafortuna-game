@@ -92,6 +92,8 @@ export async function expectAllAgree(code: string, players: Player[]): Promise<v
   }).toPass({ timeout: 25_000, intervals: [100, 200, 400] });
 }
 
+export const LOST_CLICK = 'clique perdido';
+
 export class Robot {
   readonly actions: Record<string, number> = {};
   private builtThisTurn = 0;
@@ -109,7 +111,8 @@ export class Robot {
     const dialog = this.player.page.locator('dialog[open]').last();
     const inDialog = dialog.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
     const button = (await inDialog.count()) > 0 ? inDialog : this.player.button(name);
-    await button.first().click({ timeout: 4_000 });
+    // Só os habilitados, como em `buttons`: o primeiro terreno da lista pode estar esperando os vizinhos.
+    await button.and(this.player.page.locator('button:enabled')).first().click({ timeout: 4_000 });
     this.actions[kind] = (this.actions[kind] ?? 0) + 1;
     return true;
   }
@@ -120,8 +123,10 @@ export class Robot {
       return await this.decide();
     } catch (error) {
       // O botão pode sumir entre ler e clicar, porque outra pessoa agiu. Uma pessoa também olharia de novo.
-      if (/Timeout|detached|intercepts/.test(String(error))) return false;
-      throw error;
+      if (!/Timeout|detached|intercepts/.test(String(error))) throw error;
+      // Um ou outro é normal. Contados, porque muitos querem dizer que o robô não sabe usar uma tela.
+      this.actions[LOST_CLICK] = (this.actions[LOST_CLICK] ?? 0) + 1;
+      return false;
     }
   }
 
@@ -152,7 +157,14 @@ export class Robot {
     if (has('Resgatar') && has('Todos') && this.builtThisTurn < 3) {
       // Gestão móvel: uma aba por tarefa, e um botão por título.
       this.builtThisTurn += 1;
-      if (find(/^(Casa|Hotel) em /)) return this.click(/^(Casa|Hotel) em /, 'construção');
+      if (find(/^(Casa|Hotel) em /)) {
+        await this.click(/^(Casa|Hotel) em /, 'construção');
+        // A lista trava enquanto a casa sobe. Se nada mais puder ser construído, segue adiante.
+        const next = page.locator('dialog[open] button:enabled').filter({ hasText: /^(Casa|Hotel) em / });
+        await page.waitForTimeout(100);
+        await next.first().waitFor({ timeout: 2_500 }).catch(() => undefined);
+        return true;
+      }
       return this.click('Construir', 'aba de construir');
     }
     if (has('Fechar')) return this.click('Fechar', 'fechar');

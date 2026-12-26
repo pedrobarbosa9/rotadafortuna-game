@@ -196,6 +196,8 @@ Cobertura diz que uma linha rodou, e não que alguém notaria um erro nela. `npm
 
 `npm run test:visual` compara nove imagens: começo, meio e fim no computador, peões juntos e detidos, celular inteiro e ampliado, a compra e a escritura. Apelidos, saldos, histórico e código da sala ficam cobertos, e nada se move. A tolerância é de 400 pontos: um peão uma casa adiante troca mais de mil.
 
+No motor do Safari que o Playwright traz para o Windows, os dados aparecem achatados, com uma face só: ele não desenha em três dimensões, nem uma cena mínima feita à parte. Não é defeito do jogo, e no iPhone não acontece. O resto da mesa, dos raios à paisagem, sai igual ao Chrome.
+
 - Mudou a aparência de propósito? `npm run test:visual -- --update-snapshots`, **olhe cada imagem** e guarde-as junto com a mudança.
 - As imagens são do Chromium no Windows. Em outro sistema as letras saem diferentes, e por isso a tarefa do GitHub roda em Windows.
 - Safari e Firefox, só para olhar: `npx playwright test --project=visual-webkit --update-snapshots`. Essas imagens não vão para o repositório.

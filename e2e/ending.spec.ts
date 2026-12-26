@@ -103,3 +103,32 @@ test('quem faliu e só vê bots encerra na hora e vê quem venceu', async ({ bro
   await expect(winner).toBeInViewport();
   await expect(winner).toBeFocused();
 });
+
+test('a partida entra em "Minhas partidas" uma vez só, com as conquistas, e dá para apagar', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [{}, devices['Galaxy S9+']]);
+  const [ana, bia] = table.players as [Player, Player];
+  await table.arrange({ properties: { urca: { owner: 'Ana' } } });
+  await ana.button('Encerrar por acordo').click();
+  await ana.button('Propor à mesa').click();
+  await bia.button('Encerrar a partida? Responder').click();
+  await agree(bia);
+
+  const fresh = ana.page.locator('[data-conquistas-novas]');
+  await expect(fresh).toContainText('Primeira vitória');
+  await expect(bia.page.getByRole('dialog', { name: 'Fim de partida' })).toBeVisible();
+  await expect(bia.page.locator('[data-conquistas-novas]')).toHaveCount(0);
+  // Recarregar a tela de fim não soma outra partida.
+  await ana.page.reload();
+  await expect(fresh).toContainText('Primeira vitória');
+
+  for (const player of [ana, bia]) {
+    await player.page.goto('/');
+    await player.button('Minhas partidas').click();
+    const record = player.page.getByRole('dialog', { name: 'Minhas partidas' });
+    await expect(record.getByRole('listitem').filter({ hasText: / de 2/ })).toHaveCount(1);
+    await expect(record.locator('[data-conquista="primeira-vitoria"]').getByRole('img')).toHaveAccessibleName(player === ana ? 'Conquistada' : 'Falta');
+    await player.confirm('Apagar do aparelho');
+    await expect(record).toBeHidden();
+    await expect(player.button('Minhas partidas')).toHaveCount(0);
+  }
+});

@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (149) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (150) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -11,7 +11,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 10
 - [Interface da mesa](#interface-da-mesa): 26
-- [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 17
+- [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 18
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
 - [Vulnerabilidades de dependências](#vulnerabilidades-de-dependências)
@@ -183,6 +183,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 127 | A largura que separa a mesa de computador da de toque é medida em `rem` | Quem aumenta a letra do navegador precisa de mais largura para as mesmas colunas. Em um notebook com letra grande, a mesa de toque mostra tudo; com a letra de sempre, nada muda |
 | 132 | Uma tela inicial escrita no próprio HTML, com o ícone e a letra do aparelho | Em um celular fraco com 4G lento, a página ficava vazia por 1,8 segundo; agora mostra algo em 0,7. Com o logotipo de verdade a letra dele atrasava o código em 0,2 segundo |
 | 133 | As constantes ficam separadas dos esquemas, e só abrir um arquivo de replay baixa a biblioteca de validação | Ela era um oitavo do código da página e nada mais lá a usa: quem confere o que a página manda é o servidor. É o único pedaço carregado à parte, porque cada um é mais uma coisa que pode faltar depois de uma atualização |
+| 149 | O histórico pessoal e as conquistas ficam no aparelho, e cada conquista se confere pelo fim da partida | No servidor pediriam uma conta, e guardariam por mais tempo o que se promete apagar em 30 dias. O custo é perdê-los ao trocar de aparelho. Não valem como prova: quem quiser pode inventar os seus |
 
 ## Operação
 

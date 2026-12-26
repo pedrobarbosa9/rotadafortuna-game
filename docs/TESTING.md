@@ -108,6 +108,7 @@ Sockets reais e um banco temporário por teste.
 - `moment`: o que vira cartão no meio da tela, para quem, e quem deu e recebeu em cada caso
 - `serverClock`: a hora do servidor deduzida de mensagens que demoram, com qualquer rede
 - `shortcuts`: as trocas que fecham um grupo, e as que ficam de fora
+- `record`: "Minhas partidas": uma partida conta uma vez, cada conquista no limite exato dela, registro estragado, nenhum apelido guardado
 - `medals`: a medalha de cada pessoa no fim, sem dono repetido nem empate
 - `ending`: quando só restam bots em jogo
 - `buildAdvice`: o que falta para construir no fim do turno, e a troca que já vem pronta
@@ -132,7 +133,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
 - `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; o botão que equilibra uma troca; construir onde se para; o prêmio da Praça Livre; os títulos do começo; a festa que dobra o aluguel
-- `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots; quem faliu e encerra a mesa só de bots, com a tela de fim aberta em quem venceu
+- `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots; quem faliu e encerra a mesa só de bots, com a tela de fim aberta em quem venceu; "Minhas partidas" e as conquistas novas
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa, o relógio do leilão com a hora do aparelho errada e um aviso atrasado

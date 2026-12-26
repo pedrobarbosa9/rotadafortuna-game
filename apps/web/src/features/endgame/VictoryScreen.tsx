@@ -12,6 +12,7 @@ import { fetchReplay, leaveRoom, rematch } from '../../services/client';
 import { useClient } from '../../services/store';
 import { describeEvent } from '../history/describeEvent';
 import { NoticesOffer } from '../preferences/NoticesOffer';
+import { NewAchievements } from '../record/NewAchievements';
 import { openReplay } from '../replay/player';
 import { ShareResult } from './ShareResult';
 import { medalsOf } from './medals';
@@ -154,6 +155,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
               </tbody>
             </table>
           </div>
+          {!isWatching && <NewAchievements key={game.id} />}
           <RoomScore />
           <div className="border-t-2 border-tinta p-5">
             <WorthStory />

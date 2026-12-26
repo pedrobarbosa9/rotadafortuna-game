@@ -42,6 +42,7 @@ Nomes, textos, ilustrações, distribuição das casas e valores são próprios.
 | A sala | Código, QR Code, senha, plateia, reações prontas, revanche com placar |
 | Para aprender | Partida guiada, dicas na primeira vez, regras e um "?" em cada painel |
 | Depois do fim | Uma medalha para cada pessoa, o que marcou a partida, gráfico do patrimônio, títulos que mais renderam, replay, resultado para compartilhar |
+| Entre partidas | "Minhas partidas", com treze conquistas, guardado só no aparelho |
 | No aparelho | Instalável, abre sem rede, avisos de vez, som, vibração, tela acesa, padrões realçados, piso da mesa |
 
 ## O que ficou de fora, por decisão

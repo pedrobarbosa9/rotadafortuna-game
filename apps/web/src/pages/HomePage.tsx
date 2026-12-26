@@ -7,6 +7,7 @@ import { PasswordField } from '../components/PasswordField';
 import { PrivacyNote } from '../components/PrivacyNote';
 import { HelpButton } from '../features/help/HelpButton';
 import { PreferencesButton } from '../features/preferences/PreferencesButton';
+import { RecordButton } from '../features/record/RecordButton';
 import { PosterBoard } from '../features/home/PosterBoard';
 import { RulesPicker } from '../features/home/RulesPicker';
 import { SavedRooms } from '../features/home/SavedRooms';
@@ -213,6 +214,7 @@ export function HomePage() {
               <Film className="size-4" aria-hidden="true" />
               Rever uma partida
             </button>
+            <RecordButton className="botao botao-mesa" />
             <PreferencesButton className="botao botao-mesa" />
           </div>
           <p className="mt-10 text-sm text-nevoa">

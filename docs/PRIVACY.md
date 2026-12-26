@@ -27,7 +27,7 @@ O que o servidor fez e o que falhou, com a sala identificada por um número inte
 
 ## O que fica no aparelho de quem joga
 
-O último apelido, o token de cada sala, as preferências, as dicas já vistas e os arquivos do jogo para abrir sem rede. Com os avisos ligados, também o endereço da última sala. O token de uma sala some do aparelho 30 dias depois do último uso, ou antes, se a tela inicial descobrir que ela não existe mais. Limpar os dados do site no navegador apaga tudo, e com o token vai embora o lugar em uma partida em andamento.
+O último apelido, o token de cada sala, as preferências, as dicas já vistas e os arquivos do jogo para abrir sem rede. Em "Minhas partidas" ficam os seus resultados e conquistas, sem o apelido de ninguém, até você apagar: o servidor não os recebe. Com os avisos ligados, também o endereço da última sala. O token de uma sala some do aparelho 30 dias depois do último uso, ou antes, se a tela inicial descobrir que ela não existe mais. Limpar os dados do site no navegador apaga tudo, e com o token vai embora o lugar em uma partida em andamento.
 
 ## Quem mais vê algo
 

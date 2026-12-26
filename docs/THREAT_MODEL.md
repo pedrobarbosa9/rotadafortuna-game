@@ -114,7 +114,9 @@ Quem assiste pode contar o que vê a alguém da mesa. Não há defesa contra iss
 
 ### Reações
 
-Lista fechada, sem texto. Uma a cada 2 segundos por pessoa e 20 por minuto na sala, e não são gravadas. As dos bots saem do servidor, uma por proposta de pessoa recusada: quem propõe sem parar esbarra antes nos limites de comandos.
+Lista fechada, sem texto. Uma a cada 2 segundos por pessoa e 20 por minuto na sala, e não são gravadas. As dos bots saem do servidor, uma por proposta de pessoa recusada: quem propõe sem parar esbarra antes no limite de propostas.
+
+Propostas e placas "Vende-se" chamam a atenção dos outros, com som ou cartão, e têm um limite só delas: dez seguidas por pessoa e, depois, uma a cada 4 segundos. Sem ele, uma pessoa fazia tocar cinco propostas por segundo no aparelho de outra.
 
 ### Apelido
 

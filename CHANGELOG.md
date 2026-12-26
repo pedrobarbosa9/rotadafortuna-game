@@ -43,6 +43,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Dá para atualizar o jogo com partidas em andamento: a página aberta percebe a versão nova ao reconectar e se renova, sem perder o lugar. Vale desta versão em diante.
 - A limpeza dos 30 dias não apaga mais uma sala com gente dentro, e uma conexão que muda de sala não deixa um lugar preso na anterior.
 - A política de conteúdo só deixa a página falar com o servidor que a entregou.
+- Propostas de troca e placas têm um limite próprio por pessoa: ninguém mais faz o aparelho dos outros tocar sem parar.
 - No GitHub: testes por propriedades e de mutação à noite, PostgreSQL e comparação de imagens.
 
 ### Interface

@@ -23,6 +23,7 @@ import {
   type ServerToClientEvents,
   type Session,
   type SpectatorView,
+  type GameAction,
 } from '@rota/shared';
 import { toPublicState, type Rng } from '@rota/game-engine';
 import { Server, type Socket } from 'socket.io';
@@ -81,6 +82,8 @@ const MAX_MESSAGE_BYTES = 16 * 1024;
 const MAX_QUEUED_MESSAGES = 64;
 const VIOLATIONS_BEFORE_DISCONNECT = 40;
 const LAST_REPLIES_MS = 1_000;
+/** Jogadas que chegam aos outros com som ou cartão. */
+const callsTable = (action: GameAction): boolean => action.type === 'PROPOSE_TRADE' || (action.type === 'SET_FOR_SALE' && action.isOn);
 const WRONG_ORIGIN = 'Esta página não tem permissão para usar o servidor. Abra o jogo pelo endereço do convite.';
 const TOO_MANY_CONNECTIONS =
   'Há conexões demais abertas neste endereço de rede. Feche as abas do jogo que não estiver usando.';
@@ -195,6 +198,8 @@ export function createGateway(
   // Uma reação a cada 2 segundos por pessoa, e 20 por minuto na sala: animam a mesa, e não a tomam.
   const reactionLimiter = new KeyedRateLimiter(factor, 0.5 * factor);
   const roomReactionLimiter = new KeyedRateLimiter(20 * factor, (20 / 60) * factor);
+  // Uma proposta toca no aparelho da outra pessoa, e uma placa aparece para a mesa. Sobra para negociar, e não para incomodar.
+  const callLimiter = new KeyedRateLimiter(10 * factor, 0.25 * factor);
 
   const addressOfSocket = ({ handshake }: GameSocket): string =>
     clientAddress(handshake.headers, handshake.address, config.trustProxy);
@@ -473,7 +478,12 @@ export function createGateway(
     register('room:rematch', null, () => inRoom((room, playerId) => rooms.rematch(room, playerId)));
     register('game:start', null, () => inRoom((room, playerId) => rooms.start(room, playerId)));
     on('game:action', gameCommandSchema, (command) =>
-      inRoom((room, playerId) => games.act(room, playerId, command)),
+      inRoom((room, playerId) => {
+        if (callsTable(command.action) && !callLimiter.take(playerId)) {
+          throw new AppError('RATE_LIMITED', 'Você já chamou a mesa várias vezes seguidas. Espere alguns segundos e tente de novo.');
+        }
+        return games.act(room, playerId, command);
+      }),
     );
     register('game:end-bots', null, () => inRoom((room) => games.endForBots(room)));
     register('game:sync', null, () =>
@@ -526,6 +536,7 @@ export function createGateway(
       createLimiter.sweep();
       codeLimiter.sweep();
       reactionLimiter.sweep();
+      callLimiter.sweep();
       notices.sweep();
       roomReactionLimiter.sweep();
       rooms.sweep();

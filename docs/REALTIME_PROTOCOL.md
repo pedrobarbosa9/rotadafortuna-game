@@ -154,6 +154,7 @@ O código da sala não passa por HTTP: a página o lê do endereço, depois do `
 | Senhas testadas por IP | rajada de 10, depois 10 por minuto. A partir do quarto erro seguido, uma espera de 2 segundos que dobra a cada erro, até 5 minutos |
 | Senhas testadas por sala | rajada de 30, depois 30 por minuto, somando todos os endereços |
 | Reações | 1 a cada 2 segundos por pessoa e 20 por minuto na sala |
+| Propostas de troca e placas "Vende-se" | rajada de 10 por pessoa, somadas, depois 1 a cada 4 segundos |
 | Pessoas assistindo | 10 por sala |
 | Replay e inscrição de avisos por IP | o mesmo limite dos códigos consultados |
 | Avisos de erro na página (`POST /api/client-error`) | 3 por IP e 30 no servidor inteiro, depois 1 por minuto cada; cada página envia no máximo 3. Pedido de até 4 KB, com mensagem de até 300 caracteres e pilha de até 2.000 |

@@ -218,6 +218,30 @@ describe('abuso de frequência e de cargo', () => {
     await until(() => flooder.socket.disconnected, 'desconexão de quem inunda');
   });
 
+  it('ninguém enche a mesa de propostas nem de placas, e quem negocia de verdade não percebe o limite', async () => {
+    await server.stop();
+    server = await new TestServer({ rateLimitFactor: 1 }).start();
+    const { seats } = await startTable(server, ['Ana', 'Bia'], settingsWith({ startingTitles: 2 }));
+    const [ana, bia] = [seats[0]!, seats[1]!];
+    const mine = Object.keys(ana.game!.properties).find((id) => ana.game!.properties[id]!.ownerId === ana.playerId)!;
+    const propose = (): GameAction => ({ type: 'PROPOSE_TRADE', toId: bia.playerId, offer: { ...nothing, propertyIds: [mine] }, request: { ...nothing, cash: 1_000 }, acknowledgeMortgages: true });
+    // Dez idas e vindas seguidas é mais do que uma negociação animada pede.
+    for (let i = 0; i < 9; i++) {
+      await ana.act(propose());
+      await until(() => ana.game!.trades.length === 1, 'proposta');
+      await ana.act({ type: 'CANCEL_TRADE', tradeId: ana.game!.trades[0]!.id });
+      await until(() => ana.game!.trades.length === 0, 'cancelamento');
+    }
+    // Propostas e placas saem da mesma conta: trocar de uma para a outra não adianta.
+    await ana.act({ type: 'SET_FOR_SALE', propertyId: mine, isOn: true });
+    expect(await ana.refused('game:action', ana.command(propose()))).toBe('RATE_LIMITED');
+    // Tirar a placa e jogar continuam livres, e o limite de uma pessoa não é o da outra.
+    await ana.act({ type: 'SET_FOR_SALE', propertyId: mine, isOn: false });
+    expect(await ana.refused('game:action', ana.command({ type: 'SET_FOR_SALE', propertyId: mine, isOn: true }))).toBe('RATE_LIMITED');
+    expect(await bia.refused('game:action', bia.command({ ...propose(), toId: ana.playerId, offer: { ...nothing, cash: 1_000 }, request: { ...nothing, propertyIds: [mine] } } as GameAction))).toBe('ACEITO');
+    expect(bia.events.filter(({ type }) => type === 'TRADE_PROPOSED').length).toBeLessThanOrEqual(10);
+  });
+
   it('só o anfitrião comanda a sala, e ninguém remove quem está conectado', async () => {
     const [ana, bia, caio] = [await server.client(), await server.client(), await server.client()];
     const code = await ana.create('Ana');

@@ -17,10 +17,17 @@ export const hasMusic = (): boolean => TRACKS.length > 0;
 const isWanted = (): boolean =>
   getPreferences().music && routeOf(window.location.hash.slice(1)).page !== 'home' && document.visibilityState === 'visible';
 
-function next(): void {
+function skip(): void {
   current = (current + 1) % TRACKS.length;
   if (player) player.src = TRACKS[current]!;
-  sync();
+}
+
+function rest(): void {
+  pause ??= setTimeout(() => {
+    pause = null;
+    skip();
+    sync();
+  }, PAUSE_MS);
 }
 
 /**
@@ -30,6 +37,12 @@ function next(): void {
 function sync(): void {
   if (!isWanted()) {
     player?.pause();
+    // Quem desliga no intervalo e liga de novo espera ouvir algo, e não o resto do silêncio.
+    if (pause !== null) {
+      clearTimeout(pause);
+      pause = null;
+      skip();
+    }
     return;
   }
   if (pause !== null || !hasMusic()) return;
@@ -38,12 +51,9 @@ function sync(): void {
     // Trocar de música não baixa nada enquanto ninguém mandar tocar.
     player.preload = 'none';
     player.src = TRACKS[current]!;
-    player.addEventListener('ended', () => {
-      pause = setTimeout(() => {
-        pause = null;
-        next();
-      }, PAUSE_MS);
-    });
+    player.addEventListener('ended', rest);
+    // A rede caiu no meio de uma música: um elemento com erro não volta sozinho, nem com ela de volta.
+    player.addEventListener('error', rest);
   }
   // O navegador recusa antes do primeiro toque na página. O toque seguinte tenta de novo.
   if (player.paused) void player.play().catch(() => undefined);

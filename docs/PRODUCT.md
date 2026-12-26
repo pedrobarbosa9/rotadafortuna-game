@@ -35,7 +35,7 @@ Nomes, textos, ilustrações, distribuição das casas e valores são próprios.
 
 | | |
 | --- | --- |
-| A mesa | 40 casas, 32 cartas, detenção, construções, hipotecas, negociação com contraproposta, leilão, falência |
+| A mesa | 40 casas, 32 cartas, detenção, construções, hipotecas, negociação com contraproposta e placa de "Vende-se", leilão, falência |
 | Como acaba | Quando resta um, pelo relógio, por uma meta de patrimônio ou por acordo |
 | Regras da mesa | Três conjuntos prontos e catorze valores para mudar |
 | Bots | Ocupam lugares ou jogam por quem caiu. Negociam, constroem e jogam para vencer |

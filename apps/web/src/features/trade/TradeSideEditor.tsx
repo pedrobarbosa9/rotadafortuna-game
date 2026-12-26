@@ -1,4 +1,4 @@
-import { buildsAsGroup, getCard, getTitle, isBlockedByBuildings, propertiesOf } from '@rota/game-engine';
+import { buildsAsGroup, getCard, getTitle, isBlockedByBuildings, isForSale, propertiesOf } from '@rota/game-engine';
 import { formatMoney, type PlayerId, type PublicGameState, type TradeSide } from '@rota/shared';
 import { KeyRound } from 'lucide-react';
 import { MotifFill } from '../../components/art/Motif';
@@ -25,11 +25,9 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
   // perceber, e escondê-lo deixaria a proposta recusada sem ter o que desmarcar.
   const goneIds = side.propertyIds.filter((id) => game.properties[id]!.ownerId !== ownerId);
   const goneCards = side.cardIds.filter((id) => !owner.heldCards.includes(id));
-  // O que não pode ser negociado agora vai para o fim da lista.
-  const ids = [
-    ...goneIds,
-    ...propertiesOf(game, ownerId).sort((a, b) => Number(isBlockedByBuildings(game, a)) - Number(isBlockedByBuildings(game, b))),
-  ];
+  // O que está com a placa vem primeiro, e o que não pode ser negociado agora vai para o fim da lista.
+  const rank = (id: string): number => (isBlockedByBuildings(game, id) ? 2 : isForSale(game, id) ? 0 : 1);
+  const ids = [...goneIds, ...propertiesOf(game, ownerId).sort((a, b) => rank(a) - rank(b))];
   const cards = [...goneCards, ...owner.heldCards];
   const inputId = `dinheiro-${ownerId}`;
   return (
@@ -107,6 +105,7 @@ export function TradeSideEditor({ game, ownerId, heading, side, onChange }: Trad
                 <span className="flex-1">
                   {title.name}
                   {isGone && <span className="block text-xs text-coral">Não está mais com {owner.name}</span>}
+                  {isForSale(game, id) && !isGone && <span className="block text-xs">Vende-se</span>}
                   {mortgaged && !isGone && <span className="block text-xs text-coral">Hipotecado</span>}
                   {blocked && <span className="block text-xs">{buildsAsGroup(game) ? 'Grupo com construções' : 'Com construções'}</span>}
                 </span>

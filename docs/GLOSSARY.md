@@ -27,6 +27,7 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 | Lugar, assento | A posição na ordem de jogada | `order` |
 | Malha Fina, Restituição | As casas de imposto e de bônus | `TAX`, `BONUS` |
 | Patrimônio | Dinheiro, títulos e construções. Decide a partida com relógio | `netWorth` |
+| Placa "Vende-se" | O aviso de que o dono ouve propostas por um título. Não obriga a nada | `forSale`, `SET_FOR_SALE` |
 | Praça Livre | Casa de descanso. Na mesa que quiser, guarda um prêmio para quem parar nela | `FREE`, `squarePrize` |
 | Proposta | Troca de dinheiro, títulos e cartas de saída entre duas pessoas | `Trade` |
 | Salário | O que se recebe ao passar ou parar no Início | `salary` |

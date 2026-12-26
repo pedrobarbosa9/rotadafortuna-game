@@ -16,6 +16,7 @@ export function announcementFor(event: GameEvent, scene: EventScene, myId: Playe
     case 'CARD_DRAWN':
     case 'JAILED':
     case 'AUCTION_STARTED':
+    case 'PUT_UP_FOR_SALE':
     case 'DEBT_PENDING':
     case 'PLAYER_ELIMINATED':
     case 'BOT_CONTROL':

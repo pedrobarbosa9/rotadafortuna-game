@@ -1,0 +1,266 @@
+[
+ {
+  "seq": 1,
+  "payload": "{\"type\":\"GAME_STARTED\",\"order\":[\"p2\",\"p0\",\"p1\"],\"startingCash\":1500000,\"v\":4}"
+ },
+ {
+  "seq": 1,
+  "payload": "{\"type\":\"GAME_STARTED\",\"order\":[\"p1\",\"p0\",\"p2\"],\"startingCash\":1500000,\"v\":4}"
+ },
+ {
+  "seq": 2,
+  "payload": "{\"type\":\"TITLES_DEALT\",\"playerId\":\"p2\",\"propertyIds\":[\"batel\",\"vila-madalena\",\"meireles\"],\"v\":4}"
+ },
+ {
+  "seq": 3,
+  "payload": "{\"type\":\"TITLES_DEALT\",\"playerId\":\"p0\",\"propertyIds\":[\"santa-tereza\",\"savassi\",\"boitata\"],\"v\":4}"
+ },
+ {
+  "seq": 5,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p0\",\"amount\":200000,\"reason\":\"DEAL_BALANCE\",\"v\":4}"
+ },
+ {
+  "seq": 6,
+  "payload": "{\"type\":\"MONEY\",\"from\":\"BANK\",\"to\":\"p1\",\"amount\":40000,\"reason\":\"DEAL_BALANCE\",\"v\":4}"
+ },
+ {
+  "seq": 7,
+  "payload": "{\"type\":\"TURN_STARTED\",\"playerId\":\"p2\",\"turn\":1,\"v\":4}"
+ },
+ {
+  "seq": 12,
+  "payload": "{\"type\":\"TURN_STARTED\",\"playerId\":\"p0\",\"turn\":2,\"v\":4}"
+ },
+ {
+  "seq": 8,
+  "payload": "{\"type\":\"FESTIVAL_STARTED\",\"groupId\":\"brasilia\",\"turns\":6,\"v\":4}"
+ },
+ {
+  "seq": 183,
+  "payload": "{\"type\":\"FESTIVAL_STARTED\",\"groupId\":\"belo-horizonte\",\"turns\":6,\"v\":4}"
+ },
+ {
+  "seq": 9,
+  "payload": "{\"type\":\"DICE_ROLLED\",\"playerId\":\"p2\",\"dice\":[1,6],\"purpose\":\"MOVE\",\"doublesCount\":0,\"v\":4}"
+ },
+ {
+  "seq": 13,
+  "payload": "{\"type\":\"DICE_ROLLED\",\"playerId\":\"p0\",\"dice\":[6,1],\"purpose\":\"MOVE\",\"doublesCount\":0,\"v\":4}"
+ },
+ {
+  "seq": 10,
+  "payload": "{\"type\":\"PLAYER_MOVED\",\"playerId\":\"p2\",\"from\":0,\"to\":7,\"mode\":\"FORWARD\",\"v\":4}"
+ },
+ {
+  "seq": 14,
+  "payload": "{\"type\":\"PLAYER_MOVED\",\"playerId\":\"p0\",\"from\":0,\"to\":7,\"mode\":\"FORWARD\",\"v\":4}"
+ },
+ {
+  "seq": 11,
+  "payload": "{\"type\":\"PURCHASE_DECLINED\",\"playerId\":\"p2\",\"propertyId\":\"rio-vermelho\",\"v\":4}"
+ },
+ {
+  "seq": 339,
+  "payload": "{\"type\":\"PURCHASE_DECLINED\",\"playerId\":\"p2\",\"propertyId\":\"asa-sul\",\"v\":4}"
+ },
+ {
+  "seq": 15,
+  "payload": "{\"type\":\"TRADE_PROPOSED\",\"trade\":{\"id\":\"t1\",\"fromId\":\"p0\",\"toId\":\"p1\",\"offer\":{\"cash\":10000,\"propertyIds\":[],\"cardIds\":[]},\"request\":{\"cash\":0,\"propertyIds\":[\"iara\"],\"cardIds\":[]},\"mortgagedIds\":[]},\"v\":4}"
+ },
+ {
+  "seq": 22,
+  "payload": "{\"type\":\"TRADE_PROPOSED\",\"trade\":{\"id\":\"t2\",\"fromId\":\"p2\",\"toId\":\"p0\",\"offer\":{\"cash\":10000,\"propertyIds\":[\"vila-madalena\"],\"cardIds\":[]},\"request\":{\"cash\":20000,\"propertyIds\":[\"santa-tereza\",\"boitata\"],\"cardIds\":[]},\"mortgagedIds\":[]},\"v\":4}"
+ },
+ {
+  "seq": 16,
+  "payload": "{\"type\":\"TRADE_ACCEPTED\",\"trade\":{\"id\":\"t1\",\"fromId\":\"p0\",\"toId\":\"p1\",\"offer\":{\"cash\":10000,\"propertyIds\":[],\"cardIds\":[]},\"request\":{\"cash\":0,\"propertyIds\":[\"iara\"],\"cardIds\":[]},\"mortgagedIds\":[]},\"v\":4}"
+ },
+ {
+  "seq": 24,
+  "payload": "{\"type\":\"TRADE_ACCEPTED\",\"trade\":{\"id\":\"t2\",\"fromId\":\"p2\",\"toId\":\"p0\",\"offer\":{\"cash\":10000,\"propertyIds\":[\"vila-madalena\"],\"cardIds\":[]},\"request\":{\"cash\":20000,\"propertyIds\":[\"santa-tereza\",\"boitata\"],\"cardIds\":[]},\"mortgagedIds\":[]},\"v\":4}"
+ },
+ {
+  "seq": 18,
+  "payload": "{\"type\":\"PROPERTY_BOUGHT\",\"playerId\":\"p0\",\"propertyId\":\"rio-vermelho\",\"price\":120000,\"v\":4}"
+ },
+ {
+  "seq": 95,
+  "payload": "{\"type\":\"PROPERTY_BOUGHT\",\"playerId\":\"p2\",\"propertyId\":\"alto-da-se\",\"price\":160000,\"v\":4}"
+ },
+ {
+  "seq": 20,
+  "payload": "{\"type\":\"MORTGAGED\",\"playerId\":\"p0\",\"propertyId\":\"rio-vermelho\",\"v\":4}"
+ },
+ {
+  "seq": 27,
+  "payload": "{\"type\":\"MORTGAGED\",\"playerId\":\"p0\",\"propertyId\":\"savassi\",\"v\":4}"
+ },
+ {
+  "seq": 26,
+  "payload": "{\"type\":\"TRADE_CLOSED\",\"trade\":{\"id\":\"t3\",\"fromId\":\"p2\",\"toId\":\"p0\",\"offer\":{\"cash\":0,\"propertyIds\":[\"batel\"],\"cardIds\":[]},\"request\":{\"cash\":40000,\"propertyIds\":[\"rio-vermelho\",\"santa-tereza\"],\"cardIds\":[]},\"mortgagedIds\":[\"rio-vermelho\"]},\"outcome\":\"INVALIDATED\",\"v\":4}"
+ },
+ {
+  "seq": 49,
+  "payload": "{\"type\":\"TRADE_CLOSED\",\"trade\":{\"id\":\"t6\",\"fromId\":\"p1\",\"toId\":\"p2\",\"offer\":{\"cash\":0,\"propertyIds\":[\"urca\"],\"cardIds\":[]},\"request\":{\"cash\":30000,\"propertyIds\":[\"meireles\"],\"cardIds\":[]},\"mortgagedIds\":[\"urca\"]},\"outcome\":\"INVALIDATED\",\"v\":4}"
+ },
+ {
+  "seq": 29,
+  "payload": "{\"type\":\"REDEEMED\",\"playerId\":\"p0\",\"propertyId\":\"rio-vermelho\",\"v\":4}"
+ },
+ {
+  "seq": 35,
+  "payload": "{\"type\":\"REDEEMED\",\"playerId\":\"p0\",\"propertyId\":\"rio-vermelho\",\"v\":4}"
+ },
+ {
+  "seq": 91,
+  "payload": "{\"type\":\"BOT_CONTROL\",\"playerId\":\"p0\",\"isOn\":true,\"v\":4}"
+ },
+ {
+  "seq": 112,
+  "payload": "{\"type\":\"BOT_CONTROL\",\"playerId\":\"p0\",\"isOn\":true,\"v\":4}"
+ },
+ {
+  "seq": 114,
+  "payload": "{\"type\":\"CARD_DRAWN\",\"playerId\":\"p0\",\"cardId\":\"co-churrasco\",\"v\":4}"
+ },
+ {
+  "seq": 262,
+  "payload": "{\"type\":\"CARD_DRAWN\",\"playerId\":\"p0\",\"cardId\":\"co-conexao\",\"v\":4}"
+ },
+ {
+  "seq": 318,
+  "payload": "{\"type\":\"RENT_SKIPPED\",\"playerId\":\"p1\",\"ownerId\":\"p0\",\"propertyId\":\"largo-da-ordem\",\"v\":4}"
+ },
+ {
+  "seq": 532,
+  "payload": "{\"type\":\"RENT_SKIPPED\",\"playerId\":\"p2\",\"ownerId\":\"p0\",\"propertyId\":\"pampulha\",\"v\":4}"
+ },
+ {
+  "seq": 533,
+  "payload": "{\"type\":\"BUILT\",\"playerId\":\"p2\",\"propertyId\":\"umarizal\",\"level\":1,\"v\":4}"
+ },
+ {
+  "seq": 571,
+  "payload": "{\"type\":\"BUILT\",\"playerId\":\"p2\",\"propertyId\":\"cidade-velha\",\"level\":1,\"v\":4}"
+ },
+ {
+  "seq": 579,
+  "payload": "{\"type\":\"JAILED\",\"playerId\":\"p2\",\"reason\":\"SPACE\",\"v\":4}"
+ },
+ {
+  "seq": 1013,
+  "payload": "{\"type\":\"JAILED\",\"playerId\":\"p0\",\"reason\":\"SPACE\",\"v\":4}"
+ },
+ {
+  "seq": 652,
+  "payload": "{\"type\":\"JAIL_ROLL_FAILED\",\"playerId\":\"p2\",\"attempts\":1,\"v\":4}"
+ },
+ {
+  "seq": 66,
+  "payload": "{\"type\":\"JAIL_ROLL_FAILED\",\"playerId\":\"p2\",\"attempts\":1,\"v\":4}"
+ },
+ {
+  "seq": 656,
+  "payload": "{\"type\":\"BUILDING_SOLD\",\"playerId\":\"p2\",\"propertyId\":\"umarizal\",\"level\":1,\"v\":4}"
+ },
+ {
+  "seq": 701,
+  "payload": "{\"type\":\"BUILDING_SOLD\",\"playerId\":\"p2\",\"propertyId\":\"umarizal\",\"level\":2,\"v\":4}"
+ },
+ {
+  "seq": 704,
+  "payload": "{\"type\":\"RELEASED\",\"playerId\":\"p2\",\"method\":\"DOUBLES\",\"v\":4}"
+ },
+ {
+  "seq": 1059,
+  "payload": "{\"type\":\"RELEASED\",\"playerId\":\"p0\",\"method\":\"BAIL\",\"v\":4}"
+ },
+ {
+  "seq": 936,
+  "payload": "{\"type\":\"GROUP_LIQUIDATED\",\"playerId\":\"p2\",\"groupId\":\"belem\",\"amount\":75000,\"v\":4}"
+ },
+ {
+  "seq": 1136,
+  "payload": "{\"type\":\"GROUP_LIQUIDATED\",\"playerId\":\"p2\",\"groupId\":\"belem\",\"amount\":25000,\"v\":4}"
+ },
+ {
+  "seq": 1278,
+  "payload": "{\"type\":\"END_PROPOSED\",\"playerId\":\"p1\",\"v\":4}"
+ },
+ {
+  "seq": 568,
+  "payload": "{\"type\":\"END_PROPOSED\",\"playerId\":\"p0\",\"v\":4}"
+ },
+ {
+  "seq": 1283,
+  "payload": "{\"type\":\"END_ANSWERED\",\"playerId\":\"p0\",\"agrees\":false,\"v\":4}"
+ },
+ {
+  "seq": 589,
+  "payload": "{\"type\":\"END_ANSWERED\",\"playerId\":\"p1\",\"agrees\":false,\"v\":4}"
+ },
+ {
+  "seq": 263,
+  "payload": "{\"type\":\"DEBT_PENDING\",\"debt\":{\"debtorId\":\"p0\",\"creditorId\":\"p2\",\"amount\":116000,\"reason\":\"RENT\",\"propertyId\":\"lago-sul\",\"inFestival\":true,\"id\":\"d17\",\"awaitingDebtor\":true},\"v\":4}"
+ },
+ {
+  "seq": 305,
+  "payload": "{\"type\":\"DEBT_PENDING\",\"debt\":{\"debtorId\":\"p2\",\"creditorId\":\"p1\",\"amount\":1310000,\"reason\":\"RENT\",\"propertyId\":\"pampulha\",\"inFestival\":true,\"id\":\"d22\",\"awaitingDebtor\":true},\"v\":4}"
+ },
+ {
+  "seq": 306,
+  "payload": "{\"type\":\"PLAYER_ELIMINATED\",\"playerId\":\"p2\",\"status\":\"BANKRUPT\",\"creditorId\":\"p1\",\"cash\":398900,\"propertyIds\":[\"pelourinho\",\"boa-viagem\",\"praia-de-iracema\",\"lago-sul\",\"boitata\",\"uirapuru\",\"boto\"],\"buildingsValue\":0,\"cardIds\":[],\"v\":4}"
+ },
+ {
+  "seq": 927,
+  "payload": "{\"type\":\"PLAYER_ELIMINATED\",\"playerId\":\"p1\",\"status\":\"BANKRUPT\",\"creditorId\":\"BANK\",\"cash\":20200,\"propertyIds\":[\"cidade-velha\",\"rio-vermelho\",\"alto-da-se\",\"urca\",\"saci\"],\"buildingsValue\":0,\"cardIds\":[],\"v\":4}"
+ },
+ {
+  "seq": 20,
+  "payload": "{\"type\":\"AUCTION_STARTED\",\"propertyId\":\"boitata\",\"v\":4}"
+ },
+ {
+  "seq": 151,
+  "payload": "{\"type\":\"AUCTION_STARTED\",\"propertyId\":\"bom-fim\",\"v\":4}"
+ },
+ {
+  "seq": 21,
+  "payload": "{\"type\":\"AUCTION_UNSOLD\",\"propertyId\":\"boitata\",\"isEarly\":false,\"v\":4}"
+ },
+ {
+  "seq": 202,
+  "payload": "{\"type\":\"AUCTION_UNSOLD\",\"propertyId\":\"meireles\",\"isEarly\":false,\"v\":4}"
+ },
+ {
+  "seq": 152,
+  "payload": "{\"type\":\"BID_PLACED\",\"playerId\":\"p2\",\"propertyId\":\"bom-fim\",\"amount\":10000,\"v\":4}"
+ },
+ {
+  "seq": 153,
+  "payload": "{\"type\":\"BID_PLACED\",\"playerId\":\"p1\",\"propertyId\":\"bom-fim\",\"amount\":20000,\"v\":4}"
+ },
+ {
+  "seq": 158,
+  "payload": "{\"type\":\"AUCTION_WON\",\"playerId\":\"p2\",\"propertyId\":\"bom-fim\",\"amount\":60000,\"isEarly\":false,\"v\":4}"
+ },
+ {
+  "seq": 406,
+  "payload": "{\"type\":\"AUCTION_WON\",\"playerId\":\"p2\",\"propertyId\":\"boto\",\"amount\":10000,\"isEarly\":true,\"v\":4}"
+ },
+ {
+  "seq": 403,
+  "payload": "{\"type\":\"BID_PASSED\",\"playerId\":\"p1\",\"propertyId\":\"boto\",\"v\":4}"
+ },
+ {
+  "seq": 404,
+  "payload": "{\"type\":\"BID_PASSED\",\"playerId\":\"p0\",\"propertyId\":\"boto\",\"v\":4}"
+ },
+ {
+  "seq": 3,
+  "payload": "{\"type\":\"TURN_TIMED_OUT\",\"playerId\":\"p0\",\"v\":4}"
+ },
+ {
+  "seq": 11,
+  "payload": "{\"type\":\"GAME_OVER\",\"result\":{\"winnerId\":\"p2\",\"reason\":\"TIME_UP\",\"standings\":[{\"playerId\":\"p2\",\"netWorth\":1500000,\"cash\":1500000,\"lands\":0,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":1},{\"playerId\":\"p0\",\"netWorth\":1500000,\"cash\":1500000,\"lands\":0,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":2},{\"playerId\":\"p1\",\"netWorth\":0,\"cash\":0,\"lands\":0,\"companies\":0,\"houses\":0,\"hotels\":0,\"place\":3}]},\"v\":4}"
+ }
+]

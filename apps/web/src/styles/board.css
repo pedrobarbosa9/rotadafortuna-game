@@ -160,6 +160,14 @@
   font-weight: 700;
 }
 
+/* Papel com borda, e um pouco torta: uma placa pendurada, e não mais um selo da mesa. */
+.selo-venda {
+  border: 1px solid var(--color-tinta);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  transform: rotate(-4deg);
+}
+
 .tile-festa .tile-corpo {
   background: rgb(245 184 46 / 0.3);
 }
@@ -382,6 +390,20 @@
   .tile-hipoteca .tile-uf {
     display: none;
   }
+  /* No canto: no meio já podem estar a hipoteca, a festa ou o desenho da empresa. */
+  .tile-selo-mini.selo-venda {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    padding: 0.2cqw;
+    background: var(--color-papel);
+    color: var(--color-tinta);
+  }
+  .tile-selo-mini.selo-venda svg {
+    width: 2.8cqw;
+    height: 2.8cqw;
+  }
   .tile .selo-festa,
   .tile-festa:not(.tile-hipoteca) .tile-uf {
     display: none;
@@ -526,6 +548,10 @@
   color: #fff;
   font-size: max(0.58rem, 2.7cqw);
   font-weight: 700;
+}
+.percurso-selo.selo-venda {
+  background: var(--color-papel);
+  color: var(--color-tinta);
 }
 .percurso-hipoteca .percurso-corpo {
   background: repeating-linear-gradient(-45deg, rgb(20 33 61 / 0.14) 0 0.8cqw, transparent 0.8cqw 2.4cqw);

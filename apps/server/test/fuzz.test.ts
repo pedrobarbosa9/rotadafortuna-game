@@ -48,6 +48,7 @@ const messages: [EventName, Json][] = [
   ...(Object.entries(SAMPLES) as [EventName, Json][]).filter(([, sample]) => sample !== null),
   ['game:action', { gameId: 'g', requestId: 'pedido-2', action: { type: 'BUILD', propertyId: 'umarizal' } }],
   ['game:action', { gameId: 'g', requestId: 'pedido-3', action: { type: 'ACCEPT_TRADE', tradeId: 't1', acknowledgeMortgages: true } }],
+  ['game:action', { gameId: 'g', requestId: 'pedido-5', action: { type: 'SET_FOR_SALE', propertyId: 'umarizal', isOn: true } }],
   ['game:action', { gameId: 'g', requestId: 'pedido-4', action: { type: 'PROPOSE_TRADE', toId: 'p', offer: side, request: side, acknowledgeMortgages: true } }],
 ];
 

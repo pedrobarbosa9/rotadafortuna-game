@@ -76,6 +76,7 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
     properties: Object.fromEntries(
       TITLES.map((title) => [title.id, { ownerId: null, mortgaged: false, level: 0 }]),
     ),
+    forSale: [],
     bank: {
       cash: economy.bankReserve - economy.startingCash * players.length,
       issued: 0,

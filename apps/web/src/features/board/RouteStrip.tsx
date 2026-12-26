@@ -25,6 +25,7 @@ interface RouteStripProps {
   positions: Record<PlayerId, number>;
   properties: Record<PropertyId, PropertyState>;
   festivalGroup: GroupId | null;
+  forSale: readonly PropertyId[];
   /** Casa que fica no meio: onde está quem joga. */
   focus: number;
   onSelect: (space: BoardSpace) => void;
@@ -46,7 +47,7 @@ function centerOn(element: HTMLElement, index: number, behavior: ScrollBehavior)
  * centro vazio mostra as casas em volta do peão, legíveis. Acompanha o movimento e também rola
  * com o dedo, para consultar o resto do caminho sem sair da mesa.
  */
-export function RouteStrip({ players, positions, properties, festivalGroup, focus, onSelect }: RouteStripProps) {
+export function RouteStrip({ players, positions, properties, festivalGroup, forSale, focus, onSelect }: RouteStripProps) {
   const list = useRef<HTMLOListElement>(null);
   const shown = useRef<{ focus: number; index: number } | null>(null);
 
@@ -92,6 +93,7 @@ export function RouteStrip({ players, positions, properties, festivalGroup, focu
               space={space}
               property={'propertyId' in space ? properties[space.propertyId] : undefined}
               isFestive={'propertyId' in space && isFestive(space.propertyId, festivalGroup)}
+              isForSale={'propertyId' in space && forSale.includes(space.propertyId)}
               players={players}
               here={players.filter((player) => positions[player.id] === space.position)}
               isFocus={space.position === focus}
@@ -109,6 +111,7 @@ interface NearTileProps {
   space: BoardSpace;
   property: PropertyState | undefined;
   isFestive: boolean;
+  isForSale: boolean;
   players: BoardPlayer[];
   here: BoardPlayer[];
   isFocus: boolean;
@@ -116,7 +119,7 @@ interface NearTileProps {
   onSelect: (space: BoardSpace) => void;
 }
 
-function NearTile({ space, property, isFestive, players, here, isFocus, isCopy, onSelect }: NearTileProps) {
+function NearTile({ space, property, isFestive, isForSale, players, here, isFocus, isCopy, onSelect }: NearTileProps) {
   const title = 'propertyId' in space ? getTitle(space.propertyId) : null;
   const owner = property?.ownerId ? players.find((player) => player.id === property.ownerId) : undefined;
   const icon = iconOf(space);
@@ -153,6 +156,7 @@ function NearTile({ space, property, isFestive, players, here, isFocus, isCopy, 
           title && !owner && <span className="percurso-preco">{formatMoneyShort(title.price)}</span>
         )}
         {owner && <span className="percurso-preco">{owner.name}</span>}
+        {isForSale && <span className="percurso-selo selo-venda">Vende-se</span>}
       </span>
       {here.length > 0 && (
         <span className="percurso-peoes">

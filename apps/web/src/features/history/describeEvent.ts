@@ -182,6 +182,8 @@ export function describeEvent(event: GameEvent, { players, ruleset: { economy } 
       );
     case 'AUCTION_UNSOLD':
       return line(null, `Ninguém deu lance: ${title(event.propertyId)} continua livre.`);
+    case 'PUT_UP_FOR_SALE':
+      return line(event.playerId, `${name(event.playerId)} pôs a placa "Vende-se" em ${title(event.propertyId)}.`);
     case 'TRADE_PROPOSED': {
       const { fromId, toId } = event.trade;
       return line(fromId, `${name(fromId)} propôs a ${name(toId)}: ${describeTrade(event.trade)}.`);

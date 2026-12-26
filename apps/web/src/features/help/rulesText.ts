@@ -29,7 +29,7 @@ export const answers = ({ economy, auctionOnDecline, buildRule, festival }: Rule
   },
   negociar: {
     question: 'Como negociar?',
-    answer: `Proponha títulos, dinheiro e cartas de saída a qualquer pessoa, mesmo fora da sua vez. Os dois lados precisam entregar algo. Quem recebe um título hipotecado paga ao banco ${economy.mortgageTransferFeePercent}% do valor da hipoteca.`,
+    answer: `Proponha títulos, dinheiro e cartas de saída a qualquer pessoa, mesmo fora da sua vez. Os dois lados precisam entregar algo. Quer vender? Ponha a placa "Vende-se" na escritura de um título seu: a mesa inteira vê, os bots respondem na vez deles, e você não se compromete com nada. Quem recebe um título hipotecado paga ao banco ${economy.mortgageTransferFeePercent}% do valor da hipoteca.`,
   },
   detencao: {
     question: 'Como sair da detenção?',

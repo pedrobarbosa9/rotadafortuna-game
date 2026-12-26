@@ -49,7 +49,7 @@ export function chooseRandomMove(state: GameState, rng: Rng): BotMove {
   if (vote) return vote;
   if (state.phase === 'AUCTION') return bidOrPass(state, rng);
 
-  const proposal = rng.int(6) === 0 ? randomTrade(state, rng) : null;
+  const proposal = rng.int(6) === 0 ? (randomTrade(state, rng) ?? randomSign(state, rng)) : null;
   if (proposal) return proposal;
 
   const playerId = actingPlayerId(state)!;
@@ -91,6 +91,15 @@ function voteOrPropose(state: GameState, rng: Rng): BotMove | null {
   if (rng.int(4) > 0) return null;
   const waiting = activePlayers(state).filter(({ id }) => !ending.votes.includes(id));
   return { playerId: waiting[rng.int(waiting.length)]!.id, action: { type: 'ANSWER_END', proposalId: ending.id, agrees: rng.int(3) === 0 } };
+}
+
+/** Põe ou tira a placa de um título de alguém. */
+function randomSign(state: GameState, rng: Rng): BotMove | null {
+  const owned = Object.entries(state.properties).flatMap(([propertyId, { ownerId }]) => (ownerId ? [{ propertyId, playerId: ownerId }] : []));
+  if (owned.length === 0) return null;
+  const { propertyId, playerId } = owned[rng.int(owned.length)]!;
+  const { putUpForSale, takeOffSale } = getPropertyActions(state, playerId, propertyId);
+  return putUpForSale.allowed || takeOffSale.allowed ? { playerId, action: { type: 'SET_FOR_SALE', propertyId, isOn: putUpForSale.allowed } } : null;
 }
 
 function randomTrade(state: GameState, rng: Rng): BotMove | null {

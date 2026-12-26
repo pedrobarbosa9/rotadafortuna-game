@@ -12,9 +12,11 @@ import {
   type Availability,
 } from '@rota/game-engine';
 import { formatMoney, type GameAction, type PropertyId } from '@rota/shared';
+import { Tag } from 'lucide-react';
 import { ConfirmTap } from '../../components/ConfirmTap';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMyId } from '../../hooks/useGame';
+import { useClient } from '../../services/store';
 
 interface Option {
   label: string;
@@ -32,6 +34,8 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
   const game = useGame();
   const myId = useMyId();
   const { locked, send } = useAct();
+  // Na lição só vale o passo do roteiro.
+  const isLocal = useClient((state) => state.local !== null);
 
   const title = getTitle(propertyId);
   const property = game.properties[propertyId]!;
@@ -91,6 +95,8 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
     });
   }
 
+  const { putUpForSale, takeOffSale } = actions;
+  const canSign = !isLocal && (putUpForSale.allowed || takeOffSale.allowed);
   const reasons = [...new Set(options.flatMap(({ availability }) => availability.reason ?? []))];
   return (
     // Presas ao rodapé: a escritura rola por trás e as ações continuam ao alcance.
@@ -124,6 +130,19 @@ export function TitleActions({ propertyId }: { propertyId: PropertyId }) {
             <li key={reason}>{reason}</li>
           ))}
         </ul>
+      )}
+      {/* Depois dos motivos: eles falam do que só vale na própria vez, e a placa vale a qualquer hora. */}
+      {canSign && (
+        <button
+          type="button"
+          className="botao botao-papel botao-compacto mt-3 w-full"
+          data-acao="SET_FOR_SALE"
+          disabled={locked}
+          onClick={() => send({ type: 'SET_FOR_SALE', propertyId, isOn: putUpForSale.allowed })}
+        >
+          <Tag className="size-4" aria-hidden="true" />
+          {putUpForSale.allowed ? 'Pôr a placa "Vende-se"' : 'Tirar a placa "Vende-se"'}
+        </button>
       )}
     </div>
   );

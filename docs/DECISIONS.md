@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (162) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (164) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -10,7 +10,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 13
-- [Interface da mesa](#interface-da-mesa): 30
+- [Interface da mesa](#interface-da-mesa): 33
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
@@ -166,6 +166,8 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 157 | Obras, vendas e hipotecas seguidas passam em um terço do tempo a partir da segunda, e viram um cartão e uma linha só | Em uma partida real de 43 minutos, perto de 4 foram a mesa olhando bots construírem casa por casa, em blocos de até 35 segundos. A primeira ainda se vê com calma, e o assunto seguinte espera a pausa de sempre |
 | 158 | "Resolver por mim", na dívida, usa o caminho que o jogo já segue quando o prazo acaba, e não o cálculo dos bots | A tela consegue prever cada passo rodando a mesma regra, sem levar o código dos bots para o navegador. Também não dá a quem aperta uma jogada melhor do que a de quem escolhe |
 | 161 | Na compra, no leilão e na proposta recebida, o nome do título abre a escritura, só para consultar | Sem o veredicto da decisão 155, quem decide precisa dos aluguéis. No celular o painel cobre o tabuleiro, e achar a casa custava fechar uma janela com o relógio correndo. É o próprio nome, sublinhado, para não gastar uma linha a mais. Na montagem da proposta ele não abre: ali a linha inteira marca o título, e um toque no lugar errado abriria uma janela |
+| 162 | A placa "Vende-se" mora no estado da partida, sem preço e sem compromisso | Sem bate-papo, ninguém tinha como dizer que ouve propostas, e com bots só restava esperar. No estado, ela atravessa quedas, atualizações e o replay, ao custo de subir o formato para a versão 7. Um preço na placa viraria uma segunda negociação, com regra própria para o que mudou no meio |
+| 163 | Para um título com a placa, o bot propõe qualquer negócio que não piore nenhum dos dois lados. Os bots não penduram placas | Com a régua de sempre, que pede um ganho que compense perguntar, só 39% das placas em uma mesa de quatro tinham resposta na primeira rodada. Assim são 52%, oferecendo na mediana 1,3 vez a tabela quando é só dinheiro. Placa de bot encheria o tabuleiro: ele já propõe sozinho o que quer vender |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
 | 147 | As medalhas do fim são calculadas na página, a partir dos números que o estado já guarda, e um empate não é de ninguém | Nada novo a gravar nem a enviar, e as partidas antigas também as têm. Todos saem com uma: quem perdeu costuma ser quem menos teria o que mostrar |

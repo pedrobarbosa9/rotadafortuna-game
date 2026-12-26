@@ -26,6 +26,7 @@ const WITH_DEADLINE = fixture('partidas-v1-com-prazo.json');
 const VERSION_3 = fixture('partidas-v3.json');
 const VERSION_4 = fixture('partidas-v4.json');
 const VERSION_5 = fixture('partidas-v5.json');
+const VERSION_6 = fixture('partidas-v6.json');
 
 /** Joga até o fim com as regras de hoje, conferindo a integridade a cada jogada. */
 function playToTheEnd(start: GameState): GameState {
@@ -42,7 +43,7 @@ function playToTheEnd(start: GameState): GameState {
 
 const NEUTRAL = new Set([
   'schemaVersion', 'doublesCount', 'extraRoll', 'turnEnding', 'eliminations', 'clock', 'endedAt', 'result',
-  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn', 'worthGoal', 'openVisit', 'festival',
+  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn', 'worthGoal', 'openVisit', 'festival', 'forSale',
 ]);
 
 /** O que o código de hoje acrescenta às partidas gravadas antes: o valor atual do modo, sem tocar no resto. */
@@ -58,6 +59,7 @@ function withNewFields(old: Stored): Stored {
     worthGoal: null,
     openVisit: null,
     festival: null,
+    forSale: [],
     bank: { ...old.bank, squarePrize: 0 },
     auction: old.auction && { bids: 0, ...old.auction },
     ruleset: {
@@ -84,6 +86,7 @@ const withNewRules = (old: Stored): Stored => ({
   schemaVersion: GAME_STATE_VERSION,
   openVisit: null,
   festival: null,
+  forSale: [],
   bank: { ...old.bank, squarePrize: 0 },
   ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', squarePrize: false, startingTitles: 0, festival: false },
 });
@@ -151,6 +154,15 @@ describe('partidas da versão 5, de antes de se escolher onde construir', () => 
     const old = VERSION_5[name]!;
     const state = hydrateGameState(JSON.stringify(old));
     expect(state).toEqual(withNewRules(old));
+    expect(playToTheEnd(state).phase).toBe('GAME_OVER');
+  });
+});
+
+describe('partidas da versão 6, de antes da placa "Vende-se"', () => {
+  it.each(Object.keys(VERSION_6))('"%s" abre idêntica, sem placa nenhuma, e vai até o fim', (name) => {
+    const old = VERSION_6[name]!;
+    const state = hydrateGameState(JSON.stringify(old));
+    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, forSale: [] });
     expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });
@@ -262,10 +274,12 @@ describe('formato gravado', () => {
 
 /** Um ou dois eventos de cada tipo, gravados pelo código de antes de existir `v`. Não regerar. */
 const OLD_EVENTS = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/eventos-v1.json'), 'utf8')) as { seq: number; payload: string }[];
+/** O mesmo, da versão 4. Também não regerar. */
+const VERSION_4_EVENTS = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/eventos-v4.json'), 'utf8')) as typeof OLD_EVENTS;
 
 describe('eventos gravados', () => {
   it('os de antes do campo de versão são lidos como estavam, e há um de cada tipo que existia', () => {
-    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED', 'TITLES_DEALT', 'FESTIVAL_STARTED'];
+    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED', 'TITLES_DEALT', 'FESTIVAL_STARTED', 'PUT_UP_FOR_SALE'];
     const types = new Set<string>();
     for (const { payload } of OLD_EVENTS) {
       const { event, problem } = readStoredEvent(payload);
@@ -274,6 +288,14 @@ describe('eventos gravados', () => {
       types.add(event!.type);
     }
     expect([...types, ...createdLater].sort()).toEqual(Object.keys(EVENT_SCHEMAS).sort());
+  });
+
+  it('os da versão 4 são lidos como estavam', () => {
+    for (const { payload } of VERSION_4_EVENTS) {
+      const { v, ...body } = JSON.parse(payload) as Stored;
+      expect(v).toBe(4);
+      expect(readStoredEvent(payload)).toEqual({ event: body, problem: null });
+    }
   });
 
   it('continuam servindo para escolher o que marcou a partida', () => {

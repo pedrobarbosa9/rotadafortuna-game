@@ -722,6 +722,11 @@ export class Referee {
         return this.expectMoney(playerId, 'BANK', redeemOf(propertyId), 'REDEEM');
       }
 
+      case 'PUT_UP_FOR_SALE':
+        if (this.auction) this.fail(event, 'placa durante o leilão');
+        if (this.deed(event.propertyId).owner !== event.playerId || !this.seat(event.playerId).active) this.fail(event, 'placa em título de outra pessoa');
+        if (this.hasBuildings(event.propertyId)) this.fail(event, 'placa em título com construções');
+        return;
       case 'TRADE_PROPOSED':
         return this.trade(event, event.trade);
       case 'TRADE_ACCEPTED':

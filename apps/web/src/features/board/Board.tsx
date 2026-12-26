@@ -16,6 +16,8 @@ interface BoardProps {
   squarePrize?: Money | null;
   /** O grupo que cobra em dobro. Null na mesa sem festa. */
   festivalGroup?: GroupId | null;
+  /** Títulos com a placa "Vende-se". */
+  forSale?: readonly PropertyId[];
   currentPlayerId?: PlayerId | null;
   highlight?: PropertyId | null;
   gliding?: boolean;
@@ -38,6 +40,7 @@ export function Board({
   economy = CLASSIC_ECONOMY,
   squarePrize = null,
   festivalGroup = null,
+  forSale = [],
   currentPlayerId = null,
   highlight = null,
   gliding = false,
@@ -58,6 +61,7 @@ export function Board({
               owner={owner ?? null}
               amount={amountOf(space, economy, squarePrize)}
               isFestive={'propertyId' in space && isFestive(space.propertyId, festivalGroup)}
+              isForSale={'propertyId' in space && forSale.includes(space.propertyId)}
               highlighted={highlight !== null && 'propertyId' in space && space.propertyId === highlight}
               onSelect={onSelect}
             />

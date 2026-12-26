@@ -11,6 +11,7 @@ export { contenders, minimumBid } from './rules/auction';
 export { unpayableAmount } from './rules/debt';
 export { rankPlayers } from './rules/endgame';
 export { mustPayBail } from './rules/jail';
+export { isForSale } from './rules/forSale';
 export { previewRaise } from './rules/liquidation';
 export { ROLL_WAYS, rollOutlook, type RollOutlook } from './rules/outlook';
 export { actingPlayerId } from './rules/permissions';

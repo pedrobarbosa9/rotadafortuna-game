@@ -15,6 +15,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **Prêmio na Praça Livre**, opcional: impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
 - **Títulos no começo**, opcional: cada pessoa começa com 2 ou 3 títulos sorteados, e o banco completa em dinheiro quem recebeu os mais baratos. As trocas e as casas vêm logo, o que combina com partidas curtas.
 - **Festa nos bairros**, opcional: um grupo sorteado cobra aluguel em dobro por duas rodadas, e então a festa muda de lugar. O tabuleiro a mostra com bandeirinhas e "2×".
+- **Placa "Vende-se":** pendure em um título seu para avisar que ouve propostas. A mesa inteira vê no tabuleiro, e os bots respondem na vez deles. Não tem preço nem compromisso.
 - **"Resolver por mim", na dívida:** o jogo hipoteca e vende só o que falta, e paga. Antes de confirmar, a tela diz o que sai e quanto sobra.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.
 - **Encerrar por acordo.** Qualquer pessoa propõe parar, com ou sem relógio. Se a mesa inteira concordar, vence quem tem o maior patrimônio.
@@ -23,8 +24,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Formato da partida
 
-- **Versão 6.** Partidas das versões 1 a 5 abrem e viram 6. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
-- Os eventos passam a ter versão própria (`v`), hoje na 4.
+- **Versão 7.** Partidas das versões 1 a 6 abrem e viram 7. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
+- Os eventos passam a ter versão própria (`v`), hoje na 5.
 - Cada jogada grava também um passo, para o replay. Partidas que já estavam em andamento terminam sem replay.
 - Quatro migrações novas no banco: senha da sala, bots, passos da partida e avisos. O `npm start` as aplica sozinho.
 

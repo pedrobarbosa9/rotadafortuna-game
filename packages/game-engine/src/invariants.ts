@@ -1,5 +1,5 @@
 import type { GameState } from '@rota/shared';
-import { HOTEL_LEVEL, buildingSteps, buildsAsGroup, getPlayer, getProperty, hasReachedGoal, hotelsOf, housesOf, isActive } from './core/selectors';
+import { HOTEL_LEVEL, buildingSteps, buildsAsGroup, getPlayer, getProperty, hasReachedGoal, hotelsOf, housesOf, isActive, isBlockedByBuildings } from './core/selectors';
 import { BOARD_SIZE, JAIL_POSITION } from './data/board';
 import { CARDS } from './data/cards';
 import { GROUPS, LANDS, TITLES, findTitle, landsOfGroup } from './data/titles';
@@ -75,6 +75,13 @@ export function findInvariantViolations(state: GameState): string[] {
       expect(properties.every((property) => !property.mortgaged), `construção com hipoteca: ${group.name}`);
     }
   }
+
+  const { forSale } = state;
+  expect(new Set(forSale).size === forSale.length, 'duas placas no mesmo título');
+  expect(
+    forSale.every((id) => state.properties[id]?.ownerId && !isBlockedByBuildings(state, id)),
+    'placa em um título sem dono, ou que não pode ser negociado',
+  );
 
   const { openVisit } = state;
   expect(

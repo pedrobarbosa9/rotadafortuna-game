@@ -10,6 +10,7 @@ import {
   plainBotMove,
   toPublicState,
   tradeEstimate,
+  OfferMemory,
   PRESETS,
   type BotTable,
 } from '../src';
@@ -171,6 +172,30 @@ describe('bot', () => {
     expect(move({ mayOffer: () => false })).toEqual({ type: 'END_TURN' });
     expect(move({ mayOffer: undefined })).toEqual({ type: 'END_TURN' });
     expect(move({ isStandIn: () => true })).toEqual({ type: 'END_TURN' });
+  });
+
+  it('responde à placa "Vende-se" com uma oferta que não faria sem ela', () => {
+    // Falta um terreno livre para o grupo: sem convite, uma peça só não compensa perguntar.
+    const game = new TestGame({ players: 3 }).give('a', 'pelourinho').give('b', 'barra').roll('a', 4, 6);
+    expect(game.state.phase).toBe('PROPERTY_MANAGEMENT');
+    const table = { ...onlyBots('a'), mayOffer: () => true };
+    expect(nextBotMove(toPublicState(game.state), always(0), table)!.action).toEqual({ type: 'END_TURN' });
+    game.act('b', { type: 'SET_FOR_SALE', propertyId: 'barra', isOn: true });
+    const { action } = nextBotMove(toPublicState(game.state), always(0), table)!;
+    expect(action).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'b', request: { cash: 0, propertyIds: ['barra'] } });
+    // Convite não é pechincha: a estimativa não pende para ele.
+    const { offer, request } = action as Extract<typeof action, { type: 'PROPOSE_TRADE' }>;
+    expect(tradeEstimate(game.state, { fromId: 'a', toId: 'b', offer, request }).favors).not.toBe('a');
+  });
+
+  it('esquece as recusas de um título quando o dono põe a placa nele, e só dele', () => {
+    const memory = new OfferMemory();
+    const ask = (propertyId: string) => ({ playerId: 'a', action: { type: 'PROPOSE_TRADE' as const, toId: 'b', offer: side(10_000), request: side(0, [propertyId]), acknowledgeMortgages: true } });
+    memory.note(5, ask('barra'));
+    memory.note(5, ask('urca'));
+    expect([memory.mayOffer(6, 'a', 'barra'), memory.mayOffer(6, 'a', 'urca')]).toEqual([false, false]);
+    memory.invite('barra');
+    expect([memory.mayOffer(6, 'a', 'barra'), memory.mayOffer(6, 'a', 'urca')]).toEqual([true, false]);
   });
 
   it('o que ele propõe nunca é pior para o outro na estimativa de troca', () => {

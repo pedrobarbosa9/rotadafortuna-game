@@ -308,7 +308,7 @@ export interface GameResult {
  * um servidor mais antigo de abrir a partida e devolvê-la com esse campo desatualizado. O passo a passo está em
  * docs/ARCHITECTURE.md ("Mudar o formato da partida").
  */
-export const GAME_STATE_VERSION = 6;
+export const GAME_STATE_VERSION = 7;
 
 export interface GameState {
   /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */
@@ -323,6 +323,8 @@ export interface GameState {
   currentPlayerId: PlayerId;
   players: Record<PlayerId, PlayerState>;
   properties: Record<PropertyId, PropertyState>;
+  /** Os títulos com a placa "Vende-se", na ordem em que ela foi posta. */
+  forSale: PropertyId[];
   bank: BankState;
   /** Null na mesa sem festa. */
   festival: FestivalState | null;
@@ -441,6 +443,8 @@ export type GameEventBody =
   /** `isEarly`: acabou antes do relógio, porque ninguém mais podia ou queria cobrir. Os de antes do campo não dizem. */
   | { type: 'AUCTION_WON'; playerId: PlayerId; propertyId: PropertyId; amount: Money; isEarly?: boolean }
   | { type: 'AUCTION_UNSOLD'; propertyId: PropertyId; isEarly?: boolean }
+  /** O dono pôs a placa "Vende-se". Tirá-la não é notícia. */
+  | { type: 'PUT_UP_FOR_SALE'; playerId: PlayerId; propertyId: PropertyId }
   | { type: 'TRADE_PROPOSED'; trade: Trade }
   | { type: 'TRADE_ACCEPTED'; trade: Trade }
   | { type: 'TRADE_CLOSED'; trade: Trade; outcome: 'DECLINED' | 'CANCELED' | 'INVALIDATED' }

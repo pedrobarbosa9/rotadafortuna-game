@@ -78,6 +78,7 @@ export class BotPlayer {
   /** Quanto a tela ainda leva para mostrar o que acabou de acontecer. No leilão ela pula as animações. */
   noteScene(room: Room, events: readonly GameEvent[]): void {
     const now = steadyNow();
+    for (const event of events) if (event.type === 'PUT_UP_FOR_SALE') room.botOffers.invite(event.propertyId);
     if (room.game?.auction) {
       room.sceneEndsAt = now;
       room.streak = null;

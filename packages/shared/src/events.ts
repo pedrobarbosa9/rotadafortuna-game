@@ -8,7 +8,7 @@ import type { GameEventBody, GameEventType } from './domain';
  */
 
 /** Versão em que os eventos são gravados. Sobe quando a forma de algum muda; os de antes do campo existir são a 1. */
-export const EVENT_VERSION = 4;
+export const EVENT_VERSION = 5;
 
 type StoredEvent = Record<string, unknown>;
 /** `EVENT_MIGRATIONS[n]` leva um evento da versão n para a n + 1. Quem não mudou volta como veio. */
@@ -22,6 +22,8 @@ const EVENT_MIGRATIONS: EventMigrations = {
   // festa que muda de grupo (`FESTIVAL_STARTED` e `inFestival` na cobrança), e o fim do
   // leilão passou a dizer se foi antes do relógio.
   3: (event) => event,
+  // Entrou a placa "Vende-se" (`PUT_UP_FOR_SALE`).
+  4: (event) => event,
 };
 
 const id = z.string().min(1);
@@ -109,6 +111,7 @@ export const EVENT_SCHEMAS = {
   BID_PASSED: event('BID_PASSED', byPlayerOnTitle),
   AUCTION_WON: event('AUCTION_WON', { ...byPlayerOnTitle, amount: money, isEarly: z.boolean().optional() }),
   AUCTION_UNSOLD: event('AUCTION_UNSOLD', { propertyId: id, isEarly: z.boolean().optional() }),
+  PUT_UP_FOR_SALE: event('PUT_UP_FOR_SALE', byPlayerOnTitle),
   TRADE_PROPOSED: event('TRADE_PROPOSED', { trade: tradeSchema }),
   TRADE_ACCEPTED: event('TRADE_ACCEPTED', { trade: tradeSchema }),
   TRADE_CLOSED: event('TRADE_CLOSED', { trade: tradeSchema, outcome: z.enum(['DECLINED', 'CANCELED', 'INVALIDATED']) }),

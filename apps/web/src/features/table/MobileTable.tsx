@@ -87,6 +87,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
                 positions={positions}
                 properties={game.properties}
                 festivalGroup={game.festival?.groupId ?? null}
+                forSale={game.forSale}
                 focus={positions[followId] ?? 0}
                 onSelect={openSpace}
               />

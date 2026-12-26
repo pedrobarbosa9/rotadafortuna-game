@@ -17,6 +17,11 @@ export class OfferMemory {
     return !last || turn - last.turn >= TURNS_BETWEEN_OFFERS * 2 ** Math.min(MOST_DOUBLINGS, last.times - 1);
   }
 
+  /** O dono pôs a placa "Vende-se": o que ele recusou antes deixa de contar, e todos podem perguntar de novo. */
+  invite(propertyId: PropertyId): void {
+    for (const key of this.offers.keys()) if (key.endsWith(`:${propertyId}`)) this.offers.delete(key);
+  }
+
   /** Anota a jogada, se ela for uma proposta. */
   note(turn: number, { playerId, action }: BotMove): void {
     if (action.type !== 'PROPOSE_TRADE') return;

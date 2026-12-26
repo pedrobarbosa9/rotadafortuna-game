@@ -116,6 +116,14 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
         amount: title.kind === 'LAND' ? title.buildCost : null,
       });
     }
+    case 'PUT_UP_FOR_SALE': {
+      const { playerId, propertyId } = event;
+      return moment([playerId], `${name(playerId)} pôs ${getTitle(propertyId).name} à venda`, {
+        detail: playerId === myId ? 'A mesa inteira vê a placa' : 'Ouve propostas: toque na casa para negociar',
+        // É um recado para todos: some só depois de dar tempo de ler.
+        isMine: true,
+      });
+    }
     case 'TRADE_ACCEPTED':
       return tradeMoment(event.trade);
     case 'TRADE_CLOSED': {

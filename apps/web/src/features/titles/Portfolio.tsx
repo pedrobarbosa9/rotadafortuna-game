@@ -1,4 +1,4 @@
-import { BOARD, COMPANIES, GROUPS, landsOfGroup, ownsGroup, propertiesOf, rentFor } from '@rota/game-engine';
+import { BOARD, COMPANIES, GROUPS, landsOfGroup, ownsGroup, isForSale, propertiesOf, rentFor } from '@rota/game-engine';
 import { formatMoneyShort, type BoardSpace, type PlayerId, type PublicGameState, type Title } from '@rota/shared';
 import { Buildings, buildingLabel } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
@@ -94,6 +94,7 @@ function TitleRow({
           {title.name}
           {!mortgaged && <span className="block text-xs text-tinta-media">{rentText(game, title)}</span>}
         </span>
+        {isForSale(game, title.id) && <span className="rounded-sm border border-tinta px-1.5 text-xs font-bold">Vende-se</span>}
         {mortgaged && <span className="rounded-sm bg-coral px-1.5 text-xs font-bold text-white">Hipotecado</span>}
         {level > 0 && (
           <span className="flex shrink-0" aria-label={buildingLabel(level)}>

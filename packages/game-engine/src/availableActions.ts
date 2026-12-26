@@ -7,6 +7,7 @@ import { checkBuild, checkLiquidateGroup, checkSellBuilding } from './rules/buil
 import { checkBankruptcy, checkPayDebt } from './rules/debt';
 import { checkPayBail, checkSpendJailPass } from './rules/jail';
 import { checkAnswerEnd, checkProposeEnd } from './rules/ending';
+import { checkSetForSale } from './rules/forSale';
 import { checkRaiseAndPay } from './rules/liquidation';
 import { checkMortgage, checkRedeem } from './rules/mortgage';
 import { checkCanTrade, checkPropose } from './rules/trade';
@@ -79,6 +80,9 @@ export interface PropertyActions {
   sellBuilding: Availability;
   mortgage: Availability;
   redeem: Availability;
+  /** Pôr ou tirar a placa "Vende-se". */
+  putUpForSale: Availability;
+  takeOffSale: Availability;
 }
 
 export function getPropertyActions(state: GameView, playerId: PlayerId, propertyId: PropertyId): PropertyActions {
@@ -87,6 +91,8 @@ export function getPropertyActions(state: GameView, playerId: PlayerId, property
     sellBuilding: toAvailability(checkSellBuilding(state, playerId, propertyId)),
     mortgage: toAvailability(checkMortgage(state, playerId, propertyId)),
     redeem: toAvailability(checkRedeem(state, playerId, propertyId)),
+    putUpForSale: toAvailability(checkSetForSale(state, playerId, propertyId, true)),
+    takeOffSale: toAvailability(checkSetForSale(state, playerId, propertyId, false)),
   };
 }
 

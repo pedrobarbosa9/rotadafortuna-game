@@ -121,6 +121,8 @@ São até três tentativas de dupla, uma por turno. Depois da terceira falha nã
 - Até três propostas abertas por jogador.
 - Contraproposta é uma proposta nova. A original só é recusada quando a nova é enviada; desistir no meio mantém a original.
 - **Decisão:** a tela não diz se a troca é equilibrada nem para quem ela é melhor. Mostra o que muda de mãos, os preços da escritura, as hipotecas e quem completa um grupo. Avaliar o negócio, e cair ou não em um ruim, é parte do jogo.
+- **Placa "Vende-se":** o dono pode pendurá-la em um título seu, a qualquer momento fora do leilão, e a mesa inteira a vê. Não cabe em título que não possa ser negociado por causa de construções. Cai quando ele ganha construções ou muda de dono, e o dono a tira quando quiser.
+- **Decisão:** a placa é um aviso, e não um compromisso. Não tem preço, não obriga a aceitar nada e não muda aluguel nem patrimônio. Quem quer um valor o diz na proposta.
 - **Decisão:** um devedor pode negociar livremente, inclusive vendendo barato. As regras não impedem que ele favoreça outra pessoa antes de falir.
 
 ## 12. Dívida e falência
@@ -162,7 +164,7 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 - O anfitrião os adiciona no lobby. Cada um ocupa um lugar, com peão e cor, e segue as mesmas regras de todos.
 - Eles sabem só o que está à vista de todos: nem os dados que vêm, nem a ordem dos baralhos. Calculam quanto cada título rende pelas casas em que mais se para, e com isso compram, disputam leilões, constroem, hipotecam e negociam.
 - **Cada um tem um jeito de jogar**, que vem com o nome e aparece no lobby e na ficha dele: arrisca, negocia, guarda, poupa ou equilibra. Muda o quanto ele valoriza dinheiro, títulos e trocas, e não o que ele sabe ou pode fazer. O bot no lugar de uma pessoa sempre equilibra.
-- **Negociação:** propõem trocas que ajudam os dois lados, aceitam o que é bom para eles e respondem com uma contraproposta quando falta pouco. Ao recusar uma pessoa sem contrapropor, dizem se faltou pouco, se querem bem mais ou se nem todo o dinheiro dela bastaria. **Decisão:** eles não propõem o que, pela conta deles, seria pior para quem recebe. A conta não aparece para ninguém. Depois de uma recusa, esperam ao menos 12 turnos para voltar ao mesmo título, e o dobro a cada nova recusa. A que ninguém respondeu cai quando a vez do bot volta.
+- **Negociação:** propõem trocas que ajudam os dois lados, aceitam o que é bom para eles e respondem com uma contraproposta quando falta pouco. Ao recusar uma pessoa sem contrapropor, dizem se faltou pouco, se querem bem mais ou se nem todo o dinheiro dela bastaria. **Decisão:** eles não propõem o que, pela conta deles, seria pior para quem recebe. A conta não aparece para ninguém. Depois de uma recusa, esperam ao menos 12 turnos para voltar ao mesmo título, e o dobro a cada nova recusa. A que ninguém respondeu cai quando a vez do bot volta. A placa "Vende-se" é um convite: os bots esquecem as recusas daquele título e, na vez deles, propõem o que não for ruim para nenhum dos dois.
 - Sem nenhuma pessoa conectada, a mesa para.
 
 **No lobby**, o anfitrião pode tirar qualquer pessoa, conectada ou não. Não há contas: quem saiu pode entrar de novo com o código.

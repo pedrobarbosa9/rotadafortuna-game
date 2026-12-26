@@ -1,5 +1,6 @@
 import { getTitle } from '@rota/game-engine';
 import { formatMoneyShort, type BoardSpace, type Money, type PlayerState, type PropertyState } from '@rota/shared';
+import { Tag } from 'lucide-react';
 import { memo, type CSSProperties } from 'react';
 import { Buildings, HotelIcon, HouseIcon, buildingLabel } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
@@ -20,6 +21,8 @@ interface TileProps {
   amount: Money | null;
   /** O grupo está em festa: aluguel em dobro. */
   isFestive: boolean;
+  /** O dono pôs a placa "Vende-se". */
+  isForSale: boolean;
   highlighted: boolean;
   onSelect?: (space: BoardSpace) => void;
 }
@@ -38,7 +41,7 @@ function caption(space: BoardSpace, amount: Money | null): string | null {
   return `${{ TAX: 'paga', FREE: 'prêmio' }[space.kind as string] ?? 'recebe'} ${formatMoneyShort(amount)}`;
 }
 
-function describe({ space, property, owner, amount, isFestive }: Omit<TileProps, 'highlighted'>): string {
+function describe({ space, property, owner, amount, isFestive, isForSale }: Omit<TileProps, 'highlighted'>): string {
   const parts = [space.name];
   if ('propertyId' in space) {
     const title = getTitle(space.propertyId);
@@ -47,6 +50,7 @@ function describe({ space, property, owner, amount, isFestive }: Omit<TileProps,
     if (property?.mortgaged) parts.push('hipotecada');
     if (property && property.level > 0) parts.push(buildingLabel(property.level));
     if (isFestive) parts.push('em festa, aluguel em dobro');
+    if (isForSale) parts.push('com a placa Vende-se');
   } else {
     const text = caption(space, amount);
     if (text) parts.push(text);
@@ -55,7 +59,7 @@ function describe({ space, property, owner, amount, isFestive }: Omit<TileProps,
 }
 
 /** Uma casa do tabuleiro. Só recebe dados e avisa o toque; não conhece regras nem rede. */
-export const Tile = memo(function Tile({ space, property, owner, amount, isFestive, highlighted, onSelect }: TileProps) {
+export const Tile = memo(function Tile({ space, property, owner, amount, isFestive, isForSale, highlighted, onSelect }: TileProps) {
   const { row, column, side, isCorner } = cellOf(space.position);
   const title = 'propertyId' in space ? getTitle(space.propertyId) : null;
   const groupId = title?.kind === 'LAND' ? title.groupId : null;
@@ -96,7 +100,13 @@ export const Tile = memo(function Tile({ space, property, owner, amount, isFesti
         ) : (
           !owner && <span className="tile-preco">{caption(space, amount)}</span>
         )}
+        {isForSale && <span className="tile-selo selo-venda">vende-se</span>}
       </span>
+      {isForSale && (
+        <span className="tile-selo-mini selo-venda">
+          <Tag aria-hidden="true" />
+        </span>
+      )}
       {isFestive && !property?.mortgaged && <FestivalBadge />}
       {groupId && (
         <span className="tile-faixa">
@@ -135,7 +145,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, isFesti
       type="button"
       className={className}
       style={style}
-      aria-label={describe({ space, property, owner, amount, isFestive })}
+      aria-label={describe({ space, property, owner, amount, isFestive, isForSale })}
       data-casa={space.id}
       onClick={() => onSelect(space)}
     >

@@ -10,6 +10,7 @@ import { abandon, declareBankruptcy } from './rules/elimination';
 import { answerEnd, proposeEnd } from './rules/ending';
 import { finishByCount } from './rules/endgame';
 import { spendJailPass } from './rules/jail';
+import { pruneSigns, setForSale } from './rules/forSale';
 import { raiseAndPay } from './rules/liquidation';
 import { mortgage, redeem } from './rules/mortgage';
 import { acceptTrade, cancelTrade, declineTrade, proposeTrade, pruneTrades } from './rules/trade';
@@ -58,6 +59,8 @@ function dispatch(draft: Draft, playerId: PlayerId, action: GameAction): void {
       return declineTrade(draft, playerId, action.tradeId);
     case 'CANCEL_TRADE':
       return cancelTrade(draft, playerId, action.tradeId);
+    case 'SET_FOR_SALE':
+      return setForSale(draft, playerId, action.propertyId, action.isOn);
     case 'PROPOSE_END':
       return proposeEnd(draft, playerId);
     case 'ANSWER_END':
@@ -83,6 +86,7 @@ export function applyAction(
   dispatch(draft, playerId, action);
   settle(draft);
   pruneTrades(draft);
+  pruneSigns(draft, state);
   syncTurnTimer(draft, state, action.type);
   if (STEP_BOUND_ACTIONS.has(action.type)) draft.state.step += 1;
   return draft.finish();
@@ -139,6 +143,7 @@ export function applySystemAction(state: GameState, action: SystemAction, contex
   dispatchSystem(draft, action);
   settle(draft);
   pruneTrades(draft);
+  pruneSigns(draft, state);
   syncTurnTimer(draft, state);
   // Saber quem está no comando não muda a mesa: um clique feito naquela hora continua valendo.
   if (draft.events.length > 0 && action.type !== 'BOT_CONTROL') draft.state.step += 1;

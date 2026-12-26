@@ -43,6 +43,8 @@ export const gameActionSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('DECLINE_TRADE'), tradeId: id }),
   z.strictObject({ type: z.literal('CANCEL_TRADE'), tradeId: id }),
+  /** Põe ou tira a placa "Vende-se" de um título próprio. */
+  z.strictObject({ type: z.literal('SET_FOR_SALE'), propertyId: id, isOn: z.boolean() }),
   z.strictObject({ type: z.literal('PROPOSE_END') }),
   /** Diz a que proposta responde: um clique que chega tarde não pode valer para a seguinte. */
   z.strictObject({ type: z.literal('ANSWER_END'), proposalId: id, agrees: z.boolean() }),

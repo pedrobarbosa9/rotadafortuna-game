@@ -149,7 +149,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `help`: a dica que aparece uma vez por navegador, sem janela, sem tomar o foco e sem impedir a jogada; desligar e pedir de volta; o "?" de cada painel pelo teclado, com o foco devolvido
 - `feedback`: avisos à frente das janelas, contraproposta, leilão sem atraso, título da aba, sessão em outra tela, página que quebra e volta, erro que não apaga a tela
 - `resilience`: a tela deixada para trás que não toma o lugar de volta, armazenamento bloqueado e cheio, acontecimento que a página não sabe encenar, volta à mesa pela tela inicial
-- `trade`: título que muda de mãos, ou cujo grupo ganha construções, enquanto a proposta é montada; os atalhos que fecham um grupo
+- `trade`: título que muda de mãos, ou cujo grupo ganha construções, enquanto a proposta é montada; os atalhos que fecham um grupo; a placa "Vende-se", do recado à venda
 - `handheld`: tela acesa, vibração e envio do convite, com o aparelho imitado: quando pede, quando solta e quando não faz nada
 - `layout`: texto cortado, botão coberto e rolagem lateral do celular pequeno ao monitor, com seis jogadores e nomes longos, na mesa e em cada janela de consulta
 - `visual` (separado): a aparência da mesa comparada com imagens guardadas (veja [Aparência](#aparência))

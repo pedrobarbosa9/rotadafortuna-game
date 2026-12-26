@@ -50,6 +50,8 @@ const MIGRATIONS: Migrations = {
   // Entraram a escolha de onde se pode construir, o prêmio da Praça Livre e os títulos no começo. Até aqui era só com
   // o grupo completo, sem prêmio e sem título nenhum.
   5: (state) => state,
+  // Entrou a placa "Vende-se". Em uma partida de antes, nenhum título tem uma.
+  6: (state) => state,
 };
 
 const id = z.string().min(1);
@@ -140,6 +142,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
   currentPlayerId: id,
   players: z.record(id, player),
   properties: z.record(id, z.looseObject({ ownerId: id.nullable(), mortgaged: z.boolean(), level: count })),
+  forSale: z.array(id).default([]),
   bank: z.looseObject({ cash: money, issued: money.default(0), squarePrize: money.default(0), houses: count, hotels: count }),
   festival: z.looseObject({ groupId: id, turnsLeft: count.min(1) }).nullable().default(null),
   decks: z.looseObject({

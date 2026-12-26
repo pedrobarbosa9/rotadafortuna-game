@@ -130,6 +130,8 @@ export function offeredActions(state: GameState): Extract<Step, { by: PlayerId }
       offer(actions.sellBuilding.allowed, { type: 'SELL_BUILDING', propertyId });
       offer(actions.mortgage.allowed, { type: 'MORTGAGE', propertyId });
       offer(actions.redeem.allowed, { type: 'REDEEM', propertyId });
+      offer(actions.putUpForSale.allowed, { type: 'SET_FOR_SALE', propertyId, isOn: true });
+      offer(actions.takeOffSale.allowed, { type: 'SET_FOR_SALE', propertyId, isOn: false });
     }
     for (const { id: groupId } of GROUPS) offer(canLiquidateGroup(state, by, groupId).allowed, { type: 'LIQUIDATE_GROUP', groupId });
     for (const trade of state.trades) {
@@ -199,6 +201,7 @@ export const arbitraryNonsense: fc.Arbitrary<{ by: PlayerId; action: GameAction 
     fc.record({ type: fc.constant('LIQUIDATE_GROUP' as const), groupId: id }),
     fc.record({ type: fc.constant('ACCEPT_TRADE' as const), tradeId: id, acknowledgeMortgages: fc.boolean() }),
     fc.record({ type: fc.constantFrom('DECLINE_TRADE' as const, 'CANCEL_TRADE' as const), tradeId: id }),
+    fc.record({ type: fc.constant('SET_FOR_SALE' as const), propertyId: id, isOn: fc.boolean() }),
     fc.record({ type: fc.constant('PROPOSE_TRADE' as const), toId: id, offer: side, request: side, acknowledgeMortgages: fc.boolean() }),
   ) as fc.Arbitrary<GameAction>,
 });

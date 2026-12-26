@@ -6,6 +6,7 @@ import {
   getPlayer,
   getTitle,
   hasActiveMonopoly,
+  isForSale,
   isInFestival,
   mortgageValue,
   redeemCost,
@@ -13,6 +14,7 @@ import {
   rentTable,
 } from '@rota/game-engine';
 import { formatMoney, type CompanyTitle, type GameView, type LandTitle, type PropertyId } from '@rota/shared';
+import { Tag } from 'lucide-react';
 import { buildingLabel } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
@@ -132,6 +134,12 @@ export function TitleDeed({
         {property.mortgaged && (
           <p className="mb-3 border-2 border-coral px-3 py-2 text-center leading-snug font-bold text-coral">
             Hipotecado: não cobra aluguel até o resgate.
+          </p>
+        )}
+        {owner && isForSale(state, propertyId) && (
+          <p className="mb-3 flex items-center justify-center gap-2 border-2 border-tinta px-3 py-2 leading-snug font-bold">
+            <Tag className="size-4 shrink-0" aria-hidden="true" />
+            Vende-se: {owner.name} ouve propostas.
           </p>
         )}
         {title.kind === 'LAND' && isInFestival(state, title.groupId) && <FestivalNote state={state} propertyId={propertyId} />}

@@ -45,6 +45,7 @@ function everyAction(target: string): GameAction[] {
     { type: 'ACCEPT_TRADE', tradeId: 't1', acknowledgeMortgages: true },
     { type: 'DECLINE_TRADE', tradeId: 't1' },
     { type: 'CANCEL_TRADE', tradeId: 't1' },
+    { type: 'SET_FOR_SALE', propertyId: 'rio-vermelho', isOn: true },
   ];
 }
 
@@ -174,6 +175,7 @@ describe('dados adulterados', () => {
         { type: 'LIQUIDATE_GROUP', groupId: id },
         { type: 'MORTGAGE', propertyId: id },
         { type: 'REDEEM', propertyId: id },
+        { type: 'SET_FOR_SALE', propertyId: id, isOn: true },
         { type: 'ACCEPT_TRADE', tradeId: id, acknowledgeMortgages: true },
         { type: 'PROPOSE_TRADE', toId: id, offer: { ...nothing, cash: 1 }, request: { ...nothing, cash: 1 }, acknowledgeMortgages: true },
         { type: 'PROPOSE_TRADE', toId: other.playerId, offer: { ...nothing, propertyIds: [id] }, request: { ...nothing, cash: 1 }, acknowledgeMortgages: true },

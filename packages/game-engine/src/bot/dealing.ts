@@ -1,6 +1,7 @@
 import type { GameAction, GameView, GroupId, Money, PlayerId, PropertyId, Trade, TradeSide } from '@rota/shared';
 import { activeOpponents, getPlayer, getProperty, isBlockedByBuildings, ownsGroup, propertiesOf } from '../core/selectors';
 import { GROUPS, getTitle, landsOfGroup } from '../data/titles';
+import { isForSale } from '../rules/forSale';
 import { checkPropose, checkTradeTerms } from '../rules/trade';
 import { tradeEstimate } from '../rules/valuation';
 import type { Tuning } from './tuning';
@@ -77,11 +78,14 @@ export class Dealer {
       if (this.state.trades.some((trade) => trade.toId === toId || trade.fromId === toId)) continue;
       for (const takes of this.wishes(playerId, toId)) {
         if (!mayAsk(toId, takes)) continue;
+        // Quem pôs a placa quer ouvir: basta não ser ruim para ninguém, sem precisar compensar o incômodo de perguntar.
+        const isInvited = takes.every((id) => isForSale(this.state, id));
+        const least = isInvited ? 0 : this.tuning.want;
         for (const gives of this.spares(playerId, toId, takes)) {
-          const deal = this.isPromising(playerId, toId, gives, takes) ? this.settle(playerId, toId, gives, takes) : null;
+          const deal = this.isPromising(playerId, toId, gives, takes) ? this.settle(playerId, toId, gives, takes, isInvited ? 0 : this.tuning.leave) : null;
           if (!deal) continue;
           const gain = this.gainOf(playerId, deal);
-          if (gain >= this.tuning.want && (!best || gain > best.gain)) best = { deal, gain };
+          if (gain >= least && (!best || gain > best.gain)) best = { deal, gain };
         }
       }
     }
@@ -90,14 +94,16 @@ export class Dealer {
     return { type: 'PROPOSE_TRADE', toId, offer, request, acknowledgeMortgages: true };
   }
 
-  /** O que pedir a alguém: o que falta para completar um grupo, se está tudo com essa pessoa. */
+  /** O que pedir a alguém: o que falta para completar um grupo, se está tudo com essa pessoa, e o que ela pôs à venda. */
   private wishes(playerId: PlayerId, toId: PlayerId): PropertyId[][] {
-    return GROUPS.flatMap(({ id }) => {
+    const signs = this.state.forSale.filter((id) => this.canMove(id, toId)).map((id) => [id]);
+    const missingPieces = GROUPS.flatMap(({ id }) => {
       const lands = landsOfGroup(id);
       const missing = lands.filter((land) => getProperty(this.state, land.id).ownerId !== playerId).map((land) => land.id);
       const isOneTrade = missing.length > 0 && missing.length < lands.length && missing.length <= MOST_MISSING;
       return isOneTrade && missing.every((land) => this.canMove(land, toId)) ? [missing] : [];
     });
+    return [...missingPieces, ...signs];
   }
 
   /** O que oferecer: nada além de dinheiro, um título que não faz falta, ou o que completa um grupo do outro. */
@@ -145,12 +151,12 @@ export class Dealer {
    * O menor dinheiro que faz o outro lado sair ganhando. Null se nem tudo que ele pode pagar bastaria. Entre dois, o que
    * um ganha o outro perde: ali basta a estimativa de troca não pender para quem propõe.
    */
-  private settle(fromId: PlayerId, toId: PlayerId, gives: PropertyId[], takes: PropertyId[]): Deal | null {
+  private settle(fromId: PlayerId, toId: PlayerId, gives: PropertyId[], takes: PropertyId[], leave: number): Deal | null {
     const isDuel = activeOpponents(this.state, fromId).length === 1;
     const at = (steps: number): Deal => dealOf(fromId, toId, gives, takes, steps * ROUND);
     const isGood = (steps: number): boolean => {
       const { favors } = tradeEstimate(this.state, at(steps));
-      return isDuel ? favors === toId : favors !== fromId && this.gainOf(toId, at(steps)) >= this.tuning.leave;
+      return isDuel ? favors === toId : favors !== fromId && this.gainOf(toId, at(steps)) >= leave;
     };
     let high = Math.floor((getPlayer(this.state, fromId).cash - this.tuning.pocket) / ROUND);
     let low = -Math.max(0, Math.floor((getPlayer(this.state, toId).cash - this.tuning.pocket) / ROUND));

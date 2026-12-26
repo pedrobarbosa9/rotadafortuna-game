@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import { closeAll, startTable, type Player } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
@@ -105,3 +105,36 @@ test('quem abre a negociação do zero encontra as trocas que fecham um grupo, j
   await builder(ana).getByRole('button', { name: 'Enviar proposta' }).click();
   await expect(caio.page.getByText(/quer negociar/)).toBeVisible();
 });
+
+for (const [format, device] of [['computador', {}], ['celular', devices['Pixel 7']]] as const) {
+  test(`a placa "Vende-se" chama a mesa para negociar, e cai quando o título muda de mãos: ${format}`, async ({ browser }) => {
+    const table = await startTable(browser, ['Ana', 'Bia'], [device, device]);
+    const [ana, bia] = [table.seats[0]!, table.seats[1]!];
+    await table.arrange({ properties: { barra: { owner: bia.name }, urca: { owner: bia.name }, saci: { owner: ana.name } } });
+    const deedOf = async (player: Player, id: string, name: string) => {
+      await player.space(id).click();
+      return player.page.getByRole('dialog', { name });
+    };
+    // Fora da vez também vale. Quem põe vê a escritura mudar; os outros, um recado e a placa no tabuleiro.
+    const own = await deedOf(bia, 'barra', 'Barra');
+    await own.getByRole('button', { name: 'Pôr a placa "Vende-se"' }).click();
+    await expect(own.getByText(`Vende-se: ${bia.name} ouve propostas.`)).toBeVisible();
+    await expect(own.getByRole('button', { name: 'Tirar a placa "Vende-se"' })).toBeVisible();
+    await expect(ana.page.locator('[data-acontecimento]')).toContainText(`${bia.name} pôs Barra à venda`);
+    await expect(ana.space('barra')).toHaveAccessibleName(/com a placa Vende-se/);
+    await expect(ana.space('urca')).not.toHaveAccessibleName(/placa/);
+
+    // Do recado à proposta em dois toques. O que está à venda vem primeiro na lista.
+    const deed = await deedOf(ana, 'barra', 'Barra');
+    await expect(deed.getByText(`Vende-se: ${bia.name} ouve propostas.`)).toBeVisible();
+    await expect(deed.getByRole('button', { name: /a placa/ })).toHaveCount(0);
+    await deed.getByRole('button', { name: `Negociar com ${bia.name}` }).click();
+    if (format === 'celular') await builder(ana).getByRole('group', { name: 'Lado da proposta' }).getByRole('button').last().click();
+    await expect(builder(ana).getByRole('checkbox', { name: /Barra.*Vende-se/ })).toBeChecked();
+    await builder(ana).getByRole('button', { name: 'Enviar proposta' }).click();
+    await bia.page.keyboard.press('Escape');
+    if (format === 'celular') await bia.button('Ver proposta recebida').click();
+    await bia.confirm('Aceitar');
+    for (const { page } of [ana, bia]) await expect(page.locator('[data-casa="barra"]')).toHaveAccessibleName(new RegExp(`pertence a ${ana.name}$`));
+  });
+}

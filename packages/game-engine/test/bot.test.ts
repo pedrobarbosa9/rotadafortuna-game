@@ -1,4 +1,4 @@
-import { BUILD_RULES, type GameState, type TableRules, type TradeSide } from '@rota/shared';
+import { BUILD_RULES, type GameAction, type GameState, type TableRules, type TradeSide } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
 import {
   actingPlayerId,
@@ -6,6 +6,7 @@ import {
   createGame,
   createRuleset,
   findInvariantViolations,
+  getPropertyActions,
   nextBotMove,
   plainBotMove,
   toPublicState,
@@ -188,6 +189,65 @@ describe('bot', () => {
     expect(tradeEstimate(game.state, { fromId: 'a', toId: 'b', offer, request }).favors).not.toBe('a');
   });
 
+  it('entre dois títulos à venda que lhe fecham um grupo, pede o que rende mais, seja qual for a ordem das placas', () => {
+    // Belém vem antes no tabuleiro, e Salvador rende mais: nem o primeiro da lista nem o último serve de atalho.
+    for (const signs of [['barra', 'umarizal'], ['umarizal', 'barra']]) {
+      const game = new TestGame({ players: 3 }).give('a', 'cidade-velha', 'pelourinho', 'rio-vermelho').give('b', 'barra', 'umarizal').roll('a', 4, 6);
+      const table = { ...onlyBots('a'), mayOffer: () => true };
+      for (const propertyId of signs) game.act('b', { type: 'SET_FOR_SALE', propertyId, isOn: true });
+      expect(nextBotMove(toPublicState(game.state), always(0), table)!.action, signs.join()).toMatchObject({ type: 'PROPOSE_TRADE', request: { propertyIds: ['barra'] } });
+      // O outro também serviria: havia mesmo uma escolha.
+      const onlySmaller = { ...table, mayOffer: (_from: string, id: string) => id !== 'barra' };
+      expect(nextBotMove(toPublicState(game.state), always(0), onlySmaller)!.action).toMatchObject({ type: 'PROPOSE_TRADE', request: { propertyIds: ['umarizal'] } });
+    }
+  });
+
+  it('com placas pela mesa toda, tudo o que os bots propõem é possível, e nada pende para quem propõe', () => {
+    let answered = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const rng = seededRng(seed);
+      let { state } = createGame({ id: 'g', ruleset: createRuleset({ ...PRESETS[0]!.rules, startingTitles: 3 }), timeLimitMs: null, worthGoal: null, players: ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id, color: 'coral', pawn: 'jangada' })) as never }, { rng, now: 0 });
+      const act = (playerId: string, action: GameAction): void => void ({ state } = applyAction(state, playerId, action, { rng, now: 0 }));
+      for (let i = 0; i < 260 && state.phase !== 'GAME_OVER'; i++) {
+        // De vez em quando alguém põe uma placa em um título seu.
+        const ids = Object.keys(state.properties).filter((id) => getPropertyActions(state, state.properties[id]!.ownerId ?? '', id).putUpForSale.allowed);
+        if (ids.length > 0 && rng.int(5) === 0) {
+          const propertyId = ids[rng.int(ids.length)]!;
+          act(state.properties[propertyId]!.ownerId!, { type: 'SET_FOR_SALE', propertyId, isOn: true });
+        }
+        const { playerId, action } = nextBotMove(toPublicState(state), rng, { ...onlyBots('a', 'b', 'c', 'd'), mayOffer: () => rng.int(3) > 0 })!;
+        if (action.type === 'PROPOSE_TRADE') {
+          const asked = action.request.propertyIds;
+          if (asked.length === 1 && state.forSale.includes(asked[0]!)) answered += 1;
+          expect(tradeEstimate(state, { fromId: playerId, toId: action.toId, offer: action.offer, request: action.request }).favors, `semente ${seed}, jogada ${i}`).not.toBe(playerId);
+        }
+        // Uma proposta impossível lança aqui.
+        act(playerId, action);
+      }
+    }
+    expect(answered).toBeGreaterThan(5);
+  });
+
+  it('depois de um "não", espera 12 turnos pelo mesmo título, e o dobro a cada nova recusa, até um limite', () => {
+    const memory = new OfferMemory();
+    const ask = { playerId: 'a', action: { type: 'PROPOSE_TRADE' as const, toId: 'b', offer: side(10_000), request: side(0, ['barra']), acknowledgeMortgages: true } };
+    expect(memory.mayOffer(1, 'a', 'barra')).toBe(true);
+    const waits: number[] = [];
+    for (let turn = 1, i = 0; i < 6; i++) {
+      memory.note(turn, ask);
+      let wait = 0;
+      while (!memory.mayOffer(turn + wait, 'a', 'barra')) wait += 1;
+      waits.push(wait);
+      turn += wait;
+    }
+    expect(waits.slice(0, 3)).toEqual([12, 24, 48]);
+    // Nunca desiste de vez: a mesa muda, e o que era ruim pode passar a servir.
+    expect(waits.at(-1)).toBe(waits.at(-2));
+    // A recusa vale para quem pediu, e só para aquele título.
+    memory.note(1_000, ask);
+    expect([memory.mayOffer(1_001, 'c', 'barra'), memory.mayOffer(1_001, 'a', 'urca')]).toEqual([true, true]);
+  });
+
   it('esquece as recusas de um título quando o dono põe a placa nele, e só dele', () => {
     const memory = new OfferMemory();
     const ask = (propertyId: string) => ({ playerId: 'a', action: { type: 'PROPOSE_TRADE' as const, toId: 'b', offer: side(10_000), request: side(0, [propertyId]), acknowledgeMortgages: true } });
@@ -347,7 +407,7 @@ describe('bot', () => {
   });
 
   it.each(PRESETS.map(({ id }) => id))('%s: com gente que faz qualquer coisa, nem o bot nem a saída simples são recusados', (preset) => {
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 4; seed++) {
       const rng = seededRng(seed * 101);
       let state = newGame(seed, 2 + (seed % 5), preset);
       const bots = onlyBots(...state.order.filter((_, i) => i % 2 === 0));

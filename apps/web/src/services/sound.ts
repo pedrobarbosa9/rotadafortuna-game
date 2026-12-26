@@ -133,11 +133,14 @@ const lastAsked = new Map<Sound, number>();
 /** Os que interrompem a pessoa: a música sai da frente. */
 const CALLS: ReadonlySet<Sound> = new Set<Sound>(['vez', 'divida', 'leilao', 'proposta', 'vitoria', 'fim']);
 
-/** Um exemplo para quem acabou de ligar o som: espera os arquivos, para ser o mesmo que tocará na partida. */
+/**
+ * Um exemplo para quem acabou de ligar o som. Espera os arquivos, para ser o mesmo que tocará na partida, e a saída
+ * acordar: ela descansa quando nada toca, e o que se pede antes disso se perde.
+ */
 export async function sampleSound(sound: Sound): Promise<void> {
   const audio = wakeAudio();
   if (!audio) return;
-  await (loading ??= loadFiles(audio));
+  await Promise.all([(loading ??= loadFiles(audio)), audio.resume().catch(() => undefined)]);
   playSound(sound);
 }
 

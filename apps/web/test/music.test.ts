@@ -153,6 +153,25 @@ it('nada é baixado na tela inicial, no convite, no silêncio ou com a página e
   expect(starts.at(-1)!.at).toBeCloseTo(40);
 });
 
+it('parar e voltar com a música ainda a caminho toca uma só, e a da sala certa', async () => {
+  vi.setSystemTime(SLOT_START + 10_000);
+  const { set, page, preferences, starts, stopped } = await device();
+  set({ room });
+  page.dispatchEvent(new Event('click'));
+  preferences.toggleMuted();
+  preferences.toggleMuted();
+  page.hidden = true;
+  page.dispatchEvent(new Event('visibilitychange'));
+  page.hidden = false;
+  page.dispatchEvent(new Event('visibilitychange'));
+  set({ room: { code: 'OUTRAS' } as never });
+  await settle();
+  expect(starts).toHaveLength(1);
+  // Nenhuma ficou tocando sem que o botão de silenciar a alcance.
+  preferences.toggleMuted();
+  expect(stopped()).toBe(1);
+});
+
 it('silenciada, escondida ou fora da mesa, a saída descansa, e acorda quando volta a ser útil', async () => {
   vi.setSystemTime(SLOT_START + 10_000);
   const { set, goTo, page, preferences, isRunning } = await device();

@@ -45,6 +45,8 @@ interface Playing {
 let playing: Playing | null = null;
 /** A vaga que já está cuidada: tocando, baixando ou em silêncio até a próxima. */
 let slot: number | null = null;
+/** Trocado a cada início e a cada parada. A mesma vaga pode recomeçar com o arquivo ainda a caminho, e só o último pedido toca. */
+let epoch = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 const serverNow = (): number => Date.now() + getState().clockOffset;
@@ -82,6 +84,7 @@ function stop(): void {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   slot = null;
+  epoch += 1;
   if (!playing) return;
   const { source, volume } = playing;
   setPlaying(null);
@@ -94,6 +97,7 @@ function stop(): void {
 /** Cuida de uma vaga: escolhe a música pelo clima daquela hora, busca e começa no ponto em que os outros estão. */
 async function play(own: number, order: string): Promise<void> {
   slot = own;
+  const mine = ++epoch;
   const start = own * SLOT_MS;
   timer = setTimeout(() => void play(own + 1, order), start + SLOT_MS - EARLY_MS - serverNow());
   if (serverNow() - start > LATEST_MS) return;
@@ -104,7 +108,7 @@ async function play(own: number, order: string): Promise<void> {
     const buffer = await decode(FILES[`../assets/musicas/${mood}/${track}.mp3`]!);
     const audio = liveAudio();
     // Enquanto baixava, alguém silenciou, saiu ou a vaga passou.
-    if (slot !== own || !audio) return;
+    if (epoch !== mine || !audio) return;
     const late = (serverNow() - start) / 1_000;
     if (buffer.duration - late < SHORTEST_S) return;
     const source = audio.createBufferSource();
@@ -115,13 +119,13 @@ async function play(own: number, order: string): Promise<void> {
     volume.gain.setValueAtTime(0, from);
     volume.gain.linearRampToValueAtTime(VOLUME, from + FADE_S);
     source.start(from, Math.max(0, late));
-    const mine = { track, source, volume };
+    const started = { track, source, volume };
     // Solta a música decodificada assim que acaba: são uns 20 MB.
     source.addEventListener('ended', () => {
       volume.disconnect();
-      if (playing === mine) setPlaying(null);
+      if (playing === started) setPlaying(null);
     });
-    setPlaying(mine);
+    setPlaying(started);
   } catch {
     // Sem rede ou sem suporte: fica em silêncio, e a próxima vaga tenta de novo.
   }

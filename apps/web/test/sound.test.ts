@@ -51,6 +51,38 @@ describe('o que soa', () => {
   });
 });
 
+describe('o exemplo de quem liga o som', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('espera a saída de áudio acordar, em vez de se perder', async () => {
+    vi.resetModules();
+    let started = 0;
+    const param = { value: 0, setValueAtTime: () => param, linearRampToValueAtTime: () => param, exponentialRampToValueAtTime: () => param };
+    const node = { type: '', frequency: param, gain: param, connect: () => node, stop: () => undefined, start: () => void (started += 1) };
+    vi.stubGlobal('document', { hidden: false, documentElement: { toggleAttribute: () => false } });
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('sem rede')));
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        state = 'suspended';
+        currentTime = 0;
+        destination = node;
+        createOscillator = () => node;
+        createGain = () => node;
+        addEventListener = () => undefined;
+        // Bem depois de os arquivos terem resolvido.
+        resume = () => new Promise<void>((done) => setTimeout(() => {
+          this.state = 'running';
+          done();
+        }, 30));
+      },
+    );
+    const { sampleSound } = await import('../src/services/sound');
+    await sampleSound('vez');
+    expect(started).toBeGreaterThan(0);
+  });
+});
+
 describe('o que se repete', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { usePreferences } from '../../services/preferences';
+import { FloorPattern } from './floors';
 import { GROUP_COLORS } from './palette';
 
 /** Desenho de cada motivo em um ladrilho de 12 x 12, em branco sobre a cor do grupo. */
@@ -21,6 +23,7 @@ const MOTIFS: Record<string, ReactNode> = {
 
 /** Definições compartilhadas pelos padrões. Montado uma vez na raiz da página. */
 export function MotifDefs() {
+  const { floor } = usePreferences();
   return (
     <svg width="0" height="0" className="absolute" aria-hidden="true">
       <defs>
@@ -29,9 +32,7 @@ export function MotifDefs() {
             {drawing}
           </pattern>
         ))}
-        <pattern id="motivo-calcada" width="96" height="40" patternUnits="userSpaceOnUse">
-          <path d="M0 8c16 0 16-10 48-10S80 8 96 8v18c-16 0-16-10-48-10S16 26 0 26z" fill="#173da8" />
-        </pattern>
+        <FloorPattern id="motivo-calcada" floor={floor} />
       </defs>
     </svg>
   );

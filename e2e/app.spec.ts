@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { blockStorage, closeAll, nextDice, openLobby, restartServer, sentNotices, startTable } from './support';
+import { blockStorage, closeAll, nextDice, openLobby, restartServer, sentNotices, startTable, type Player } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
 
@@ -393,4 +393,28 @@ test('o aviso diz só o que houve, e nada a quem já está olhando', async ({ br
   await expect.poll(shown).toEqual(['Rota da Fortuna|É sua vez.|mesa']);
   await deliver(JSON.stringify({ kind: 'AUCTION' }));
   await expect.poll(shown).toEqual(['Rota da Fortuna|É sua vez.|mesa', 'Rota da Fortuna|Um leilão começou.|mesa']);
+});
+
+test('o piso da mesa é escolha de cada aparelho, fica guardado, e um valor estranho não quebra nada', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia']);
+  const [ana, bia] = table.players as [Player, Player];
+  const floor = (player: Player): Promise<string | null> => player.page.locator('#motivo-calcada').getAttribute('width');
+  const usual = await floor(ana);
+  await ana.button('Preferências').click();
+  const choice = ana.page.getByRole('group', { name: 'Piso da mesa' });
+  await choice.getByRole('button', { name: 'Ipanema' }).click();
+  await expect(choice.getByRole('button', { name: 'Ipanema' })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => floor(ana)).not.toBe(usual);
+  expect(await floor(bia)).toBe(usual);
+  await ana.page.reload();
+  await expect(ana.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  expect(await floor(ana)).not.toBe(usual);
+
+  await ana.page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.endsWith(':preferencias'))!;
+    localStorage.setItem(key, JSON.stringify({ floor: 'lua', sound: 'talvez' }));
+  });
+  await ana.page.reload();
+  await expect(ana.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  expect(await floor(ana)).toBe(usual);
 });

@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
+import { FLOOR_ART, FloorPattern } from '../../components/art/floors';
 import { Modal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
 import { canKeepAwake } from '../../services/keepAwake';
 import { noticesProblem, turnNoticesOff, turnNoticesOn } from '../../services/notices';
-import { setPreferences, usePreferences } from '../../services/preferences';
+import { FLOORS, setPreferences, usePreferences } from '../../services/preferences';
 import { playSound, wakeSound } from '../../services/sound';
 import { useClient } from '../../services/store';
 import { canVibrate, vibrateFor } from '../../services/vibration';
@@ -74,6 +75,7 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
           )}
           {hasSeat && <NoticesToggle />}
         </div>
+        <FloorChoice />
         <HintSettings />
         <p className="mt-4 text-sm text-tinta-media">
           Fontes e bibliotecas de terceiros:{' '}
@@ -84,6 +86,36 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
         </p>
       </div>
     </Modal>
+  );
+}
+
+/** Só enfeita. O nome vai escrito: de longe, em um botão, os desenhos se parecem. */
+function FloorChoice() {
+  const { floor: current } = usePreferences();
+  const id = useId();
+  return (
+    <div className="mt-4" role="group" aria-label="Piso da mesa">
+      <p className="mb-1.5 font-bold">Piso da mesa</p>
+      <div className="grid grid-cols-3 gap-2">
+        {FLOORS.map((floor) => (
+          <button
+            key={floor}
+            type="button"
+            aria-pressed={floor === current}
+            onClick={() => setPreferences({ floor })}
+            className={`overflow-hidden rounded-lg border-2 text-xs font-bold ${floor === current ? 'border-tinta bg-ouro' : 'border-papel-sombra hover:border-tinta'}`}
+          >
+            <svg className="block h-12 w-full bg-cobalto" aria-hidden="true">
+              <defs>
+                <FloorPattern id={`${id}-${floor}`} floor={floor} />
+              </defs>
+              <rect width="200%" height="200%" transform="scale(0.6)" fill={`url(#${id}-${floor})`} />
+            </svg>
+            <span className="block py-1.5">{FLOOR_ART[floor].name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

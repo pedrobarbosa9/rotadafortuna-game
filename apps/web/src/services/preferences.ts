@@ -2,6 +2,10 @@ import { BRAND } from '@rota/shared';
 import { useSyncExternalStore } from 'react';
 import { browserStore } from './storage';
 
+/** O piso do centro da mesa. */
+export const FLOORS = ['copacabana', 'ipanema', 'sao-paulo', 'curitiba', 'liso'] as const;
+export type Floor = (typeof FLOORS)[number];
+
 /** Escolhas deste aparelho. O servidor não sabe delas. */
 export interface Preferences {
   /** Começa desligado: é comum todo mundo jogar na mesma sala, e seis aparelhos tocariam juntos. */
@@ -16,16 +20,18 @@ export interface Preferences {
   keepAwake: boolean;
   /** Celular: vibra quando a mesa passa a esperar por esta pessoa. */
   vibration: boolean;
+  floor: Floor;
 }
 
 const KEY = `${BRAND.storagePrefix}:preferencias`;
-const DEFAULTS: Preferences = { sound: false, boldPatterns: false, fastMotion: false, notices: false, keepAwake: true, vibration: true };
+const DEFAULTS: Preferences = { sound: false, boldPatterns: false, fastMotion: false, notices: false, keepAwake: true, vibration: true, floor: 'copacabana' };
 
 function read(): Preferences {
   try {
     const saved = JSON.parse(browserStore.get(KEY) ?? '{}') as Record<string, unknown>;
-    const known = Object.entries(DEFAULTS).map(([key, value]) => [key, typeof saved[key] === 'boolean' ? saved[key] : value]);
-    return Object.fromEntries(known) as Preferences;
+    const known = Object.entries(DEFAULTS).map(([key, value]) => [key, typeof saved[key] === typeof value ? saved[key] : value]);
+    const preferences = Object.fromEntries(known) as Preferences;
+    return FLOORS.includes(preferences.floor) ? preferences : { ...preferences, floor: DEFAULTS.floor };
   } catch {
     return DEFAULTS;
   }

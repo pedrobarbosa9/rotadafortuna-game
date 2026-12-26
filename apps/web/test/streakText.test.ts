@@ -45,6 +45,11 @@ describe('uma sequência de obras, vendas ou hipotecas', () => {
     expect(momentAt(history, history.findLast(({ type }) => type === 'BUILT')!, state, 'a')).toMatchObject({ title: 'Você construiu 3 casas', amount: 150_000, isMine: true });
   });
 
+  it('vender tudo de um grupo apaga o que se ergueu nele logo antes', () => {
+    const { state, history } = record(inHand(), 'a', [...build('cidade-velha'), { type: 'LIQUIDATE_GROUP', groupId: 'belem' }]);
+    expect(summarize(history, state.ruleset.economy)).toMatchObject({ deed: 'construiu 1 casa e vendeu tudo de Belém', places: '' });
+  });
+
   it('conta hotéis à parte, e o último nível de cada terreno', () => {
     const game = new TestGame().giveGroup('a', 'belem', 4).setCash('a', 3_000_000).roll('a', 1, 2);
     const { state, history } = record(game, 'a', build('cidade-velha', 'umarizal'));

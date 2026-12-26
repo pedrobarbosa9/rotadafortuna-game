@@ -1,4 +1,4 @@
-import { HOTEL_LEVEL, getGroup, getTitle } from '@rota/game-engine';
+import { HOTEL_LEVEL, getGroup, getTitle, landsOfGroup } from '@rota/game-engine';
 import { followStreak, formatMoney, isManagement, isManagementMoney, type EconomyConfig, type GameEvent, type ManagementEvent, type Money, type PlayerId, type PropertyId, type Streak } from '@rota/shared';
 import { buildingLabel } from '../../components/art/Buildings';
 import type { EventLine, EventScene } from './describeEvent';
@@ -50,6 +50,8 @@ export function summarize(events: readonly GameEvent[], { housesPerHotel }: Econ
         break;
       case 'GROUP_LIQUIDATED':
         emptied.push(`tudo de ${getGroup(step.groupId).name}`);
+        // O que se ergueu ali antes já não existe.
+        for (const { id } of landsOfGroup(step.groupId)) levels.delete(id);
         break;
       case 'MORTGAGED':
         mortgaged.push(getTitle(step.propertyId).name);

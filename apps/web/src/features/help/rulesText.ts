@@ -97,7 +97,7 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
           auctionOnDecline
             ? 'Recusando, o título vai a leilão na hora, e você também pode dar lances.'
             : 'Recusando, ele continua sem dono, e a próxima pessoa que parar aqui pode comprar.',
-          'Se faltar dinheiro, dá para hipotecar ou vender algo antes de decidir.',
+          'Se faltar dinheiro, dá para hipotecar ou vender algo antes de decidir. Toque no nome do título para ver a escritura, com todos os aluguéis.',
         ],
       };
     case 'detencao':
@@ -108,6 +108,7 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
         paragraphs: [
           leilao.answer,
           `Você só pode oferecer o que tem em caixa. O leilão começa com ${economy.auction.initialMs / 1_000} segundos e acaba sozinho quando ninguém mais pode cobrir o maior lance.`,
+          'Toque no nome do título para ver a escritura, com todos os aluguéis.',
         ],
       };
     case 'divida':
@@ -126,7 +127,7 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
         paragraphs: [
           negociar.answer,
           `A proposta só vale quando a outra pessoa aceitar, e cai sozinha se algo nela mudar antes disso. Bairros ${buildRule === 'FULL_GROUP' ? 'de um grupo ' : ''}com construções não podem ser negociados.`,
-          'O jogo não diz se um negócio é bom: compare o que cada um ganha com ele. Entregar a última peça de um grupo costuma valer bem mais do que o preço da escritura.',
+          'O jogo não diz se um negócio é bom: compare o que cada um ganha com ele. Em uma proposta recebida, toque no nome de um título para ver a escritura. Entregar a última peça de um grupo costuma valer bem mais do que o preço da escritura.',
         ],
       };
     case 'escritura':

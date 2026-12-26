@@ -7,6 +7,7 @@ import { useGame, useMyId } from '../../hooks/useGame';
 import { useIsTouch } from '../../hooks/useMediaQuery';
 import { useServerNow } from '../../hooks/useNow';
 import { HintCard } from '../help/HintCard';
+import { DeedLink } from '../titles/DeedLink';
 import { GroupStatus } from '../titles/GroupStatus';
 import { PanelShell } from './PanelShell';
 
@@ -39,7 +40,14 @@ export function AuctionPanel() {
   const cash = me?.cash ?? 0;
 
   return (
-    <PanelShell title={`Leilão: ${title.name}`} help="leilao">
+    <PanelShell
+      title={
+        <>
+          Leilão: <DeedLink propertyId={auction.propertyId} />
+        </>
+      }
+      help="leilao"
+    >
       {/* Fica à vista do primeiro ao último lance: é a medida de tudo o que se oferece. */}
       <div className="flex items-baseline justify-between gap-3 text-left text-sm text-tinta-media">
         <span>Preço de tabela</span>

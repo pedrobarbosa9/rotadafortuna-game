@@ -1,6 +1,6 @@
 import { devices, expect, test, type BrowserContextOptions } from '@playwright/test';
 import { Robot, expectAllAgree, official, seeded } from './robot';
-import { closeAll, nextDice, startTable } from './support';
+import { closeAll, nextDice, startTable, type Player } from './support';
 import { leaveJail, playFullFlow, seatsOf, sellBuildings, settleDebt, smallTargets, tap } from './touch';
 
 test.afterEach(({ browser }) => closeAll(browser));
@@ -100,6 +100,39 @@ test('negociar pelo celular sem abrir o teclado', async ({ browser }) => {
   // Respondida a última, a janela se fecha sozinha.
   await expect(b.page.getByRole('dialog')).toHaveCount(0);
   for (const player of [a, b]) await player.expectCash(a.name, '1.650.000');
+});
+
+test('na compra, no leilão e na proposta, o nome do título abre a escritura sem sair do lugar', async ({ browser }) => {
+  const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [A55, A55], (host) => host.chooseRule('Com leilão'));
+  const [a, b] = [seats[0]!, seats[1]!];
+  await arrange({ players: { [a.name]: { position: 0 } }, properties: { urca: { owner: a.name } } });
+  /** Abre pelo nome, confere um aluguel e volta para onde estava. */
+  const peek = async (player: Player, title: string, rent: RegExp): Promise<void> => {
+    await player.page.getByRole('button', { name: title, exact: true }).tap();
+    const deed = player.page.getByRole('dialog', { name: title });
+    await expect(deed.getByText(rent)).toBeVisible();
+    // Só consulta: nada se decide dali.
+    await expect(deed.getByRole('button', { name: /Negociar|Hipotecar|Construir/ })).toHaveCount(0);
+    await deed.getByRole('button', { name: 'Fechar' }).tap();
+    await expect(deed).toHaveCount(0);
+  };
+  await a.roll(1, 2);
+  await peek(a, 'Umarizal', /Com hotel/);
+  await a.button('Mandar a leilão').tap();
+  await expect(b.page.getByRole('heading', { name: 'Leilão: Umarizal' })).toBeVisible();
+  await peek(b, 'Umarizal', /Com hotel/);
+  for (const { page } of seats) await page.getByRole('button', { name: 'Sair do leilão' }).tap();
+
+  await b.page.getByRole('button', { name: 'Negociar' }).tap();
+  const builder = b.page.getByRole('dialog', { name: 'Negociar' });
+  await builder.getByRole('button', { name: 'Somar CR$ 100.000' }).first().tap();
+  await builder.getByRole('group', { name: 'Lado da proposta' }).getByRole('button').last().tap();
+  await builder.getByRole('checkbox', { name: /Urca/ }).check();
+  await builder.getByRole('button', { name: 'Enviar proposta' }).tap();
+  await a.page.getByRole('button', { name: 'Ver proposta recebida' }).tap();
+  await peek(a, 'Urca', /Com hotel/);
+  // A proposta continua aberta, à espera da resposta.
+  await expect(a.page.getByRole('dialog', { name: 'Propostas' }).getByRole('button', { name: 'Aceitar' })).toBeVisible();
 });
 
 test('carta, detenção e dívida cabem no painel do celular', async ({ browser }) => {

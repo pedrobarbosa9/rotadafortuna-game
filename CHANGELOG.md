@@ -50,6 +50,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **No fim do turno**, uma frase diz o que falta para construir e, se a peça está com alguém, um botão já abre a troca com ela.
 - **O relógio do leilão acompanha o do servidor.** Antes, uma mensagem atrasada na rede fazia a tela mostrar segundos a mais, e a disputa acabava antes do zero. Quando ela acaba cedo porque ninguém mais cobre o lance, o resultado diz isso.
 - **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
+- **O nome do título abre a escritura** na compra, no leilão e na proposta recebida, com todos os aluguéis, sem sair do lugar.
 - **"Construir", no fim do turno, abre a lista** do que dá para construir, para erguer uma casa atrás da outra. No computador também.
 - **Bot construindo não segura mais a mesa:** da segunda casa em diante, a sequência passa em um terço do tempo. No meio da mesa e no histórico, ela aparece como uma coisa só, com o total e como cada terreno ficou.
 - Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém parte do preço da escritura. A tela não diz se o negócio é bom: isso fica com você. As propostas mostram lado a lado o que você dá e o que recebe.

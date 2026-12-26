@@ -11,6 +11,7 @@ import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
 import { CompanyIcon } from '../board/spaceIcons';
 import { listSide } from '../history/describeEvent';
+import { DeedLink } from '../titles/DeedLink';
 import { GroupNotice } from './GroupNotice';
 import type { TradeDraft } from './TradeBuilder';
 import { hasMortgaged } from './tradeValue';
@@ -115,7 +116,7 @@ function SideList({ heading, side }: { heading: string; side: TradeSide }) {
       {side.propertyIds.map((id) => {
         const title = getTitle(id);
         return (
-          <dd key={id} className="mt-0.5 flex items-center gap-1.5 leading-tight font-bold">
+          <dd key={id} className="mt-0.5 flex items-center gap-1.5 leading-tight font-bold toque:mt-0 toque:min-h-11">
             {title.kind === 'LAND' ? (
               <span className="relative h-4 w-2.5 shrink-0 overflow-hidden rounded-xs" style={{ background: GROUP_COLORS[title.groupId] }}>
                 <MotifFill groupId={title.groupId} />
@@ -124,7 +125,7 @@ function SideList({ heading, side }: { heading: string; side: TradeSide }) {
               <CompanyIcon id={id} className="size-3.5 shrink-0" />
             )}
             <span>
-              {title.name}
+              <DeedLink propertyId={id} />
               {properties[id]!.mortgaged && <span className="block text-xs text-coral">Hipotecado</span>}
             </span>
           </dd>

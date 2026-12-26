@@ -8,6 +8,7 @@ import { useClient } from '../../services/store';
 import { HintCard } from '../help/HintCard';
 import { TopicHelp } from '../help/TopicHelp';
 import { GroupStatus } from '../titles/GroupStatus';
+import { DeedLink } from '../titles/DeedLink';
 import { TitleDeed } from '../titles/TitleDeed';
 import type { TradeDraft } from '../trade/TradeBuilder';
 import { EMPTY_SIDE } from '../trade/tradeValue';
@@ -124,7 +125,7 @@ export function PurchasePanel({ onManage }: PanelProps) {
   const me = useMe()!;
   const { locked, send } = useAct();
   const propertyId = game.pendingPurchase!;
-  const { name, price } = getTitle(propertyId);
+  const { price } = getTitle(propertyId);
   const { buy } = getTurnActions(game, me.id);
   const canRaise = hasManagementOptions(game, me.id);
   return (
@@ -136,7 +137,9 @@ export function PurchasePanel({ onManage }: PanelProps) {
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 amplo:block">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-lg leading-tight font-extrabold">{name} está à venda</p>
+              <p className="text-lg leading-tight font-extrabold">
+                <DeedLink propertyId={propertyId} /> está à venda
+              </p>
               <TopicHelp topic="compra" className="toque:-my-2" />
             </div>
             <p className="dinheiro text-2xl amplo:mt-1">{formatMoney(price)}</p>

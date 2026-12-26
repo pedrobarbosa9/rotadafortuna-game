@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { TopicHelp } from '../help/TopicHelp';
 import type { TopicId } from '../help/rulesText';
 
-export function PanelShell({ title, help, children }: { title: string; help: TopicId; children: ReactNode }) {
+export function PanelShell({ title, help, children }: { title: ReactNode; help: TopicId; children: ReactNode }) {
   return (
     <section className="sobre-papel max-h-full w-full max-w-md overflow-y-auto overscroll-contain deitado:max-w-xl rounded-xl border-2 border-tinta bg-papel p-3.5 text-center text-tinta mesa:p-4">
       {/* O título fica no centro da caixa: o vão da esquerda tem a largura do botão. */}

@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (161) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (162) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -165,6 +165,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 156 | "Construir", no fim do turno, abre a lista do que dá para construir, e não a escritura de um terreno | A regra pede casas por igual, uma em cada terreno. Pela escritura, cada casa custava fechar uma janela e abrir outra |
 | 157 | Obras, vendas e hipotecas seguidas passam em um terço do tempo a partir da segunda, e viram um cartão e uma linha só | Em uma partida real de 43 minutos, perto de 4 foram a mesa olhando bots construírem casa por casa, em blocos de até 35 segundos. A primeira ainda se vê com calma, e o assunto seguinte espera a pausa de sempre |
 | 158 | "Resolver por mim", na dívida, usa o caminho que o jogo já segue quando o prazo acaba, e não o cálculo dos bots | A tela consegue prever cada passo rodando a mesma regra, sem levar o código dos bots para o navegador. Também não dá a quem aperta uma jogada melhor do que a de quem escolhe |
+| 161 | Na compra, no leilão e na proposta recebida, o nome do título abre a escritura, só para consultar | Sem o veredicto da decisão 155, quem decide precisa dos aluguéis. No celular o painel cobre o tabuleiro, e achar a casa custava fechar uma janela com o relógio correndo. É o próprio nome, sublinhado, para não gastar uma linha a mais. Na montagem da proposta ele não abre: ali a linha inteira marca o título, e um toque no lugar errado abriria uma janela |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
 | 147 | As medalhas do fim são calculadas na página, a partir dos números que o estado já guarda, e um empate não é de ninguém | Nada novo a gravar nem a enviar, e as partidas antigas também as têm. Todos saem com uma: quem perdeu costuma ser quem menos teria o que mostrar |

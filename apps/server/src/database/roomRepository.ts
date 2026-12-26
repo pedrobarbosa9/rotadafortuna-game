@@ -111,7 +111,7 @@ export class RoomRepository {
     await this.db.$transaction([
       this.db.room.upsert({
         where: { id: room.id },
-        create: { id: room.id, code: room.code, ...columns },
+        create: { id: room.id, code: room.code, createdAt: new Date(room.openedAt), ...columns },
         update: columns,
       }),
       this.db.roomPlayer.deleteMany({
@@ -237,6 +237,7 @@ export class RoomRepository {
 
     const now = Date.now();
     const room = new Room(row.id, row.code, row.hostId, hydrateSettings(row.settings));
+    room.openedAt = row.createdAt.getTime();
     room.status = row.status as RoomStatus;
     room.passwordHash = row.passwordHash;
     room.members = row.players

@@ -34,6 +34,12 @@ function hash(text: string): number {
 }
 
 /**
+ * A vaga de agora, contada de quando a sala abriu: quem a cria ouve a primeira música do começo, e não o meio de uma nem
+ * o silêncio entre duas. O relógio do aparelho pode estar uns instantes atrás do servidor, e não há vaga antes da primeira.
+ */
+export const slotAt = (now: number, openedAt: number): number => Math.max(0, Math.floor((now - openedAt) / SLOT_MS));
+
+/**
  * A música de uma vaga. Sai da sala e da hora do servidor, sem ninguém avisar ninguém: seis aparelhos na mesma sala
  * tocam a mesma, no mesmo ponto. Cada sala tem a sua ordem, e todas tocam uma vez antes de alguma repetir.
  */

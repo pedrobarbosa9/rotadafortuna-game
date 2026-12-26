@@ -120,7 +120,7 @@ Sockets reais e um banco temporário por teste.
 - `turnQueue`: quantos turnos faltam para a vez de cada um
 - `savedSessions`: os lugares guardados no navegador, em ordem, e quando somem; tudo com o armazenamento recusado
 - `sound`: o que soa, para quem, e uma vez só
-- `music`, `playlist`, `preferences`: dois aparelhos com relógios diferentes na mesma música e no mesmo ponto, o clima de cada momento, quando nada é baixado, silenciar e voltar
+- `music`, `playlist`, `preferences`: dois aparelhos com relógios diferentes na mesma música e no mesmo ponto, o clima de cada momento, quando nada é baixado, silenciar e voltar; a sala abre com o começo de uma música, e nenhuma abre mais salas que as outras
 - `tabTitle`: a quem o título da aba chama, na vez, em dívida fora da vez, no leilão e com proposta
 
 ### Navegador: `e2e`

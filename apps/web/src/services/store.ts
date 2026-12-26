@@ -93,7 +93,7 @@ export interface ClientState {
   refusal: string | null;
   session: LocalSession | null;
   watching: Watching | null;
-  local: LocalTable | null;
+  local: (LocalTable & { openedAt: number }) | null;
   replay: ReplayStatus | null;
   room: RoomView | null;
   /** Relógio do servidor menos o relógio local, em ms. */

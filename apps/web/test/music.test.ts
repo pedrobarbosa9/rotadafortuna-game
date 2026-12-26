@@ -18,8 +18,9 @@ interface Device {
 }
 
 const LENGTH_S = 120;
-/** O começo de uma vaga, longe de qualquer borda. */
-const SLOT_START = 8_000_000 * SLOT_MS;
+/** Quando a sala abriu, e o começo de uma vaga bem depois. */
+const OPENED_AT = 1_798_000_012_345;
+const SLOT_START = OPENED_AT + 7 * SLOT_MS;
 let isOnline = true;
 
 async function device(clockOffset = 0): Promise<Device> {
@@ -88,7 +89,7 @@ async function device(clockOffset = 0): Promise<Device> {
     },
   };
 }
-const room = { code: 'ABCDEF' } as never;
+const room = { code: 'ABCDEF', openedAt: OPENED_AT } as never;
 const tap = (target: Device) => target.page.dispatchEvent(new Event('click'));
 /** Deixa as promessas de baixar e decodificar andarem. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -164,7 +165,7 @@ it('parar e voltar com a música ainda a caminho toca uma só, e a da sala certa
   page.dispatchEvent(new Event('visibilitychange'));
   page.hidden = false;
   page.dispatchEvent(new Event('visibilitychange'));
-  set({ room: { code: 'OUTRAS' } as never });
+  set({ room: { code: 'OUTRAS', openedAt: OPENED_AT } as never });
   await settle();
   expect(starts).toHaveLength(1);
   // Nenhuma ficou tocando sem que o botão de silenciar a alcance.
@@ -193,6 +194,35 @@ it('silenciada, escondida ou fora da mesa, a saída descansa, e acorda quando vo
   page.hidden = true;
   page.dispatchEvent(new Event('visibilitychange'));
   expect(isRunning()).toBe(false);
+});
+
+it('quem abre a sala ouve a primeira música do começo, a qualquer hora e com o relógio do aparelho atrasado', async () => {
+  // Antes, uma em cada cinco salas abria no silêncio entre duas músicas, e as outras no meio de uma.
+  for (const minute of [0, 1.9, 2.2, 7.7]) {
+    const openedAt = OPENED_AT + minute * 60_000;
+    vi.setSystemTime(openedAt - 3);
+    const { set, page, starts } = await device();
+    set({ room: { code: 'ABCDEF', openedAt } as never });
+    page.dispatchEvent(new Event('click'));
+    await settle();
+    expect(starts).toHaveLength(1);
+    expect(starts[0]!.at).toBe(0);
+  }
+});
+
+it('sozinho, a lição não abre sempre com a mesma música, e abre do começo', async () => {
+  const openers = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    vi.setSystemTime(OPENED_AT + i * 3_600_123);
+    const { set, page, starts } = await device();
+    set({ local: { kind: 'lesson', playerId: 'a', openedAt: Date.now() } });
+    page.dispatchEvent(new Event('click'));
+    await settle();
+    expect(starts).toHaveLength(1);
+    expect(starts[0]!.at).toBe(0);
+    openers.add(starts[0]!.file);
+  }
+  expect(openers.size).toBeGreaterThan(2);
 });
 
 it('a próxima é buscada antes da hora e começa junto com a vaga', async () => {

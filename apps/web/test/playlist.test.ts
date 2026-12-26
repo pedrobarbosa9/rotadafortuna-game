@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS, createGame, createRuleset } from '@rota/game-engine';
 import type { GameView } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
-import { moodOf, trackAt } from '../src/services/playlist';
+import { SLOT_MS, moodOf, slotAt, trackAt } from '../src/services/playlist';
 
 const NOW = 1_000_000_000;
 const MINUTE = 60_000;
@@ -50,7 +50,25 @@ describe('a ordem das músicas', () => {
   it('cada sala tem a sua ordem, mesmo com códigos parecidos', () => {
     const orders = Array.from({ length: 30 }, (_, i) => run(`ABCD${i}`).join());
     expect(new Set(orders).size).toBeGreaterThan(28);
-    const openers = new Set(orders.map((order) => order.split(',')[0]));
-    expect(openers.size).toBeGreaterThan(4);
+  });
+
+  it('nenhuma abre mais salas do que as outras, e em cada sala o tempo se divide por igual', () => {
+    const rooms = 4_000;
+    const openers = new Map<string, number>();
+    for (let i = 0; i < rooms; i++) {
+      const track = trackAt(tracks, `S${i.toString(36)}Q`, 0);
+      openers.set(track, (openers.get(track) ?? 0) + 1);
+    }
+    expect(openers.size).toBe(tracks.length);
+    for (const count of openers.values()) expect(Math.abs(count / rooms - 1 / tracks.length)).toBeLessThan(0.03);
+    const plays = Array.from({ length: tracks.length * 5 }, (_, slot) => trackAt(tracks, 'ABCDEF', slot));
+    for (const track of tracks) expect(plays.filter((other) => other === track)).toHaveLength(5);
+  });
+
+  it('a contagem começa quando a sala abre, e nunca antes', () => {
+    expect(slotAt(NOW, NOW)).toBe(0);
+    expect(slotAt(NOW - 50, NOW)).toBe(0);
+    expect(slotAt(NOW + SLOT_MS - 1, NOW)).toBe(0);
+    expect(slotAt(NOW + SLOT_MS, NOW)).toBe(1);
   });
 });

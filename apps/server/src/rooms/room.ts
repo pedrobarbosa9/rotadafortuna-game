@@ -74,6 +74,7 @@ export class Room {
   botOffers = new OfferMemory();
   /** Partidas vencidas por cada lugar nesta sala. O banco guarda quem venceu cada uma; aqui fica só a soma. */
   wins = new Map<PlayerId, number>();
+  openedAt = Date.now();
   lastActivityAt = Date.now();
   /** Saiu da memória. Quem ainda tiver esta referência precisa buscar a sala de novo. */
   isDiscarded = false;
@@ -188,6 +189,7 @@ export function toRoomView(room: Room, abandonGraceMs: number): RoomView {
         wins: room.wins.get(member.id) ?? 0,
       })),
     spectators: room.spectators.size,
+    openedAt: room.openedAt,
     serverNow: Date.now(),
   };
 }

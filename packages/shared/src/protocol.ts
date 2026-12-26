@@ -206,6 +206,8 @@ export interface RoomView {
   players: RoomPlayerView[];
   /** Quantas pessoas estão só assistindo. */
   spectators: number;
+  /** Quando a sala abriu. As músicas se contam daqui, para a primeira tocar do começo. */
+  openedAt: number;
   serverNow: number;
 }
 

@@ -222,7 +222,7 @@ let localAct: ((action: GameAction) => boolean) | null = null;
 
 export function openLocalTable(local: LocalTable, act: typeof localAct = null): void {
   localAct = act;
-  setState({ local, reactions: {}, highlights: null });
+  setState({ local: { ...local, openedAt: Date.now() + getState().clockOffset }, reactions: {}, highlights: null });
 }
 
 /** Tira da tela a partida local e volta para a da sala, se houver uma. */

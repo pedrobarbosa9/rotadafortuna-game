@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { isAtTable, isOn, liveAudio, watchAudio } from './audio';
-import { SLOT_MS, moodOf, trackAt, type Mood } from './playlist';
+import { SLOT_MS, moodOf, slotAt, trackAt, type Mood } from './playlist';
 import { getState, subscribe } from './store';
 
 const FILES = import.meta.glob<string>('../assets/musicas/*/*.mp3', { eager: true, query: '?url', import: 'default' });
@@ -15,6 +15,7 @@ export const TRACK_NAMES: Record<string, string> = {
   bossa: 'Bossa nova',
   choro: 'Choro',
   ciranda: 'Ciranda',
+  gafieira: 'Samba de gafieira',
   guitarrada: 'Guitarrada',
   ijexa: 'Ijexá',
   maxixe: 'Maxixe',
@@ -22,7 +23,10 @@ export const TRACK_NAMES: Record<string, string> = {
   'partido-alto': 'Partido-alto',
   'samba-cancao': 'Samba-canção',
   'samba-jazz': 'Samba-jazz',
+  toada: 'Toada',
+  valsa: 'Valsa',
   violao: 'Violão',
+  xote: 'Xote',
 };
 
 /** Metade dos 48 mil de costume: música de fundo quase não tem agudos, e decodificada ela ocupa metade da memória. */
@@ -50,10 +54,17 @@ let epoch = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 const serverNow = (): number => Date.now() + getState().clockOffset;
-/** O que dá a ordem das músicas: a sala. Antes de entrar nela, cada aparelho tocaria uma. */
-const seed = (): string | null => {
+/** O que dá a ordem das músicas e de onde se conta a primeira. */
+interface Program {
+  seed: string;
+  openedAt: number;
+}
+/** O programa é da sala. Antes de entrar nela, cada aparelho tocaria uma coisa. */
+const program = (): Program | null => {
   const { room, local } = getState();
-  return room?.code ?? local?.kind ?? null;
+  if (room) return { seed: room.code, openedAt: room.openedAt };
+  // Sozinho, a hora entra na ordem: sem ela, toda lição abriria com a mesma música.
+  return local && { seed: `${local.kind}:${local.openedAt}`, openedAt: local.openedAt };
 };
 
 export const hasMusic = (): boolean => TRACKS.mesa.length > 0;
@@ -95,15 +106,15 @@ function stop(): void {
 }
 
 /** Cuida de uma vaga: escolhe a música pelo clima daquela hora, busca e começa no ponto em que os outros estão. */
-async function play(own: number, order: string): Promise<void> {
+async function play(own: number, order: Program): Promise<void> {
   slot = own;
   const mine = ++epoch;
-  const start = own * SLOT_MS;
+  const start = order.openedAt + own * SLOT_MS;
   timer = setTimeout(() => void play(own + 1, order), start + SLOT_MS - EARLY_MS - serverNow());
   if (serverNow() - start > LATEST_MS) return;
   const { game, local } = getState();
   const mood = local?.kind === 'lesson' ? 'espera' : moodOf(game, Math.max(start, serverNow()));
-  const track = trackAt(TRACKS[mood], order, own);
+  const track = trackAt(TRACKS[mood], order.seed, own);
   try {
     const buffer = await decode(FILES[`../assets/musicas/${mood}/${track}.mp3`]!);
     const audio = liveAudio();
@@ -132,9 +143,9 @@ async function play(own: number, order: string): Promise<void> {
 }
 
 function sync(): void {
-  const order = seed();
+  const order = program();
   if (order === null || !hasMusic() || !isOn('music') || !isAtTable() || !liveAudio()) stop();
-  else if (slot === null) void play(Math.floor(serverNow() / SLOT_MS), order);
+  else if (slot === null) void play(slotAt(serverNow(), order.openedAt), order);
 }
 
 /** Abaixa a música por um instante, para um aviso que é para a pessoa passar por cima dela. */
@@ -147,10 +158,10 @@ export function hushMusic(): void {
 
 export function watchMusic(): void {
   watchAudio(sync);
-  let known = seed();
+  let known = program()?.seed;
   subscribe(() => {
-    if (seed() === known) return;
-    known = seed();
+    if (program()?.seed === known) return;
+    known = program()?.seed;
     // De uma sala direto para outra: a ordem de lá é outra.
     stop();
     sync();

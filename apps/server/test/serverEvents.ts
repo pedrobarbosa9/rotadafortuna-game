@@ -22,6 +22,7 @@ const roomViewSchema = z.strictObject({
   hostId: id,
   settings: roomSettingsSchema,
   hasPassword: z.boolean(),
+  openedAt: instant,
   players: z.array(
     z.strictObject({
       id,

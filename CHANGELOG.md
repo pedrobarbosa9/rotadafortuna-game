@@ -48,7 +48,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **O relógio do leilão acompanha o do servidor.** Antes, uma mensagem atrasada na rede fazia a tela mostrar segundos a mais, e a disputa acabava antes do zero. Quando ela acaba cedo porque ninguém mais cobre o lance, o resultado diz isso.
 - **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
 - Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém já encontra um preço justo por ele, e um botão equilibra a troca com dinheiro. As propostas mostram lado a lado o que você dá e o que recebe.
-- **O som conta mais da mesa:** quatorze efeitos gravados, para dados, compra, obra, carta, troca, leilão, detenção, festa, vitória e o dinheiro que você ganha ou perde. Continua desligado no começo.
+- **O som conta mais da mesa:** treze efeitos gravados e suaves, para dados, compra, obra, carta, troca, leilão, detenção, vitória e o dinheiro que você ganha ou perde. O que se repete muito toca mais baixo ou uma vez por sequência. Continua desligado no começo.
 - **Música de fundo**, também desligada no começo: seis faixas instrumentais (bossa nova, choro, samba-jazz, baião, ijexá e samba-canção), baixinho, com uma pausa entre uma e outra.
 - **Minhas partidas**, na página inicial: quantas você jogou e venceu, as últimas e treze conquistas. Fica só no aparelho, e dá para apagar.
 - **Seis peões novos:** jacaré, caju, violão, café, bola e coco. Os bots pegam qualquer um, e a mesa não tem sempre as mesmas peças.

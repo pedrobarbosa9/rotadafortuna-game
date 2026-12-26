@@ -1,6 +1,6 @@
 import { createGame, createRuleset, DEFAULT_SETTINGS } from '@rota/game-engine';
 import type { GameEvent, GameEventBody, GameView } from '@rota/shared';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SOUNDS, soundAfter, soundOf } from '../src/services/sound';
 
 const players = [
@@ -43,6 +43,52 @@ describe('o que soa', () => {
     const over = { type: 'GAME_OVER', result: { winnerId: 'a', reason: 'AGREEMENT', standings: [] } } as GameEventBody;
     expect([of(over, 'a'), of(over, 'b')]).toEqual(['vitoria', 'fim']);
     expect(of({ type: 'TURN_STARTED', playerId: 'a', turn: 2 }, 'a')).toBeNull();
+    // A festa muda de bairro mais de vinte vezes por partida, e o tabuleiro já a mostra.
+    expect(of({ type: 'FESTIVAL_STARTED', groupId: 'salvador', turns: 8 }, 'a')).toBeNull();
     expect(new Set(SOUNDS).size).toBe(SOUNDS.length);
+  });
+});
+
+describe('o que se repete', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  /** Quantas vezes o martelo toca em seis obras de `builder`, uma a cada segundo e meio, para quem está no lugar `a`. */
+  async function hammers(builder: string): Promise<number> {
+    vi.useFakeTimers();
+    vi.resetModules();
+    let started = 0;
+    const param = { value: 0, setValueAtTime: () => param, linearRampToValueAtTime: () => param, exponentialRampToValueAtTime: () => param };
+    const node = { type: '', frequency: param, gain: param, connect: () => node, stop: () => undefined, start: () => void (started += 1) };
+    vi.stubGlobal('document', { hidden: false, documentElement: { toggleAttribute: () => false } });
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('sem rede')));
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        state = 'running';
+        currentTime = 0;
+        destination = node;
+        createOscillator = () => node;
+        createGain = () => node;
+      },
+    );
+    const { setPreferences } = await import('../src/services/preferences');
+    const { playEvent, wakeSound } = await import('../src/services/sound');
+    setPreferences({ sound: true });
+    wakeSound();
+    playEvent({ type: 'BUILT', playerId: builder, propertyId: 'urca', level: 1, seq: 1, at: 0 } as GameEvent, 'a');
+    const once = started;
+    for (let level = 2; level <= 6; level++) {
+      vi.advanceTimersByTime(1_500);
+      playEvent({ type: 'BUILT', playerId: builder, propertyId: 'urca', level, seq: level, at: 0 } as GameEvent, 'a');
+    }
+    return started / once;
+  }
+
+  it('a obra dos outros soa uma vez por sequência; a minha responde a cada toque', async () => {
+    expect(await hammers('b')).toBe(1);
+    expect(await hammers('a')).toBe(6);
   });
 });

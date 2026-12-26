@@ -4,7 +4,7 @@ import { getPreferences } from './preferences';
 
 /** Um arquivo com este nome em `assets/sons` toma o lugar do som feito na hora. */
 export const SOUNDS = [
-  'dados', 'vez', 'leilao', 'divida', 'compra', 'recebe', 'paga', 'obra', 'carta', 'detencao', 'troca', 'festa', 'vitoria', 'fim',
+  'dados', 'vez', 'leilao', 'divida', 'compra', 'recebe', 'paga', 'obra', 'carta', 'detencao', 'troca', 'vitoria', 'fim',
 ] as const;
 export type Sound = (typeof SOUNDS)[number];
 
@@ -16,7 +16,10 @@ export function soundAfter(before: GameView | null, after: GameView, myId: Playe
   return before && actingPlayerId(before) === myId ? null : 'vez';
 }
 
-/** O som de um acontecimento, ou null para o que passa em silêncio. O dinheiro dos outros não soa: seria um caixa sem parar. */
+/**
+ * O som de um acontecimento, ou null para o que passa em silêncio. Só soa o que pede atenção: o dinheiro dos outros seria
+ * um caixa sem parar, e a festa muda de bairro mais de vinte vezes por partida.
+ */
 export function soundOf(event: GameEvent, myId: PlayerId): Sound | null {
   switch (event.type) {
     case 'DICE_ROLLED':
@@ -35,8 +38,6 @@ export function soundOf(event: GameEvent, myId: PlayerId): Sound | null {
       return 'detencao';
     case 'TRADE_ACCEPTED':
       return 'troca';
-    case 'FESTIVAL_STARTED':
-      return 'festa';
     case 'GAME_OVER':
       return event.result.winnerId === myId ? 'vitoria' : 'fim';
     default:
@@ -51,6 +52,8 @@ const FILES = import.meta.glob<string>('../assets/sons/*.mp3', { eager: true, qu
 const fileOf = (sound: Sound): string | undefined => FILES[`../assets/sons/${sound}.mp3`];
 /** Com bots rápidos, o mesmo acontecimento se repete várias vezes por segundo, e viraria uma metralhadora. */
 const SAME_SOUND_MS = 350;
+/** Outra pessoa ergue seis casas em seguida: o martelo conta isso uma vez. As minhas respondem a cada toque. */
+const SAME_WORKS_MS = 4_000;
 
 /** Frequência em Hz, início e duração em segundos. É o que toca enquanto não há um arquivo gravado, ou se ele não chegar. */
 type Note = [frequency: number, start: number, length: number];
@@ -98,13 +101,6 @@ const TUNES: Record<Exclude<Sound, 'dados'>, Note[]> = {
     [659, 0.09, 0.09],
     [523, 0.18, 0.16],
   ],
-  // O compasso de um baião: longa, curta, longa.
-  festa: [
-    [392, 0, 0.16],
-    [523, 0.21, 0.08],
-    [659, 0.28, 0.16],
-    [784, 0.42, 0.22],
-  ],
   vitoria: [
     [523, 0, 0.12],
     [659, 0.13, 0.12],
@@ -124,7 +120,7 @@ const KNOCKS = [0, 0.07, 0.17, 0.24, 0.36, 0.5];
 let context: AudioContext | null = null;
 const ready = new Map<Sound, AudioBuffer>();
 let loading: Promise<void> | null = null;
-const lastPlayed = new Map<Sound, number>();
+const lastAsked = new Map<Sound, number>();
 
 /** O navegador só libera som depois de um toque da pessoa. Cada toque com o som ligado tenta de novo. */
 export function wakeSound(): void {
@@ -157,12 +153,18 @@ async function loadFiles(audio: AudioContext): Promise<void> {
   );
 }
 
-export function playSound(sound: Sound | null): void {
+export function playEvent(event: GameEvent, myId: PlayerId): void {
+  playSound(soundOf(event, myId), event.type === 'BUILT' && event.playerId !== myId ? SAME_WORKS_MS : SAME_SOUND_MS);
+}
+
+export function playSound(sound: Sound | null, quietMs = SAME_SOUND_MS): void {
   // Sem liberação, nada fica na fila: um som atrasado confundiria mais do que ajudaria.
   if (!sound || !getPreferences().sound || context?.state !== 'running' || document.hidden) return;
   const now = performance.now();
-  if (now - (lastPlayed.get(sound) ?? -Infinity) < SAME_SOUND_MS) return;
-  lastPlayed.set(sound, now);
+  const isRepeat = now - (lastAsked.get(sound) ?? -Infinity) < quietMs;
+  // Conta também o que ficou em silêncio: uma sequência longa soa no começo, e não de tempos em tempos.
+  lastAsked.set(sound, now);
+  if (isRepeat) return;
   const recorded = ready.get(sound);
   if (recorded) {
     const source = context.createBufferSource();

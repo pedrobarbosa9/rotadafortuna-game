@@ -3,7 +3,7 @@ import { announcementFor } from '../features/history/announcement';
 import { hasFastBots } from './botPace';
 import { reportCrash } from './crashReport';
 import { getPreferences } from './preferences';
-import { playSound, soundAfter, soundOf } from './sound';
+import { playEvent, playSound, soundAfter } from './sound';
 import { EMPTY_SCENE, announce, getState, setScene, setState } from './store';
 import { vibrateFor } from './vibration';
 
@@ -124,7 +124,7 @@ async function playQueue(own: number): Promise<void> {
       const myId = local ? (local.kind === 'lesson' ? local.playerId : '') : (session?.playerId ?? '');
       const spoken = announcementFor(event, update.state, myId);
       if (spoken) announce(spoken);
-      playSound(soundOf(event, myId));
+      playEvent(event, myId);
       // O valor aparece junto com o dinheiro que se move. Dados, peão e carta contam antes a própria história.
       const isSpoiler = SPOILERS.has(event.type);
       if (!isSpoiler) tell(event);

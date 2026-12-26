@@ -263,7 +263,7 @@ test('as preferências ficam guardadas no aparelho, e o som só existe depois de
   await expect(sound).toHaveAttribute('aria-checked', 'true');
   await expect.poll(recorded).toBe(1);
   expect(await tones()).toBe(0);
-  expect(new Set(files).size).toBe(14);
+  expect(new Set(files).size).toBe(13);
   await patterns.click();
   await page.screenshot({ path: test.info().outputPath('preferencias.png') });
   await page.reload();

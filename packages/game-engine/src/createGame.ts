@@ -83,6 +83,7 @@ export function createGame(setup: GameSetup, context: EngineContext): EngineResu
       houses: economy.houseStock,
       hotels: economy.hotelStock,
     },
+    festival: null,
     decks: {
       OPORTUNIDADE: createDeck('OPORTUNIDADE', context.rng),
       CONTRATEMPO: createDeck('CONTRATEMPO', context.rng),

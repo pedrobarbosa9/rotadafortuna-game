@@ -160,6 +160,31 @@
   font-weight: 700;
 }
 
+.tile-festa .tile-corpo {
+  background: rgb(245 184 46 / 0.3);
+}
+/* Bandeirinhas e "2×", no canto de fora: a faixa fica livre para as construções. */
+.selo-festa {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.3cqw;
+  padding: 0.1cqw 0.4cqw;
+  border-bottom-left-radius: 0.7cqw;
+  background: var(--color-ouro);
+  color: var(--color-tinta);
+  font-size: 1.35cqw;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.selo-festa svg {
+  width: 2.9cqw;
+  height: 1cqw;
+}
+
 .tile-destaque::after {
   content: '';
   position: absolute;
@@ -357,6 +382,14 @@
   .tile-hipoteca .tile-uf {
     display: none;
   }
+  .tile .selo-festa,
+  .tile-festa:not(.tile-hipoteca) .tile-uf {
+    display: none;
+  }
+  .tile-selo-festa {
+    background: var(--color-ouro);
+    color: var(--color-tinta);
+  }
   .tile-icone {
     width: 4.4cqw;
     height: 4.4cqw;
@@ -468,6 +501,20 @@
   color: var(--color-tinta-media);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.percurso-casa .selo-festa {
+  top: 5cqw;
+  left: 0;
+  justify-content: center;
+  border-radius: 0;
+  font-size: max(0.62rem, 2.9cqw);
+}
+.percurso-casa .selo-festa svg {
+  width: 7cqw;
+  height: 2.4cqw;
+}
+.percurso-casa:has(.selo-festa) .percurso-corpo {
+  padding-top: max(1rem, 4.4cqw);
 }
 .percurso-icone {
   width: 4.6cqw;

@@ -39,6 +39,7 @@ interface Scenario {
   players?: Record<string, { cash?: number; position?: number; jailed?: boolean }>;
   properties?: Record<string, { owner: string; level?: number; mortgaged?: boolean }>;
   nextCard?: string;
+  festival?: { groupId: string; turnsLeft: number };
   turnMs?: number;
   clockMs?: number;
 }

@@ -42,7 +42,7 @@ function playToTheEnd(start: GameState): GameState {
 
 const NEUTRAL = new Set([
   'schemaVersion', 'doublesCount', 'extraRoll', 'turnEnding', 'eliminations', 'clock', 'endedAt', 'result',
-  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn', 'worthGoal', 'openVisit',
+  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn', 'worthGoal', 'openVisit', 'festival',
 ]);
 
 /** O que o código de hoje acrescenta às partidas gravadas antes: o valor atual do modo, sem tocar no resto. */
@@ -57,6 +57,7 @@ function withNewFields(old: Stored): Stored {
     endRefusedTurn: null,
     worthGoal: null,
     openVisit: null,
+    festival: null,
     bank: { ...old.bank, squarePrize: 0 },
     auction: old.auction && { bids: 0, ...old.auction },
     ruleset: {
@@ -65,6 +66,7 @@ function withNewFields(old: Stored): Stored {
       buildRule: 'FULL_GROUP',
       squarePrize: false,
       startingTitles: 0,
+      festival: false,
       economy: {
         ...old.ruleset.economy,
         decisionMs,
@@ -76,13 +78,14 @@ function withNewFields(old: Stored): Stored {
   };
 }
 
-/** Até a versão 5 só se construía com o grupo completo, a Praça Livre não tinha prêmio e ninguém começava com títulos. */
+/** Até a versão 5 só se construía com o grupo completo, a Praça Livre não tinha prêmio, ninguém começava com títulos e não havia festa. */
 const withNewRules = (old: Stored): Stored => ({
   ...old,
   schemaVersion: GAME_STATE_VERSION,
   openVisit: null,
+  festival: null,
   bank: { ...old.bank, squarePrize: 0 },
-  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', squarePrize: false, startingTitles: 0 },
+  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', squarePrize: false, startingTitles: 0, festival: false },
 });
 
 /** Campos que têm valor neutro: somem daqui como se ainda não existissem quando a partida foi gravada. */
@@ -262,7 +265,7 @@ const OLD_EVENTS = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/e
 
 describe('eventos gravados', () => {
   it('os de antes do campo de versão são lidos como estavam, e há um de cada tipo que existia', () => {
-    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED', 'TITLES_DEALT'];
+    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED', 'TITLES_DEALT', 'FESTIVAL_STARTED'];
     const types = new Set<string>();
     for (const { payload } of OLD_EVENTS) {
       const { event, problem } = readStoredEvent(payload);

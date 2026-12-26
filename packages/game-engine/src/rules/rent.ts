@@ -1,6 +1,7 @@
 import { percentOf, type EconomyConfig, type GameView, type LandTitle, type Money, type PropertyId } from '@rota/shared';
 import { HOTEL_LEVEL, activeCompanyCount, getProperty, hasActiveMonopoly } from '../core/selectors';
 import { getTitle } from '../data/titles';
+import { FESTIVAL_RENT_MULTIPLIER, isInFestival } from './festival';
 
 /** Multiplicador aplicado à taxa de uma empresa para quem controla `count` empresas. */
 export function companyMultiplier(state: GameView, count: number): number {
@@ -31,8 +32,8 @@ export function rentTable(land: LandTitle, economy: EconomyConfig): RentTable {
   };
 }
 
-/** Aluguel devido por um visitante. Zero se o título estiver livre ou hipotecado. */
-export function rentFor(state: GameView, propertyId: PropertyId, diceSum: number): Money {
+/** O aluguel fora de qualquer festa. Zero se o título estiver livre ou hipotecado. */
+export function usualRent(state: GameView, propertyId: PropertyId, diceSum: number): Money {
   const { ownerId, mortgaged, level } = getProperty(state, propertyId);
   if (!ownerId || mortgaged) return 0;
 
@@ -44,4 +45,11 @@ export function rentFor(state: GameView, propertyId: PropertyId, diceSum: number
   const { economy } = state.ruleset;
   if (level > 0) return builtRent(title, level, economy);
   return title.rents[0] * (hasActiveMonopoly(state, ownerId, title.groupId) ? economy.monopolyRentMultiplier : 1);
+}
+
+/** O que um visitante deve agora, com a festa. */
+export function rentFor(state: GameView, propertyId: PropertyId, diceSum: number): Money {
+  const title = getTitle(propertyId);
+  const times = title.kind === 'LAND' && isInFestival(state, title.groupId) ? FESTIVAL_RENT_MULTIPLIER : 1;
+  return usualRent(state, propertyId, diceSum) * times;
 }

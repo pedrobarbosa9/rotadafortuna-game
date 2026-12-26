@@ -4,7 +4,6 @@ import {
   type EconomyConfig,
   type GameEvent,
   type GameView,
-  type Money,
   type MoneyReason,
   type Party,
   type PlayerId,
@@ -46,8 +45,8 @@ const SILENT_REASONS: ReadonlySet<MoneyReason> = new Set<MoneyReason>([
 ]);
 
 /** ", com 2 casas", para quem não viu a cobrança entender o valor. */
-function withRentReason(economy: EconomyConfig, id: PropertyId, amount: Money): string {
-  const reason = rentReason(economy, id, amount);
+function withRentReason(economy: EconomyConfig, charge: Extract<GameEvent, { type: 'MONEY' }>): string {
+  const reason = rentReason(economy, charge);
   return reason ? `, ${reason}` : '';
 }
 
@@ -63,7 +62,7 @@ function moneyText(event: Extract<GameEvent, { type: 'MONEY' }>, name: Naming, e
     case 'SALARY':
       return `${name(to)} passou pelo Início e recebeu ${amount}.`;
     case 'RENT':
-      return `${name(from)} pagou ${amount} de aluguel a ${name(to)} por ${title(propertyId!)}${withRentReason(economy, propertyId!, event.amount)}.`;
+      return `${name(from)} pagou ${amount} de aluguel a ${name(to)} por ${title(propertyId!)}${withRentReason(economy, event)}.`;
     case 'TAX':
       return `${name(from)} caiu na malha fina e pagou ${amount}.`;
     case 'BONUS':
@@ -104,6 +103,8 @@ export function describeEvent(event: GameEvent, { players, ruleset: { economy } 
       return line(event.playerId, `${name(event.playerId)} começou com ${new Intl.ListFormat('pt-BR').format(event.propertyIds.map(title))}.`, 'good');
     case 'TURN_STARTED':
       return line(event.playerId, `Turno ${event.turn}: vez de ${name(event.playerId)}.`);
+    case 'FESTIVAL_STARTED':
+      return line(null, `Festa nos bairros de ${getGroup(event.groupId).name}: aluguel em dobro por ${event.turns} turnos.`);
     case 'TURN_TIMED_OUT':
       return line(event.playerId, `O prazo de ${name(event.playerId)} acabou, e o jogo concluiu o turno.`, 'bad');
     case 'DICE_ROLLED': {

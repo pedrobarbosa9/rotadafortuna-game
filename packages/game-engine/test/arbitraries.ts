@@ -43,6 +43,7 @@ export const arbitraryRules: fc.Arbitrary<TableRules> = fc.oneof(
     buildRule: fc.constantFrom(...BUILD_RULES),
     squarePrize: fc.boolean(),
     startingTitles: fc.constantFrom(...STARTING_TITLES_OPTIONS),
+    festival: fc.boolean(),
     auctionSeconds: limited('auctionSeconds'),
     doublesFullGroupRent: fc.boolean(),
     housesPerHotel: fc.constantFrom(3 as const, 4 as const),

@@ -20,13 +20,13 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
   const { payDebt, declareBankruptcy } = getTurnActions(game, me.id);
   const missing = Math.max(0, debt.amount - me.cash);
   const options = fundingOptions(game, me.id);
-  const reason = debt.propertyId && rentReason(game.ruleset.economy, debt.propertyId, debt.amount);
+  const reason = debt.propertyId && rentReason(game.ruleset.economy, debt);
 
   return (
     <PanelShell title={`Você deve ${formatMoney(debt.amount)}`} help="divida">
       <p className="leading-snug text-tinta-media">
         O pagamento é para {creditor}
-        {debt.propertyId ? `, pelo aluguel de ${getTitle(debt.propertyId).name}${reason ? ` ${reason}` : ''}` : ''}.{' '}
+        {debt.propertyId ? `, pelo aluguel de ${getTitle(debt.propertyId).name}${reason ? `, ${reason}` : ''}` : ''}.{' '}
         {missing > 0 ? (
           <strong className="text-coral">Faltam {formatMoney(missing)}.</strong>
         ) : (

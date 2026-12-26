@@ -109,6 +109,20 @@ Cada pessoa recebe 2 ou 3 títulos sorteados, e quem fica com os mais baratos re
 - **A ordem de jogada pesa menos na Rápida.** O que favorecia quem joga antes era chegar primeiro aos títulos livres, e parte deles já tem dono.
 - **Os conjuntos prontos continuam sem sorteio.** Chegar ao primeiro título é uma parte boa do jogo, e quem quer pular essa parte escolhe.
 
+### Festa nos bairros
+
+Um grupo sorteado cobra aluguel em dobro por duas rodadas. Medido em 25/12/2026, em 400 partidas por célula, até restar um. Turnos, na mediana, sem e com a festa:
+
+| Jogadores | Clássica | Rápida | Maratona |
+| --- | --- | --- | --- |
+| 2 | 148, 147 | 100, 91 | 130, 129 |
+| 4 | 151, 143 | 176, 167 | 134, 130 |
+| 6 | 180, 174 | 193, 178 | 190, 166 |
+
+- **Ela apressa um pouco o fim**, mais com mais gente, e não muda quanto se constrói, quanto se troca nem a vantagem de quem joga antes.
+- **O efeito é pequeno na média** porque só um dos oito grupos está em festa de cada vez. O que muda é a hora: quem tem o grupo quer construir já, e quem está a poucas casas dele quer dinheiro em caixa.
+- Entre dois na Clássica, as partidas mais longas ficaram mais longas (uma em dez passou de 404 turnos, e eram 272). São partidas sem grupo completo de nenhum lado, que uma festa não resolve.
+
 ## Meta de patrimônio
 
 Medida em 25/12/2026, em 500 partidas por célula: a mediana de turnos e, entre parênteses, quanto isso dá a 25 segundos por turno.
@@ -269,6 +283,7 @@ O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida
 | Onde construir | grupo completo | grupo completo | grupo completo | grupo completo, também onde parar, qualquer terreno seu |
 | Prêmio na Praça Livre | não | não | não | sim ou não |
 | Títulos no começo | 0 | 0 | 0 | 0, 2, 3 |
+| Festa nos bairros | não | não | não | sim ou não |
 | Casas antes do hotel | 4 | 4 | 4 | 3 ou 4 |
 | Aluguel do hotel, sobre o da escritura | 100% | 100% | 100% | 100% a 200%, de 25% em 25% |
 | Seguir sem quem está parado, sem relógio | sim | sim | sim | sim ou não |

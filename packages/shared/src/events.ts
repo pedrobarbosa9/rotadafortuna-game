@@ -18,7 +18,8 @@ const EVENT_MIGRATIONS: EventMigrations = {
   1: (event) => event,
   // Entrou o fim pela meta de patrimônio.
   2: (event) => event,
-  // Entraram o prêmio da Praça Livre (`SQUARE_PRIZE`) e o sorteio de títulos do começo (`TITLES_DEALT` e `DEAL_BALANCE`), e o fim do
+  // Entraram o prêmio da Praça Livre (`SQUARE_PRIZE`) e o sorteio de títulos do começo (`TITLES_DEALT` e `DEAL_BALANCE`), a
+  // festa que muda de grupo (`FESTIVAL_STARTED` e `inFestival` na cobrança), e o fim do
   // leilão passou a dizer se foi antes do relógio.
   3: (event) => event,
 };
@@ -51,6 +52,7 @@ export const debtSchema = z.looseObject({
   reason: moneyReasonSchema,
   propertyId: id.optional(),
   awaitingDebtor: z.boolean(),
+  inFestival: z.boolean().optional(),
   onPaid: z.literal('RELEASE_FROM_JAIL').optional(),
 });
 
@@ -80,6 +82,7 @@ export const EVENT_SCHEMAS = {
   GAME_STARTED: event('GAME_STARTED', { order: z.array(id), startingCash: money }),
   TITLES_DEALT: event('TITLES_DEALT', { ...byPlayer, propertyIds: z.array(id) }),
   TURN_STARTED: event('TURN_STARTED', { ...byPlayer, turn: count }),
+  FESTIVAL_STARTED: event('FESTIVAL_STARTED', { groupId: id, turns: count }),
   TURN_TIMED_OUT: event('TURN_TIMED_OUT', byPlayer),
   DICE_ROLLED: event('DICE_ROLLED', {
     ...byPlayer,
@@ -88,7 +91,7 @@ export const EVENT_SCHEMAS = {
     doublesCount: count,
   }),
   PLAYER_MOVED: event('PLAYER_MOVED', { ...byPlayer, from: count, to: count, mode: z.enum(['FORWARD', 'BACKWARD', 'DIRECT']) }),
-  MONEY: event('MONEY', { from: id, to: id, amount: money, reason: moneyReasonSchema, propertyId: id.optional() }),
+  MONEY: event('MONEY', { from: id, to: id, amount: money, reason: moneyReasonSchema, propertyId: id.optional(), inFestival: z.boolean().optional() }),
   PROPERTY_BOUGHT: event('PROPERTY_BOUGHT', { ...byPlayerOnTitle, price: money }),
   PURCHASE_DECLINED: event('PURCHASE_DECLINED', byPlayerOnTitle),
   RENT_SKIPPED: event('RENT_SKIPPED', { ...byPlayerOnTitle, ownerId: id }),

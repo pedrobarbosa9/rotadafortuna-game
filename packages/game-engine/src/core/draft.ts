@@ -42,7 +42,7 @@ export class Draft {
   }
 
   /** Único ponto em que dinheiro muda de mãos. O total do jogo se conserva a cada chamada. */
-  transfer(from: Party, to: Party, amount: Money, reason: MoneyReason, propertyId?: PropertyId): void {
+  transfer(from: Party, to: Party, amount: Money, reason: MoneyReason, propertyId?: PropertyId, inFestival = false): void {
     if (!Number.isSafeInteger(amount) || amount < 0) {
       throw new Error(`Valor inválido em transferência: ${amount}`);
     }
@@ -61,7 +61,7 @@ export class Draft {
     if (to === 'BANK') this.state.bank.cash += amount;
     else getPlayer(this.state, to).cash += amount;
 
-    this.emit({ type: 'MONEY', from, to, amount, reason, ...(propertyId ? { propertyId } : {}) });
+    this.emit({ type: 'MONEY', from, to, amount, reason, ...(propertyId ? { propertyId } : {}), ...(inFestival ? { inFestival } : {}) });
   }
 
   private withdrawFromBank(amount: Money): void {

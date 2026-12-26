@@ -14,10 +14,10 @@ const HOUSES = { 3: 'três', 4: 'quatro' } as Record<number, string>;
 export type AnswerId = 'aluguel' | 'construir' | 'hipotecar' | 'negociar' | 'detencao' | 'leilao' | 'tempo' | 'meta' | 'encerrar' | 'ausencia';
 
 /** As dúvidas comuns, com os valores da mesa. A janela de regras e a ajuda de cada painel usam os mesmos textos. */
-export const answers = ({ economy, auctionOnDecline, buildRule }: Ruleset): Record<AnswerId, { question: string; answer: string }> => ({
+export const answers = ({ economy, auctionOnDecline, buildRule, festival }: Ruleset): Record<AnswerId, { question: string; answer: string }> => ({
   aluguel: {
     question: 'Quanto vou pagar de aluguel?',
-    answer: `Toque em qualquer casa do tabuleiro: a escritura mostra todos os valores e marca o que vale agora. Empresas cobram a soma dos dois dados vezes uma taxa, que cresce com o número de empresas do mesmo dono e chega a ${economy.companyMultipliers.at(-1)} vezes com as seis. Título hipotecado não cobra nada.`,
+    answer: `Toque em qualquer casa do tabuleiro: a escritura mostra todos os valores e marca o que vale agora. Empresas cobram a soma dos dois dados vezes uma taxa, que cresce com o número de empresas do mesmo dono e chega a ${economy.companyMultipliers.at(-1)} vezes com as seis. Título hipotecado não cobra nada.${festival ? ' O grupo em festa, com bandeirinhas e "2×" no tabuleiro, cobra o dobro.' : ''}`,
   },
   construir: {
     question: 'Quando posso construir?',

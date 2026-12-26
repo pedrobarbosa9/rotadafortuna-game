@@ -43,6 +43,7 @@ export const replayStartSchema = z.strictObject({
     buildRule: tableRulesSchema.shape.buildRule.default('FULL_GROUP'),
     squarePrize: tableRulesSchema.shape.squarePrize.default(false),
     startingTitles: tableRulesSchema.shape.startingTitles.default(0),
+    festival: tableRulesSchema.shape.festival.default(false),
   }),
   timeLimitMs: z.number().int().positive().nullable(),
   /** As partidas gravadas antes de haver meta não têm o campo. */

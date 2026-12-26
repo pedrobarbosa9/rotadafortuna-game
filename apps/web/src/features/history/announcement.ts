@@ -11,6 +11,7 @@ export function announcementFor(event: GameEvent, scene: EventScene, myId: Playe
       return event.playerId === myId ? 'Sua vez.' : `Vez de ${scene.players[event.playerId]?.name ?? 'outra pessoa'}.`;
     case 'MONEY':
       return event.reason === 'RENT' ? (describeEvent(event, scene)?.text ?? null) : null;
+    case 'FESTIVAL_STARTED':
     case 'TURN_TIMED_OUT':
     case 'CARD_DRAWN':
     case 'JAILED':

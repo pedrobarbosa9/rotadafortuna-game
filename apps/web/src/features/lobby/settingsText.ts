@@ -45,6 +45,7 @@ export function settingsSummary(settings: RoomSettings): string {
     rules.auctionOnDecline ? 'com leilão' : 'sem leilão',
     ...(rules.buildRule === 'FULL_GROUP' ? [] : [rules.buildRule === 'ON_VISIT' ? 'construção onde parar' : 'construção em qualquer terreno']),
     ...(rules.squarePrize ? ['prêmio na Praça Livre'] : []),
+    ...(rules.festival ? ['festa nos bairros'] : []),
     ...(rules.startingTitles > 0 ? [`${rules.startingTitles} títulos para cada no começo`] : []),
     endingLabel(settings),
   ].join(' · ');
@@ -102,6 +103,16 @@ export const TABLE_RULES: readonly RuleText[] = [
         : 'Cada pessoa recebe títulos sorteados, e quem fica com os mais baratos ganha a diferença. As trocas e as casas vêm logo: bom para partidas curtas.',
     choices: STARTING_TITLES_OPTIONS,
     show: (count) => (count === 0 ? 'Nenhum' : `${count} para cada`),
+  }),
+  describe({
+    rule: 'festival',
+    label: 'Festa nos bairros',
+    effect: (has) =>
+      has
+        ? 'Um grupo sorteado cobra aluguel em dobro por duas rodadas, e então a festa muda de lugar.'
+        : 'O aluguel só muda com construções e grupos.',
+    choices: [false, true],
+    show: (has) => (has ? 'Com festa' : 'Sem festa'),
   }),
   describe({
     rule: 'startingCash',

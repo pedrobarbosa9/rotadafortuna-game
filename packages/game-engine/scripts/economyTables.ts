@@ -52,6 +52,7 @@ const choices: [name: string, show: (rules: TableRules) => string, limit: string
   ['Onde construir', ({ buildRule }) => PLACES[buildRule], Object.values(PLACES).join(', ')],
   ['Prêmio na Praça Livre', (rules) => yesNo(rules.squarePrize), 'sim ou não'],
   ['Títulos no começo', (rules) => String(rules.startingTitles), STARTING_TITLES_OPTIONS.join(', ')],
+  ['Festa nos bairros', (rules) => yesNo(rules.festival), 'sim ou não'],
   ['Casas antes do hotel', (rules) => String(rules.housesPerHotel), '3 ou 4'],
   ['Aluguel do hotel, sobre o da escritura', (rules) => percent(rules.hotelRentPercent), range('hotelRentPercent', percent)],
   ['Seguir sem quem está parado, sem relógio', (rules) => yesNo(rules.skipsIdle), 'sim ou não'],

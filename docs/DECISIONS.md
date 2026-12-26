@@ -2,9 +2,9 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (148) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (149) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
-- [Mecanismo e regras](#mecanismo-e-regras): 19
+- [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
 - [Salas, sessão e presença](#salas-sessão-e-presença): 20
 - [Rede e tempo](#rede-e-tempo): 10
@@ -39,6 +39,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 138 | O prêmio da Praça Livre é uma promessa dentro do saldo do banco (`bank.squarePrize`), e não um lugar a mais para o dinheiro | A conta do dinheiro total continua a mesma, e nenhuma regra que olha para o banco precisou mudar. O evento novo (`SQUARE_PRIZE`) é o único sinal de fora |
 | 141 | Quem saiu encerra a mesa que ficou só com bots por uma mensagem própria (`game:end-bots`), que faz um bot propor pela regra de sempre | Uma ação de jogo exigiria aceitar jogada de quem não está em jogo. Assim o mecanismo não ganha exceção, e o replay chega ao mesmo fim |
 | 144 | Começar com títulos é uma regra opcional, com o patrimônio de todos igualado em dinheiro | Na Rápida entre pessoas, metade das partidas acabava sem uma casa. Com 2 títulos são 5%, e a vantagem de quem joga primeiro quase some. Cobrar pelos títulos deixaria sem saldo quem recebesse os caros |
+| 148 | O aluguel cobrado na festa leva uma marca (`inFestival`) na dívida e no evento | A decisão 58 deduz o porquê do aluguel pelo valor, e aqui ele não basta: um terreno vazio em festa custa o mesmo que com o grupo completo. Sem a marca, a tela daria o motivo errado |
 
 ## Estado gravado, histórico e replay
 

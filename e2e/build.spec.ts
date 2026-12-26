@@ -87,6 +87,31 @@ test('com prêmio na Praça Livre, o imposto fica nela até alguém parar', asyn
   await expect(first.space('praca-livre')).toHaveAccessibleName(/sem prêmio por enquanto/);
 });
 
+test('na festa o aluguel dobra, a mesa mostra onde ela está, e ela muda de lugar', async ({ browser }) => {
+  const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [{}, devices['Galaxy S9+']], (host) => host.chooseRule('Com festa'));
+  const [first, second] = [seats[0]!, seats[1]!];
+  await arrange({
+    festival: { groupId: 'salvador', turnsLeft: 1 },
+    players: { [first.name]: { position: 2 } },
+    properties: { pelourinho: { owner: second.name } },
+  });
+  for (const { page } of [first, second]) {
+    await expect(page.locator('[data-casa="pelourinho"]')).toHaveAccessibleName(/em festa, aluguel em dobro/);
+    await expect(page.locator('[data-casa="umarizal"]')).not.toHaveAccessibleName(/festa/);
+  }
+  await first.space('pelourinho').click();
+  const deed = first.page.getByRole('dialog', { name: 'Pelourinho' });
+  await expect(deed.getByText('Em festa só até o fim deste turno: aluguel em dobro, CR$ 18.000.')).toBeVisible();
+  await deed.getByRole('button', { name: 'Fechar' }).click();
+
+  await first.roll(1, 2);
+  await expect(first.page.locator('[data-acontecimento]')).toContainText('em dobro pela festa');
+  await second.expectCash(second.name, '1.518.000');
+  await first.endTurn();
+  await expect(second.page.locator('[data-acontecimento]')).toContainText('Aluguel em dobro nesses bairros por 4 turnos');
+  await expect(second.page.locator('[data-casa="pelourinho"]')).not.toHaveAccessibleName(/festa/);
+});
+
 test('com títulos no começo, cada um vê o que recebeu, e a mesa parte com o mesmo patrimônio', async ({ browser }) => {
   const { players } = await startTable(browser, ['Ana', 'Bia', 'Caio'], [{}, devices['Galaxy S9+'], {}], async (host) => {
     await host.chooseRule('3 para cada');

@@ -1,8 +1,9 @@
 import { BOARD, CLASSIC, createRuleset } from '@rota/game-engine';
-import type { BoardSpace, EconomyConfig, Money, PlayerId, PropertyId, PropertyState } from '@rota/shared';
+import type { BoardSpace, EconomyConfig, GroupId, Money, PlayerId, PropertyId, PropertyState } from '@rota/shared';
 import type { ReactNode } from 'react';
 import { PawnLayer, type BoardPlayer } from './PawnLayer';
 import { Tile } from './Tile';
+import { isFestive } from './festive';
 
 const CLASSIC_ECONOMY = createRuleset(CLASSIC.rules).economy;
 
@@ -13,6 +14,8 @@ interface BoardProps {
   economy?: EconomyConfig;
   /** O que há na Praça Livre. Null na mesa sem prêmio. */
   squarePrize?: Money | null;
+  /** O grupo que cobra em dobro. Null na mesa sem festa. */
+  festivalGroup?: GroupId | null;
   currentPlayerId?: PlayerId | null;
   highlight?: PropertyId | null;
   gliding?: boolean;
@@ -34,6 +37,7 @@ export function Board({
   properties,
   economy = CLASSIC_ECONOMY,
   squarePrize = null,
+  festivalGroup = null,
   currentPlayerId = null,
   highlight = null,
   gliding = false,
@@ -53,6 +57,7 @@ export function Board({
               property={property}
               owner={owner ?? null}
               amount={amountOf(space, economy, squarePrize)}
+              isFestive={'propertyId' in space && isFestive(space.propertyId, festivalGroup)}
               highlighted={highlight !== null && 'propertyId' in space && space.propertyId === highlight}
               onSelect={onSelect}
             />

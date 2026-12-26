@@ -3,6 +3,7 @@ import { HOTEL_LEVEL, buildingSteps, buildsAsGroup, getPlayer, getProperty, hasR
 import { BOARD_SIZE, JAIL_POSITION } from './data/board';
 import { CARDS } from './data/cards';
 import { GROUPS, LANDS, TITLES, findTitle, landsOfGroup } from './data/titles';
+import { FESTIVAL_ROUNDS } from './rules/festival';
 import { actingPlayerId } from './rules/permissions';
 
 /**
@@ -25,6 +26,13 @@ export function findInvariantViolations(state: GameState): string[] {
   const { squarePrize } = state.bank;
   expect(Number.isSafeInteger(squarePrize) && squarePrize >= 0, 'prêmio da praça inválido');
   expect(state.ruleset.squarePrize || squarePrize === 0, 'prêmio da praça em uma mesa sem ele');
+  const { festival } = state;
+  expect(state.ruleset.festival === (festival !== null), 'festa em uma mesa sem ela, ou o contrário');
+  expect(
+    festival === null ||
+      (GROUPS.some(({ id }) => id === festival.groupId) && festival.turnsLeft >= 1 && festival.turnsLeft <= FESTIVAL_ROUNDS * players.length),
+    'festa em um grupo que não existe, ou sem fim',
+  );
   for (const player of players) {
     expect(Number.isSafeInteger(player.cash) && player.cash >= 0, `saldo inválido: ${player.id}`);
     expect(player.position >= 0 && player.position < BOARD_SIZE, `posição inválida: ${player.id}`);

@@ -18,6 +18,8 @@ const TABLES: [name: string, rules: TableRules, alsoRequired?: string[]][] = [
   ['com prêmio na Praça Livre', { ...CLASSIC.rules, squarePrize: true }, ['MONEY:SQUARE_PRIZE', 'MONEY:BAIL', 'MONEY:TAX']],
   ['com dois títulos no começo', { ...CLASSIC.rules, startingTitles: 2 }, ['TITLES_DEALT', 'MONEY:DEAL_BALANCE']],
   ['com três títulos no começo, na Rápida', { ...PRESETS[1]!.rules, startingTitles: 3 }, ['TITLES_DEALT', 'MONEY:DEAL_BALANCE', 'BUILDING_SOLD']],
+  ['com festa nos bairros', { ...CLASSIC.rules, festival: true }, ['FESTIVAL_STARTED', 'BUILDING_SOLD']],
+  ['com festa e tudo o mais ligado', { ...PRESETS[1]!.rules, festival: true, squarePrize: true, startingTitles: 2, buildRule: 'ON_VISIT' }, ['FESTIVAL_STARTED', 'MONEY:SQUARE_PRIZE']],
   ['três casas e hotel a 200%', { ...CLASSIC.rules, housesPerHotel: 3, hotelRentPercent: 200 }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED']],
 ];
 

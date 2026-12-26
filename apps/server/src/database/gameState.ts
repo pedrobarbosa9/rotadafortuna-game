@@ -100,6 +100,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     buildRule: z.enum(BUILD_RULES).default('FULL_GROUP'),
     squarePrize: z.boolean().default(false),
     startingTitles: count.default(0),
+    festival: z.boolean().default(false),
     economy: z.looseObject({
       startingCash: money,
       bankReserve: money,
@@ -140,6 +141,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
   players: z.record(id, player),
   properties: z.record(id, z.looseObject({ ownerId: id.nullable(), mortgaged: z.boolean(), level: count })),
   bank: z.looseObject({ cash: money, issued: money.default(0), squarePrize: money.default(0), houses: count, hotels: count }),
+  festival: z.looseObject({ groupId: id, turnsLeft: count.min(1) }).nullable().default(null),
   decks: z.looseObject({
     OPORTUNIDADE: z.looseObject({ draw: z.array(id), discard: z.array(id) }),
     CONTRATEMPO: z.looseObject({ draw: z.array(id), discard: z.array(id) }),

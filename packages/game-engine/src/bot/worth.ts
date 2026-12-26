@@ -12,7 +12,8 @@ import {
 import { timeLeft } from '../core/timer';
 import { BOARD, BOARD_SIZE } from '../data/board';
 import { GROUPS, LANDS, TITLES, getTitle, landsOfGroup } from '../data/titles';
-import { rentFor, rentTable } from '../rules/rent';
+import { FESTIVAL_RENT_MULTIPLIER, isInFestival } from '../rules/festival';
+import { rentFor, rentTable, usualRent } from '../rules/rent';
 import { WAYS, stopsPerTurn } from './odds';
 
 /**
@@ -132,7 +133,7 @@ export class Appraiser {
     for (const owner of activePlayers(state)) {
       const visits: Record<PropertyId, number> = {};
       for (const { id } of TITLES) visits[id] = 0;
-      for (const visitor of activePlayers(state)) if (visitor.id !== owner.id) this.addVisits(visits, visitor.id, this.rounds);
+      for (const visitor of activePlayers(state)) if (visitor.id !== owner.id) this.addVisits(visits, visitor.id);
       this.visits.set(owner.id, visits);
     }
     for (const land of LANDS) {
@@ -142,12 +143,17 @@ export class Appraiser {
   }
 
   /** Paradas esperadas de uma pessoa em cada título: o próximo lançamento sai de onde ela está; os outros, da média. */
-  private addVisits(visits: Record<PropertyId, number>, visitorId: PlayerId, rounds: number): void {
+  private addVisits(visits: Record<PropertyId, number>, visitorId: PlayerId): void {
     const { position, jailed } = getPlayer(this.state, visitorId);
-    const first = Math.min(1, rounds);
+    const { festival } = this.state;
+    const partyRounds = festival ? Math.min(this.rounds, festival.turnsLeft / activePlayers(this.state).length) : 0;
     for (const { title, position: at } of SQUARES) {
       const ways = WAYS[(at - position + BOARD_SIZE) % BOARD_SIZE] ?? 0;
-      visits[title.id]! += (first * ways * (jailed ? 0.5 : 1)) / 36 + Math.max(0, rounds - 1) * stopsPerTurn(at);
+      const within = (rounds: number): number =>
+        (Math.min(1, rounds) * ways * (jailed ? 0.5 : 1)) / 36 + Math.max(0, rounds - 1) * stopsPerTurn(at);
+      visits[title.id]! += within(this.rounds);
+      // Uma parada durante a festa rende mais: conta como mais de uma.
+      if (title.kind === 'LAND' && isInFestival(this.state, title.groupId)) visits[title.id]! += (FESTIVAL_RENT_MULTIPLIER - 1) * within(partyRounds);
     }
   }
 
@@ -332,7 +338,7 @@ export class Appraiser {
       const { mortgaged, level } = view.properties[title.id]!;
       total += title.price * titleWorth;
       if (mortgaged) total -= redeemCost(view, title.id);
-      else total += this.visitsTo(playerId, title.id) * rentFor(view, title.id, AVERAGE_ROLL);
+      else total += this.visitsTo(playerId, title.id) * usualRent(view, title.id, AVERAGE_ROLL);
       if (title.kind === 'LAND') total += buildingSteps(economy, level) * title.buildCost * buildingWorth;
     }
     total += this.potential(view, playerId, reading);

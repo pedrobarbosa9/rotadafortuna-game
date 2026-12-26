@@ -7,6 +7,7 @@ import { getCard } from '../data/cards';
 import { getTitle } from '../data/titles';
 import { pushDebt } from './debt';
 import { sendToJail } from './jail';
+import { isInFestival } from './festival';
 import { rentFor } from './rent';
 
 /** Avança no sentido horário, pagando o salário ao completar a volta, e resolve a casa. */
@@ -89,7 +90,9 @@ function visitProperty(draft: Draft, playerId: PlayerId, propertyId: PropertyId)
   }
   const diceSum = state.dice ? state.dice[0] + state.dice[1] : 0;
   const amount = rentFor(state, propertyId, diceSum);
-  pushDebt(draft, { debtorId: playerId, creditorId: ownerId, amount, reason: 'RENT', propertyId });
+  const title = getTitle(propertyId);
+  const inFestival = title.kind === 'LAND' && isInFestival(state, title.groupId);
+  pushDebt(draft, { debtorId: playerId, creditorId: ownerId, amount, reason: 'RENT', propertyId, ...(inFestival ? { inFestival } : {}) });
 }
 
 function drawCard(draft: Draft, playerId: PlayerId, deckId: DeckId): void {

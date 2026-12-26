@@ -1,4 +1,4 @@
-import { getCard, getGroup, getTitle, ownsGroup } from '@rota/game-engine';
+import { getCard, getGroup, getTitle, landsOfGroup, ownsGroup } from '@rota/game-engine';
 import { formatMoney, type GameEvent, type GameView, type Money, type PlayerId, type PropertyId, type Trade, type TradeSide } from '@rota/shared';
 import { describeEvent, listSide } from '../history/describeEvent';
 import { rentReason } from '../titles/rentReason';
@@ -59,7 +59,7 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
     case 'MONEY': {
       const { from, to, amount, reason, propertyId } = event;
       if (reason === 'RENT') {
-        const why = rentReason(scene.ruleset.economy, propertyId!, amount);
+        const why = rentReason(scene.ruleset.economy, event);
         return moment([from, to], `${name(from)} pagou aluguel a ${other(to)}`, {
           amount,
           tone: from === myId ? 'bad' : to === myId ? 'good' : 'neutral',
@@ -89,6 +89,13 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
     case 'TITLES_DEALT':
       // Cada um vê o que recebeu. O dos outros está no tabuleiro e no histórico.
       return event.playerId === myId ? moment([myId], `Você começa com ${listSide({ cash: 0, cardIds: [], propertyIds: event.propertyIds })}`) : null;
+    case 'FESTIVAL_STARTED': {
+      const owners = landsOfGroup(event.groupId).map(({ id }) => scene.properties[id]!.ownerId);
+      return moment([], `Festa: ${getGroup(event.groupId).name}`, {
+        detail: `Aluguel em dobro nesses bairros por ${event.turns} turnos`,
+        isMine: owners.includes(myId),
+      });
+    }
     case 'AUCTION_UNSOLD':
       return moment([], describeEvent(event, scene)!.text, { detail: event.isEarly ? 'Todos saíram do leilão' : null, isMine: true });
     case 'BUILT': {

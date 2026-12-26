@@ -8,6 +8,7 @@ import { startAuction } from './auction';
 import { settleDebts } from './debt';
 import { finishByCount, finishGame } from './endgame';
 import { isEndAgreed } from './ending';
+import { moveFestival } from './festival';
 import { mustPayBail, release, sendToJail } from './jail';
 import { advance } from './movement';
 import { checkTurn } from './permissions';
@@ -120,6 +121,7 @@ export function startTurn(draft: Draft, playerId: PlayerId): void {
   state.pendingPurchase = null;
   state.openVisit = null;
   draft.emit({ type: 'TURN_STARTED', playerId, turn: state.turn });
+  moveFestival(draft);
 }
 
 /**

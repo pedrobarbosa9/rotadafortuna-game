@@ -149,6 +149,8 @@ export interface Ruleset {
   squarePrize: boolean;
   /** Quantos títulos cada pessoa recebeu no sorteio do começo. */
   startingTitles: number;
+  /** Se um grupo sorteado cobra aluguel em dobro por algumas rodadas. */
+  festival: boolean;
   economy: EconomyConfig;
 }
 
@@ -215,6 +217,13 @@ export interface BankState {
   hotels: number;
 }
 
+/** O grupo em festa, que cobra aluguel em dobro. */
+export interface FestivalState {
+  groupId: GroupId;
+  /** Quantos turnos ainda dura, contando o que está em jogo. */
+  turnsLeft: number;
+}
+
 export interface DeckState {
   draw: CardId[];
   discard: CardId[];
@@ -245,6 +254,8 @@ export interface Debt {
   amount: Money;
   reason: MoneyReason;
   propertyId?: PropertyId;
+  /** Aluguel dobrado por uma festa. O valor sozinho não diz: com o grupo completo ele também dobra. */
+  inFestival?: boolean;
   /** Verdadeiro quando o saldo não bastou e o devedor precisa agir. */
   awaitingDebtor: boolean;
   onPaid?: 'RELEASE_FROM_JAIL';
@@ -313,6 +324,8 @@ export interface GameState {
   players: Record<PlayerId, PlayerState>;
   properties: Record<PropertyId, PropertyState>;
   bank: BankState;
+  /** Null na mesa sem festa. */
+  festival: FestivalState | null;
   decks: Record<DeckId, DeckState>;
   dice: [number, number] | null;
   doublesCount: number;
@@ -383,6 +396,8 @@ export type GameEventBody =
   /** O sorteio de títulos do começo, na mesa que o escolheu. */
   | { type: 'TITLES_DEALT'; playerId: PlayerId; propertyIds: PropertyId[] }
   | { type: 'TURN_STARTED'; playerId: PlayerId; turn: number }
+  /** A festa chegou a um grupo e fica por `turns` turnos, contando o que acaba de começar. */
+  | { type: 'FESTIVAL_STARTED'; groupId: GroupId; turns: number }
   /** O prazo da decisão acabou. Os eventos seguintes são o que o jogo fez para concluir o turno. */
   | { type: 'TURN_TIMED_OUT'; playerId: PlayerId }
   | {
@@ -406,6 +421,7 @@ export type GameEventBody =
       amount: Money;
       reason: MoneyReason;
       propertyId?: PropertyId;
+      inFestival?: boolean;
     }
   | { type: 'PROPERTY_BOUGHT'; playerId: PlayerId; propertyId: PropertyId; price: Money }
   | { type: 'PURCHASE_DECLINED'; playerId: PlayerId; propertyId: PropertyId }

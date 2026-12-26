@@ -16,6 +16,7 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 | Empresa | Título sem construção. O aluguel depende dos dados e de quantas a pessoa tem | `CompanyTitle` |
 | Escritura | O cartão de um título: preço, aluguéis, dono | `TitleDeed` |
 | Encerrar por acordo | A mesa inteira concorda em parar, e vence o maior patrimônio | `EndProposal`, `AGREEMENT` |
+| Festa | Na mesa que a liga, o grupo sorteado que cobra aluguel em dobro por duas rodadas | `festival`, `FESTIVAL_STARTED` |
 | Falência | A pessoa sai, e o que ela tinha vai para o credor ou para o banco | `BANKRUPT` |
 | Meta de patrimônio | Vence quem começar a própria vez com o patrimônio combinado | `goalPercent` na sala, `worthGoal` na partida, `GOAL` |
 | Fiança | O preço para sair da detenção | `bail` |

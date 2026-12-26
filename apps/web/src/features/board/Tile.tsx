@@ -5,6 +5,7 @@ import { Buildings, HotelIcon, HouseIcon, buildingLabel } from '../../components
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS, PLAYER_HEX } from '../../components/art/palette';
+import { FestivalBadge } from './FestivalBadge';
 import { cellOf } from './geometry';
 import { CornerContent } from './Corner';
 import { iconOf } from './spaceIcons';
@@ -17,6 +18,8 @@ interface TileProps {
   owner: Owner | null;
   /** Valor das casas financeiras, conforme a economia da partida. */
   amount: Money | null;
+  /** O grupo está em festa: aluguel em dobro. */
+  isFestive: boolean;
   highlighted: boolean;
   onSelect?: (space: BoardSpace) => void;
 }
@@ -35,7 +38,7 @@ function caption(space: BoardSpace, amount: Money | null): string | null {
   return `${{ TAX: 'paga', FREE: 'prêmio' }[space.kind as string] ?? 'recebe'} ${formatMoneyShort(amount)}`;
 }
 
-function describe({ space, property, owner, amount }: Omit<TileProps, 'highlighted'>): string {
+function describe({ space, property, owner, amount, isFestive }: Omit<TileProps, 'highlighted'>): string {
   const parts = [space.name];
   if ('propertyId' in space) {
     const title = getTitle(space.propertyId);
@@ -43,6 +46,7 @@ function describe({ space, property, owner, amount }: Omit<TileProps, 'highlight
     parts.push(owner ? `pertence a ${owner.name}` : `livre, custa ${formatMoneyShort(title.price)}`);
     if (property?.mortgaged) parts.push('hipotecada');
     if (property && property.level > 0) parts.push(buildingLabel(property.level));
+    if (isFestive) parts.push('em festa, aluguel em dobro');
   } else {
     const text = caption(space, amount);
     if (text) parts.push(text);
@@ -51,7 +55,7 @@ function describe({ space, property, owner, amount }: Omit<TileProps, 'highlight
 }
 
 /** Uma casa do tabuleiro. Só recebe dados e avisa o toque; não conhece regras nem rede. */
-export const Tile = memo(function Tile({ space, property, owner, amount, highlighted, onSelect }: TileProps) {
+export const Tile = memo(function Tile({ space, property, owner, amount, isFestive, highlighted, onSelect }: TileProps) {
   const { row, column, side, isCorner } = cellOf(space.position);
   const title = 'propertyId' in space ? getTitle(space.propertyId) : null;
   const groupId = title?.kind === 'LAND' ? title.groupId : null;
@@ -61,6 +65,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
     'tile',
     isCorner ? `tile-canto ${CORNER_CLASS[space.kind] ?? ''}` : `tile-${side}`,
     property?.mortgaged ? 'tile-hipoteca' : '',
+    isFestive ? 'tile-festa' : '',
     highlighted ? 'tile-destaque' : '',
   ].join(' ');
   const style = {
@@ -82,6 +87,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
         {icon && <icon.Icon className="tile-icone" color={icon.color} strokeWidth={2.2} aria-hidden="true" />}
         <span className="tile-nome">{space.name}</span>
         {title?.kind === 'LAND' && <span className="tile-uf">{title.state}</span>}
+        {isFestive && !property?.mortgaged && <span className="tile-selo-mini tile-selo-festa">2×</span>}
         {property?.mortgaged ? (
           <>
             <span className="tile-selo">hipoteca</span>
@@ -91,6 +97,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
           !owner && <span className="tile-preco">{caption(space, amount)}</span>
         )}
       </span>
+      {isFestive && !property?.mortgaged && <FestivalBadge />}
       {groupId && (
         <span className="tile-faixa">
           <MotifFill groupId={groupId} opacity={property && property.level > 0 ? 0 : undefined} />
@@ -128,7 +135,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, highlig
       type="button"
       className={className}
       style={style}
-      aria-label={describe({ space, property, owner, amount })}
+      aria-label={describe({ space, property, owner, amount, isFestive })}
       data-casa={space.id}
       onClick={() => onSelect(space)}
     >

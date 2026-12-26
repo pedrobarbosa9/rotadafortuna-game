@@ -228,6 +228,7 @@ O que mais se pode mudar, e o efeito de cada valor nas outras seções:
 - **Onde construir** (seção 8): só no grupo completo, também onde parar, ou em qualquer terreno seu. Os detalhes estão logo abaixo.
 - **Praça Livre** (seção 3): só descanso, ou com prêmio. Com ele, impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
 - **Títulos no começo**: nenhum, 2 ou 3 para cada pessoa. Os detalhes estão logo abaixo.
+- **Festa nos bairros** (seção 5): sem festa, ou com um grupo sorteado que cobra aluguel em dobro. Os detalhes estão logo abaixo.
 - **Casas antes do hotel** (seção 8): quatro ou três. Com três, o hotel exige três casas em todo o grupo, devolve três ao banco, e vendê-lo devolve três ao terreno.
 - **Aluguel do hotel** (seção 5): de 100% a 200% do valor da escritura.
 - **Tempo do leilão** (seção 10): cada um dos dez primeiros lances garante ao menos metade dele; os seguintes, um quarto, e nunca menos de 5 segundos.
@@ -260,6 +261,14 @@ O que mais se pode mudar, e o efeito de cada valor nas outras seções:
 - **Decisão:** o banco completa em dinheiro quem ficou com os mais baratos, até todos terem o mesmo patrimônio. O sorteio decide o que cada um tem, e não quem começa ganhando.
 - **Decisão:** ninguém recebe um grupo completo. O título que o completaria volta para o sorteio, e sai o seguinte.
 - **Decisão:** com meta de patrimônio, o valor recebido é somado à meta. Sem isso, a mesa começaria quase lá.
+
+**Festa nos bairros.** Desligada em todos os conjuntos prontos. A partida começa com um grupo de terrenos em festa, sorteado entre os oito. O aluguel dele é cobrado em dobro por duas rodadas, e então a festa vai para outro grupo, também sorteado.
+
+- O dobro vale sobre o que o terreno cobraria naquela hora, com construções ou com a dobra do grupo completo. Hipotecado continua sem cobrar, e as empresas ficam de fora.
+- **Decisão:** a duração é contada em turnos, dois para cada pessoa que jogava quando a festa chegou. Se alguém sair no meio, a conta não muda.
+- **Decisão:** ela pode chegar a um grupo sem dono. Sortear só entre os que já têm dono daria a primeira festa a quem comprasse primeiro.
+- **Decisão:** ela nunca fica no mesmo grupo duas vezes seguidas. Todos sabem que aquela vantagem tem hora para acabar.
+- **Decisão:** o sorteio acontece no começo do turno, antes dos dados. Quem joga sabe do perigo a tempo de construir, negociar ou guardar dinheiro.
 
 Decisões:
 

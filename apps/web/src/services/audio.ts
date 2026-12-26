@@ -32,6 +32,21 @@ export function wakeAudio(): AudioContext | null {
   return context;
 }
 
+const isNeeded = (): boolean => !document.hidden && isAtTable() && (isOn('sound') || isOn('music'));
+/** O bastante para o último som acabar de sumir. */
+const LAST_SOUND_MS = 4_000;
+let rest: ReturnType<typeof setTimeout> | null = null;
+
+/** Uma saída ligada em silêncio continua gastando bateria. Descansa quando ninguém vai usá-la. */
+function restAudio(): void {
+  if (rest !== null) clearTimeout(rest);
+  rest = null;
+  if (!context || isNeeded()) return;
+  // Escondida, já: o navegador pode parar o relógio da página antes de ele tocar.
+  if (document.hidden) void context.suspend().catch(() => undefined);
+  else rest = setTimeout(() => void (isNeeded() || context?.suspend().catch(() => undefined)), LAST_SOUND_MS);
+}
+
 const listeners = new Set<() => void>();
 
 /** Avisa sempre que algo que decide o que toca pode ter mudado: preferência, tela, página à vista, liberação. */
@@ -41,6 +56,7 @@ export function watchAudio(listener: () => void): void {
   const update = (): void => {
     if (isAtTable()) wakeAudio();
     listeners.forEach((each) => each());
+    restAudio();
   };
   // No toque, o navegador só considera um gesto quando o dedo sai da tela: `pointerdown` não bastaria.
   for (const gesture of ['click', 'keydown'] as const) {
@@ -48,11 +64,7 @@ export function watchAudio(listener: () => void): void {
       if (context?.state !== 'running') update();
     });
   }
-  document.addEventListener('visibilitychange', () => {
-    // Escondida, a página não gasta bateria com um áudio que não vai soar.
-    if (document.hidden) void context?.suspend().catch(() => undefined);
-    update();
-  });
+  document.addEventListener('visibilitychange', update);
   watchRoute(update);
   watchPreferences(update);
 }

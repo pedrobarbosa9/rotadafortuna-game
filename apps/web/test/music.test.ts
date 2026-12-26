@@ -8,6 +8,8 @@ interface Device {
   /** Cada início: o arquivo, em que ponto dele e daqui a quantos segundos. */
   starts: { file: string; at: number; wait: number }[];
   stopped: () => number;
+  /** Se a saída de áudio está ligada. */
+  isRunning: () => boolean;
   asked: string[];
   page: EventTarget & { hidden: boolean };
   goTo: (hash: string) => void;
@@ -25,6 +27,7 @@ async function device(clockOffset = 0): Promise<Device> {
   const starts: Device['starts'] = [];
   const asked: string[] = [];
   let stopped = 0;
+  let isRunning = true;
   const param = { value: 0, setValueAtTime: () => param, linearRampToValueAtTime: () => param, setTargetAtTime: () => param, cancelScheduledValues: () => param };
   class Output extends EventTarget {
     state = 'running';
@@ -32,8 +35,14 @@ async function device(clockOffset = 0): Promise<Device> {
     get currentTime() {
       return 100;
     }
-    resume = () => Promise.resolve();
-    suspend = () => Promise.resolve();
+    resume = () => this.become('running');
+    suspend = () => this.become('suspended');
+    become(state: string) {
+      this.state = state;
+      isRunning = state === 'running';
+      this.dispatchEvent(new Event('statechange'));
+      return Promise.resolve();
+    }
     createGain = () => ({ gain: param, context: this, connect: () => undefined, disconnect: () => undefined });
     createBufferSource = () => {
       const source = Object.assign(new EventTarget(), {
@@ -72,6 +81,7 @@ async function device(clockOffset = 0): Promise<Device> {
     preferences,
     set: setState,
     stopped: () => stopped,
+    isRunning: () => isRunning,
     goTo: (hash) => {
       view.location.hash = hash;
       view.dispatchEvent(new Event('hashchange'));
@@ -141,6 +151,29 @@ it('nada é baixado na tela inicial, no convite, no silêncio ou com a página e
   preferences.toggleMuted();
   await settle();
   expect(starts.at(-1)!.at).toBeCloseTo(40);
+});
+
+it('silenciada, escondida ou fora da mesa, a saída descansa, e acorda quando volta a ser útil', async () => {
+  vi.setSystemTime(SLOT_START + 10_000);
+  const { set, goTo, page, preferences, isRunning } = await device();
+  set({ room });
+  page.dispatchEvent(new Event('click'));
+  await settle();
+  preferences.toggleMuted();
+  // O último som ainda está acabando.
+  expect(isRunning()).toBe(true);
+  await vi.advanceTimersByTimeAsync(4_000);
+  expect(isRunning()).toBe(false);
+  preferences.toggleMuted();
+  expect(isRunning()).toBe(true);
+  goTo('');
+  await vi.advanceTimersByTimeAsync(4_000);
+  expect(isRunning()).toBe(false);
+  goTo('#/sala/ABCDEF');
+  expect(isRunning()).toBe(true);
+  page.hidden = true;
+  page.dispatchEvent(new Event('visibilitychange'));
+  expect(isRunning()).toBe(false);
 });
 
 it('a próxima é buscada antes da hora e começa junto com a vaga', async () => {

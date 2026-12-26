@@ -11,20 +11,23 @@ beforeEach(async () => {
 afterEach(() => server.stop());
 
 const MAX_MOVES = 6_000;
+/** Todas as regras opcionais juntas: cada uma guarda algo no estado que um reinício e o replay precisam manter. */
+const EVERYTHING: Partial<TableRules> = { festival: true, squarePrize: true, startingTitles: 2, buildRule: 'ON_VISIT', auctionOnDecline: true };
 
 describe('partida completa pela rede', () => {
-  it.each<[string, number, Partial<TableRules>]>([
+  it.each<[string, number, Partial<TableRules>, number?]>([
+    ['com todas as regras opcionais e três reinícios', 3, EVERYTHING, 80],
     ['Clássica', 2, {}],
     ['Clássica', 4, {}],
     ['com leilão', 3, { auctionOnDecline: true }],
     ['três casas por hotel, sem dobrar o aluguel', 2, { housesPerHotel: 3, hotelRentPercent: 150, doublesFullGroupRent: false }],
   ])(
     '%s, com %i jogadores vai do início à vitória com todos em sincronia',
-    async (_name, count, rules) => {
+    async (_name, count, rules, restartEvery = Infinity) => {
       const names = ['Ana', 'Bia', 'Caio', 'Duda'].slice(0, count);
-      const { seats } = await startTable(server, names, settingsWith(rules));
+      const { code, seats } = await startTable(server, names, settingsWith(rules));
       const rng = seededRng(count * 31);
-      const leader = seats[0]!;
+      let leader = seats[0]!;
 
       let moves = 0;
       while (leader.game!.phase !== 'GAME_OVER' && moves < MAX_MOVES) {
@@ -35,10 +38,22 @@ describe('partida completa pela rede', () => {
         await actor.act(action);
         await inSync(...seats);
         moves += 1;
+        if (moves % restartEvery !== 0 || moves > 3 * restartEvery) continue;
+        const before = leader.game;
+        const tokens = seats.map(({ token }) => token);
+        await server.restart();
+        for (const [i, token] of tokens.entries()) {
+          seats[i] = await server.client();
+          await seats[i].resume(code, token!);
+        }
+        leader = seats[0]!;
+        expect(leader.game!.festival).toEqual(before!.festival);
+        expect(leader.game!.bank).toEqual(before!.bank);
       }
 
       expect(leader.game!.phase).toBe('GAME_OVER');
       for (const client of seats) expect(client.game).toEqual(leader.game);
+      // Quem voltou depois de um reinício recebe só os últimos acontecimentos.
       for (const client of seats) expect(client.events).toEqual(leader.events);
 
       const db = new Database(server.databaseFile, { readonly: true });

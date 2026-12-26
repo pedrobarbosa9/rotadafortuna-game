@@ -25,6 +25,8 @@ export const gameActionSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('MORTGAGE'), propertyId: id }),
   z.strictObject({ type: z.literal('REDEEM'), propertyId: id }),
   z.strictObject({ type: z.literal('PAY_DEBT') }),
+  /** Vende e hipoteca o que faltar, na ordem das regras, e paga. */
+  z.strictObject({ type: z.literal('RAISE_AND_PAY') }),
   z.strictObject({ type: z.literal('DECLARE_BANKRUPTCY') }),
   z.strictObject({
     type: z.literal('PROPOSE_TRADE'),

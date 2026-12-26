@@ -17,6 +17,7 @@ export const STEP_BOUND_ACTIONS: ReadonlySet<GameActionType> = new Set<GameActio
   'MORTGAGE',
   'REDEEM',
   'PAY_DEBT',
+  'RAISE_AND_PAY',
   'DECLARE_BANKRUPTCY',
 ]);
 

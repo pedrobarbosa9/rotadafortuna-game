@@ -119,7 +119,7 @@ test('carta, detenção e dívida cabem no painel do celular', async ({ browser 
   await expect(a.page.getByRole('heading', { name: 'Boleto vencido' })).toBeVisible();
   await tap(a, 'Entendi');
   await expect(a.page.getByText('Você deve')).toBeVisible();
-  await expect(a.button('Pagar dívida')).toBeInViewport({ ratio: 1 });
+  await expect(a.button('Resolver por mim')).toBeInViewport({ ratio: 1 });
   const option = a.page.getByRole('button', { name: /Hipotecar Pampulha/ });
   await option.tap();
   await a.page.waitForTimeout(400);

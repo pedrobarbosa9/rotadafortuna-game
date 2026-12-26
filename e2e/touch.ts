@@ -248,15 +248,20 @@ export async function settleDebt(browser: Browser, device: BrowserContextOptions
   await tap(a, 'Lançar dados');
   await expect(a.page.getByText('Você deve CR$ 260.000')).toBeVisible();
   await expect(a.page.getByText('Faltam CR$ 255.000.')).toBeVisible();
-  await expect(a.button('Pagar dívida')).toBeDisabled();
+  await expect(a.button('Pagar dívida')).toHaveCount(0);
   await expect(a.button('Declarar falência')).toHaveCount(0);
-  await expectReachable(a, 'Pagar dívida', 'Negociar');
+  await expectReachable(a, 'Resolver por mim', 'Negociar');
+  await tap(a, 'Resolver por mim');
+  const plan = a.page.getByRole('dialog', { name: 'Resolver por mim?' });
+  await expect(plan).toContainText('O jogo vende tudo de Belém e hipoteca 1 título. Hipotecas: Cidade Velha. A dívida fica paga, e sobram CR$ 30.000.');
+  await expectReachable(a, 'Resolver e pagar', 'Quero escolher');
+  await tap(a, 'Quero escolher');
 
   const option = (name: RegExp): Locator => a.page.getByRole('button', { name });
   await confirmTap(option(/Vender tudo em Belém/));
   await a.expectCash(a.name, '255.000');
   // Ainda faltam CR$ 5.000: com o grupo vazio, agora dá para hipotecar.
-  await expect(a.button('Pagar dívida')).toBeDisabled();
+  await expect(a.button('Pagar dívida')).toHaveCount(0);
   await confirmTap(option(/Hipotecar Cidade Velha/));
   await a.expectCash(a.name, '290.000');
   await expectReachable(a, 'Pagar dívida', 'Negociar');

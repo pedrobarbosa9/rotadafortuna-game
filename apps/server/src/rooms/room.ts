@@ -10,6 +10,7 @@ import type {
   RoomStatus,
   RoomView,
   PushTarget,
+  Streak,
 } from '@rota/shared';
 import { OfferMemory } from '@rota/game-engine';
 import type { LogContext } from '../services/log';
@@ -65,6 +66,8 @@ export class Room {
   botTimer: NodeJS.Timeout | null = null;
   /** Quando a tela termina de mostrar o que já aconteceu, em `steadyNow`. O bot espera por ela. */
   sceneEndsAt = 0;
+  /** Quem está construindo, vendendo ou hipotecando em sequência. As repetições passam depressa. */
+  streak: Streak | null = null;
   /** Recusas seguidas de uma jogada de bot. */
   botFailures = 0;
   /** O que os bots já propuseram nesta partida. */

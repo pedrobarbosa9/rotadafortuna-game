@@ -1,13 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import type { GameEvent } from '@rota/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PLAYER_HEX } from '../../components/art/palette';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame } from '../../hooks/useGame';
 import { loadOlderHistory } from '../../services/client';
 import { useClient } from '../../services/store';
-import { describeEvent } from './describeEvent';
+import { describeEvent, type EventLine, type EventScene } from './describeEvent';
+import { describeStreak, foldStreaks } from './streakText';
 
 const TONES = { neutral: '', good: 'text-[#8fe0bd]', bad: 'text-[#ffb3a3]' };
 const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+interface Line {
+  event: GameEvent;
+  line: EventLine;
+}
+
+/** Dez casas seguidas são uma notícia, e não dez: a sequência ocupa uma linha, com o total. */
+function linesOf(piece: GameEvent[], scene: EventScene): Line[] {
+  const streak = describeStreak(piece, scene);
+  if (streak) return [{ event: piece[0]!, line: streak }];
+  return piece.flatMap((event) => {
+    const line = describeEvent(event, scene);
+    return line ? [{ event, line }] : [];
+  });
+}
 
 /** Histórico em tempo real. Acompanha o fim da lista, a menos que a pessoa tenha rolado para ler. */
 export function HistoryPanel({ className = '' }: { className?: string }) {
@@ -23,6 +40,8 @@ export function HistoryPanel({ className = '' }: { className?: string }) {
     const element = list.current;
     if (element && followsEnd.current) element.scrollTop = element.scrollHeight;
   }, [history]);
+
+  const lines = useMemo(() => foldStreaks(history).flatMap((piece) => linesOf(piece, game)), [history, game]);
 
   // O resto do histórico mora no servidor, que não sabe de uma partida deste navegador.
   const isLocal = useClient((state) => state.local !== null);
@@ -49,9 +68,7 @@ export function HistoryPanel({ className = '' }: { className?: string }) {
           </button>
         </li>
       )}
-      {history.map((event) => {
-        const line = describeEvent(event, game);
-        if (!line) return null;
+      {lines.map(({ event, line }) => {
         if (event.type === 'TURN_STARTED') {
           return (
             <li key={event.seq} className="mt-3 mb-1 flex items-center gap-2 text-xs font-bold text-nevoa">

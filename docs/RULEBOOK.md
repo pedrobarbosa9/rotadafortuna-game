@@ -129,6 +129,8 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 - **Decisão:** a falência só é aceita quando nem vendendo e hipotecando tudo a dívida seria coberta. Quem quer desistir antes pode abandonar a partida.
 
+- **Decisão:** quem deve pode pedir ao jogo que resolva. Ele hipoteca e só depois vende construções, na mesma ordem de quando o prazo acaba (seção 14), para assim que o dinheiro chega e paga. A tela mostra antes o que sai e quanto sobra. Vale só para a dívida que está na mesa, e não aparece para quem nem vendendo tudo conseguiria pagar.
+
 | Credor | Destino dos bens |
 | --- | --- |
 | Jogador | Construções são vendidas ao banco pela metade. O credor recebe todo o dinheiro, os títulos (hipotecados continuam assim, sem taxa) e as cartas |

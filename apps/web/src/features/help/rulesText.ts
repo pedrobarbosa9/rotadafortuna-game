@@ -115,6 +115,7 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
         title: 'Como pagar uma dívida',
         paragraphs: [
           `Venda construções por ${economy.buildingSalePercent}% do que custaram, hipoteque títulos ou negocie até o saldo cobrir o valor. Depois, pague.`,
+          '"Resolver por mim" faz isso de uma vez: hipoteca primeiro, só depois vende casas, e para assim que o dinheiro chega. A tela mostra antes o que vai embora.',
           hipotecar.answer,
           'A falência só aparece quando nem vendendo e hipotecando tudo a dívida seria paga.',
         ],

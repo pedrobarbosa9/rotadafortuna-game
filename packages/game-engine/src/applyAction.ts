@@ -10,6 +10,7 @@ import { abandon, declareBankruptcy } from './rules/elimination';
 import { answerEnd, proposeEnd } from './rules/ending';
 import { finishByCount } from './rules/endgame';
 import { spendJailPass } from './rules/jail';
+import { raiseAndPay } from './rules/liquidation';
 import { mortgage, redeem } from './rules/mortgage';
 import { acceptTrade, cancelTrade, declineTrade, proposeTrade, pruneTrades } from './rules/trade';
 import { concludeTurn, syncTurnTimer } from './rules/timeout';
@@ -45,6 +46,8 @@ function dispatch(draft: Draft, playerId: PlayerId, action: GameAction): void {
       return redeem(draft, playerId, action.propertyId);
     case 'PAY_DEBT':
       return payDebt(draft, playerId);
+    case 'RAISE_AND_PAY':
+      return raiseAndPay(draft, playerId);
     case 'DECLARE_BANKRUPTCY':
       return declareBankruptcy(draft, playerId);
     case 'PROPOSE_TRADE':

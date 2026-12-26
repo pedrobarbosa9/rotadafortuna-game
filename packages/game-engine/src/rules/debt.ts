@@ -53,7 +53,7 @@ export function settleDebts(draft: Draft): boolean {
   return false;
 }
 
-function checkIsDebtor(state: GameView, playerId: PlayerId): Violation {
+export function checkIsDebtor(state: GameView, playerId: PlayerId): Violation {
   return state.phase === 'DEBT_RESOLUTION' && state.debts[0]?.debtorId === playerId
     ? null
     : new RuleError('WRONG_PHASE', 'Você não tem dívida pendente.');

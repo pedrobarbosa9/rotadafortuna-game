@@ -140,6 +140,7 @@ test('da dívida à falência, à vitória e a uma nova partida', async ({ brows
   await first.roll(3, 4);
   await expect(first.page.getByRole('heading', { name: 'Você deve CR$ 500.000' })).toBeVisible();
   await expect(first.button('Pagar dívida')).toBeDisabled();
+  await expect(first.button('Resolver por mim')).toHaveCount(0);
   await first.button(/Hipotecar Batel/).click();
   await first.page.waitForTimeout(400);
   await first.button('Confirmar?').click();

@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
-import { momentOf, type Moment } from './moment';
+import { momentAt, type Moment } from './moment';
 
 /** O que mexe com quem lê não some porque um bot jogou logo em seguida. */
 const MINE_MS = 5_000;
@@ -21,8 +21,8 @@ function useMoment(): Moment | null {
   const history = useClient((state) => state.history);
   const [held, setHeld] = useState<{ event: GameEvent; isOver: boolean } | null>(null);
   const recent = useMemo(() => history.slice(-LOOKBACK).reverse(), [history]);
-  const latest = recent.find((event) => momentOf(event, game, myId) !== null) ?? null;
-  const isMine = latest !== null && momentOf(latest, game, myId)!.isMine;
+  const latest = recent.find((event) => momentAt(history, event, game, myId) !== null) ?? null;
+  const isMine = latest !== null && momentAt(history, latest, game, myId)!.isMine;
   // Ajustado durante o desenho, e não em um efeito: o cartão anterior não pisca antes do novo.
   if (latest && isMine && held?.event !== latest) setHeld({ event: latest, isOver: false });
   useEffect(() => {
@@ -31,7 +31,7 @@ function useMoment(): Moment | null {
     return () => clearTimeout(timer);
   }, [held]);
   const shown = held && !held.isOver ? held.event : latest;
-  return shown && momentOf(shown, game, myId);
+  return shown && momentAt(history, shown, game, myId);
 }
 
 /** O resultado da última jogada, com o valor em destaque. O resto da conversa está no histórico. */

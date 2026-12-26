@@ -62,6 +62,7 @@ export function chooseRandomMove(state: GameState, rng: Rng): BotMove {
   if (turn.declinePurchase.allowed) options.push({ type: 'DECLINE_PURCHASE' });
   if (turn.endTurn.allowed) options.push({ type: 'END_TURN' });
   if (turn.payDebt.allowed) options.push({ type: 'PAY_DEBT' });
+  if (turn.raiseAndPay.allowed) options.push({ type: 'RAISE_AND_PAY' });
   if (turn.declareBankruptcy.allowed) options.push({ type: 'DECLARE_BANKRUPTCY' });
   for (const propertyId of propertiesOf(state, playerId)) {
     const actions = getPropertyActions(state, playerId, propertyId);

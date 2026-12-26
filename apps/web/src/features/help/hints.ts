@@ -18,7 +18,7 @@ export function hintText(id: HintId, { auctionOnDecline, buildRule }: Ruleset): 
     case 'detencao':
       return 'Aqui você continua recebendo aluguel. Às vezes compensa esperar uma dupla em vez de pagar.';
     case 'divida':
-      return 'Nada foi cobrado ainda. Escolha acima o que vender ou hipotecar, ou negocie, e depois pague.';
+      return 'Nada foi cobrado ainda. Escolha acima o que vender ou hipotecar, negocie, ou deixe o jogo resolver por você.';
     case 'construir':
       return buildRule === 'FULL_GROUP'
         ? 'Você tem um grupo completo. Construir nele é o que mais aumenta o aluguel.'

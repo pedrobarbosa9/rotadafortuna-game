@@ -112,6 +112,7 @@ export function offeredActions(state: GameState): Extract<Step, { by: PlayerId }
     offer(turn.declinePurchase.allowed, { type: 'DECLINE_PURCHASE' });
     offer(turn.endTurn.allowed, { type: 'END_TURN' });
     offer(turn.payDebt.allowed, { type: 'PAY_DEBT' });
+    offer(turn.raiseAndPay.allowed, { type: 'RAISE_AND_PAY' });
     offer(turn.declareBankruptcy.allowed, { type: 'DECLARE_BANKRUPTCY' });
     offer(turn.proposeEnd.allowed, { type: 'PROPOSE_END' });
     if (state.ending && state.players[by]!.status === 'ACTIVE') {
@@ -168,7 +169,7 @@ export type Choice = typeof arbitraryChoice extends fc.Arbitrary<infer T> ? T : 
 export const arbitraryTurn: fc.Arbitrary<Choice[]> = fc.array(arbitraryChoice, { minLength: 5, maxLength: 20 });
 
 /** As que fazem a partida andar. Sem preferência por elas, as dezenas de propostas e obras possíveis tomariam quase toda a vez. */
-const ADVANCES = new Set<GameAction['type']>(['ROLL', 'BUY', 'DECLINE_PURCHASE', 'END_TURN', 'PAY_DEBT']);
+const ADVANCES = new Set<GameAction['type']>(['ROLL', 'BUY', 'DECLINE_PURCHASE', 'END_TURN', 'PAY_DEBT', 'RAISE_AND_PAY']);
 
 export function chooseStep(state: GameState, { pick, isServer }: Choice): Step {
   const offered = offeredActions(state);
@@ -191,7 +192,7 @@ const side = fc.record({ cash: money, propertyIds: fc.array(id, { maxLength: 4 }
 export const arbitraryNonsense: fc.Arbitrary<{ by: PlayerId; action: GameAction }> = fc.record({
   by: fc.constantFrom('p0', 'p1', 'p2'),
   action: fc.oneof(
-    fc.constantFrom<GameAction>({ type: 'ROLL' }, { type: 'BUY' }, { type: 'DECLINE_PURCHASE' }, { type: 'END_TURN' }, { type: 'PAY_BAIL' }, { type: 'USE_JAIL_PASS' }, { type: 'PASS_BID' }, { type: 'PAY_DEBT' }, { type: 'DECLARE_BANKRUPTCY' }, { type: 'PROPOSE_END' }),
+    fc.constantFrom<GameAction>({ type: 'ROLL' }, { type: 'BUY' }, { type: 'DECLINE_PURCHASE' }, { type: 'END_TURN' }, { type: 'PAY_BAIL' }, { type: 'USE_JAIL_PASS' }, { type: 'PASS_BID' }, { type: 'PAY_DEBT' }, { type: 'RAISE_AND_PAY' }, { type: 'DECLARE_BANKRUPTCY' }, { type: 'PROPOSE_END' }),
     fc.record({ type: fc.constant('ANSWER_END' as const), proposalId: id, agrees: fc.boolean() }),
     fc.record({ type: fc.constant('BID' as const), amount: money }),
     fc.record({ type: fc.constantFrom('BUILD' as const, 'SELL_BUILDING' as const, 'MORTGAGE' as const, 'REDEEM' as const), propertyId: id }),

@@ -123,19 +123,29 @@ test('leilão: quem não tem saldo é avisado e não segura a disputa', async ({
   await expect(a.button('Encerrar turno')).toBeVisible({ timeout: 5_000 });
 });
 
-test('dívida: diz quanto dá para levantar e por que ainda não dá para falir', async ({ browser }) => {
+test('dívida: "Resolver por mim" mostra o que vai embora e faz exatamente aquilo', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia']);
-  const a = table.seats[0]!;
+  const [a, b] = [table.seats[0]!, table.seats[1]!];
   await table.arrange({
     players: { [a.name]: { cash: 20_000, position: 35 } },
-    properties: { saci: { owner: a.name }, barra: { owner: a.name } },
+    properties: { saci: { owner: a.name }, barra: { owner: a.name }, 'cidade-velha': { owner: a.name, level: 1 }, umarizal: { owner: a.name, level: 1 } },
   });
   await a.roll(1, 2);
-  // 20 em caixa, 80 do Saci e 70 da Barra.
+  // 20 em caixa. As hipotecas do Saci (80) e da Barra (70) bastam, e as casas ficam.
   await expect(a.page.getByText('Faltam CR$ 100.000.')).toBeVisible();
-  await expect(a.page.getByText('você chega a CR$ 170.000')).toBeVisible();
-  await expect(a.page.getByText('ainda não é possível declarar falência')).toBeVisible();
   await expect(a.button('Declarar falência')).toHaveCount(0);
+  await a.button('Resolver por mim').click();
+  const question = a.page.getByRole('dialog', { name: 'Resolver por mim?' });
+  await expect(question).toContainText('O jogo hipoteca 2 títulos. Saci Mobilidade e Barra. A dívida fica paga, e sobram CR$ 50.000.');
+  // Desistir não custa nada.
+  await question.getByRole('button', { name: 'Quero escolher' }).click();
+  await a.expectCash(a.name, '20.000');
+  await a.button('Resolver por mim').click();
+  await a.button('Resolver e pagar').click();
+  await a.expectCash(a.name, '50.000');
+  await expect(a.button('Encerrar turno')).toBeEnabled();
+  for (const player of [a, b]) await expect(player.space('cidade-velha')).toHaveAccessibleName(/1 casa/);
+  await b.expectHistory(`${a.name} hipotecou 2 títulos e recebeu CR$ 150.000. Saci Mobilidade e Barra.`);
 });
 
 test('negociação: os dois lados veem quem completa um grupo', async ({ browser }) => {

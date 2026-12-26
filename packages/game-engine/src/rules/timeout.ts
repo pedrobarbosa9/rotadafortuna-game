@@ -26,6 +26,7 @@ const TURN_DECISIONS: ReadonlySet<GameActionType> = new Set<GameActionType>([
   'DECLINE_PURCHASE',
   'END_TURN',
   'PAY_DEBT',
+  'RAISE_AND_PAY',
   'DECLARE_BANKRUPTCY',
 ]);
 

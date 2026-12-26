@@ -14,6 +14,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **Prêmio na Praça Livre**, opcional: impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
 - **Títulos no começo**, opcional: cada pessoa começa com 2 ou 3 títulos sorteados, e o banco completa em dinheiro quem recebeu os mais baratos. As trocas e as casas vêm logo, o que combina com partidas curtas.
 - **Festa nos bairros**, opcional: um grupo sorteado cobra aluguel em dobro por duas rodadas, e então a festa muda de lugar. O tabuleiro a mostra com bandeirinhas e "2×".
+- **"Resolver por mim", na dívida:** o jogo hipoteca e vende só o que falta, e paga. Antes de confirmar, a tela diz o que sai e quanto sobra.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.
 - **Encerrar por acordo.** Qualquer pessoa propõe parar, com ou sem relógio. Se a mesa inteira concordar, vence quem tem o maior patrimônio.
 - **Faliu e só restam bots?** Dá para encerrar ali e ver o resultado, sem assistir até o fim.
@@ -49,6 +50,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **O relógio do leilão acompanha o do servidor.** Antes, uma mensagem atrasada na rede fazia a tela mostrar segundos a mais, e a disputa acabava antes do zero. Quando ela acaba cedo porque ninguém mais cobre o lance, o resultado diz isso.
 - **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
 - **"Construir", no fim do turno, abre a lista** do que dá para construir, para erguer uma casa atrás da outra. No computador também.
+- **Bot construindo não segura mais a mesa:** da segunda casa em diante, a sequência passa em um terço do tempo. No meio da mesa e no histórico, ela aparece como uma coisa só, com o total e como cada terreno ficou.
 - Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém parte do preço da escritura. A tela não diz se o negócio é bom: isso fica com você. As propostas mostram lado a lado o que você dá e o que recebe.
 - **Som, ligado de fábrica:** quatorze efeitos suaves, para dados, compra, obra, carta, proposta recebida, troca, leilão, detenção, vitória e o dinheiro que você ganha ou perde. O que se repete muito toca mais baixo ou uma vez por sequência. Um botão no lobby e outro na mesa silenciam tudo de uma vez.
 - **Música de fundo, também ligada:** doze faixas brasileiras instrumentais, do choro à guitarrada, com umas para a espera e outras para a reta final. Todos na mesma sala ouvem a mesma, no mesmo ponto.
@@ -60,8 +62,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - O lobby ficou menor: as regras menos usadas ficam recolhidas, e quem não é anfitrião lê o que está escolhido, sem botões que não funcionam.
 - Senha da sala, bots, "Aprender jogando", dicas na primeira vez e um "?" em cada painel.
 - Assistir sem jogar, se a sala deixar. Replay para rever, salvar e abrir de novo.
-- Reações prontas, resultado em imagem ou texto e o valor estimado de cada proposta.
-- Dá para adicionar o jogo à tela de início, e ele abre sem rede. Avisos de "é sua vez", sons e padrões realçados, tudo em Preferências e desligado de início.
+- Reações prontas, e o resultado em imagem ou texto.
+- Dá para adicionar o jogo à tela de início, e ele abre sem rede. Avisos de "é sua vez" e padrões realçados ficam em Preferências, desligados de início.
 - "Jogar contra bots" em um clique, e os lugares guardados neste navegador, na tela inicial. "Enviar convite" pela folha de compartilhar do celular.
 - Quantos turnos faltam para a sua vez, o aluguel de hoje em cada título e o gráfico do patrimônio, no fim e no replay.
 - No fim, junto do gráfico, os cinco títulos que mais renderam.

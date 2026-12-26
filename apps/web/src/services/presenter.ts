@@ -1,4 +1,4 @@
-import { FAST_MOTION, type GameEvent, type GameUpdate, type Highlights, type PublicGameState } from '@rota/shared';
+import { FAST_MOTION, followStreak, streakSpeed, type GameEvent, type GameUpdate, type Highlights, type PublicGameState, type Streak } from '@rota/shared';
 import { announcementFor } from '../features/history/announcement';
 import { hasFastBots } from './botPace';
 import { reportCrash } from './crashReport';
@@ -34,6 +34,8 @@ let running = false;
 /** Trocado a cada recomeço; animações de uma época antiga param sozinhas. */
 let epoch = 0;
 let skipWait: (() => void) | null = null;
+/** As repetições de quem constrói ou vende em sequência passam depressa, como no servidor. */
+let streak: Streak | null = null;
 let rollId = 0;
 let floatId = 0;
 /** Quantas vezes mais rápido que o normal a repetição de uma partida é mostrada. */
@@ -60,6 +62,7 @@ export function presentNow(state: PublicGameState | null, history: GameEvent[], 
   queue = [];
   running = false;
   skipWait = null;
+  streak = null;
   setState({
     game: state,
     history,
@@ -128,6 +131,7 @@ async function playQueue(own: number): Promise<void> {
       // O valor aparece junto com o dinheiro que se move. Dados, peão e carta contam antes a própria história.
       const isSpoiler = SPOILERS.has(event.type);
       if (!isSpoiler) tell(event);
+      streak = followStreak(streak, event);
       await play(event, own);
       if (epoch !== own) return;
       if (isSpoiler) tell(event);
@@ -173,7 +177,7 @@ function isRushed(): boolean {
 const speedNow = (): number => (isReplay() ? pace : isRushed() ? FAST_MOTION : 1);
 
 /** Quem pediu pressa não lê mais depressa: ela vale para o movimento, e não para as cartas. */
-const wait = (ms: number): Promise<void> => pause(ms / speedNow());
+const wait = (ms: number): Promise<void> => pause(ms / speedNow() / streakSpeed(streak));
 const readingWait = (): Promise<void> => pause(isReplay() ? TIMING.cardInReplay / pace : TIMING.card);
 
 function pause(ms: number): Promise<void> {

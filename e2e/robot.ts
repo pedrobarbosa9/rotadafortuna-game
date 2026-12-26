@@ -143,6 +143,7 @@ export class Robot {
       this.actions.falência = 1;
       return true;
     }
+    if (has('Resolver e pagar')) return this.click('Resolver e pagar', 'dívida resolvida pelo jogo');
     if (has('Confirmar?')) {
       await page.waitForTimeout(400);
       return this.click('Confirmar?', 'confirmação');
@@ -189,6 +190,8 @@ export class Robot {
       return bid && this.random() < 0.55 ? this.click(bid, 'lance') : this.click('Sair do leilão', 'saída do leilão');
     }
 
+    // Um dos dois caminhos, ao acaso: deixar por conta do jogo ou vender um por um.
+    if (has('Resolver por mim') && this.random() < 0.5) return this.click('Resolver por mim', 'pedir para o jogo resolver');
     if (has('Pagar dívida')) return this.click('Pagar dívida', 'dívida');
     const funding = find(/^(Hipotecar|Vender) .*\+ CR\$/);
     if (funding) return this.click(/^(Hipotecar|Vender) .*\+/, 'levantar dinheiro');

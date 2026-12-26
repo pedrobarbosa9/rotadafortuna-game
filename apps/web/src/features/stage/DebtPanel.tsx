@@ -1,10 +1,11 @@
-import { getTitle, getTurnActions, liquidationValue, unpayableAmount } from '@rota/game-engine';
+import { getTitle, getTurnActions, previewRaise, unpayableAmount } from '@rota/game-engine';
 import { formatMoney } from '@rota/shared';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ConfirmTap } from '../../components/ConfirmTap';
 import { ConfirmModal } from '../../components/Modal';
 import { useAct } from '../../hooks/useAct';
 import { useGame, useMe } from '../../hooks/useGame';
+import { summarize } from '../history/streakText';
 import { rentReason } from '../titles/rentReason';
 import { HintCard } from '../help/HintCard';
 import { PanelShell } from './PanelShell';
@@ -14,13 +15,16 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
   const game = useGame();
   const me = useMe()!;
   const { locked, send } = useAct();
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'raise' | 'bankruptcy' | null>(null);
   const debt = game.debts[0]!;
   const creditor = debt.creditorId === 'BANK' ? 'o banco' : game.players[debt.creditorId]!.name;
-  const { payDebt, declareBankruptcy } = getTurnActions(game, me.id);
+  const { payDebt, raiseAndPay, declareBankruptcy } = getTurnActions(game, me.id);
   const missing = Math.max(0, debt.amount - me.cash);
   const options = fundingOptions(game, me.id);
   const reason = debt.propertyId && rentReason(game.ruleset.economy, debt);
+  // O que a mesa venderia por ela, pelos mesmos passos que o servidor vai dar.
+  const plan = useMemo(() => summarize(previewRaise(game, me.id), game.ruleset.economy, 'present'), [game, me.id]);
+  const isAutomatic = missing > 0 && raiseAndPay.allowed && plan !== null;
 
   return (
     <PanelShell title={`Você deve ${formatMoney(debt.amount)}`} help="divida">
@@ -51,12 +55,6 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
           ))}
         </ul>
       )}
-      {missing > 0 && !declareBankruptcy.allowed && (
-        <p className="mt-2 text-sm leading-snug text-tinta-media">
-          Vendendo e hipotecando tudo, você chega a {formatMoney(me.cash + liquidationValue(game, me.id))}. Dá para pagar, por
-          isso ainda não é possível declarar falência.
-        </p>
-      )}
       {declareBankruptcy.allowed && (
         <p className="mt-3 text-sm leading-snug">
           Mesmo vendendo tudo, faltariam {formatMoney(unpayableAmount(game, me.id))}. Só uma negociação evita a
@@ -65,32 +63,51 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
       )}
       {missing > 0 && !declareBankruptcy.allowed && <HintCard id="divida" />}
       <div className="sticky bottom-0 mt-3 flex flex-wrap justify-center gap-2.5 bg-papel deitado:mt-2">
-        <button
-          type="button"
-          className="botao botao-esmeralda"
-          disabled={locked || !payDebt.allowed}
-          onClick={() => send({ type: 'PAY_DEBT' })}
-        >
-          Pagar dívida
-        </button>
+        {isAutomatic ? (
+          <button type="button" className="botao botao-esmeralda" disabled={locked} onClick={() => setConfirming('raise')}>
+            Resolver por mim
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="botao botao-esmeralda"
+            disabled={locked || !payDebt.allowed}
+            onClick={() => send({ type: 'PAY_DEBT' })}
+          >
+            Pagar dívida
+          </button>
+        )}
         <button type="button" className="botao botao-papel" onClick={onTrade}>
           Negociar
         </button>
         {declareBankruptcy.allowed && (
-          <button type="button" className="botao botao-coral" disabled={locked} onClick={() => setConfirming(true)}>
+          <button type="button" className="botao botao-coral" disabled={locked} onClick={() => setConfirming('bankruptcy')}>
             Declarar falência
           </button>
         )}
       </div>
-      {confirming && (
+      {confirming === 'raise' && isAutomatic && (
+        <ConfirmModal
+          title="Resolver por mim?"
+          text={`O jogo ${plan.deed}. ${plan.places && `${plan.places}. `}A dívida fica paga, e sobram ${formatMoney(me.cash + (plan.amount ?? 0) - debt.amount)}.`}
+          confirmLabel="Resolver e pagar"
+          cancelLabel="Quero escolher"
+          onClose={() => setConfirming(null)}
+          onConfirm={() => {
+            setConfirming(null);
+            send({ type: 'RAISE_AND_PAY' });
+          }}
+        />
+      )}
+      {confirming === 'bankruptcy' && (
         <ConfirmModal
           title="Declarar falência?"
           text={`Você sai da partida e tudo o que tem passa para ${creditor}. Não dá para desfazer.`}
           confirmLabel="Declarar falência"
           cancelLabel="Continuar tentando"
-          onClose={() => setConfirming(false)}
+          onClose={() => setConfirming(null)}
           onConfirm={() => {
-            setConfirming(false);
+            setConfirming(null);
             send({ type: 'DECLARE_BANKRUPTCY' });
           }}
         />

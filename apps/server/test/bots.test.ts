@@ -112,6 +112,11 @@ describe('bots no lobby', () => {
     expect(sceneFor(FAST_BOT_DELAY_MS, roll, walk)).toBe(1_000);
     expect(sceneFor(1_000, card)).toBe(4_500);
     expect(sceneFor(FAST_BOT_DELAY_MS, card)).toBe(4_500);
+    // A primeira casa se vê com calma. As seguintes passam em um terço do tempo, até acontecer outra coisa.
+    const house = (playerId: string) => [{ type: 'BUILT', playerId }, { type: 'MONEY', reason: 'BUILD', from: playerId, to: 'BANK' }];
+    expect(sceneFor(1_000, ...house('a'))).toBe(600);
+    expect(sceneFor(1_000, ...Array.from({ length: 10 }, () => house('a')).flat())).toBe(2_600);
+    expect(sceneFor(1_000, ...house('a'), ...house('b'))).toBe(1_300);
   });
 
   it('nunca vira anfitrião, e a sala só de bots acaba', async () => {

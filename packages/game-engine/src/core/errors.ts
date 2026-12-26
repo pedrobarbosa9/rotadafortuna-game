@@ -22,6 +22,7 @@ export type RuleCode =
   | 'INVALID_TRADE'
   | 'NEEDS_ACKNOWLEDGEMENT'
   | 'CAN_STILL_PAY'
+  | 'CANNOT_PAY'
   | 'INVALID_PROPOSAL'
   | 'INVALID_SETUP';
 

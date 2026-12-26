@@ -4,6 +4,7 @@ export * from './domain';
 export * from './limits';
 export * from './actions';
 export * from './steps';
+export * from './streak';
 export * from './protocol';
 export * from './push';
 export * from './reactions';

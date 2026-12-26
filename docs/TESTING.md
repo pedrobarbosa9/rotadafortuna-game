@@ -34,7 +34,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `data` | 40 casas, curva econômica, 32 cartas, texto igual ao efeito, salário citado só nas cartas que podem passar pelo Início |
 | `movement` | Passo exato, volta, Início, duplas, três duplas, ordem de turno |
 | `property` | Compra, recusa, aluguel básico, dobrado, construído e de empresas |
-| `finance` | Imposto, bônus, hipoteca, resgate, dívida, falência |
+| `finance` | Imposto, bônus, hipoteca, resgate, dívida (também resolvida pelo jogo, igual ao que ele mostrou antes), falência |
 | `building` | Uniformidade, estoque, hotel, venda pela metade; as três regras de onde construir, e a parada que vale uma construção só |
 | `jail` | Visita, fiança, dupla, carta, três tentativas |
 | `cards` | Cada tipo de efeito, descarte e reembaralhamento |
@@ -90,6 +90,7 @@ Sockets reais e um banco temporário por teste.
 - `dailyBackup` (só no Windows): o script do Agendador em uma instalação de mentira: o que ele apaga, o que guarda e o que faz se a cópia do dia ou a limpeza falhar
 - `highlights`: os mesmos destaques para quem viu tudo, quem voltou perto do fim e depois de reiniciar o servidor
 - `bots`: bot no lobby e no lugar de quem caiu, partidas inteiras só com o ritmo deles acelerado, a mesma jogada com o baralho embaralhado de outro jeito, recusa das regras que não para a mesa
+- `botStreak`: o ritmo de um bot que constrói um grupo inteiro, e a pausa que volta no assunto seguinte
 - `audience`: plateia sem segredo nem poder, senha, limite, queda, sala fechada e acabada; reações e seus limites; o replay refeito dá o mesmo estado, só depois do fim, inclusive com relógio, sono e reinício no meio. `chaos`, `sleep`, `recovery`, `fullGame` e `bots` também refazem o replay do que jogaram
 - `push`: quem é avisado do quê e quem não é, inscrição que some do banco, falha do serviço que não atrapalha a jogada nem leva o endereço para o log, aviso dos 30 segundos, endereços recusados, configuração pela metade. O serviço de push é de mentira: nenhum teste envia nada
 - `nicknames`: apelidos que passariam por outro (caixa, acento, largura, letras de outros alfabetos), termos recusados, caracteres invisíveis e acentos empilhados e, mais importante, nomes comuns que precisam passar
@@ -100,6 +101,7 @@ Sockets reais e um banco temporário por teste.
 
 - `geometry`: percurso no perímetro, sentido horário, peões sem sobreposição, medidas iguais às de `board.css`
 - `describeEvent`: toda frase do histórico completa, conferida contra partidas simuladas
+- `streakText`: obras, vendas e hipotecas seguidas contadas de uma vez, e o plano de "Resolver por mim"
 - `tradeValue`: o preço de que parte uma proposta
 - `licenses`: a página de licenças traz cada pacote uma vez, com o texto que a licença exige
 - `rentReason`: o valor do aluguel diz sozinho o que havia no terreno, em todos os bairros e com quaisquer regras da mesa

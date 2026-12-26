@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, findInvariantViolations } from '../src';
 import { TestGame } from '../src/testing';
-import { CASH, SALARY } from './helpers';
+import { CASH, SALARY, expectRule } from './helpers';
 
 const OPPORTUNITY = 15; // + 3 = casa 18
 const SETBACK = 9; // + 3 = casa 12
@@ -45,6 +45,16 @@ describe('cartas de evento', () => {
     expect(game.player('c').cash).toBe(CASH);
     game.act('b', { type: 'MORTGAGE', propertyId: 'saci' }).act('b', { type: 'PAY_DEBT' });
     expect(game.player('a').cash).toBe(CASH + 60_000);
+    expect(game.state).toMatchObject({ phase: 'PROPERTY_MANAGEMENT', currentPlayerId: 'a' });
+  });
+
+  it('com dois devedores na fila, cada um levanta só o seu', () => {
+    const start = new TestGame({ players: 3 }).setCash('b', 10_000).give('b', 'saci').setCash('c', 10_000).give('c', 'iara');
+    const game = draw(start, 'op-bolao', OPPORTUNITY).act('b', { type: 'RAISE_AND_PAY' });
+    expect(game.state.debts.map(({ debtorId }) => debtorId)).toEqual(['c']);
+    expect(game.property('iara').mortgaged).toBe(false);
+    expectRule('WRONG_PHASE', () => game.act('b', { type: 'RAISE_AND_PAY' }));
+    game.act('c', { type: 'RAISE_AND_PAY' });
     expect(game.state).toMatchObject({ phase: 'PROPERTY_MANAGEMENT', currentPlayerId: 'a' });
   });
 

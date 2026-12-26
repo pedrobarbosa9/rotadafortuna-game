@@ -7,6 +7,7 @@ import { checkBuild, checkLiquidateGroup, checkSellBuilding } from './rules/buil
 import { checkBankruptcy, checkPayDebt } from './rules/debt';
 import { checkPayBail, checkSpendJailPass } from './rules/jail';
 import { checkAnswerEnd, checkProposeEnd } from './rules/ending';
+import { checkRaiseAndPay } from './rules/liquidation';
 import { checkMortgage, checkRedeem } from './rules/mortgage';
 import { checkCanTrade, checkPropose } from './rules/trade';
 import { checkBuy, checkDeclinePurchase, checkEndTurn, checkRoll } from './rules/turn';
@@ -32,6 +33,8 @@ export interface TurnActions {
   bid: Availability;
   passBid: Availability;
   payDebt: Availability;
+  /** Vender e hipotecar o que falta, na ordem das regras, e pagar de uma vez. */
+  raiseAndPay: Availability;
   declareBankruptcy: Availability;
   /** Responder a uma proposta aberta ou cancelar a própria. */
   trade: Availability;
@@ -62,6 +65,7 @@ export function getTurnActions(state: GameView, playerId: PlayerId): TurnActions
     bid: check(() => checkBid(state, playerId, minimumBid(state))),
     passBid: check(() => checkPassBid(state, playerId)),
     payDebt: check(() => checkPayDebt(state, playerId)),
+    raiseAndPay: check(() => checkRaiseAndPay(state, playerId)),
     declareBankruptcy: check(() => checkBankruptcy(state, playerId)),
     trade: check(() => checkCanTrade(state, playerId)),
     propose: check(() => checkPropose(state, playerId)),

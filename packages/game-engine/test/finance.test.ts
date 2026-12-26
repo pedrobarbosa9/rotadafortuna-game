@@ -1,5 +1,6 @@
+import type { GameEvent } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
-import { unpayableAmount } from '../src';
+import { previewRaise, toPublicState, unpayableAmount } from '../src';
 import { TestGame } from '../src/testing';
 import { CASH, expectRule } from './helpers';
 
@@ -97,6 +98,29 @@ describe('dívida', () => {
     const game = inDebt(100_000).giveGroup('a', 'belem').roll('a', 3, 4);
     expectRule('WRONG_PHASE', () => game.act('b', { type: 'PAY_DEBT' }));
     expectRule('WRONG_PHASE', () => game.act('a', { type: 'BUILD', propertyId: 'umarizal' }));
+  });
+
+  it('levanta só o que falta e paga em uma jogada, exatamente como mostrou antes', () => {
+    // 500 mil a pagar, 100 mil em caixa: as hipotecas vêm antes das casas.
+    const game = inDebt(100_000).give('a', 'lago-sul', 'asa-sul', 'saci').giveGroup('a', 'belem', 2).roll('a', 3, 4);
+    const before = game.state;
+    const preview = previewRaise(toPublicState(before), 'a');
+    expect(game.state).toBe(before);
+    game.act('a', { type: 'RAISE_AND_PAY' });
+    const did = (events: readonly GameEvent[]) => events.flatMap((event) => (event.type === 'MORTGAGED' || event.type === 'BUILDING_SOLD' ? [`${event.type} ${event.propertyId}`] : []));
+    expect(did(preview)).toEqual(did(game.lastEvents));
+    expect(did(preview).slice(0, 2)).toEqual(['MORTGAGED lago-sul', 'MORTGAGED asa-sul']);
+    expect(game.state.debts).toEqual([]);
+    expect(game.player('b').cash).toBe(CASH + 500_000);
+    expect(game.state.phase).toBe('PROPERTY_MANAGEMENT');
+  });
+
+  it('não vende nada de quem não conseguiria pagar, nem de quem não deve', () => {
+    const game = inDebt(100_000).give('a', 'saci').roll('a', 3, 4);
+    expectRule('CANNOT_PAY', () => game.act('a', { type: 'RAISE_AND_PAY' }));
+    expect(previewRaise(game.state, 'a')).toEqual([]);
+    expectRule('WRONG_PHASE', () => game.act('b', { type: 'RAISE_AND_PAY' }));
+    expect(previewRaise(game.state, 'b')).toEqual([]);
   });
 
   it('pode ser resolvida com uma negociação', () => {

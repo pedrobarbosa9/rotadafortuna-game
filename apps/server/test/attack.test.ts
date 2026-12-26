@@ -33,6 +33,7 @@ function everyAction(target: string): GameAction[] {
     { type: 'MORTGAGE', propertyId: 'rio-vermelho' },
     { type: 'REDEEM', propertyId: 'rio-vermelho' },
     { type: 'PAY_DEBT' },
+    { type: 'RAISE_AND_PAY' },
     { type: 'DECLARE_BANKRUPTCY' },
     {
       type: 'PROPOSE_TRADE',

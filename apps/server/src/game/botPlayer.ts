@@ -1,5 +1,5 @@
 import { RuleError, nextBotMove, plainBotMove, styleOfBot, toPublicState, type BotMove, type BotTable, type Rng } from '@rota/game-engine';
-import { FAST_BOT_DELAY_MS, FAST_MOTION, type GameEvent } from '@rota/shared';
+import { FAST_BOT_DELAY_MS, FAST_MOTION, followStreak, streakSpeed, type GameActionType, type GameEvent, type PlayerId } from '@rota/shared';
 import type { Room } from '../rooms/room';
 import { logError } from '../services/log';
 import { steadyNow } from '../services/steadyClock';
@@ -12,6 +12,9 @@ const SCENE_MS = { dice: 1_300, step: 165, glide: 650, card: 4_500, money: 380, 
 /** Uma jogada com muitas cenas não pode deixar a mesa olhando para o nada. */
 const LONGEST_SCENE_MS = 9_000;
 const RETRY_MS = 1_500;
+/** Entre uma casa e a seguinte. Com a pausa normal, um bot que fechou um grupo deixava a mesa olhando por meio minuto. */
+const STREAK_PAUSE_MS = 150;
+const MANAGEMENT: ReadonlySet<GameActionType> = new Set<GameActionType>(['BUILD', 'SELL_BUILDING', 'LIQUIDATE_GROUP', 'MORTGAGE', 'REDEEM']);
 
 function durationOf(event: GameEvent): number {
   switch (event.type) {
@@ -56,14 +59,14 @@ export class BotPlayer {
     };
   }
 
-  /** Se algum bot tem o que fazer, sem pensar no quê: isto roda a cada mudança na mesa, inclusive na vez dos outros. */
-  private hasMove(room: Room): boolean {
-    if (room.isDiscarded || room.status !== 'PLAYING' || !room.game || room.connected.length === 0) return false;
-    return plainBotMove(room.game, this.table(room)) !== null;
+  /** O bot que tem o que fazer, sem pensar no quê: isto roda a cada mudança na mesa, inclusive na vez dos outros. */
+  private nextToMove(room: Room): PlayerId | null {
+    if (room.isDiscarded || room.status !== 'PLAYING' || !room.game || room.connected.length === 0) return null;
+    return plainBotMove(room.game, this.table(room))?.playerId ?? null;
   }
 
   private choose(room: Room): BotMove | null {
-    if (!this.hasMove(room)) return null;
+    if (!this.nextToMove(room)) return null;
     const view = toPublicState(room.game!);
     const table = this.table(room);
     // Duas recusas seguidas: a jogada preferida tem um defeito, e a mais simples tira a mesa dali.
@@ -75,29 +78,38 @@ export class BotPlayer {
     const now = steadyNow();
     if (room.game?.auction) {
       room.sceneEndsAt = now;
+      room.streak = null;
       return;
     }
     // Uma carta leva o mesmo tempo para ser lida em qualquer ritmo.
     const speed = room.settings.botDelayMs === FAST_BOT_DELAY_MS ? FAST_MOTION : 1;
-    const scene = events.reduce((sum, event) => sum + durationOf(event) / (event.type === 'CARD_DRAWN' ? 1 : speed), 0);
+    let scene = 0;
+    for (const event of events) {
+      room.streak = followStreak(room.streak, event);
+      scene += durationOf(event) / (event.type === 'CARD_DRAWN' ? 1 : speed * streakSpeed(room.streak));
+    }
     room.sceneEndsAt = Math.min(Math.max(now, room.sceneEndsAt) + scene, now + LONGEST_SCENE_MS);
   }
 
-  /** Só um alarme por sala, refeito a cada mudança na mesa. */
-  schedule(room: Room): void {
+  /** Só um alarme por sala, refeito a cada mudança na mesa. `inFull` ignora a pressa das sequências. */
+  schedule(room: Room, inFull = false): void {
     if (room.botTimer) clearTimeout(room.botTimer);
     room.botTimer = null;
-    if (!this.hasMove(room)) return;
-    const pause = room.botFailures > 0 ? RETRY_MS : room.settings.botDelayMs;
+    const mover = this.nextToMove(room);
+    if (!mover) return;
+    const isStreak = !inFull && room.streak?.playerId === mover;
+    const pause = room.botFailures > 0 ? RETRY_MS : isStreak ? STREAK_PAUSE_MS : room.settings.botDelayMs;
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
-      void room.queue.run(() => this.move(room));
+      void room.queue.run(() => this.move(room, isStreak));
     }, (Math.max(0, room.sceneEndsAt - steadyNow()) + pause) * this.pace);
   }
 
-  private async move(room: Room): Promise<void> {
+  private async move(room: Room, isStreak: boolean): Promise<void> {
     const move = this.choose(room);
     if (!move) return;
+    // Acabou a sequência: o que vem agora é outro assunto, e a mesa precisa do tempo de sempre para ver o que mudou.
+    if (isStreak && !MANAGEMENT.has(move.action.type)) return this.schedule(room, true);
     const { turn } = room.game!;
     try {
       await this.play(room, move);

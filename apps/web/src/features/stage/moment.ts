@@ -1,6 +1,7 @@
 import { getCard, getGroup, getTitle, landsOfGroup, ownsGroup } from '@rota/game-engine';
 import { formatMoney, type GameEvent, type GameView, type Money, type PlayerId, type PropertyId, type Trade, type TradeSide } from '@rota/shared';
 import { describeEvent, listSide } from '../history/describeEvent';
+import { streakEndingAt } from '../history/streakText';
 import { rentReason } from '../titles/rentReason';
 
 /** O último acontecimento da mesa, contado para quem olha a tela: quem, quanto e por quê. */
@@ -36,6 +37,16 @@ function completedGroup(scene: Scene, playerId: PlayerId, ids: readonly Property
     if (title.kind === 'LAND' && ownsGroup(scene as GameView, playerId, title.groupId)) return getGroup(title.groupId).name;
   }
   return null;
+}
+
+/** Como `momentOf`, mas uma sequência de obras, vendas ou hipotecas vira um cartão só, que cresce com ela. */
+export function momentAt(history: readonly GameEvent[], event: GameEvent, scene: Scene, myId: PlayerId): Moment | null {
+  const streak = streakEndingAt(history, event, scene.ruleset.economy);
+  if (!streak) return momentOf(event, scene, myId);
+  const { playerId, seq, deed, amount, places } = streak;
+  const isMine = playerId === myId;
+  const name = isMine ? 'Você' : (scene.players[playerId]?.name ?? 'Alguém');
+  return { seq, actors: [playerId], title: `${name} ${deed}`, amount, tone: 'neutral', detail: places || null, sides: [], isMine };
 }
 
 /** O que mostrar em destaque, ou null para o que não muda a partida de ninguém. */

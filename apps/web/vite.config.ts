@@ -29,7 +29,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    // Uma fonte embutida no CSS obrigaria a política de conteúdo a aceitar fontes de `data:`.
-    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+    // Uma fonte ou um som embutidos obrigariam a política de conteúdo a aceitar `data:`.
+    assetsInlineLimit: (file) => (/\.(woff2|mp3)$/.test(file) ? false : undefined),
   },
 });

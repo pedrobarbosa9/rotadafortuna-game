@@ -124,7 +124,7 @@ async function playQueue(own: number): Promise<void> {
       const myId = local ? (local.kind === 'lesson' ? local.playerId : '') : (session?.playerId ?? '');
       const spoken = announcementFor(event, update.state, myId);
       if (spoken) announce(spoken);
-      playSound(soundOf(event));
+      playSound(soundOf(event, myId));
       // O valor aparece junto com o dinheiro que se move. Dados, peão e carta contam antes a própria história.
       const isSpoiler = SPOILERS.has(event.type);
       if (!isSpoiler) tell(event);

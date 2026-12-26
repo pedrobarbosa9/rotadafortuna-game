@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { FLOOR_ART, FloorPattern } from '../../components/art/floors';
 import { Modal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
+import { hasMusic } from '../../services/music';
 import { canKeepAwake } from '../../services/keepAwake';
 import { noticesProblem, turnNoticesOff, turnNoticesOn } from '../../services/notices';
 import { FLOORS, setPreferences, usePreferences } from '../../services/preferences';
@@ -13,7 +14,7 @@ import { BotPaceChoice } from '../lobby/BotPaceChoice';
 
 /** O que muda só neste aparelho. */
 export function PreferencesModal({ onClose }: { onClose: () => void }) {
-  const { sound, boldPatterns, fastMotion, keepAwake, vibration } = usePreferences();
+  const { sound, music, boldPatterns, fastMotion, keepAwake, vibration } = usePreferences();
   const hasSeat = useClient((state) => state.session !== null);
   // No lobby, quem hospeda já tem esta escolha à vista.
   const botDelayMs = useClient(({ room, session }) =>
@@ -33,7 +34,7 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
         <div className="mt-3 divide-y-2 divide-papel-sombra border-y-2 border-papel-sombra">
           <Toggle
             label="Som"
-            text="Dados, sua vez, leilão e dívida."
+            text="Dados, dinheiro, obras, sua vez e o que mais acontece na mesa."
             isOn={sound}
             onChange={(isOn) => {
               setPreferences({ sound: isOn });
@@ -42,6 +43,9 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
               if (isOn) setTimeout(() => playSound('vez'), 60);
             }}
           />
+          {hasMusic() && (
+            <Toggle label="Música" text="Baixinha, na sala e durante a partida." isOn={music} onChange={(isOn) => setPreferences({ music: isOn })} />
+          )}
           <Toggle
             label="Realçar padrões"
             text="Deixa bem mais forte o desenho de cada grupo, para não depender da cor."

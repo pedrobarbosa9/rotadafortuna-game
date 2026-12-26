@@ -11,6 +11,7 @@ import { watchKeepAwake } from './services/keepAwake';
 import { watchKeyboard } from './services/keyboard';
 import { registerWorker, watchNotices } from './services/notices';
 import { applyPatterns } from './services/preferences';
+import { watchMusic } from './services/music';
 import { watchSound } from './services/sound';
 
 adoptOldLink();
@@ -18,6 +19,7 @@ watchCrashes();
 watchKeyboard();
 applyPatterns();
 watchSound();
+watchMusic();
 watchNotices();
 watchKeepAwake();
 registerWorker();

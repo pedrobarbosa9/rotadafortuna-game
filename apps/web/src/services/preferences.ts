@@ -10,6 +10,8 @@ export type Floor = (typeof FLOORS)[number];
 export interface Preferences {
   /** Começa desligado: é comum todo mundo jogar na mesma sala, e seis aparelhos tocariam juntos. */
   sound: boolean;
+  /** Música de fundo, também desligada no começo. Independe do som. */
+  music: boolean;
   /** Motivos dos grupos bem mais fortes, para quem não separa as cores. */
   boldPatterns: boolean;
   /** Dados e peões na metade do tempo, só nesta tela. Os outros veem no ritmo deles. */
@@ -24,7 +26,7 @@ export interface Preferences {
 }
 
 const KEY = `${BRAND.storagePrefix}:preferencias`;
-const DEFAULTS: Preferences = { sound: false, boldPatterns: false, fastMotion: false, notices: false, keepAwake: true, vibration: true, floor: 'copacabana' };
+const DEFAULTS: Preferences = { sound: false, music: false, boldPatterns: false, fastMotion: false, notices: false, keepAwake: true, vibration: true, floor: 'copacabana' };
 
 function read(): Preferences {
   try {

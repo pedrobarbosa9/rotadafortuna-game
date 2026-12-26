@@ -1,8 +1,12 @@
 import { actingPlayerId } from '@rota/game-engine';
-import type { GameEvent, GameView, PlayerId } from '@rota/shared';
+import type { GameEvent, GameView, MoneyReason, PlayerId } from '@rota/shared';
 import { getPreferences } from './preferences';
 
-export type Sound = 'dados' | 'vez' | 'leilao' | 'divida';
+/** Um arquivo com este nome em `assets/sons` toma o lugar do som feito na hora. */
+export const SOUNDS = [
+  'dados', 'vez', 'leilao', 'divida', 'compra', 'recebe', 'paga', 'obra', 'carta', 'detencao', 'troca', 'festa', 'vitoria', 'fim',
+] as const;
+export type Sound = (typeof SOUNDS)[number];
 
 /** O que soa quando a mesa passa de um estado para o outro. Um som só: o que mais pede atenção. */
 export function soundAfter(before: GameView | null, after: GameView, myId: PlayerId): Sound | null {
@@ -12,9 +16,43 @@ export function soundAfter(before: GameView | null, after: GameView, myId: Playe
   return before && actingPlayerId(before) === myId ? null : 'vez';
 }
 
-export const soundOf = (event: GameEvent): Sound | null => (event.type === 'DICE_ROLLED' ? 'dados' : null);
+/** O som de um acontecimento, ou null para o que passa em silêncio. O dinheiro dos outros não soa: seria um caixa sem parar. */
+export function soundOf(event: GameEvent, myId: PlayerId): Sound | null {
+  switch (event.type) {
+    case 'DICE_ROLLED':
+      return 'dados';
+    case 'PROPERTY_BOUGHT':
+    case 'AUCTION_WON':
+      return 'compra';
+    case 'MONEY':
+      if (event.to === myId && RECEIVED.has(event.reason)) return 'recebe';
+      return event.from === myId && LOST.has(event.reason) ? 'paga' : null;
+    case 'BUILT':
+      return 'obra';
+    case 'CARD_DRAWN':
+      return 'carta';
+    case 'JAILED':
+      return 'detencao';
+    case 'TRADE_ACCEPTED':
+      return 'troca';
+    case 'FESTIVAL_STARTED':
+      return 'festa';
+    case 'GAME_OVER':
+      return event.result.winnerId === myId ? 'vitoria' : 'fim';
+    default:
+      return null;
+  }
+}
 
-/** Frequência em Hz, início e duração em segundos. Feitos na hora: não há arquivo a baixar nem licença a cuidar. */
+const RECEIVED: ReadonlySet<MoneyReason> = new Set<MoneyReason>(['RENT', 'SALARY', 'BONUS', 'SQUARE_PRIZE', 'CARD']);
+const LOST: ReadonlySet<MoneyReason> = new Set<MoneyReason>(['RENT', 'TAX', 'CARD', 'BAIL']);
+
+const FILES = import.meta.glob<string>('../assets/sons/*.mp3', { eager: true, query: '?url', import: 'default' });
+const fileOf = (sound: Sound): string | undefined => FILES[`../assets/sons/${sound}.mp3`];
+/** Com bots rápidos, o mesmo acontecimento se repete várias vezes por segundo, e viraria uma metralhadora. */
+const SAME_SOUND_MS = 350;
+
+/** Frequência em Hz, início e duração em segundos. É o que toca enquanto não há um arquivo gravado, ou se ele não chegar. */
 type Note = [frequency: number, start: number, length: number];
 const TUNES: Record<Exclude<Sound, 'dados'>, Note[]> = {
   vez: [
@@ -30,25 +68,103 @@ const TUNES: Record<Exclude<Sound, 'dados'>, Note[]> = {
     [330, 0, 0.18],
     [247, 0.2, 0.3],
   ],
+  compra: [
+    [784, 0, 0.07],
+    [1_175, 0.07, 0.16],
+  ],
+  recebe: [
+    [988, 0, 0.06],
+    [1_319, 0.06, 0.2],
+  ],
+  paga: [
+    [440, 0, 0.09],
+    [349, 0.09, 0.16],
+  ],
+  obra: [
+    [196, 0, 0.05],
+    [196, 0.14, 0.05],
+    [262, 0.28, 0.09],
+  ],
+  carta: [
+    [587, 0, 0.05],
+    [698, 0.05, 0.1],
+  ],
+  detencao: [
+    [165, 0, 0.12],
+    [123, 0.12, 0.35],
+  ],
+  troca: [
+    [523, 0, 0.09],
+    [659, 0.09, 0.09],
+    [523, 0.18, 0.16],
+  ],
+  // O compasso de um baião: longa, curta, longa.
+  festa: [
+    [392, 0, 0.16],
+    [523, 0.21, 0.08],
+    [659, 0.28, 0.16],
+    [784, 0.42, 0.22],
+  ],
+  vitoria: [
+    [523, 0, 0.12],
+    [659, 0.13, 0.12],
+    [784, 0.26, 0.12],
+    [1_047, 0.39, 0.5],
+  ],
+  fim: [
+    [523, 0, 0.16],
+    [440, 0.18, 0.16],
+    [349, 0.36, 0.4],
+  ],
 };
 const VOLUME = 0.16;
 /** Batidas de cada dado na mesa, em segundos. */
 const KNOCKS = [0, 0.07, 0.17, 0.24, 0.36, 0.5];
 
 let context: AudioContext | null = null;
+const ready = new Map<Sound, AudioBuffer>();
+const lastPlayed = new Map<Sound, number>();
 
 /** O navegador só libera som depois de um toque da pessoa. Cada toque com o som ligado tenta de novo. */
 export function wakeSound(): void {
   if (!getPreferences().sound || typeof AudioContext === 'undefined') return;
-  context ??= new AudioContext();
+  if (!context) {
+    context = new AudioContext();
+    void loadFiles(context);
+  }
   if (context.state === 'suspended') void context.resume().catch(() => undefined);
+}
+
+/** Só para quem ligou o som, uma vez por página. O que falhar fica com o som feito na hora, ou em silêncio. */
+async function loadFiles(audio: AudioContext): Promise<void> {
+  await Promise.all(
+    SOUNDS.map(async (sound) => {
+      const file = fileOf(sound);
+      if (!file) return;
+      try {
+        const response = await fetch(file);
+        if (response.ok) ready.set(sound, await audio.decodeAudioData(await response.arrayBuffer()));
+      } catch {
+        // Sem rede ou sem suporte ao formato: um enfeite que falta não é um problema a contar a ninguém.
+      }
+    }),
+  );
 }
 
 export function playSound(sound: Sound | null): void {
   // Sem liberação, nada fica na fila: um som atrasado confundiria mais do que ajudaria.
   if (!sound || !getPreferences().sound || context?.state !== 'running' || document.hidden) return;
-  if (sound === 'dados') KNOCKS.forEach((start, i) => knock(context!, start, i));
-  else for (const note of TUNES[sound]) ring(context!, note);
+  const now = performance.now();
+  if (now - (lastPlayed.get(sound) ?? -Infinity) < SAME_SOUND_MS) return;
+  lastPlayed.set(sound, now);
+  const recorded = ready.get(sound);
+  if (recorded) {
+    const source = context.createBufferSource();
+    source.buffer = recorded;
+    source.connect(context.destination);
+    source.start();
+  } else if (sound === 'dados') KNOCKS.forEach((start, i) => knock(context!, start, i));
+  else for (const note of TUNES[sound]) ring(context, note);
 }
 
 function ring(audio: AudioContext, [frequency, start, length]: Note): void {

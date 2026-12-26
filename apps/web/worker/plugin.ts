@@ -7,8 +7,8 @@ import { BRAND } from '../../../packages/shared/src/brand.ts';
 
 const PUBLIC = new URL('../public/', import.meta.url);
 
-/** Letras de outros alfabetos: o navegador só as busca se aparecerem, e ninguém precisa baixá-las antes. */
-const RARELY_USED = /-(latin-ext|vietnamese|cyrillic|cyrillic-ext|greek)-/;
+/** Letras de outros alfabetos e o som, que começa desligado: o navegador só os busca se precisar, e ninguém os baixa antes. */
+const RARELY_USED = /-(latin-ext|vietnamese|cyrillic|cyrillic-ext|greek)-|\.mp3$/;
 
 const manifest = {
   name: BRAND.name,

@@ -229,7 +229,7 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 | `services/client.ts` | Socket, sessão e envio de ações |
 | `services/store.ts` | Estado da página |
 | `services/presenter.ts` | Fila que encena os eventos e alcança o estado oficial |
-| `services/preferences.ts`, `sound.ts`, `vibration.ts`, `keepAwake.ts`, `notices.ts` | O que vale só neste aparelho: som, padrões realçados, vibração, tela acesa e avisos |
+| `services/preferences.ts`, `sound.ts`, `music.ts`, `vibration.ts`, `keepAwake.ts`, `notices.ts` | O que vale só neste aparelho: som, padrões realçados, vibração, tela acesa e avisos |
 | `services/storage.ts` | O armazenamento do navegador, que pode estar bloqueado ou cheio. Ninguém usa `localStorage` direto |
 | `worker/` | O service worker e a parte do build que gera a lista de arquivos e o manifesto |
 | `features/` | Tabuleiro, palco, títulos, negociação, histórico... |

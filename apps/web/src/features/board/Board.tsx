@@ -1,6 +1,7 @@
 import { BOARD, CLASSIC, createRuleset } from '@rota/game-engine';
 import type { BoardSpace, EconomyConfig, GroupId, Money, PlayerId, PropertyId, PropertyState } from '@rota/shared';
 import type { ReactNode } from 'react';
+import { Panorama } from '../../components/art/Panorama';
 import { PawnLayer, type BoardPlayer } from './PawnLayer';
 import { Tile } from './Tile';
 import { isFestive } from './festive';
@@ -68,9 +69,7 @@ export function Board({
           );
         })}
         <div className="tabuleiro-centro">
-          <svg className="absolute inset-0 size-full" aria-hidden="true">
-            <rect width="100%" height="100%" fill="url(#motivo-calcada)" />
-          </svg>
+          <Panorama />
           {children}
         </div>
       </div>

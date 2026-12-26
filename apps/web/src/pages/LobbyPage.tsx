@@ -101,16 +101,8 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                   canRemove={isHost && player.id !== myId}
                 />
               ))}
-              {Array.from({ length: vacancies }, (_, i) => (
-                <li
-                  key={i}
-                  className="hidden min-h-20 items-center justify-center rounded-xl border-2 border-dashed border-mesa-linha text-nevoa sm:flex"
-                >
-                  Lugar livre
-                </li>
-              ))}
               {vacancies > 0 && (
-                <li className="rounded-xl border-2 border-dashed border-mesa-linha py-2 text-center text-nevoa sm:hidden">
+                <li className="rounded-xl border-2 border-dashed border-mesa-linha py-2 text-center text-nevoa sm:col-span-full">
                   {vacancies === 1 ? '1 lugar livre' : `${vacancies} lugares livres`}
                 </li>
               )}

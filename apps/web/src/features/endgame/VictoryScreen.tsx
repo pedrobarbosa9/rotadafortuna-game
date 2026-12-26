@@ -91,6 +91,10 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
       <svg className="fixed inset-0 size-full" aria-hidden="true">
         <rect width="100%" height="100%" fill="url(#motivo-calcada)" />
       </svg>
+      <div
+        className="raios absolute inset-x-0 top-0 h-[34rem] [--raios-cor:rgb(255_255_255/0.13)] [--raios-y:6rem] [mask-image:radial-gradient(34rem_30rem_at_50%_6rem,#000_35%,transparent)]"
+        aria-hidden="true"
+      />
       <Confetti />
       <div className="relative mx-auto max-w-3xl px-4 py-8 text-center">
         <PawnIcon pawn={winner.pawn} color={winner.color} className="mx-auto size-32 drop-shadow-lg" title={`Peão de ${winner.name}`} />

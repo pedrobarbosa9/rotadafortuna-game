@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (164) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (167) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -10,7 +10,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 13
-- [Interface da mesa](#interface-da-mesa): 33
+- [Interface da mesa](#interface-da-mesa): 36
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
@@ -156,7 +156,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 117 | "Sua vez chega em 3 turnos" conta turnos, e não tempo | Uma dupla repete a vez de alguém sem mudar a ordem, e ninguém sabe quanto o outro vai pensar. Prometer minutos seria inventar |
 | 119 | "Animações rápidas" acelera dados e peões, e não as cartas, e só na tela de quem ligou | Cada tela encena a jogada por conta própria: a de um não apressa a dos outros. Uma carta precisa do tempo de ser lida, e já pode ser dispensada com um toque |
 | 123 | Aceitar uma troca pede um segundo clique. Recusar, não | Uma troca não tem volta. A proposta surge no alto da coluna e empurra o que estava ali, e com duas abertas a segunda toma o lugar da primeira: um clique duplo aceitava as duas |
-| 124 | No celular, o relógio da partida ocupa o lugar do ícone de "Sala". A mesa é avisada com 5 minutos e com 1 minuto, com a posição de cada um | O tempo só aparecia dentro da janela da sala, e a partida acabava de surpresa. Uma faixa própria tiraria espaço do tabuleiro; o botão já leva aonde o tempo é explicado. Quem usa leitor de tela ouve os avisos, e não cada segundo |
+| 124 | No celular, o relógio da partida ocupa o lugar do ícone do menu. A mesa é avisada com 5 minutos e com 1 minuto, com a posição de cada um | O tempo só aparecia dentro de uma janela, e a partida acabava de surpresa. Uma faixa própria tiraria espaço do tabuleiro; o botão já leva aonde o tempo é explicado. Quem usa leitor de tela ouve os avisos, e não cada segundo |
 | 128 | Antes de lançar, a mesa diz a chance de pagar aluguel e o pior caso. O que uma carta faria depois não entra | Dá para construir antes dos dados, e a escolha era no escuro para quem não sabe de cor as chances de cada soma. Tudo o que entra na conta já está à vista. A ordem das cartas é segredo, e o aviso diria algo sobre ela |
 | 131 | A tela avisa quem chega à meta e quem sai dela, e mostra quanto cada um já tem | A regra só é justa se todos souberem que há uma volta para reagir. A barra em cada jogador dispensa abrir seis janelas para comparar |
 | 137 | O cartão do último acontecimento fica 5 segundos quando mexe com quem está olhando, e o resto da tela mostra menos | Aluguel pago, leilão vencido e troca aceita passavam em uma linha do histórico. O valor em letra grande, com os dois peões, conta quem pagou a quem sem precisar ler |
@@ -168,6 +168,9 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 161 | Na compra, no leilão e na proposta recebida, o nome do título abre a escritura, só para consultar | Sem o veredicto da decisão 155, quem decide precisa dos aluguéis. No celular o painel cobre o tabuleiro, e achar a casa custava fechar uma janela com o relógio correndo. É o próprio nome, sublinhado, para não gastar uma linha a mais. Na montagem da proposta ele não abre: ali a linha inteira marca o título, e um toque no lugar errado abriria uma janela |
 | 162 | A placa "Vende-se" mora no estado da partida, sem preço e sem compromisso | Sem bate-papo, ninguém tinha como dizer que ouve propostas, e com bots só restava esperar. No estado, ela atravessa quedas, atualizações e o replay, ao custo de subir o formato para a versão 7. Um preço na placa viraria uma segunda negociação, com regra própria para o que mudou no meio |
 | 163 | Para um título com a placa, o bot propõe qualquer negócio que não piore nenhum dos dois lados. Os bots não penduram placas | Com a régua de sempre, que pede um ganho que compense perguntar, só 39% das placas em uma mesa de quatro tinham resposta na primeira rodada. Assim são 52%, oferecendo na mediana 1,3 vez a tabela quando é só dinheiro. Placa de bot encheria o tabuleiro: ele já propõe sozinho o que quer vender |
+| 164 | O que não é jogada mora em um menu só, igual no computador e no celular. À vista ficam o código, o relógio, o som e quem está jogando | No computador eram seis controles sempre à vista, e o de mais destaque era "Abandonar", o que menos se usa. O custo é um clique a mais para as preferências. O estoque de casas só aparece fora do menu quando está acabando |
+| 165 | O centro do tabuleiro é uma paisagem, com um marco de cada grupo na ordem da volta, toda em tons do azul da mesa. A calçada escolhida fica embaixo | A calçada cobria o centro inteiro com contraste alto, e disputava com dados e decisões. Tom sobre tom, a paisagem enfeita sem competir, e o texto claro por cima tem contraste de ao menos 4,5. Cartas e empresas ganharam papel de cor, para a volta se ler antes dos nomes |
+| 166 | O dourado cheio é só da jogada. "Negociar", no celular, tem só o ícone dourado, e a casa em festa, só um véu e a bandeirinha | Dois botões dourados na mesma tela não dizem qual apertar. Uma casa inteira dourada parecia ter dono, porque essa também é a cor de um jogador |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
 | 147 | As medalhas do fim são calculadas na página, a partir dos números que o estado já guarda, e um empate não é de ninguém | Nada novo a gravar nem a enviar, e as partidas antigas também as têm. Todos saem com uma: quem perdeu costuma ser quem menos teria o que mostrar |

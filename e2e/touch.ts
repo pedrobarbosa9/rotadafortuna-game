@@ -81,7 +81,7 @@ export async function playFullFlow(browser: Browser, device: BrowserContextOptio
   await expectFits(second.page);
   await tap(second, 'Encerrar turno');
 
-  // Consultar sem sair da mesa: percurso de perto, escritura, histórico, sala.
+  // Consultar sem sair da mesa: percurso de perto, escritura, histórico, menu.
   const near = first.page.locator('[data-percurso="umarizal"]');
   if (await near.isVisible()) await near.tap();
   else await first.space('umarizal').tap();
@@ -89,7 +89,7 @@ export async function playFullFlow(browser: Browser, device: BrowserContextOptio
   await tap(first, 'Fechar');
   for (const [button, title] of [
     ['Histórico', 'Histórico'],
-    ['Sala', 'Sala'],
+    ['Menu', 'Menu'],
     ['Títulos', 'Meus títulos'],
   ] as const) {
     await tap(first, button);

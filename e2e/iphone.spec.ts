@@ -142,7 +142,7 @@ test('janelas: abrem por cima, rolam por dentro e devolvem o foco a quem as abri
   for (const [button, title] of [
     ['Títulos', 'Meus títulos'],
     ['Histórico', 'Histórico'],
-    ['Sala', 'Sala'],
+    ['Menu', 'Menu'],
   ] as const) {
     await tap(a, button);
     const dialog = a.page.getByRole('dialog', { name: title });

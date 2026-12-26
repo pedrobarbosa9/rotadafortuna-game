@@ -1,10 +1,10 @@
 import { devices, expect, test } from '@playwright/test';
-import { arrangeTable, closeAll, openLobby, startTable, type Player } from './support';
+import { arrangeTable, closeAll, openLobby, startTable, Player } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
 
 const propose = async (player: Player): Promise<void> => {
-  await player.button('Encerrar por acordo').click();
+  await player.fromMenu('Encerrar por acordo');
   const dialog = player.page.getByRole('dialog', { name: 'Propor o fim da partida?' });
   await expect(dialog).toContainText(/Você está em \dº de 3, com CR\$/);
   await dialog.getByRole('button', { name: 'Propor à mesa' }).click();
@@ -33,7 +33,10 @@ test('encerrar por acordo: basta um querer continuar; com todos de acordo, vence
   await caio.button('Continuar jogando').click();
   await expect(caio.page.getByRole('dialog')).toHaveCount(0);
   await ana.expectHistory('Caio prefere continuar jogando.');
-  await expect(ana.page.getByRole('button', { name: /^A mesa acabou de decidir continuar/ })).toBeDisabled();
+  await ana.button('Menu').click();
+  await expect(ana.button('Encerrar por acordo')).toBeDisabled();
+  await expect(ana.button('Encerrar por acordo')).toHaveAccessibleDescription(/^A mesa acabou de decidir continuar/);
+  await ana.button('Fechar').click();
 
   // Uma volta depois, dá para propor de novo.
   for (const seat of table.seats) {
@@ -54,14 +57,17 @@ test('encerrar por acordo: basta um querer continuar; com todos de acordo, vence
 test('a pergunta some se outra pessoa propõe antes, e não volta sozinha', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia']);
   const [ana, bia] = table.players as [Player, Player];
-  await ana.button('Encerrar por acordo').click();
+  await ana.fromMenu('Encerrar por acordo');
   const dialog = ana.page.getByRole('dialog', { name: 'Propor o fim da partida?' });
   await expect(dialog).toBeVisible();
-  await bia.button('Encerrar por acordo').click();
+  await bia.fromMenu('Encerrar por acordo');
   await bia.button('Propor à mesa').click();
   await expect(dialog).toHaveCount(0);
   await ana.button('Continuar jogando').click();
-  await expect(ana.page.getByRole('button', { name: /^A mesa acabou de decidir continuar/ })).toBeDisabled();
+  await ana.button('Menu').click();
+  await expect(ana.button('Encerrar por acordo')).toBeDisabled();
+  await expect(ana.button('Encerrar por acordo')).toHaveAccessibleDescription(/^A mesa acabou de decidir continuar/);
+  await ana.button('Fechar').click();
   await expect(dialog).toHaveCount(0);
 });
 
@@ -69,7 +75,7 @@ test('contra bots, quem decide é a pessoa', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Seu apelido').fill('Ana');
   await page.getByRole('button', { name: 'Jogar contra bots' }).click();
-  await page.getByRole('button', { name: 'Encerrar por acordo' }).click();
+  await new Player('Ana', page).fromMenu('Encerrar por acordo');
   await page.getByRole('button', { name: 'Propor à mesa' }).click();
   await expect(page.getByRole('dialog', { name: 'Fim de partida' })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText(/A mesa decidiu encerrar/)).toBeVisible();
@@ -108,7 +114,7 @@ test('a partida entra em "Minhas partidas" uma vez só, com as conquistas, e dá
   const table = await startTable(browser, ['Ana', 'Bia'], [{}, devices['Galaxy S9+']]);
   const [ana, bia] = table.players as [Player, Player];
   await table.arrange({ properties: { urca: { owner: 'Ana' } } });
-  await ana.button('Encerrar por acordo').click();
+  await ana.fromMenu('Encerrar por acordo');
   await ana.button('Propor à mesa').click();
   await bia.button('Encerrar a partida? Responder').click();
   await agree(bia);

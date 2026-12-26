@@ -44,6 +44,7 @@ test('"Jogar contra bots" leva da tela inicial à partida em um clique, com as r
   await expect(page.locator('[data-jogador]')).toHaveCount(4);
   await expect(page.getByLabel('Bot', { exact: true })).toHaveCount(3);
   await expect(page.locator('[data-saldo="Ana"]')).toHaveText('CR$ 1.000.000');
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Partida rápida. Ver as regras' })).toBeVisible();
 });
 

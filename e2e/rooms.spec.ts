@@ -53,7 +53,8 @@ for (const [name, cash, rest] of [
     await guest.button('Entrar em partida').click();
     await host.confirm('Iniciar partida');
     for (const { page } of [host, guest]) await expect(page.locator('[data-jogador]').first()).toContainText(cash);
-    await expect(guest.page.getByRole('button', { name: `Partida ${name.toLowerCase()}. Ver as regras` })).toBeVisible();
+    await guest.button('Menu').click();
+    await expect(guest.button(`Partida ${name.toLowerCase()}. Ver as regras`)).toBeVisible();
   });
 }
 
@@ -97,7 +98,7 @@ test('as regras abrem no lobby e no meio da partida, com os valores da mesa', as
     await host.button('Fechar').click();
   });
   const first = seats[0]!;
-  await first.page.getByRole('button', { name: /Ver as regras/ }).click();
+  await first.fromMenu(/Ver as regras/);
   await expect(first.page.getByRole('dialog', { name: 'Como jogar' })).toContainText('CR$ 1.500.000');
   await first.page.keyboard.press('Escape');
   // A mesa continua do jeito que estava.

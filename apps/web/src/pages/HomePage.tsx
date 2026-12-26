@@ -103,13 +103,14 @@ export function HomePage() {
   return (
     <div className="min-h-dvh bg-ouro text-tinta">
       <main className="relative overflow-hidden">
+        <div className="raios absolute inset-0 [--raios-cor:#f9c449] [--raios-x:72%] [--raios-y:58%]" aria-hidden="true" />
         <div className="absolute top-[4%] left-[58%] hidden w-[min(74vw,66rem)] lg:block xl:left-[46%]">
           <PosterBoard />
         </div>
         <div className="relative mx-auto flex min-h-[min(100dvh,52rem)] max-w-7xl flex-col justify-center px-5 py-6 teclado:py-0 sm:px-10 sm:py-10">
           {/* Com o teclado aberto, o formulário ocupa o lugar da apresentação. */}
           <h1 className="teclado:sr-only">
-            <Logo className="text-[clamp(2.6rem,min(11vw,12vh),7.5rem)]" />
+            <Logo className="text-[clamp(2.6rem,min(11vw,8.5vh),6.5rem)]" />
           </h1>
           <p className="teclado:hidden mt-4 max-w-md text-lg leading-snug font-semibold sm:mt-6 sm:text-xl">
             {BRAND.tagline} De 2 a 6 pessoas, cada uma no seu aparelho.

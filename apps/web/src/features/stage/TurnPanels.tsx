@@ -65,7 +65,7 @@ function RollRisk({ isRolling }: { isRolling: boolean }) {
   const me = useMe()!;
   const text = useMemo(() => riskText(game, me.id), [game, me.id]);
   if (!text) return null;
-  return <p className={`mx-auto mt-2 max-w-xs text-sm leading-snug text-balance text-white/85 mesa:max-w-60 ${isRolling ? 'invisible' : ''}`}>{text}</p>;
+  return <p className={`mx-auto mt-2 max-w-xs text-sm leading-snug text-balance text-white/95 mesa:max-w-60 ${isRolling ? 'invisible' : ''}`}>{text}</p>;
 }
 
 export function JailPanel({ onManage }: PanelProps) {
@@ -129,11 +129,13 @@ export function PurchasePanel({ onManage }: PanelProps) {
   const { buy } = getTurnActions(game, me.id);
   const canRaise = hasManagementOptions(game, me.id);
   return (
-    <div className="sobre-papel grid w-full max-w-lg overflow-hidden rounded-xl border-2 border-tinta bg-papel text-tinta amplo:grid-cols-[1.15fr_1fr]">
-      <div className="hidden amplo:block">
+    <div className="sobre-papel grid max-h-full w-full max-w-lg overflow-x-hidden overflow-y-auto rounded-xl border-2 border-tinta bg-papel text-tinta amplo:grid-cols-[1.15fr_1fr] @max-[36rem]/tabuleiro:grid-cols-1!">
+      {/* Em uma janela estreita, a tabela empurraria os botões para fora: o nome do título a abre. */}
+      <div className="hidden amplo:block @max-[36rem]/tabuleiro:hidden!">
         <TitleDeed state={game} propertyId={propertyId} compact />
       </div>
-      <div className="flex flex-col justify-center gap-3 border-papel-sombra p-3.5 amplo:border-l-2 amplo:p-4">
+      {/* No alto, e não no meio: em janela baixa, o que ficasse no meio de uma coluna comprida sairia da vista. */}
+      <div className="flex flex-col gap-3 border-papel-sombra p-3.5 amplo:row-span-2 amplo:border-l-2 amplo:p-4 @max-[36rem]/tabuleiro:border-l-0!">
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 amplo:block">
             <div className="flex items-center justify-between gap-2">
@@ -173,6 +175,9 @@ export function PurchasePanel({ onManage }: PanelProps) {
           </button>
           {onManage && !buy.allowed && <ManageButton onManage={onManage} />}
         </div>
+      </div>
+      {/* Embaixo da tabela sobra lugar; debaixo dos botões, em um notebook, a dica saía cortada. Em um tabuleiro pequeno ela não cabe. */}
+      <div className="@max-[45rem]/tabuleiro:hidden px-3.5 pb-3.5 empty:hidden amplo:col-start-1 amplo:row-start-2 amplo:-mt-4 amplo:px-3 amplo:pb-2">
         <HintCard id="compra" />
       </div>
     </div>

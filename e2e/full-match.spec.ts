@@ -53,7 +53,7 @@ test('partida completa com quatro participantes, do início à vitória', async 
   const agreeToEnd = async (state: Awaited<ReturnType<typeof official>>['state']): Promise<void> => {
     const [proposer, ...others] = players.filter(({ name }) => Object.values(state.players).some((player) => player.name === name && player.status === 'ACTIVE'));
     for (const { page } of [proposer!, ...others]) while ((await page.locator('dialog[open]').count()) > 0) await page.keyboard.press('Escape');
-    await proposer!.button('Encerrar por acordo').click();
+    await proposer!.fromMenu('Encerrar por acordo');
     await proposer!.button('Propor à mesa').click();
     for (const player of others) await player.confirm('Concordar');
     note('fim por acordo');

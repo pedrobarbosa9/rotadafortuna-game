@@ -79,6 +79,14 @@
     font-family: var(--font-sans);
     font-feature-settings: 'tnum';
   }
+  /* A luz de um lustre sobre a mesa. Em uma camada fixa: presa ao fundo da página, ela correria com a rolagem no iPhone. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(95% 80% at 50% 18%, #1c3b75 0%, var(--color-mesa) 58%, #0b1b38 100%);
+  }
   button {
     cursor: pointer;
     touch-action: manipulation;
@@ -109,13 +117,19 @@
 
 /* Placa de rua esmaltada: a marca, a vez do jogador e os títulos de tela. */
 @utility placa {
-  background: var(--color-cobalto);
+  /* O brilho do esmalte, só na metade de cima. */
+  background: linear-gradient(rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.05) 48%, transparent 50%) var(--color-cobalto);
   color: var(--color-papel);
   border-radius: 0.5em;
   box-shadow:
     inset 0 0 0 0.12em var(--color-cobalto),
     inset 0 0 0 0.22em var(--color-papel),
     0 0.14em 0 var(--color-cobalto-fundo);
+}
+
+/* Raios de sol, como em um cartaz: atrás da vitrine no início e de quem vence no fim. */
+@utility raios {
+  background: repeating-conic-gradient(from 5deg at var(--raios-x, 50%) var(--raios-y, 50%), var(--raios-cor) 0 10deg, transparent 0 20deg);
 }
 
 /* Na camada de componentes, para que os utilitários do Tailwind possam ajustar cada uso. */
@@ -133,7 +147,9 @@
     text-align: center;
     background: var(--botao-cor);
     color: var(--botao-texto);
-    box-shadow: 0 3px 0 var(--botao-base);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / var(--botao-brilho, 0.35)),
+      0 3px 0 var(--botao-base);
     transition:
       transform 90ms,
       box-shadow 90ms,
@@ -174,6 +190,7 @@
     --botao-texto: var(--color-tinta);
   }
   .botao-mesa {
+    --botao-brilho: 0.09;
     --botao-cor: var(--color-mesa-alta);
     --botao-base: #0a1934;
     --botao-texto: var(--color-papel);

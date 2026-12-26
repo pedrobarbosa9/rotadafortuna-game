@@ -17,7 +17,7 @@ export function RulesPicker({ settings, onChange }: RulesPickerProps) {
   const current = presetOf(settings.rules);
   return (
     <>
-      <Choice label="Regras da partida">
+      <Choice label="Regras da partida" isPaired>
         {PRESETS.map(({ id, name, timeLimitMinutes, rules }) => (
           <Option key={id} active={id === current.id} disabled={false} onClick={() => onChange({ ...settings, timeLimitMinutes, goalPercent: null, rules })}>
             {name}

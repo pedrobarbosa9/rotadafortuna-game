@@ -1,8 +1,7 @@
 import { actingPlayerId, contenders, getTitle, hasManagementOptions } from '@rota/game-engine';
 import type { BoardSpace, PlayerId } from '@rota/shared';
-import { Expand, Flag, Handshake, History, ScrollText, SmilePlus, Store, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
+import { Expand, Flag, Handshake, History, Menu, ScrollText, SmilePlus, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Logo } from '../../components/art/Logo';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { toast, useClient } from '../../services/store';
@@ -23,8 +22,9 @@ import type { TradeDraft } from '../trade/TradeBuilder';
 import { TradeOffers } from '../trade/TradeOffers';
 import { BoardViewport } from './BoardViewport';
 import { MiniClock } from './MatchClock';
-import { RoomInfo } from './RoomInfo';
+import { Standing } from './Standing';
 import { TableBoard } from './TableBoard';
+import { TableMenu, toggleFullscreen } from './TableMenu';
 
 export interface TableProps {
   canTrade: boolean;
@@ -35,7 +35,7 @@ export interface TableProps {
   showResult: () => void;
 }
 
-type Sheet = { kind: 'titles'; task: Task } | { kind: 'offers' } | { kind: 'ending' } | { kind: 'history' } | { kind: 'room' } | { kind: 'reactions' } | null;
+type Sheet = { kind: 'titles'; task: Task } | { kind: 'offers' } | { kind: 'ending' } | { kind: 'history' } | { kind: 'menu' } | { kind: 'reactions' } | null;
 
 /**
  * Mesa para tocar. Ocupa exatamente a tela, sem rolagem: saldos em cima, tabuleiro no meio e a
@@ -77,9 +77,6 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
         <BoardViewport followId={followId} zoomed={zoomed} onZoom={setZoomed}>
           <TableBoard onSelect={openSpace}>
             <div className="relative flex h-full flex-col items-center justify-evenly">
-              <span className="so-inteiro">
-                <Logo className="text-[6cqw]" />
-              </span>
               <TopicHelp topic="tabuleiro" className="absolute! top-0 right-0 @max-[13rem]:hidden" />
               <TurnPlate />
               <RouteStrip
@@ -141,11 +138,11 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
         <NavButton icon={History} label="Histórico" onClick={() => setSheet({ kind: 'history' })} />
         {canReact && <NavButton icon={SmilePlus} label="Reagir" onClick={() => setSheet({ kind: 'reactions' })} />}
         <NavButton
-          icon={Store}
-          label="Sala"
+          icon={Menu}
+          label="Menu"
           badge={sent}
           face={game.clock && <MiniClock timer={game.clock} />}
-          onClick={() => setSheet({ kind: 'room' })}
+          onClick={() => setSheet({ kind: 'menu' })}
         />
         <NavButton
           icon={zoomed ? ZoomOut : ZoomIn}
@@ -184,29 +181,15 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
           </div>
         </Modal>
       )}
-      {sheet?.kind === 'room' && (
-        <Modal title="Sala" onClose={close} width="28rem" isTable>
-          <div className="space-y-4 px-5 pt-4 pb-6">
-            <RoomInfo />
-            {!isAsked && <EndingNotice />}
-            {sent > 0 && <TradeOffers onCounter={openTrade} />}
-            {document.fullscreenEnabled && (
-              <button type="button" className="botao botao-mesa w-full" onClick={toggleFullscreen}>
-                <Expand className="size-5" aria-hidden="true" />
-                Alternar tela cheia
-              </button>
-            )}
-          </div>
-        </Modal>
+      {sheet?.kind === 'menu' && (
+        <TableMenu onClose={close}>
+          {!isAsked && <EndingNotice />}
+          {sent > 0 && <TradeOffers onCounter={openTrade} />}
+          <Standing />
+        </TableMenu>
       )}
     </main>
   );
-}
-
-/** Sem a barra do navegador o tabuleiro cresce, sobretudo com o celular deitado. */
-function toggleFullscreen(): void {
-  const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-  change.catch(() => toast('Este navegador não permitiu a tela cheia.', 'error'));
 }
 
 /** Vale para qualquer janela, inclusive as abertas pela página: escritura, jogador e negociação. */
@@ -235,7 +218,7 @@ interface NavButtonProps {
   description?: string;
   onClick: () => void;
   disabled?: boolean;
-  /** O que decide partidas e muita gente esquece que existe: o ícone ganha cor. */
+  /** O que decide partidas e muita gente esquece que existe: o ícone ganha cor. Só ele: um botão inteiro dourado disputaria com a jogada. */
   isKey?: boolean;
   badge?: number;
   /** O que se vê no lugar do ícone. */
@@ -253,7 +236,7 @@ function NavButton({ icon: Icon, label, description, onClick, disabled = false, 
       className={`relative min-h-13 flex-1 flex-col items-center justify-center gap-0.5 text-[length:min(0.75rem,3.7vw)] font-bold active:bg-mesa-linha disabled:text-nevoa/60 ${className}`}
     >
       {face ?? (
-        <Icon className={isKey && !disabled ? 'h-5 w-9 rounded-full bg-ouro py-px text-tinta' : 'size-5'} aria-hidden="true" />
+        <Icon className={`size-5 ${isKey && !disabled ? 'text-ouro' : ''}`} aria-hidden="true" />
       )}
       {label}
       {badge > 0 && (

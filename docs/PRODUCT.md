@@ -21,9 +21,10 @@ Abrir o site, mandar um código para os amigos e jogar uma partida inteira, do p
 
 ## Identidade
 
-- **Conceito:** sinalização urbana brasileira. Placas de rua esmaltadas no logotipo e na vez do jogador, piso de calçada no centro da mesa.
+- **Conceito:** sinalização urbana brasileira. Placas de rua esmaltadas no logotipo e na vez do jogador, calçadas e, no centro da mesa, a paisagem da própria rota.
 - **Assinatura:** cada grupo de cidades tem cor **e** motivo gráfico (fitas, frevo, dunas, azulejo...). A informação nunca depende só da cor.
 - **Princípio:** papel é jogo, azul é mesa. O que pertence à partida é claro; a interface em volta é azul-marinho.
+- **Calma:** a paisagem fica em tons de azul, e o dourado cheio é só da jogada. O que não muda a partida mora no menu.
 - **Tipos:** Gabarito (fundição brasileira Naipe) e Sofia Sans Condensed, servidas pelo próprio site.
 - **Peças:** capivara, jangada, pipa, filtro de barro, bonde, tucano, jacaré, caju, violão, café, bola e coco, desenhadas para o projeto.
 - **Empresas:** fictícias, batizadas com figuras do folclore.

@@ -51,7 +51,7 @@ export const answers = ({ economy, auctionOnDecline, buildRule, festival }: Rule
   encerrar: {
     question: 'Dá para parar antes do fim?',
     answer:
-      'Sim, se a mesa inteira concordar. Em "Encerrar por acordo" qualquer pessoa propõe, e a partida acaba quando todos aceitarem: vence quem tiver o maior patrimônio, com a mesma conta da partida com tempo. Se alguém preferir continuar, o jogo segue, e uma nova proposta espera uma volta.',
+      'Sim, se a mesa inteira concordar. No menu, em "Encerrar por acordo", qualquer pessoa propõe, e a partida acaba quando todos aceitarem: vence quem tiver o maior patrimônio, com a mesma conta da partida com tempo. Se alguém preferir continuar, o jogo segue, e uma nova proposta espera uma volta.',
   },
   ausencia: {
     question: 'E se alguém cair ou sumir?',

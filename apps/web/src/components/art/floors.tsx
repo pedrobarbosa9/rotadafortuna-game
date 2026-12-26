@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Floor } from '../../services/preferences';
 
-/** Um tom abaixo do azul da mesa: o piso se percebe, e não disputa atenção com o que está em cima dele. */
-export const FLOOR_INK = '#173da8';
+/** Quase o azul da mesa: o piso se percebe, e não disputa atenção com o que está em cima dele. */
+export const FLOOR_INK = '#1a44ba';
 
 interface FloorArt {
   name: string;

@@ -66,8 +66,7 @@ test('no celular, a tela fica acesa durante a partida, e só durante ela', async
   await held(ana.page).toBe(1);
 
   // Desligar nas preferências vale na hora.
-  await ana.button('Sala').click();
-  await ana.button('Preferências').click();
+  await ana.fromMenu('Preferências');
   const toggle = ana.page.getByRole('switch', { name: 'Manter a tela acesa' });
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await toggle.click();
@@ -75,9 +74,7 @@ test('no celular, a tela fica acesa durante a partida, e só durante ela', async
   await toggle.click();
   await held(ana.page).toBe(1);
   await ana.page.keyboard.press('Escape');
-  await ana.page.keyboard.press('Escape');
 
-  await bia.button('Sala').click();
   await bia.abandon();
   await expect(ana.page.getByRole('dialog', { name: 'Fim de partida' })).toBeVisible();
   await held(ana.page).toBe(0);
@@ -101,10 +98,8 @@ test('o celular vibra quando chega a vez, uma vez só, e não com a opção desl
   await second.button('Comprar').click();
   expect((await spied(second.page)).buzzes).toHaveLength(1);
 
-  await second.button('Sala').click();
-  await second.button('Preferências').click();
+  await second.fromMenu('Preferências');
   await second.page.getByRole('switch', { name: 'Vibrar' }).click();
-  await second.page.keyboard.press('Escape');
   await second.page.keyboard.press('Escape');
   await second.endTurn();
   await first.roll(1, 1);

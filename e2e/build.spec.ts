@@ -88,7 +88,9 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Galaxy 
 test('na mesa que deixa construir onde se para, cada parada vale uma casa, sem o grupo', async ({ browser }) => {
   const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Também onde parar'));
   const [first, second] = [seats[0]!, seats[1]!];
-  await expect(second.page.getByRole('button', { name: /Partida personalizada/ })).toBeVisible();
+  await second.button('Menu').click();
+  await expect(second.button(/^Partida personalizada/)).toBeVisible();
+  await second.button('Fechar').click();
   await arrange({ properties: { pelourinho: { owner: first.name }, barra: { owner: first.name } } });
   await first.space('barra').click();
   const deed = first.page.getByRole('dialog', { name: 'Barra' });

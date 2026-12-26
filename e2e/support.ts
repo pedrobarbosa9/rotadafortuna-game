@@ -74,11 +74,15 @@ export class Player {
     await choice.click();
   }
 
-  /** Abandona a partida pelo botão da sala, confirmando na janela. */
+  /** Regras, preferências, fim por acordo e saída moram no menu da mesa, no computador e no celular. */
+  async fromMenu(name: string | RegExp): Promise<void> {
+    await this.button('Menu').click();
+    await this.button(name).click();
+  }
+
   async abandon(): Promise<void> {
-    await this.button('Abandonar').click();
-    // No celular o botão da sala também está em uma janela, atrás desta.
-    await this.page.getByRole('dialog', { name: 'Abandonar a partida?' }).getByRole('button', { name: 'Abandonar', exact: true }).last().click();
+    await this.fromMenu('Abandonar');
+    await this.page.getByRole('dialog', { name: 'Abandonar a partida?' }).getByRole('button', { name: 'Abandonar', exact: true }).click();
   }
 
   async endTurn(): Promise<void> {

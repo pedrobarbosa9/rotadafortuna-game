@@ -121,7 +121,8 @@ const BOXES: Record<Look, string> = {
 };
 /** Lugar para a barra da meta embaixo do saldo. A linha não pode crescer: seis delas já enchem a coluna de um notebook. */
 const GOAL_SPACE: Record<Look, string> = { card: '', row: 'pt-0 pb-1', grid: 'pb-1.5' };
-const PAWNS: Record<Look, string> = { card: 'ml-1.5 size-11', row: 'ml-1.5 size-8', grid: 'size-5' };
+/** O peão em um disco claro da cor dele: sobre o azul da mesa, o contorno escuro sumiria. */
+const PAWNS: Record<Look, string> = { card: 'ml-2 size-12 p-1', row: 'ml-1.5 size-8 p-0.5', grid: 'size-5.5 p-px' };
 const TEXTS: Record<Look, string> = { card: 'min-w-0 flex-1', row: 'grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center', grid: 'contents' };
 const NAMES: Record<Look, string> = { card: 'gap-1.5', row: 'col-span-2 gap-1.5 text-[0.9rem]', grid: 'gap-1 text-[0.8rem]' };
 /** Na grade, com seis na mesa e a letra do aparelho grande, o saldo encolhe para caber: cortado, ele diria outro valor. */
@@ -141,7 +142,9 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, goal, l
       style={{ boxShadow: `inset 6px 0 0 ${PLAYER_HEX[player.color]}` }}
       aria-label={`${player.name}${isMe ? ' (você)' : ''}${isBot ? ' (bot)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}${goal === null ? '' : goal === 100 ? ', na meta' : `, ${goal}% da meta`}. Ver patrimônio`}
     >
-      <PawnIcon pawn={player.pawn} color={player.color} className={`shrink-0 ${PAWNS[look]}`} />
+      <span className={`shrink-0 rounded-full ${PAWNS[look]}`} style={{ background: `color-mix(in srgb, ${PLAYER_HEX[player.color]} 26%, #fffdf7)` }}>
+        <PawnIcon pawn={player.pawn} color={player.color} className="size-full" />
+      </span>
       <span className={TEXTS[look]}>
         <span className={`flex items-center leading-tight font-bold ${NAMES[look]}`}>
           <span className="truncate">{player.name}</span>

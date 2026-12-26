@@ -34,6 +34,13 @@ const CORNER_CLASS: Partial<Record<BoardSpace['kind'], string>> = {
   GO_TO_JAIL: 'tile-va',
 };
 
+/** Papel tingido de leve para cartas e empresas. */
+function paperOf(space: BoardSpace): string {
+  if (space.kind === 'COMPANY') return 'tile-papel-empresa';
+  if (space.kind === 'EVENT') return space.deck === 'OPORTUNIDADE' ? 'tile-papel-sorte' : 'tile-papel-azar';
+  return '';
+}
+
 function caption(space: BoardSpace, amount: Money | null): string | null {
   if ('propertyId' in space) return formatMoneyShort(getTitle(space.propertyId).price);
   if (amount === null) return null;
@@ -68,6 +75,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, isFesti
   const className = [
     'tile',
     isCorner ? `tile-canto ${CORNER_CLASS[space.kind] ?? ''}` : `tile-${side}`,
+    paperOf(space),
     property?.mortgaged ? 'tile-hipoteca' : '',
     isFestive ? 'tile-festa' : '',
     highlighted ? 'tile-destaque' : '',

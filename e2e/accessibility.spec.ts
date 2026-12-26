@@ -172,12 +172,13 @@ for (const [format, device] of FORMATS) {
         await inspector.look(a.page, `títulos: ${tab}`);
       }
       await close(a);
-      for (const sheet of ['Histórico', 'Sala']) {
-        await a.button(sheet).click();
-        await inspector.look(a.page, sheet);
-        await close(a);
-      }
+      await a.button('Histórico').click();
+      await inspector.look(a.page, 'histórico');
+      await close(a);
     }
+    await a.button('Menu').click();
+    await inspector.look(a.page, 'menu');
+    await close(a);
     await a.button('Encerrar turno').click();
 
     await table.arrange({ players: { [b.name]: { position: 10, jailed: true, cash: 20_000 } } });
@@ -214,7 +215,7 @@ for (const [format, device] of FORMATS) {
     // Só quem vence precisa do aparelho: no celular, o botão de abandonar fica em outra janela.
     const { players } = await startTable(browser, ['Ana', 'Bia'], [device]);
     const [first, second] = [players[0]!, players[1]!];
-    await second.button('Encerrar por acordo').click();
+    await second.fromMenu('Encerrar por acordo');
     await inspector.look(second.page, 'propor o fim');
     await second.button('Propor à mesa').click();
     const respond = first.button('Encerrar a partida? Responder');
@@ -282,7 +283,8 @@ test('teclado: toda janela devolve o foco a quem a abriu, ou à decisão se ele 
       player.space('barra'),
       player.page.locator(`[data-jogador="${a.name}"]`),
       player.button('Negociar'),
-      ...(isDesk ? [] : [player.button('Títulos'), player.button('Histórico'), player.button('Sala')]),
+      player.button('Menu'),
+      ...(isDesk ? [] : [player.button('Títulos'), player.button('Histórico')]),
     ];
     for (const opener of openers) {
       await opener.focus();

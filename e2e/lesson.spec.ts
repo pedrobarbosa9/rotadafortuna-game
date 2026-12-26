@@ -59,7 +59,7 @@ test.describe('no celular', () => {
     for (const name of ['Você', 'Saci']) await expect(page.locator(`[data-peao="${name}"]`)).toHaveAttribute('data-posicao', '0');
     await page.waitForTimeout(700);
     await page.screenshot({ path: test.info().outputPath('licao-celular.png') });
-    await click(page, 'Sala');
+    await click(page, 'Menu');
     await click(page, 'Sair da lição');
     await expect(page.getByRole('button', { name: 'Criar partida' })).toBeVisible();
   });

@@ -212,14 +212,14 @@ test('com relógio e meta, o prazo da decisão e o patrimônio cabem em qualquer
   const [mine, theirs] = await Promise.all([sweep(first.page, 'prazo próprio'), sweep(second.page, 'prazo de outro')]);
   problems.push(...mine, ...theirs);
   await expect(second.page.getByRole('timer')).toBeVisible();
-  // No computador o patrimônio está sempre à vista, e já foi conferido. No celular fica na janela da sala.
+  // No computador o patrimônio está sempre à vista, e já foi conferido. No celular fica no menu.
   for (const { name, width, height } of SCREENS.slice(0, 4)) {
     await second.page.setViewportSize({ width, height });
-    const room = second.page.getByRole('dialog', { name: 'Sala' });
-    if (!(await room.isVisible())) await second.page.getByRole('button', { name: 'Sala', exact: true }).click();
-    await expect(room.getByText('Seu patrimônio')).toBeVisible();
+    const menu = second.page.getByRole('dialog', { name: 'Menu' });
+    if (!(await menu.isVisible())) await second.button('Menu').click();
+    await expect(menu.getByText('Seu patrimônio')).toBeVisible();
     await settle(second.page);
-    problems.push(...(await defects(second.page)).map((defect) => `sala com relógio, ${name}: ${defect}`));
+    problems.push(...(await defects(second.page)).map((defect) => `menu com relógio, ${name}: ${defect}`));
   }
   expect(problems).toEqual([]);
 });
@@ -275,12 +275,13 @@ test('as janelas de consulta cabem em qualquer tela', async ({ browser }) => {
   for (const name of ['Todos', 'Construir', 'Vender', 'Hipotecar', 'Resgatar']) await open(`gestão, ${name}`, task(name));
   await open('título em festa', () => page.locator('[data-casa="largo-da-ordem"]').click());
   await open('empresa', () => page.locator('[data-casa="boitata"]').click());
-  await open('preferências na mesa', () => first.button('Preferências').click());
+  await open('menu', () => first.button('Menu').click());
+  await open('preferências na mesa', () => first.fromMenu('Preferências'));
 
   // As que só existem no celular.
   for (const { name, width, height } of SCREENS.slice(0, 4)) {
     await page.setViewportSize({ width, height });
-    for (const window of ['Histórico', 'Sala', 'Reagir']) {
+    for (const window of ['Histórico', 'Reagir']) {
       await page.getByRole('navigation', { name: 'Consultas' }).getByRole('button', { name: window, exact: true }).click();
       await settle(page);
       problems.push(...(await defects(page)).map((defect) => `${window}, ${name}: ${defect}`));
@@ -355,9 +356,21 @@ test('detenção, leilão e vitória cabem em qualquer tela', async ({ browser }
   }
 
   await second.page.setViewportSize({ width: 1440, height: 900 });
-  await second.page.getByRole('button', { name: 'Abandonar' }).click();
-  await second.page.getByRole('dialog').getByRole('button', { name: 'Abandonar', exact: true }).click();
+  await second.abandon();
   await expect(first.page.getByText('Você venceu!')).toBeVisible({ timeout: 15_000 });
   problems.push(...(await sweep(first.page, 'vitória')));
   expect(problems).toEqual([]);
+});
+
+test('a decisão de compra fica inteira à vista em qualquer janela de computador, mesmo com a dica', async ({ browser }) => {
+  const { seats } = await startTable(browser, ['Ana', 'Bia']);
+  const [first] = seats;
+  await first!.roll(1, 2);
+  for (const [width, height] of [[1100, 700], [1200, 640], [1280, 720], [1366, 657], [1366, 768], [1920, 1080]] as const) {
+    await first!.page.setViewportSize({ width, height });
+    await settle(first!.page);
+    for (const name of ['Comprar', 'Recusar']) await expect(first!.button(name), `${name} em ${width} x ${height}`).toBeInViewport({ ratio: 1 });
+    const hint = first!.page.locator('[data-dica="compra"]');
+    if (await hint.isVisible()) await expect(hint, `dica em ${width} x ${height}`).toBeInViewport({ ratio: 1 });
+  }
 });

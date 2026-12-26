@@ -73,7 +73,7 @@ test('dá para desligar todas as dicas, e pedi-las de volta nas regras', async (
   await second.button('Comprar').click();
   await second.endTurn();
 
-  await first.page.getByRole('button', { name: /Ver as regras/ }).click();
+  await first.fromMenu(/Ver as regras/);
   await first.button('Mostrar as dicas de novo').click();
   await first.button('Fechar').click();
   await first.roll(1, 3);

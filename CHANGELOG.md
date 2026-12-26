@@ -47,6 +47,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Interface
 
+- **O tabuleiro ganhou uma paisagem:** um horizonte com um marco de cada parada da rota, do mercado de Belém a Brasília, sobre a calçada que você escolhe. Os cantos são ilustrados, as casas têm telhado, e cartas e empresas têm papel de outra cor.
+- **Mesa mais limpa:** regras, preferências, tela cheia, encerrar e abandonar ficam em um menu só, igual no computador e no celular.
 - **O que acabou de acontecer aparece grande no meio da mesa:** quem pagou a quem, quanto e por quê, no aluguel, no leilão, na troca e nas cartas.
 - **No fim do turno**, uma frase diz o que falta para construir e, se a peça está com alguém, um botão já abre a troca com ela.
 - **O relógio do leilão acompanha o do servidor.** Antes, uma mensagem atrasada na rede fazia a tela mostrar segundos a mais, e a disputa acabava antes do zero. Quando ela acaba cedo porque ninguém mais cobre o lance, o resultado diz isso.
@@ -59,7 +61,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **Música de fundo, também ligada:** dezesseis faixas brasileiras instrumentais, do choro à guitarrada, com quatro para a espera e quatro para a reta final. Todos na mesma sala ouvem a mesma, no mesmo ponto. Cada sala abre com uma diferente, sempre do começo.
 - **Minhas partidas**, na página inicial: quantas você jogou e venceu, as últimas e treze conquistas. Fica só no aparelho, e dá para apagar.
 - **Seis peões novos:** jacaré, caju, violão, café, bola e coco. Os bots pegam qualquer um, e a mesa não tem sempre as mesmas peças.
-- **Piso da mesa**, em Preferências: calçadas de Copacabana, Ipanema, São Paulo e Curitiba, ou liso. Vale só no aparelho de quem escolheu.
+- **Piso da mesa**, em Preferências, embaixo da paisagem: calçadas de Copacabana, Ipanema, São Paulo e Curitiba, ou liso. Vale só no aparelho de quem escolheu.
 - **Uma medalha para cada pessoa no fim**, pelo que ela fez mais que as outras: aluguel recebido, construções, trocas, voltas, detenções... Vai também no resultado em texto.
 - O ritmo dos bots também muda no meio da partida, em Preferências, para quem hospeda.
 - O lobby ficou menor: as regras menos usadas ficam recolhidas, e quem não é anfitrião lê o que está escolhido, sem botões que não funcionam.

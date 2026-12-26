@@ -126,12 +126,13 @@ test('a partida terminada pode ser revista, salva em arquivo e aberta de novo se
   await first.expectHistory(`${second.name} lançou os dados: 1 + 2.`);
 
   const download = page.waitForEvent('download');
-  await first.button('Salvar arquivo').click();
+  await first.fromMenu('Salvar arquivo');
   const file = await readFile(await (await download).path());
   expect(JSON.parse(file.toString())).toMatchObject({ format: 'rota-da-fortuna/replay' });
 
   // De volta à sala, com o lugar guardado: ninguém ficou sabendo de uma queda.
   await first.button('Fechar').click();
+  await first.button('Sair do replay').click();
   await expect(page.getByRole('heading', { name: 'Você venceu!' })).toBeVisible();
   expect(players).toHaveLength(2);
 

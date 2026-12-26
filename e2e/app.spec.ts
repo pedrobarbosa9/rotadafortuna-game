@@ -253,7 +253,7 @@ test('as preferências ficam guardadas no aparelho', async ({ page }) => {
 test('com animações rápidas a decisão chega antes, e a carta continua na tela para ser lida', async ({ browser }) => {
   const { seats } = await startTable(browser, ['Ana', 'Bia']);
   const [first, second] = [seats[0]!, seats[1]!];
-  await first.button('Preferências').click();
+  await first.fromMenu('Preferências');
   await first.page.getByRole('switch', { name: 'Animações rápidas' }).click();
   await first.button('Fechar').click();
 
@@ -279,7 +279,7 @@ test('o realce deixa o motivo dos grupos mais forte no tabuleiro', async ({ brow
   const { page } = players[0]!;
   const opacity = (): Promise<string> => page.locator('[data-casa] .motivo').first().evaluate((node) => getComputedStyle(node).opacity);
   const before = Number(await opacity());
-  await page.getByRole('button', { name: 'Preferências' }).click();
+  await players[0]!.fromMenu('Preferências');
   await page.getByRole('switch', { name: 'Realçar padrões' }).click();
   await page.keyboard.press('Escape');
   expect(Number(await opacity())).toBeGreaterThan(before + 0.4);
@@ -295,7 +295,7 @@ test('os avisos só ligam com um clique, e chegam a quem não está olhando', as
   const bia = table.players[1]!;
   await ready(ana.page);
   expect(await askedCount(ana.page)).toBe(0);
-  await ana.button('Preferências').click();
+  await ana.fromMenu('Preferências');
   const notices = ana.page.getByRole('switch', { name: 'Avisar quando for minha vez' });
   await expect(notices).toBeEnabled();
   await notices.click();
@@ -387,7 +387,7 @@ test('o piso da mesa é escolha de cada aparelho, fica guardado, e um valor estr
   const [ana, bia] = table.players as [Player, Player];
   const floor = (player: Player): Promise<string | null> => player.page.locator('#motivo-calcada').getAttribute('width');
   const usual = await floor(ana);
-  await ana.button('Preferências').click();
+  await ana.fromMenu('Preferências');
   const choice = ana.page.getByRole('group', { name: 'Piso da mesa' });
   await choice.getByRole('button', { name: 'Ipanema' }).click();
   await expect(choice.getByRole('button', { name: 'Ipanema' })).toHaveAttribute('aria-pressed', 'true');

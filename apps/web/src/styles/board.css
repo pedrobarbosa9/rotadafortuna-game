@@ -20,7 +20,10 @@
   padding: 0.7cqw;
   border-radius: 1.6cqw;
   background: var(--color-tinta);
-  box-shadow: 0 1cqw 0 #081631;
+  /* A espessura do papelão e a sombra que ele faz na mesa. */
+  box-shadow:
+    0 1cqw 0 #081631,
+    0 2.4cqw 3.4cqw rgb(3 8 20 / 0.55);
 }
 
 .tabuleiro-centro {
@@ -29,6 +32,16 @@
   overflow: hidden;
   background: var(--color-cobalto);
 }
+/* O filete das placas de rua, por dentro da moldura: o centro inteiro é uma placa esmaltada. */
+.tabuleiro-centro::after {
+  content: '';
+  position: absolute;
+  inset: 0.9cqw;
+  border: 0.22cqw solid rgb(255 253 247 / 0.32);
+  border-radius: 1.2cqw;
+  pointer-events: none;
+}
+
 
 /* --- Casas --------------------------------------------------------------- */
 
@@ -47,6 +60,16 @@
 }
 .tile:hover {
   background: #fff;
+}
+/* Cada tipo de casa tem o seu papel: a volta inteira se lê de longe, antes dos nomes. */
+.tile-papel-sorte {
+  background: #e9f5ec;
+}
+.tile-papel-azar {
+  background: #fcebe5;
+}
+.tile-papel-empresa {
+  background: #edf1fb;
 }
 .tile:focus-visible {
   z-index: 3;
@@ -168,8 +191,9 @@
   transform: rotate(-4deg);
 }
 
+/* Só um véu: uma casa inteira dourada pareceria ter dono, e a bandeirinha já conta a festa. */
 .tile-festa .tile-corpo {
-  background: rgb(245 184 46 / 0.3);
+  background: rgb(245 184 46 / 0.13);
 }
 /* Bandeirinhas e "2×", no canto de fora: a faixa fica livre para as construções. */
 .selo-festa {
@@ -233,13 +257,11 @@
   font-weight: 800;
 }
 .tile-inicio {
-  background: var(--color-ouro);
+  background: repeating-conic-gradient(from 9deg at 50% 42%, #ffce5e 0 18deg, var(--color-ouro) 0 36deg);
 }
-.tile-inicio:hover {
-  background: #ffc645;
-}
+/* Céu claro, e a grama em que a árvore e o banco se apoiam. */
 .tile-praca {
-  background: #d5ecdc;
+  background: linear-gradient(#e2f3ee 62%, #a8d9b2 0);
 }
 /* O valor cabe até no tabuleiro pequeno, onde os nomes somem: é ele que faz a praça valer a parada. */
 .tile-premio {
@@ -252,8 +274,9 @@
   font-weight: 700;
   white-space: nowrap;
 }
+/* A luz do giroflex. */
 .tile-va {
-  background: #f7cfc4;
+  background: repeating-conic-gradient(from 9deg at 50% 44%, #fbded6 0 18deg, #f5c2b5 0 36deg);
 }
 
 /* A cela ocupa o canto interno; a visita passa pela calçada em L, do lado de fora. */
@@ -351,8 +374,7 @@
   .tile-casas,
   .tile-canto .tile-nome,
   .visita-nome,
-  .cela-nome,
-  .so-inteiro {
+  .cela-nome {
     display: none;
   }
   .tile-uf {
@@ -449,6 +471,10 @@
   .so-reduzido {
     display: contents;
   }
+  /* O percurso vai de ponta a ponta e o cortaria. */
+  .tabuleiro-centro::after {
+    display: none;
+  }
 
   /* O percurso de perto: cinco casas à vista, a do meio em destaque. */
   .percurso {
@@ -456,6 +482,7 @@
     display: flex;
     gap: 0.8cqw;
     width: 100%;
+    z-index: 1;
     padding: 1.6cqw 40%;
     overflow-x: auto;
     overscroll-behavior-x: contain;

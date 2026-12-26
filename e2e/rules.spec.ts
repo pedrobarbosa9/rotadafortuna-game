@@ -87,8 +87,8 @@ test('com relógio: a mesa mostra o patrimônio que vai valer, com as construç�
 test('com relógio: o tempo está sempre à vista, a mesa é avisada do fim, e ele chega na hora', async ({ browser }) => {
   const table = await startTable(browser, ['Ana', 'Bia'], [{}, devices['Galaxy S9+']], timed);
   const [desk, phone] = table.players as [Player, Player];
-  // No celular o relógio fica no botão que abre a sala, onde está o resto. O nome dele não muda a cada segundo.
-  const clock = phone.button('Sala').locator('[data-relogio]');
+  // No celular o relógio fica no botão que abre o menu, onde está o resto. O nome dele não muda a cada segundo.
+  const clock = phone.button('Menu').locator('[data-relogio]');
   await expect(clock).toHaveText(/^(30:00|29:\d\d)$/);
   await table.arrange({ properties: { urca: { owner: 'Bia' } }, clockMs: 304_000 });
   await expect(phone.page.getByRole('status').getByText('Faltam 5 minutos para a partida acabar. Você está em 1º de 2, com CR$ 1.860.000.')).toBeVisible({ timeout: 12_000 });

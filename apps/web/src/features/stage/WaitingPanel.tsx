@@ -116,7 +116,7 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
   if (!isWatching && onlyBotsRemain(game, myId, seats)) {
     return (
       <div className="flex flex-col items-center gap-2 text-center">
-        <p className="text-sm text-white/85">Só restam bots em jogo.</p>
+        <p className="text-sm text-white/95">Só restam bots em jogo.</p>
         <EndBotsButton />
       </div>
     );
@@ -129,7 +129,7 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
     return (
       <div className="text-center">
         <p className="invisible text-lg font-semibold">{activity(game, acting.name)}</p>
-        <p className="mt-1 text-sm text-white/85">{queue}</p>
+        <p className="mt-1 text-sm text-white/95">{queue}</p>
       </div>
     );
   }
@@ -137,7 +137,7 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
     return (
       <div className="text-center">
         <p className="text-lg font-semibold">{activity(game, acting.name)}</p>
-        <p className="mt-1 text-sm text-white/85">
+        <p className="mt-1 text-sm text-white/95">
           {isAway ? `${acting.name} está sem conexão. Quem joga decide quanto esperar.` : 'Você está assistindo.'}
         </p>
       </div>
@@ -148,7 +148,7 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
   return (
     <div className="text-center">
       <p className="text-lg font-semibold">{activity(game, acting.name)}</p>
-      <p className="mt-1 text-sm text-white/85">{queue ?? 'Você está assistindo ao restante da partida.'}</p>
+      <p className="mt-1 text-sm text-white/95">{queue ?? 'Você está assistindo ao restante da partida.'}</p>
     </div>
   );
 }

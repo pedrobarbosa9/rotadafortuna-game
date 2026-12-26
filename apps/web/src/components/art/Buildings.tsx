@@ -1,20 +1,22 @@
 import { hotelsOf, housesOf } from '@rota/game-engine';
 
-/** Casa: telhado de duas águas, baixa. Hotel: torre larga com janelas. */
+/** Casa: telhado de barro de duas águas, baixa. Hotel: torre dourada, mais alta, que cabe na faixa da casa. */
 export function HouseIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
-      <path d="M8 1.500L15 8h-2v6.500H3V8H1z" fill="#fffdf7" stroke="#14213d" strokeWidth="1.500" strokeLinejoin="round" />
-      <path d="M6.500 10h3v4.500h-3z" fill="#14213d" />
+      <path d="M3 7.500h10v7H3z" fill="#fffdf7" stroke="#14213d" strokeWidth="1.500" strokeLinejoin="round" />
+      <path d="M8 1.500L15 8H1z" fill="#d9482e" stroke="#14213d" strokeWidth="1.500" strokeLinejoin="round" />
+      <path d="M6.500 10.500h3v4h-3z" fill="#14213d" />
     </svg>
   );
 }
 
 export function HotelIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 34 18" className={className} aria-hidden="true">
-      <path d="M2 17V7h8V1.500h14V7h8v10z" fill="#f5b82e" stroke="#14213d" strokeWidth="1.600" strokeLinejoin="round" />
-      <path d="M5 10h3v3H5zM26 10h3v3h-3zM13 4.500h3v3h-3zM18 4.500h3v3h-3zM13 10h3v7h5v-7h-3" fill="#14213d" />
+    <svg viewBox="0 0 22 18" className={className} aria-hidden="true">
+      <path d="M3 17V6h4V1.500h8V6h4v11z" fill="#f5b82e" stroke="#14213d" strokeWidth="1.500" strokeLinejoin="round" />
+      <path d="M9.500 4.500h1v2h-1zM12 4.500h1v2h-1zM5.500 9h1.500v2H5.500zM15 9h1.500v2H15zM9.500 8.500h1v2h-1zM12 8.500h1v2h-1z" fill="#14213d" />
+      <path d="M8.500 12.500h5V17h-5z" fill="#d9482e" stroke="#14213d" />
     </svg>
   );
 }

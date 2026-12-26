@@ -105,7 +105,11 @@ export class Robot {
   ) {}
 
   private async click(name: string | RegExp, kind: string): Promise<true> {
-    await this.player.button(name).first().click({ timeout: 4_000 });
+    // A janela de cima pode ter um botão com o mesmo nome de um da mesa: "Construir" é os dois.
+    const dialog = this.player.page.locator('dialog[open]').last();
+    const inDialog = dialog.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name });
+    const button = (await inDialog.count()) > 0 ? inDialog : this.player.button(name);
+    await button.first().click({ timeout: 4_000 });
     this.actions[kind] = (this.actions[kind] ?? 0) + 1;
     return true;
   }

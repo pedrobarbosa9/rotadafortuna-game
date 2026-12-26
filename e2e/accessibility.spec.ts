@@ -168,7 +168,7 @@ for (const [format, device] of FORMATS) {
     if (device === PHONE) {
       await a.button('Títulos').click();
       for (const tab of ['Todos', 'Construir', 'Vender', 'Hipotecar', 'Resgatar']) {
-        await a.button(tab).click();
+        await a.page.getByRole('group', { name: 'O que fazer' }).getByRole('button', { name: tab }).click();
         await inspector.look(a.page, `títulos: ${tab}`);
       }
       await close(a);

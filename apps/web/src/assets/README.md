@@ -4,7 +4,7 @@ Gerados com o ElevenLabs em 25/12/2026, na conta de quem hospeda (plano Starter)
 
 - **Trocar um som:** ponha outro arquivo com o mesmo nome em `sons/`. Os nomes são os de `SOUNDS`, em `services/sound.ts`. Sem o arquivo, o jogo usa um toque feito na hora.
 - **Antes de pôr outro som:** veja quantas vezes ele tocaria em uma partida e quanto dele passa de 5 kHz. Agudo e repetido cansa.
-- **Acrescentar uma música:** basta o arquivo em `musicas/`. Ela entra na fila sozinha.
-- **Volume:** os efeitos ficam entre -26 dBA (sua vez, dívida, leilão) e -33 dBA (dados) no trecho mais forte, e as músicas, em -27 LUFS. O iPhone não deixa a página mudar o volume, então ele já vem no arquivo.
+- **Acrescentar uma música:** ponha o arquivo na pasta do clima, em `musicas/espera`, `musicas/mesa` ou `musicas/final`, e o nome dela em `TRACK_NAMES` (`services/music.ts`). Até dois minutos, em 24 kHz, com o começo e o fim suaves.
+- **Volume:** os efeitos têm de -32 LUFS (dados, cartas e obras, que se repetem) a -23 LUFS (vitória) nos 400 ms mais fortes. As músicas têm -27 LUFS e tocam a -30. Vídeos e serviços de música tocam a -14: o jogo fica sempre bem abaixo deles.
 
 **Licença, lida em 25/12/2026.** Os [termos das músicas](https://elevenlabs.io/eleven-music-model-specific-terms) permitem o uso em jogos no plano Starter, sem crédito obrigatório, e o que foi gerado nele continua valendo depois. Os efeitos podem ser usados dentro de um jogo, e não distribuídos soltos. **Se o repositório ficar público, tire estes arquivos antes:** os termos não deixam oferecer uma coleção deles a terceiros.

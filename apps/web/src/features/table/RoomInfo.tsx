@@ -12,6 +12,7 @@ import { useClient } from '../../services/store';
 import { ProposeEndButton } from '../ending/ProposeEndButton';
 import { goalProgress } from '../goal/goal';
 import { HelpButton } from '../help/HelpButton';
+import { MuteButton } from '../preferences/MuteButton';
 import { PreferencesButton } from '../preferences/PreferencesButton';
 import { returnPath, saveReplayFile } from '../replay/player';
 import { MatchClock } from './MatchClock';
@@ -67,7 +68,10 @@ export function RoomInfo() {
           label={`Partida ${ruleset.name.toLowerCase()}`}
           description={`Partida ${ruleset.name.toLowerCase()}. Ver as regras`}
         />
-        {clock && <MatchClock timer={clock} />}
+        <span className="flex items-center gap-3">
+          {clock && <MatchClock timer={clock} />}
+          <MuteButton className="grid place-items-center rounded toque:size-11 hover:text-ouro" />
+        </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <PreferencesButton className="flex items-center gap-1.5 rounded whitespace-nowrap toque:min-h-11 hover:text-ouro" />

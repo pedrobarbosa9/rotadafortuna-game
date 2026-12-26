@@ -2,16 +2,16 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (152) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (155) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
 - [Salas, sessão e presença](#salas-sessão-e-presença): 20
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
-- [Bots e equilíbrio](#bots-e-equilíbrio): 10
+- [Bots e equilíbrio](#bots-e-equilíbrio): 11
 - [Interface da mesa](#interface-da-mesa): 26
-- [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 20
+- [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
 - [Vulnerabilidades de dependências](#vulnerabilidades-de-dependências)
@@ -130,6 +130,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 122 | No ritmo mais rápido dos bots, 0,5 segundo, o servidor conta dados e peões pela metade, e todas as telas da mesa os mostram assim | Só encurtar a espera não bastava: o que mais demora é a cena que o bot espera acabar. Uma volta de três bots cai de uns 19 para uns 8 segundos. Se só o servidor andasse mais rápido, a fila de animações pularia jogadas. As cartas mantêm o tempo de leitura |
 | 134 | O bot propõe pouco: uma troca por vez, só se a estimativa da tela não for pior para o outro lado, e com espera que dobra a cada recusa | Uma versão que insistia fazia 12 propostas por partida a quem recusava tudo. Uma proposta que a própria tela chama de ruim só ensina a pessoa a recusar sem ler |
 | 135 | O bot aceita e propõe trocas entre bots do mesmo jeito que com pessoas | Dar preferência a um ou a outro seria jogar a mesa contra alguém |
+| 152 | Cada bot tem um jeito de jogar, que vem com o nome. O bot no lugar de uma pessoa sempre equilibra | Dez bots iguais eram um adversário só. Pelo nome, não há nada a mais para gravar nem para enviar, e quem jogou contra a Cuca ontem sabe o que esperar hoje. Os pesos foram medidos em torneio para nenhum ser o fraco da mesa ([ECONOMY.md](ECONOMY.md)) |
 
 ## Interface da mesa
 
@@ -175,9 +176,11 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 95 | Avisos fora da tela com `web-push`, desligados até alguém preencher as chaves `VAPID_*` | O padrão da web não pede conta em serviço nenhum. Escrever a cifra à mão seria claramente pior. A licença (MPL-2.0) permite usar sem abrir o código do jogo |
 | 96 | O aviso leva uma palavra (`TURN`, `TRADE`, `AUCTION`, `SOON`, `OVER`), e o texto mora no aparelho | Ele passa pelo serviço de push do navegador e aparece na tela bloqueada. Não leva sala, apelido nem valor, nem cifrado. Para o clique abrir a sala certa, o próprio aparelho anota qual foi a última |
 | 97 | A permissão de aviso só é pedida depois de um clique, oferecido no fim da partida ou em Preferências | Navegadores bloqueiam de vez o site que pergunta cedo, e quem acabou de chegar não sabe para que serve |
-| 99 | O som começa desligado. São efeitos gravados, e um toque feito na hora, com osciladores, no lugar do arquivo que faltar | Seis aparelhos na mesma sala tocariam juntos. Os arquivos somam 134 KB, só são buscados por quem liga o som e não entram no que se guarda para abrir sem rede |
+| 99 | Som e música vêm ligados, e um botão à vista silencia os dois. Quem pede ao navegador para economizar dados começa sem música. Se um arquivo não chegar, o jogo faz um toque na hora | Já começou desligado, porque seis aparelhos na mesma sala tocariam juntos. A decisão 153 resolveu isso, e quem hospeda preferiu o jogo com vida desde o começo. Nada é baixado na tela inicial. Os efeitos somam 160 KB e cada música, uns 940 KB, uma por vez |
 | 151 | Só tem som o que pede atenção, e o volume segue a frequência: dados, obras e cartas ficam no fundo, e a sua vez, a dívida e o leilão, à frente. A festa não tem som, e as obras seguidas de outra pessoa soam uma vez | Contado em 60 partidas de quatro bots, uma pessoa ouviria 180 dados, 46 obras e 23 festas por partida. Os tilintares de moeda saíram: a energia deles fica perto de 10 kHz, e cansavam |
-| 150 | A música é um elemento de áudio, e não um som decodificado como os efeitos. Toca só na sala e na mesa, para quem a ligar, com 20 segundos de pausa entre uma e outra | Decodificada, cada uma ocuparia uns 40 MB de memória no celular. Sem a pausa, uma partida de uma hora cansaria. O volume já vem baixo no arquivo, porque o iPhone não deixa a página mudá-lo |
+| 150 | A música toca pela mesma saída dos efeitos (Web Audio), decodificada uma de cada vez a 24 kHz, e não em um tocador comum | O tocador pausaria a música de outro aplicativo no celular, poria um controle de mídia na tela de bloqueio e não deixaria mudar o volume no iPhone. A 24 kHz cada uma ocupa uns 23 MB na memória enquanto toca, metade do normal, e música de fundo quase não tem agudos |
+| 153 | A ordem das músicas sai do código da sala, e o ponto em que ela está, da hora do servidor | Na mesma sala, todos ouvem a mesma música no mesmo ponto, sem nenhuma mensagem a mais. Um teste com dois navegadores exige menos de um décimo de segundo de diferença |
+| 154 | Três climas: espera, mesa e reta final (últimos 5 minutos, alguém a 85% da meta, ou três que viraram dois). A troca só acontece entre uma música e outra | Cortar uma música pela metade chama mais atenção do que o momento que ela anuncia |
 | 111 | Tela acesa e vibração começam ligadas; o som, desligado | As duas só dizem respeito a quem segura o aparelho. O som, em uma sala com seis pessoas, tocaria para todas |
 | 112 | A tela acesa solta depois de dez minutos sem jogada nem toque, e só existe para quem está jogando | Uma mesa abandonada não pode gastar a bateria de ninguém |
 | 118 | O código e o estilo da página são comprimidos no build, e o servidor só escolhe a versão que o navegador entende | Eram 690 KB na primeira visita, e são uns 180 KB. Comprimir a cada pedido gastaria o processador do jogo, e pediria uma dependência. A página em si é pequena e continua sem compressão |

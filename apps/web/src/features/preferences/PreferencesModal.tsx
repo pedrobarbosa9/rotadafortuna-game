@@ -2,10 +2,10 @@ import { useEffect, useId, useState } from 'react';
 import { FLOOR_ART, FloorPattern } from '../../components/art/floors';
 import { Modal } from '../../components/Modal';
 import { useAsync } from '../../hooks/useAsync';
-import { hasMusic } from '../../services/music';
+import { hasMusic, useTrackName } from '../../services/music';
 import { canKeepAwake } from '../../services/keepAwake';
 import { noticesProblem, turnNoticesOff, turnNoticesOn } from '../../services/notices';
-import { FLOORS, setPreferences, usePreferences } from '../../services/preferences';
+import { FLOORS, setAudible, setPreferences, usePreferences } from '../../services/preferences';
 import { sampleSound } from '../../services/sound';
 import { useClient } from '../../services/store';
 import { canVibrate, vibrateFor } from '../../services/vibration';
@@ -14,7 +14,7 @@ import { BotPaceChoice } from '../lobby/BotPaceChoice';
 
 /** O que muda só neste aparelho. */
 export function PreferencesModal({ onClose }: { onClose: () => void }) {
-  const { sound, music, boldPatterns, fastMotion, keepAwake, vibration } = usePreferences();
+  const { sound, music, muted, boldPatterns, fastMotion, keepAwake, vibration } = usePreferences();
   const hasSeat = useClient((state) => state.session !== null);
   // No lobby, quem hospeda já tem esta escolha à vista.
   const botDelayMs = useClient(({ room, session }) =>
@@ -22,6 +22,11 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
       ? room.settings.botDelayMs
       : null,
   );
+  const track = useTrackName();
+  const isInRoom = useClient(({ room, local }) => room !== null || local !== null);
+  // Entre uma música e outra há um silêncio: sem dizer isso, quem a liga ali acha que não funcionou.
+  const isPaused = isInRoom && music && !muted;
+  const musicText = track ? `Baixinha, na sala e durante a partida. Agora: ${track.toLowerCase()}.` : `Baixinha, na sala e durante a partida.${isPaused ? ' A próxima já vem.' : ''}`;
   return (
     <Modal title="Preferências" onClose={onClose} width="28rem">
       <div className="px-5 pt-1 pb-6 leading-snug">
@@ -35,15 +40,15 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
           <Toggle
             label="Som"
             text="Dados, dinheiro, obras, sua vez e o que mais acontece na mesa."
-            isOn={sound}
+            isOn={sound && !muted}
             onChange={(isOn) => {
-              setPreferences({ sound: isOn });
+              setAudible('sound', isOn);
               // Este toque é o que o navegador exige para liberar o som. Ouvir um confirma que ligou.
               if (isOn) void sampleSound('vez');
             }}
           />
           {hasMusic() && (
-            <Toggle label="Música" text="Baixinha, na sala e durante a partida." isOn={music} onChange={(isOn) => setPreferences({ music: isOn })} />
+            <Toggle label="Música" text={musicText} isOn={music && !muted} onChange={(isOn) => setAudible('music', isOn)} />
           )}
           <Toggle
             label="Realçar padrões"

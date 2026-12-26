@@ -1,6 +1,7 @@
 import { actingPlayerId } from '@rota/game-engine';
 import type { GameEvent, GameView, MoneyReason, PlayerId } from '@rota/shared';
-import { getPreferences } from './preferences';
+import { isAtTable, isOn, liveAudio, wakeAudio, watchAudio } from './audio';
+import { hushMusic } from './music';
 
 /** Um arquivo com este nome em `assets/sons` toma o lugar do som feito na hora. */
 export const SOUNDS = [
@@ -117,23 +118,18 @@ const VOLUME = 0.16;
 /** Batidas de cada dado na mesa, em segundos. */
 const KNOCKS = [0, 0.07, 0.17, 0.24, 0.36, 0.5];
 
-let context: AudioContext | null = null;
 const ready = new Map<Sound, AudioBuffer>();
 let loading: Promise<void> | null = null;
 const lastAsked = new Map<Sound, number>();
 
-/** O navegador só libera som depois de um toque da pessoa. Cada toque com o som ligado tenta de novo. */
-export function wakeSound(): void {
-  if (!getPreferences().sound || typeof AudioContext === 'undefined') return;
-  context ??= new AudioContext();
-  loading ??= loadFiles(context);
-  if (context.state === 'suspended') void context.resume().catch(() => undefined);
-}
+/** Os que interrompem a pessoa: a música sai da frente. */
+const CALLS: ReadonlySet<Sound> = new Set<Sound>(['vez', 'divida', 'leilao', 'vitoria', 'fim']);
 
 /** Um exemplo para quem acabou de ligar o som: espera os arquivos, para ser o mesmo que tocará na partida. */
 export async function sampleSound(sound: Sound): Promise<void> {
-  wakeSound();
-  await loading;
+  const audio = wakeAudio();
+  if (!audio) return;
+  await (loading ??= loadFiles(audio));
   playSound(sound);
 }
 
@@ -159,20 +155,22 @@ export function playEvent(event: GameEvent, myId: PlayerId): void {
 
 export function playSound(sound: Sound | null, quietMs = SAME_SOUND_MS): void {
   // Sem liberação, nada fica na fila: um som atrasado confundiria mais do que ajudaria.
-  if (!sound || !getPreferences().sound || context?.state !== 'running' || document.hidden) return;
+  const audio = liveAudio();
+  if (!sound || !audio || !isOn('sound')) return;
   const now = performance.now();
   const isRepeat = now - (lastAsked.get(sound) ?? -Infinity) < quietMs;
   // Conta também o que ficou em silêncio: uma sequência longa soa no começo, e não de tempos em tempos.
   lastAsked.set(sound, now);
   if (isRepeat) return;
+  if (CALLS.has(sound)) hushMusic();
   const recorded = ready.get(sound);
   if (recorded) {
-    const source = context.createBufferSource();
+    const source = audio.createBufferSource();
     source.buffer = recorded;
-    source.connect(context.destination);
+    source.connect(audio.destination);
     source.start();
-  } else if (sound === 'dados') KNOCKS.forEach((start, i) => knock(context!, start, i));
-  else for (const note of TUNES[sound]) ring(context, note);
+  } else if (sound === 'dados') KNOCKS.forEach((start, i) => knock(audio, start, i));
+  else for (const note of TUNES[sound]) ring(audio, note);
 }
 
 function ring(audio: AudioContext, [frequency, start, length]: Note): void {
@@ -204,7 +202,10 @@ function knock(audio: AudioContext, start: number, index: number): void {
   tone.stop(from + 0.06);
 }
 
+/** Os arquivos só são buscados por quem está à mesa com o som ligado. */
 export function watchSound(): void {
-  document.addEventListener('pointerdown', wakeSound);
-  document.addEventListener('keydown', wakeSound);
+  watchAudio(() => {
+    const audio = isAtTable() && isOn('sound') ? liveAudio() : null;
+    if (audio) loading ??= loadFiles(audio);
+  });
 }

@@ -1,68 +1,154 @@
-import { routeOf, watchRoute } from '../hooks/useRoute';
-import { getPreferences, watchPreferences } from './preferences';
+import { useSyncExternalStore } from 'react';
+import { isAtTable, isOn, liveAudio, watchAudio } from './audio';
+import { SLOT_MS, moodOf, trackAt, type Mood } from './playlist';
+import { getState, subscribe } from './store';
 
-const TRACKS = Object.values(import.meta.glob<string>('../assets/musicas/*.mp3', { eager: true, query: '?url', import: 'default' }));
-/** Um respiro entre uma música e outra. Sem ele, uma partida de uma hora vira um elevador. */
-const PAUSE_MS = 20_000;
+const FILES = import.meta.glob<string>('../assets/musicas/*/*.mp3', { eager: true, query: '?url', import: 'default' });
+/** Por clima, o nome do arquivo sem a extensão. */
+const TRACKS: Record<Mood, string[]> = { espera: [], mesa: [], final: [] };
+for (const path of Object.keys(FILES)) {
+  const [mood, file] = path.split('/').slice(-2) as [Mood, string];
+  TRACKS[mood].push(file.replace('.mp3', ''));
+}
+export const TRACK_NAMES: Record<string, string> = {
+  baiao: 'Baião',
+  bossa: 'Bossa nova',
+  choro: 'Choro',
+  ciranda: 'Ciranda',
+  guitarrada: 'Guitarrada',
+  ijexa: 'Ijexá',
+  maxixe: 'Maxixe',
+  milonga: 'Milonga',
+  'partido-alto': 'Partido-alto',
+  'samba-cancao': 'Samba-canção',
+  'samba-jazz': 'Samba-jazz',
+  violao: 'Violão',
+};
 
-let player: HTMLAudioElement | null = null;
-/** Cada partida começa por uma diferente. */
-let current = TRACKS.length > 0 ? Date.now() % TRACKS.length : 0;
-let pause: ReturnType<typeof setTimeout> | null = null;
+/** Metade dos 48 mil de costume: música de fundo quase não tem agudos, e decodificada ela ocupa metade da memória. */
+const SAMPLE_RATE = 24_000;
+/** Os arquivos estão em -27 LUFS. Daqui sai a uns -30, metade do volume percebido de um vídeo comum. */
+const VOLUME = 0.7;
+const FADE_S = 1.2;
+/** Baixada um pouco antes da hora, para todos começarem juntos. */
+const EARLY_MS = 12_000;
+/** Pegar a música nos últimos segundos seria ouvir só o fim dela. */
+const SHORTEST_S = 8;
+/** A mais longa tem dois minutos: depois disto, nem vale baixar. */
+const LATEST_MS = 112_000;
 
-/** Sem arquivo, a opção nem aparece. */
-export const hasMusic = (): boolean => TRACKS.length > 0;
+interface Playing {
+  track: string;
+  source: AudioBufferSourceNode;
+  volume: GainNode;
+}
+let playing: Playing | null = null;
+/** A vaga que já está cuidada: tocando, baixando ou em silêncio até a próxima. */
+let slot: number | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
 
-/** Na sala e na mesa, com a página à vista. Na tela inicial, ninguém está jogando ainda. */
-const isWanted = (): boolean =>
-  getPreferences().music && routeOf(window.location.hash.slice(1)).page !== 'home' && document.visibilityState === 'visible';
+const serverNow = (): number => Date.now() + getState().clockOffset;
+/** O que dá a ordem das músicas: a sala. Antes de entrar nela, cada aparelho tocaria uma. */
+const seed = (): string | null => {
+  const { room, local } = getState();
+  return room?.code ?? local?.kind ?? null;
+};
 
-function skip(): void {
-  current = (current + 1) % TRACKS.length;
-  if (player) player.src = TRACKS[current]!;
+export const hasMusic = (): boolean => TRACKS.mesa.length > 0;
+
+// --- O que está tocando, para a tela -------------------------------------------------
+
+const listeners = new Set<() => void>();
+function setPlaying(next: Playing | null): void {
+  playing = next;
+  listeners.forEach((listener) => listener());
+}
+const watchPlaying = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+/** O nome da música que está soando, ou null no intervalo entre duas. */
+export const useTrackName = (): string | null => useSyncExternalStore(watchPlaying, () => playing && (TRACK_NAMES[playing.track] ?? null));
+
+// --- Tocar -----------------------------------------------------------------------------
+
+async function decode(url: string): Promise<AudioBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Música: ${response.status}`);
+  return new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(await response.arrayBuffer());
 }
 
-function rest(): void {
-  pause ??= setTimeout(() => {
-    pause = null;
-    skip();
-    sync();
-  }, PAUSE_MS);
+function stop(): void {
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+  slot = null;
+  if (!playing) return;
+  const { source, volume } = playing;
+  setPlaying(null);
+  const { currentTime } = volume.context;
+  volume.gain.cancelScheduledValues(currentTime);
+  volume.gain.setTargetAtTime(0, currentTime, 0.1);
+  source.stop(currentTime + 0.5);
 }
 
-/**
- * Um elemento de áudio, e não a música inteira decodificada: ela ocuparia dezenas de megabytes no celular. Só é criado,
- * e só baixa algo, depois que alguém liga a música.
- */
+/** Cuida de uma vaga: escolhe a música pelo clima daquela hora, busca e começa no ponto em que os outros estão. */
+async function play(own: number, order: string): Promise<void> {
+  slot = own;
+  const start = own * SLOT_MS;
+  timer = setTimeout(() => void play(own + 1, order), start + SLOT_MS - EARLY_MS - serverNow());
+  if (serverNow() - start > LATEST_MS) return;
+  const { game, local } = getState();
+  const mood = local?.kind === 'lesson' ? 'espera' : moodOf(game, Math.max(start, serverNow()));
+  const track = trackAt(TRACKS[mood], order, own);
+  try {
+    const buffer = await decode(FILES[`../assets/musicas/${mood}/${track}.mp3`]!);
+    const audio = liveAudio();
+    // Enquanto baixava, alguém silenciou, saiu ou a vaga passou.
+    if (slot !== own || !audio) return;
+    const late = (serverNow() - start) / 1_000;
+    if (buffer.duration - late < SHORTEST_S) return;
+    const source = audio.createBufferSource();
+    const volume = audio.createGain();
+    source.buffer = buffer;
+    source.connect(volume).connect(audio.destination);
+    const from = audio.currentTime + Math.max(0, -late);
+    volume.gain.setValueAtTime(0, from);
+    volume.gain.linearRampToValueAtTime(VOLUME, from + FADE_S);
+    source.start(from, Math.max(0, late));
+    const mine = { track, source, volume };
+    // Solta a música decodificada assim que acaba: são uns 20 MB.
+    source.addEventListener('ended', () => {
+      volume.disconnect();
+      if (playing === mine) setPlaying(null);
+    });
+    setPlaying(mine);
+  } catch {
+    // Sem rede ou sem suporte: fica em silêncio, e a próxima vaga tenta de novo.
+  }
+}
+
 function sync(): void {
-  if (!isWanted()) {
-    player?.pause();
-    // Quem desliga no intervalo e liga de novo espera ouvir algo, e não o resto do silêncio.
-    if (pause !== null) {
-      clearTimeout(pause);
-      pause = null;
-      skip();
-    }
-    return;
-  }
-  if (pause !== null || !hasMusic()) return;
-  if (!player) {
-    player = new Audio();
-    // Trocar de música não baixa nada enquanto ninguém mandar tocar.
-    player.preload = 'none';
-    player.src = TRACKS[current]!;
-    player.addEventListener('ended', rest);
-    // A rede caiu no meio de uma música: um elemento com erro não volta sozinho, nem com ela de volta.
-    player.addEventListener('error', rest);
-  }
-  // O navegador recusa antes do primeiro toque na página. O toque seguinte tenta de novo.
-  if (player.paused) void player.play().catch(() => undefined);
+  const order = seed();
+  if (order === null || !hasMusic() || !isOn('music') || !isAtTable() || !liveAudio()) stop();
+  else if (slot === null) void play(Math.floor(serverNow() / SLOT_MS), order);
+}
+
+/** Abaixa a música por um instante, para um aviso que é para a pessoa passar por cima dela. */
+export function hushMusic(): void {
+  if (!playing) return;
+  const { gain, context } = playing.volume;
+  gain.setTargetAtTime(VOLUME * 0.35, context.currentTime, 0.05);
+  gain.setTargetAtTime(VOLUME, context.currentTime + 1, 0.4);
 }
 
 export function watchMusic(): void {
-  if (!hasMusic()) return;
-  watchRoute(sync);
-  watchPreferences(sync);
-  document.addEventListener('pointerdown', sync);
-  document.addEventListener('visibilitychange', sync);
+  watchAudio(sync);
+  let known = seed();
+  subscribe(() => {
+    if (seed() === known) return;
+    known = seed();
+    // De uma sala direto para outra: a ordem de lá é outra.
+    stop();
+    sync();
+  });
 }

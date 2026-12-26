@@ -54,6 +54,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `edges` | O último valor que passa e o primeiro que não passa em cada regra. Nasceu dos [testes de mutação](#testes-de-mutação) |
 | `festival` | Quanto dura, para onde vai, o que dobra e o que não, a marca na cobrança e quanto o bot a leva em conta |
 | `squarePrize` | O que entra no prêmio da Praça Livre, quem o leva e a mesa sem ele |
+| `styles` | Que cada jeito de jogar decide mesmo diferente dos outros na mesma mesa |
 | `bot` | O que o bot compra, constrói, oferece e recusa; que ele não insiste, não oferece o que a tela chama de ruim, nunca tenta o que a regra não deixa e nunca fica preso na própria vez |
 | `replay` | A partida refeita só com o começo, as ações e os sorteios dá o mesmo estado |
 | `refereeTimers` | O mesmo juiz em 120 partidas com relógio e gente que perde o prazo, e em dez situações raras montadas à mão: falência coletiva fora da vez, grupo com hotel sem casas no banco, terceira falha na detenção sem saldo, fim do tempo com dívida e com leilão |
@@ -117,6 +118,7 @@ Sockets reais e um banco temporário por teste.
 - `turnQueue`: quantos turnos faltam para a vez de cada um
 - `savedSessions`: os lugares guardados no navegador, em ordem, e quando somem; tudo com o armazenamento recusado
 - `sound`: o que soa, para quem, e uma vez só
+- `music`, `playlist`, `preferences`: dois aparelhos com relógios diferentes na mesma música e no mesmo ponto, o clima de cada momento, quando nada é baixado, silenciar e voltar
 - `tabTitle`: a quem o título da aba chama, na vez, em dívida fora da vez, no leilão e com proposta
 
 ### Navegador: `e2e`
@@ -137,7 +139,8 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa, o relógio do leilão com a hora do aparelho errada e um aviso atrasado
-- `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, piso da mesa, som e música só depois de ligados, e o que toca sem os arquivos, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando; o peso da primeira visita
+- `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, piso da mesa, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando; o peso da primeira visita
+- `audio`: nada baixado na tela inicial, ligado na mesa, um toque silencia e a escolha fica, dois navegadores na mesma música, e o que toca sem os arquivos. Os outros testes rodam em silêncio
 - `audience`: assistir do lobby ao fim, com queda; sala fechada; reação que some; replay revisto, salvo e aberto sem servidor; imagem do resultado sem o código da sala; o gráfico do patrimônio e os títulos que mais renderam
 - `bots`: partida contra bots pela tela, em um clique desde a tela inicial, e bot no lugar de quem caiu
 - `lesson`: "Aprender jogando" do começo ao fim, no computador e no celular

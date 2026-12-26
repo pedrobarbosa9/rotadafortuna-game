@@ -63,7 +63,6 @@ describe('o que se repete', () => {
     const param = { value: 0, setValueAtTime: () => param, linearRampToValueAtTime: () => param, exponentialRampToValueAtTime: () => param };
     const node = { type: '', frequency: param, gain: param, connect: () => node, stop: () => undefined, start: () => void (started += 1) };
     vi.stubGlobal('document', { hidden: false, documentElement: { toggleAttribute: () => false } });
-    vi.stubGlobal('fetch', () => Promise.reject(new Error('sem rede')));
     vi.stubGlobal(
       'AudioContext',
       class {
@@ -72,12 +71,12 @@ describe('o que se repete', () => {
         destination = node;
         createOscillator = () => node;
         createGain = () => node;
+        addEventListener = () => undefined;
       },
     );
-    const { setPreferences } = await import('../src/services/preferences');
-    const { playEvent, wakeSound } = await import('../src/services/sound');
-    setPreferences({ sound: true });
-    wakeSound();
+    const { wakeAudio } = await import('../src/services/audio');
+    const { playEvent } = await import('../src/services/sound');
+    wakeAudio();
     playEvent({ type: 'BUILT', playerId: builder, propertyId: 'urca', level: 1, seq: 1, at: 0 } as GameEvent, 'a');
     const once = started;
     for (let level = 2; level <= 6; level++) {

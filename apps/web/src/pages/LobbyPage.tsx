@@ -12,6 +12,7 @@ import { InviteQr } from '../features/lobby/InviteQr';
 import { PieceEditor } from '../features/lobby/PieceEditor';
 import { RoomOptions } from '../features/lobby/RoomOptions';
 import { TableRulesCard } from '../features/lobby/TableRulesCard';
+import { MuteButton } from '../features/preferences/MuteButton';
 import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
 import { addBot, kickPlayer, leaveRoom, removeAbsent, startGame, updatePlayer } from '../services/client';
@@ -33,20 +34,23 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
     <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-8 sm:py-6">
       <header className="flex items-center justify-between gap-4">
         <Logo className="text-[1.7rem] sm:text-5xl" />
-        <button
-          type="button"
-          className="botao botao-mesa botao-compacto"
-          disabled={pending}
-          onClick={() =>
-            run(async () => {
-              await leaveRoom();
-              navigate('/');
-            })
-          }
-        >
-          <LogOut className="size-4" aria-hidden="true" />
-          Sair da sala
-        </button>
+        <div className="flex items-center gap-2">
+          <MuteButton className="botao botao-mesa botao-compacto" />
+          <button
+            type="button"
+            className="botao botao-mesa botao-compacto"
+            disabled={pending}
+            onClick={() =>
+              run(async () => {
+                await leaveRoom();
+                navigate('/');
+              })
+            }
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Sair da sala
+          </button>
+        </div>
       </header>
 
       <ColorNotice />

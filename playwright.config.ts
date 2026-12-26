@@ -1,6 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 import { CONTROL_PORT, GAME_PORT } from './e2e/ports';
 
+const SILENT = {
+  cookies: [],
+  origins: [{ origin: `http://localhost:${GAME_PORT}`, localStorage: [{ name: 'rota-da-fortuna:preferencias', value: '{"muted":true}' }] }],
+};
+
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.spec.ts',
@@ -13,6 +18,8 @@ export default defineConfig({
     baseURL: `http://localhost:${GAME_PORT}`,
     trace: 'retain-on-failure',
     locale: 'pt-BR',
+    // Cada aba baixaria a música e a decodificaria, e seis navegadores disputam esta máquina. Os testes de som ligam o deles.
+    storageState: SILENT,
   },
   // Um contorno de letra um pouco diferente não é um defeito. Um peão uma casa adiante é: ele troca uns mil pontos.
   expect: { toHaveScreenshot: { maxDiffPixels: 400 } },

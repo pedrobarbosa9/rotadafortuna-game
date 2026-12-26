@@ -9,6 +9,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda catorze valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, onde construir, prêmio na Praça Livre, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
 - Bots ocupam lugares livres ou jogam por quem caiu, até a volta.
 - **Bots que jogam para vencer.** Propõem trocas, respondem com contraproposta, completam grupos e constroem. Não veem dados nem cartas, e não insistem com quem recusa.
+- **Cada bot tem um jeito de jogar:** o Saci arrisca, a Iara negocia, o Curupira guarda títulos, o Boitatá poupa e a Cuca equilibra. São sorteados, sem repetir jeito enquanto dá, e o lobby diz qual é o de cada um.
 - **Onde construir**, opcional: só no grupo completo, como sempre, também no terreno em que você parar, ou em qualquer terreno seu.
 - **Prêmio na Praça Livre**, opcional: impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
 - **Títulos no começo**, opcional: cada pessoa começa com 2 ou 3 títulos sorteados, e o banco completa em dinheiro quem recebeu os mais baratos. As trocas e as casas vêm logo, o que combina com partidas curtas.
@@ -48,8 +49,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - **O relógio do leilão acompanha o do servidor.** Antes, uma mensagem atrasada na rede fazia a tela mostrar segundos a mais, e a disputa acabava antes do zero. Quando ela acaba cedo porque ninguém mais cobre o lance, o resultado diz isso.
 - **No leilão**, o preço de tabela fica sempre à vista, com quanto o lance já representa dele e quem tem o resto do grupo.
 - Negociar ganhou destaque, e abre com atalhos para as trocas que fecham um grupo seu. Quem pede um título de alguém já encontra um preço justo por ele, e um botão equilibra a troca com dinheiro. As propostas mostram lado a lado o que você dá e o que recebe.
-- **O som conta mais da mesa:** treze efeitos gravados e suaves, para dados, compra, obra, carta, troca, leilão, detenção, vitória e o dinheiro que você ganha ou perde. O que se repete muito toca mais baixo ou uma vez por sequência. Continua desligado no começo.
-- **Música de fundo**, também desligada no começo: seis faixas instrumentais (bossa nova, choro, samba-jazz, baião, ijexá e samba-canção), baixinho, com uma pausa entre uma e outra.
+- **Som, ligado de fábrica:** treze efeitos suaves, para dados, compra, obra, carta, troca, leilão, detenção, vitória e o dinheiro que você ganha ou perde. O que se repete muito toca mais baixo ou uma vez por sequência. Um botão no lobby e outro na mesa silenciam tudo de uma vez.
+- **Música de fundo, também ligada:** doze faixas brasileiras instrumentais, do choro à guitarrada, com umas para a espera e outras para a reta final. Todos na mesma sala ouvem a mesma, no mesmo ponto, e ela não pausa a música de outro aplicativo.
 - **Minhas partidas**, na página inicial: quantas você jogou e venceu, as últimas e treze conquistas. Fica só no aparelho, e dá para apagar.
 - **Seis peões novos:** jacaré, caju, violão, café, bola e coco. Os bots pegam qualquer um, e a mesa não tem sempre as mesmas peças.
 - **Piso da mesa**, em Preferências: calçadas de Copacabana, Ipanema, São Paulo e Curitiba, ou liso. Vale só no aparelho de quem escolheu.

@@ -1,90 +1,196 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SLOT_MS } from '../src/services/playlist';
+import type * as Preferences from '../src/services/preferences';
+import type * as Store from '../src/services/store';
 
-/** Só o que o tocador usa de um elemento de áudio. */
-class FakeAudio extends EventTarget {
-  static last: FakeAudio | null = null;
-  paused = true;
-  preload = '';
-  src = '';
-  constructor() {
-    super();
-    FakeAudio.last = this;
-  }
-  play(): Promise<void> {
-    this.paused = false;
-    return Promise.resolve();
-  }
-  pause(): void {
-    this.paused = true;
-  }
-  /** Como o navegador faz: ao acabar ou dar erro, o elemento está parado. */
-  stop(event: 'ended' | 'error'): void {
-    this.paused = true;
-    this.dispatchEvent(new Event(event));
-  }
+/** Um aparelho: módulos próprios, relógio próprio e um áudio que só anota o que mandaram tocar. */
+interface Device {
+  /** Cada início: o arquivo, em que ponto dele e daqui a quantos segundos. */
+  starts: { file: string; at: number; wait: number }[];
+  stopped: () => number;
+  asked: string[];
+  page: EventTarget & { hidden: boolean };
+  goTo: (hash: string) => void;
+  set: typeof Store.setState;
+  preferences: typeof Preferences;
 }
 
-let setMusic: (music: boolean) => void;
-let page: EventTarget & { visibilityState: string };
-const player = () => FakeAudio.last!;
+const LENGTH_S = 120;
+/** O começo de uma vaga, longe de qualquer borda. */
+const SLOT_START = 8_000_000 * SLOT_MS;
+let isOnline = true;
 
-beforeEach(async () => {
-  vi.useFakeTimers();
+async function device(clockOffset = 0): Promise<Device> {
   vi.resetModules();
-  FakeAudio.last = null;
-  page = Object.assign(new EventTarget(), { visibilityState: 'visible', documentElement: { toggleAttribute: () => false } });
+  const starts: Device['starts'] = [];
+  const asked: string[] = [];
+  let stopped = 0;
+  const param = { value: 0, setValueAtTime: () => param, linearRampToValueAtTime: () => param, setTargetAtTime: () => param, cancelScheduledValues: () => param };
+  class Output extends EventTarget {
+    state = 'running';
+    destination = {};
+    get currentTime() {
+      return 100;
+    }
+    resume = () => Promise.resolve();
+    suspend = () => Promise.resolve();
+    createGain = () => ({ gain: param, context: this, connect: () => undefined, disconnect: () => undefined });
+    createBufferSource = () => {
+      const source = Object.assign(new EventTarget(), {
+        buffer: null as { file: string } | null,
+        connect: (next: unknown) => next,
+        start: (when: number, at: number) => void starts.push({ file: source.buffer!.file, at, wait: when - 100 }),
+        stop: () => void (stopped += 1),
+      });
+      return source;
+    };
+  }
+  const page = Object.assign(new EventTarget(), { hidden: false, documentElement: { toggleAttribute: () => false } });
+  const view = Object.assign(new EventTarget(), { location: { hash: '#/sala/ABCDEF' } });
   vi.stubGlobal('document', page);
-  vi.stubGlobal('window', Object.assign(new EventTarget(), { location: { hash: '#/sala/ABCDEF' } }));
-  vi.stubGlobal('Audio', FakeAudio);
-  const { setPreferences } = await import('../src/services/preferences');
-  const { hasMusic, watchMusic } = await import('../src/services/music');
-  expect(hasMusic()).toBe(true);
+  vi.stubGlobal('window', view);
+  vi.stubGlobal('AudioContext', Output);
+  vi.stubGlobal(
+    'OfflineAudioContext',
+    class {
+      decodeAudioData = (file: string) => Promise.resolve({ file, duration: LENGTH_S });
+    },
+  );
+  vi.stubGlobal('fetch', (url: string) => {
+    asked.push(url);
+    return isOnline ? Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(url) }) : Promise.reject(new Error('sem rede'));
+  });
+  const { setState } = await import('../src/services/store');
+  const preferences = await import('../src/services/preferences');
+  const { watchMusic } = await import('../src/services/music');
+  setState({ clockOffset });
   watchMusic();
-  setMusic = (music) => setPreferences({ music });
+  return {
+    starts,
+    asked,
+    page,
+    preferences,
+    set: setState,
+    stopped: () => stopped,
+    goTo: (hash) => {
+      view.location.hash = hash;
+      view.dispatchEvent(new Event('hashchange'));
+    },
+  };
+}
+const room = { code: 'ABCDEF' } as never;
+const tap = (target: Device) => target.page.dispatchEvent(new Event('click'));
+/** Deixa as promessas de baixar e decodificar andarem. */
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  isOnline = true;
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-it('nada existe antes de alguém ligar; depois toca, e para fora da mesa e com a página escondida', () => {
-  page.dispatchEvent(new Event('pointerdown'));
-  expect(FakeAudio.last).toBeNull();
-  setMusic(true);
-  expect(player().paused).toBe(false);
-  page.visibilityState = 'hidden';
+it('dois aparelhos na mesma sala tocam a mesma música no mesmo ponto, mesmo com um relógio errado', async () => {
+  vi.setSystemTime(SLOT_START + 30_000);
+  const first = await device();
+  first.set({ room });
+  tap(first);
+  await settle();
+  // O segundo entra 20 segundos depois, com o relógio adiantado em três minutos.
+  vi.setSystemTime(SLOT_START + 50_000 + 180_000);
+  const second = await device(-180_000);
+  second.set({ room });
+  tap(second);
+  await settle();
+  expect(first.starts).toHaveLength(1);
+  expect(second.starts).toHaveLength(1);
+  expect(second.starts[0]!.file).toBe(first.starts[0]!.file);
+  expect(first.starts[0]!.at).toBeCloseTo(30);
+  expect(second.starts[0]!.at).toBeCloseTo(50);
+});
+
+it('nada é baixado na tela inicial, no convite, no silêncio ou com a página escondida', async () => {
+  vi.setSystemTime(SLOT_START + 10_000);
+  const { asked, set, goTo, page, preferences, starts, stopped } = await device();
+  const quiet = async () => {
+    page.dispatchEvent(new Event('click'));
+    await settle();
+    expect(asked).toEqual([]);
+  };
+  // Com o endereço de um convite aberto, mas ainda sem lugar na sala.
+  await quiet();
+  goTo('');
+  set({ room });
+  await quiet();
+  preferences.setPreferences({ muted: true });
+  goTo('#/sala/ABCDEF');
+  await quiet();
+  page.hidden = true;
+  preferences.setPreferences({ muted: false });
+  await quiet();
+  page.hidden = false;
   page.dispatchEvent(new Event('visibilitychange'));
-  expect(player().paused).toBe(true);
-  page.visibilityState = 'visible';
-  page.dispatchEvent(new Event('visibilitychange'));
-  expect(player().paused).toBe(false);
-  window.location.hash = '';
+  await settle();
+  expect(starts).toHaveLength(1);
+  preferences.toggleMuted();
+  expect(stopped()).toBe(1);
+  // De volta, no ponto em que os outros estão, e não no começo.
+  vi.setSystemTime(SLOT_START + 40_000);
+  preferences.toggleMuted();
+  await settle();
+  expect(starts.at(-1)!.at).toBeCloseTo(40);
+});
+
+it('a próxima é buscada antes da hora e começa junto com a vaga', async () => {
+  vi.setSystemTime(SLOT_START + 1_000);
+  const { starts, set } = await device();
+  set({ room });
   window.dispatchEvent(new Event('hashchange'));
-  expect(player().paused).toBe(true);
+  await settle();
+  await vi.advanceTimersByTimeAsync(SLOT_MS - 13_000);
+  expect(starts).toHaveLength(2);
+  expect(starts[1]).toMatchObject({ at: 0 });
+  expect(starts[1]!.wait).toBeCloseTo(12);
+  expect(starts[1]!.file).not.toBe(starts[0]!.file);
 });
 
-it.each(['ended', 'error'] as const)('depois de "%s" há uma pausa, e então outra música', (event) => {
-  setMusic(true);
-  const first = player().src;
-  player().stop(event);
-  // Um toque na tela não fura a pausa.
-  vi.advanceTimersByTime(19_000);
-  page.dispatchEvent(new Event('pointerdown'));
-  expect(player()).toMatchObject({ paused: true, src: first });
-  vi.advanceTimersByTime(1_500);
-  expect(player().paused).toBe(false);
-  expect(player().src).not.toBe(first);
+it('no fim da vaga ou sem rede, fica em silêncio e a próxima toca', async () => {
+  vi.setSystemTime(SLOT_START + 115_000);
+  const { starts, asked, set } = await device();
+  set({ room });
+  window.dispatchEvent(new Event('hashchange'));
+  await settle();
+  // Faltavam cinco segundos de música: ouvir só o fim seria estranho, e baixá-la para isso, um desperdício.
+  expect(starts).toHaveLength(0);
+  expect(asked).toEqual([]);
+  isOnline = false;
+  await vi.advanceTimersByTimeAsync(SLOT_MS);
+  expect(starts).toHaveLength(0);
+  isOnline = true;
+  await vi.advanceTimersByTimeAsync(SLOT_MS);
+  expect(starts).toHaveLength(1);
 });
 
-it('desligar e ligar durante a pausa toca na hora, e a pausa antiga não corta a música nova', () => {
-  setMusic(true);
-  const first = player().src;
-  player().stop('ended');
-  setMusic(false);
-  setMusic(true);
-  const second = player().src;
-  expect(player().paused).toBe(false);
-  expect(second).not.toBe(first);
-  vi.advanceTimersByTime(60_000);
-  expect(player().src).toBe(second);
+it('ligar só a música não traz o som de volta, e o botão devolve o que a pessoa tinha', async () => {
+  const { preferences } = await device();
+  const now = () => (({ sound, music, muted }) => ({ sound, music, muted }))(preferences.getPreferences());
+  expect(now()).toEqual({ sound: true, music: true, muted: false });
+  preferences.toggleMuted();
+  preferences.setAudible('music', true);
+  expect(now()).toEqual({ sound: false, music: true, muted: false });
+  preferences.toggleMuted();
+  preferences.toggleMuted();
+  expect(now()).toEqual({ sound: false, music: true, muted: false });
+  preferences.setAudible('music', false);
+  preferences.toggleMuted();
+  expect(now()).toEqual({ sound: true, music: true, muted: false });
+});
+
+it('toda música tem um nome para mostrar', async () => {
+  await device();
+  const { TRACK_NAMES } = await import('../src/services/music');
+  const files = Object.keys(import.meta.glob('../src/assets/musicas/*/*.mp3')).map((path) => path.split('/').at(-1)!.replace('.mp3', ''));
+  expect(files.sort()).toEqual(Object.keys(TRACK_NAMES).sort());
 });

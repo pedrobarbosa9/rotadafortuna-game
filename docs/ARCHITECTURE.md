@@ -22,7 +22,7 @@ As setas apontam para as dependências. Servidor e interface não se conhecem: s
 | `applyAction.ts` | Entrada das ações de jogadores e do sistema |
 | `availableActions.ts` | O que cada um pode fazer agora, e por que não pode |
 | `invariants.ts` | Verdades que nenhuma jogada pode quebrar |
-| `bot/` | O bot que joga à mesa e na simulação: `odds` (onde mais se para), `worth` (quanto vale), `dealing` (trocas), `spending` (compras, lances, obras) e `memory` (o que já propôs) |
+| `bot/` | O bot que joga à mesa e na simulação: `odds` (onde mais se para), `worth` (quanto vale), `dealing` (trocas), `spending` (compras, lances, obras), `memory` (o que já propôs), `tuning` (os pesos) e `styles` (os pesos de cada jeito de jogar) |
 | `replay.ts` | Anota os sorteios de uma partida e a refaz a partir das ações |
 | `testing/` | Jogadas aleatórias, dados roteirizados e cenários |
 
@@ -229,7 +229,8 @@ Gere também uma partida da versão que está saindo em `apps/server/test/fixtur
 | `services/client.ts` | Socket, sessão e envio de ações |
 | `services/store.ts` | Estado da página |
 | `services/presenter.ts` | Fila que encena os eventos e alcança o estado oficial |
-| `services/preferences.ts`, `sound.ts`, `music.ts`, `vibration.ts`, `keepAwake.ts`, `notices.ts` | O que vale só neste aparelho: som, padrões realçados, vibração, tela acesa e avisos |
+| `services/audio.ts`, `sound.ts`, `music.ts`, `playlist.ts` | A saída de áudio, os efeitos, a música e a conta que faz todos ouvirem a mesma (decisões 99, 150, 153 e 154) |
+| `services/preferences.ts`, `vibration.ts`, `keepAwake.ts`, `notices.ts` | O que vale só neste aparelho: som, padrões realçados, vibração, tela acesa e avisos |
 | `services/storage.ts` | O armazenamento do navegador, que pode estar bloqueado ou cheio. Ninguém usa `localStorage` direto |
 | `worker/` | O service worker e a parte do build que gera a lista de arquivos e o manifesto |
 | `features/` | Tabuleiro, palco, títulos, negociação, histórico... |

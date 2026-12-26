@@ -2,14 +2,14 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (159) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (160) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
 - [Salas, sessão e presença](#salas-sessão-e-presença): 20
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
-- [Bots e equilíbrio](#bots-e-equilíbrio): 11
+- [Bots e equilíbrio](#bots-e-equilíbrio): 12
 - [Interface da mesa](#interface-da-mesa): 30
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
@@ -129,6 +129,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 108 | `db:stats` separa as partidas com bots | Um bot decide em segundos e negocia mal. Misturadas, elas mudariam a duração e o equilíbrio que se quer medir entre pessoas |
 | 122 | No ritmo mais rápido dos bots, 0,5 segundo, o servidor conta dados e peões pela metade, e todas as telas da mesa os mostram assim | Só encurtar a espera não bastava: o que mais demora é a cena que o bot espera acabar. Uma volta de três bots cai de uns 19 para uns 8 segundos. Se só o servidor andasse mais rápido, a fila de animações pularia jogadas. As cartas mantêm o tempo de leitura |
 | 134 | O bot propõe pouco: uma troca por vez, só se a estimativa de troca (decisão 86) não for pior para o outro lado, e com espera que dobra a cada recusa | Uma versão que insistia fazia 12 propostas por partida a quem recusava tudo. Uma proposta ruim atrás da outra só ensina a pessoa a recusar sem ler |
+| 159 | Nenhuma regra encurta o final entre dois | Uma partida real passou metade do tempo nele, mas em 200 partidas de quatro bots na Clássica ele dura 17 turnos na mediana, 15% da partida. Quem entra com mais de 70% da riqueza vence sempre, e em 10 a 16 turnos. Só demora quando os dois chegam parelhos, e aí ele ainda decide. Quem quiser parar tem "Encerrar por acordo", que o bot aceita |
 | 135 | O bot aceita e propõe trocas entre bots do mesmo jeito que com pessoas | Dar preferência a um ou a outro seria jogar a mesa contra alguém |
 | 152 | Cada bot tem um jeito de jogar, que vem com o nome. O bot no lugar de uma pessoa sempre equilibra | Dez bots iguais eram um adversário só. Pelo nome, não há nada a mais para gravar nem para enviar, e quem jogou contra a Cuca ontem sabe o que esperar hoje. Os pesos foram medidos em torneio para nenhum ser o fraco da mesa ([ECONOMY.md](ECONOMY.md)) |
 

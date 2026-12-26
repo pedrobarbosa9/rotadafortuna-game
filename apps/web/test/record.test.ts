@@ -50,11 +50,12 @@ describe('minhas partidas', () => {
       ['conglomerado', { arrange: (game) => game.give('a', 'saci', 'boto', 'iara') }, { arrange: (game) => game.give('a', 'saci', 'boto', 'iara', 'boitata') }],
       ['rede-hoteleira', { arrange: (game) => game.giveGroup('a', 'belem', 5) }, { arrange: (game) => game.giveGroup('a', 'salvador', 5) }],
       ['senhorio', { arrange: stats({ rentReceived: 1_999_999 }) }, { arrange: stats({ rentReceived: 2_000_000 }) }],
-      ['ficha-limpa', { arrange: stats({ timesJailed: 1 }) }, {}],
+      ['ficha-limpa', { arrange: stats({ timesJailed: 1, laps: 5 }) }, { arrange: stats({ laps: 5 }) }],
+      ['ficha-limpa', { arrange: stats({ laps: 4 }) }, { arrange: stats({ laps: 5 }) }],
       ['atlas', { arrange: (game) => game.giveGroup('a', 'belem').giveGroup('a', 'sul') }, { arrange: (game) => game.giveGroup('a', 'belem').giveGroup('a', 'sul').giveGroup('a', 'brasilia') }],
       ['mesa-cheia', { players: 5 }, { players: 6 }],
       ['magnata', { arrange: (game) => game.setCash('a', 4_999_999) }, { arrange: (game) => game.setCash('a', 5_000_000) }],
-      ['sem-tijolo', { arrange: stats({ buildings: 1 }) }, {}],
+      ['sem-tijolo', { arrange: stats({ buildings: 1, laps: 5 }) }, { arrange: stats({ laps: 5 }) }],
       ['primeira-vitoria', { place: 2 }, {}],
     ];
     for (const [id, almost, enough] of cases) {

@@ -19,6 +19,8 @@ export interface Achievement {
 
 const RICH = 5_000_000;
 const LANDLORD = 2_000_000;
+/** Sem isto, encerrar por acordo no primeiro turno já valeria por não ter feito nada. */
+const REAL_LAPS = 5;
 const hasWon = ({ standing }: Finish): boolean => standing.place === 1;
 
 /**
@@ -40,8 +42,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   {
     id: 'ficha-limpa',
     name: 'Ficha limpa',
-    how: 'Vença sem ir nenhuma vez para a detenção.',
-    isDone: (finish) => hasWon(finish) && finish.me.stats.timesJailed === 0,
+    how: `Dê ${REAL_LAPS} voltas e vença sem ir para a detenção.`,
+    isDone: (finish) => hasWon(finish) && finish.me.stats.laps >= REAL_LAPS && finish.me.stats.timesJailed === 0,
   },
   { id: 'cinco-vitorias', name: 'Mão boa', how: 'Vença 5 partidas.', isDone: ({ totals }) => totals.wins >= 5 },
   {
@@ -61,7 +63,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   {
     id: 'sem-tijolo',
     name: 'Sem um tijolo',
-    how: 'Vença sem construir nada.',
-    isDone: (finish) => hasWon(finish) && finish.me.stats.buildings === 0,
+    how: `Dê ${REAL_LAPS} voltas e vença sem construir nada.`,
+    isDone: (finish) => hasWon(finish) && finish.me.stats.laps >= REAL_LAPS && finish.me.stats.buildings === 0,
   },
 ];

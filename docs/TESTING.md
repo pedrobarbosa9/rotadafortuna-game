@@ -212,7 +212,7 @@ O jogo roda em SQLite. `npm run test:postgres` roda `recovery`, `races`, `databa
 
 A emulação do Playwright usa o motor do computador. Ela não mostra a barra do navegador, o teclado do sistema, o gesto de voltar nem o modo escuro forçado. Para conferir em um aparelho, veja [HOSTING.md](HOSTING.md#android-pelo-cabo).
 
-O aparelho usado é um Galaxy A55, com Android 17 e Chrome 159. A última vez foi em 25/12/2026:
+O aparelho usado é um Galaxy A55, com Android 17 e Chrome 159. A última vez foi em 26/12/2026:
 
 | O quê | Resultado |
 | --- | --- |
@@ -220,6 +220,9 @@ O aparelho usado é um Galaxy A55, com Android 17 e Chrome 159. A última vez fo
 | Fluidez | 60 quadros por segundo; o pior quadro levou 67 ms |
 | Memória da página | Estável em uns 4 MB |
 | A tela de fim abre em quem venceu | Passou |
+| "Resolver por mim" em uma dívida, com toques | Passou; 1,5 s da confirmação ao fim da cena |
+| Bot constrói 6 vezes seguidas | 2,4 s, um cartão só, sem perder quadros |
+| Efeitos e música | O aparelho os toca depois do primeiro toque. Ao lado de outro aplicativo, ninguém conferiu |
 
 Em dezembro também passaram nele, com toques reais: criar sala, comprar, leilão com o teclado aberto, negociação, hipoteca, pinça, gesto de voltar, mesa deitada em tela cheia, túnel cortado e servidor reiniciado no meio da partida.
 

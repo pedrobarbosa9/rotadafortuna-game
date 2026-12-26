@@ -1,4 +1,4 @@
-import { FAST_MOTION, followStreak, streakSpeed, type GameEvent, type GameUpdate, type Highlights, type PublicGameState, type Streak } from '@rota/shared';
+import { FAST_MOTION, followStreak, isManagement, isManagementMoney, streakSpeed, type GameEvent, type GameUpdate, type Highlights, type PublicGameState, type Streak } from '@rota/shared';
 import { announcementFor } from '../features/history/announcement';
 import { hasFastBots } from './botPace';
 import { reportCrash } from './crashReport';
@@ -121,7 +121,7 @@ async function playQueue(own: number): Promise<void> {
     // O CSS divide por isto as durações dele. Sem isso, o peão andaria com o dado ainda girando.
     document.documentElement.style.setProperty('--ritmo', String(speedNow()));
     if (update.events.length > 0) setScene({ busy: true });
-    for (const event of update.events) {
+    for (const [index, event] of update.events.entries()) {
       // Antes da animação: a carta fica segundos na tela, e quem ouve não pode saber dela só no fim.
       const { local, session } = getState();
       const myId = local ? (local.kind === 'lesson' ? local.playerId : '') : (session?.playerId ?? '');
@@ -130,7 +130,10 @@ async function playQueue(own: number): Promise<void> {
       playEvent(event, myId);
       // O valor aparece junto com o dinheiro que se move. Dados, peão e carta contam antes a própria história.
       const isSpoiler = SPOILERS.has(event.type);
-      if (!isSpoiler) tell(event);
+      // A obra e o preço dela entram juntos no histórico: separados, o total da sequência piscaria com o valor antigo.
+      const cost = isManagement(event) ? update.events.slice(index + 1, index + 2).filter(isManagementMoney) : [];
+      const isTold = index > 0 && isManagement(update.events[index - 1]!) && isManagementMoney(event);
+      if (!isSpoiler && !isTold) tell(event, ...cost);
       streak = followStreak(streak, event);
       await play(event, own);
       if (epoch !== own) return;
@@ -142,7 +145,7 @@ async function playQueue(own: number): Promise<void> {
   running = false;
 }
 
-const tell = (event: GameEvent): void => setState({ history: [...getState().history, event].slice(-HISTORY_LIMIT) });
+const tell = (...events: GameEvent[]): void => setState({ history: [...getState().history, ...events].slice(-HISTORY_LIMIT) });
 
 function commit({ state, highlights }: GameUpdate, more: boolean): void {
   const { scene, game, local, session } = getState();

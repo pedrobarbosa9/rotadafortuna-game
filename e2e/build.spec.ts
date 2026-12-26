@@ -39,6 +39,15 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Galaxy 
     await first.button('Construir').click();
     const sheet = first.page.getByRole('dialog', { name: 'Meus títulos' });
     await expect(sheet.getByRole('button', { name: 'Construir', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // Tudo o que o cartão do meio da mesa mostra a quem constrói, inclusive por um instante.
+    await first.page.evaluate(() => {
+      const seen = new Set<string>();
+      Object.assign(window, { seen });
+      new MutationObserver(() => {
+        const text = document.querySelector('[data-acontecimento]')?.textContent;
+        if (text) seen.add(text.replace(/\s+/g, ' '));
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
     // Por igual: uma casa em cada terreno, em sequência e sem sair da lista.
     const next = sheet.getByRole('button', { name: /^Casa em Umarizal/ });
     // Depois de a janela terminar de abrir.
@@ -53,6 +62,21 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Galaxy 
     await sheet.getByRole('button', { name: /^Casa em Cidade Velha/ }).click();
     await expect(sheet.getByRole('listitem').filter({ hasText: 'Cidade Velha' })).toContainText('2 casas');
     await expect(sheet.getByRole('listitem').filter({ hasText: 'Umarizal' })).toContainText('1 casa');
+
+    // Para a mesa é uma notícia só, que cresce.
+    const total = second.page.locator('[data-acontecimento]');
+    await expect(total).toContainText(`${first.name} construiu 3 casas`);
+    await expect(total).toContainText('CR$ 150.000');
+    // O total nunca fica para trás do número de casas.
+    const seen = await first.page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
+    const totals = seen.flatMap((text) => {
+      const [, houses, thousands] = /construiu (\d) casas ?CR\$ (\d+)\.000/.exec(text) ?? [];
+      return houses ? [Number(thousands) / Number(houses)] : [];
+    });
+    expect(totals.length).toBeGreaterThan(0);
+    expect(new Set(totals)).toEqual(new Set([50]));
+    // No celular, o histórico fica atrás de um botão.
+    if (format === 'computador') await second.expectHistory(`${first.name} construiu 3 casas, por CR$ 150.000. Agora: Cidade Velha com 2 casas e Umarizal com 1 casa.`);
   });
 }
 

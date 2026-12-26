@@ -7,10 +7,12 @@ import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
 import { Dealer } from './dealing';
 import { decideBid, decidePurchase, invest, raiseFunds, wantsOut } from './spending';
+import { TUNING, type Tuning } from './tuning';
 import { Appraiser, afterDeal } from './worth';
 
 export { tradeSide } from './dealing';
 export { OfferMemory } from './memory';
+export { styleOfBot, type BotStyle } from './styles';
 
 export interface BotMove {
   playerId: PlayerId;
@@ -24,6 +26,8 @@ export interface BotTable {
   isStandIn?: (playerId: PlayerId) => boolean;
   /** Se ele pode pôr este título em uma proposta agora (`OfferMemory`). Sem isto ele não propõe: repetiria um pedido recusado. */
   mayOffer?: (fromId: PlayerId, propertyId: PropertyId) => boolean;
+  /** O jeito de jogar de cada bot (`styles.ts`). Sem isto, todos jogam equilibrado. */
+  tuningOf?: (playerId: PlayerId) => Tuning;
   /** A hora do servidor, para saber quanto falta em uma partida com relógio. Sem ela, joga como se não houvesse um. */
   now?: number;
 }
@@ -54,7 +58,7 @@ export function nextBotMove(state: GameView, rng: Rng, table: BotTable): BotMove
     case 'DEBT_RESOLUTION':
       return act(settleDebt(state, playerId, table));
     case 'WAITING_FOR_PURCHASE_DECISION':
-      return act(decidePurchase(appraise(state, table), playerId));
+      return act(decidePurchase(appraise(state, playerId, table), playerId));
     case 'JAIL_DECISION':
       return act(leaveJail(state, playerId, table));
     case 'WAITING_FOR_ROLL':
@@ -62,7 +66,7 @@ export function nextBotMove(state: GameView, rng: Rng, table: BotTable): BotMove
     default:
       // Na meta, basta começar a próxima vez com ela: qualquer gasto jogaria a vitória fora.
       if (hasReachedGoal(state, playerId)) return act({ type: 'END_TURN' });
-      return act(invest(appraise(state, table), playerId) ?? proposeTrade(state, playerId, table) ?? { type: 'END_TURN' });
+      return act(invest(appraise(state, playerId, table), playerId) ?? proposeTrade(state, playerId, table) ?? { type: 'END_TURN' });
   }
 }
 
@@ -96,7 +100,8 @@ export function plainBotMove(state: GameView, table: BotTable): BotMove | null {
   }
 }
 
-const appraise = (state: GameView, { now }: Pick<BotTable, 'now'>): Appraiser => new Appraiser(state, now ?? null);
+const appraise = (state: GameView, playerId: PlayerId, { now, tuningOf = () => TUNING }: Pick<BotTable, 'now' | 'tuningOf'>): Appraiser =>
+  new Appraiser(state, now ?? null, tuningOf(playerId));
 
 /**
  * Encerrar é decisão de gente: um bot concorda assim que todas as pessoas concordaram, mesmo ganhando, e nunca propõe.
@@ -112,21 +117,21 @@ function agreeToEnd(state: GameView, { isBot }: BotTable): BotMove | null {
 }
 
 /** Um passo para sair de uma dívida, para quem precisa de qualquer um. */
-export function payOrRaise(state: GameView, playerId: PlayerId, now?: number): GameAction {
+export function payOrRaise(state: GameView, playerId: PlayerId, table: Pick<BotTable, 'now' | 'tuningOf'> = {}): GameAction {
   if (getTurnActions(state, playerId).payDebt.allowed) return { type: 'PAY_DEBT' };
   const missing = state.debts[0]!.amount - getPlayer(state, playerId).cash;
-  return raiseFunds(new Appraiser(state, now ?? null), playerId, missing) ?? { type: 'DECLARE_BANKRUPTCY' };
+  return raiseFunds(appraise(state, playerId, table), playerId, missing) ?? { type: 'DECLARE_BANKRUPTCY' };
 }
 
-function settleDebt(state: GameView, playerId: PlayerId, { now }: BotTable): GameAction {
+function settleDebt(state: GameView, playerId: PlayerId, table: BotTable): GameAction {
   // Quem já não tem como pagar sai logo: vender uma por uma só faria a mesa assistir.
   if (getTurnActions(state, playerId).declareBankruptcy.allowed) return { type: 'DECLARE_BANKRUPTCY' };
-  return payOrRaise(state, playerId, now);
+  return payOrRaise(state, playerId, table);
 }
 
 function leaveJail(state: GameView, playerId: PlayerId, table: BotTable): GameAction {
   const { useJailPass, payBail } = getTurnActions(state, playerId);
-  const isOut = mustPayBail(state, playerId) || wantsOut(appraise(state, table), playerId);
+  const isOut = mustPayBail(state, playerId) || wantsOut(appraise(state, playerId, table), playerId);
   if (isOut && useJailPass.allowed) return { type: 'USE_JAIL_PASS' };
   if (mustPayBail(state, playerId) || (isOut && payBail.allowed)) return { type: 'PAY_BAIL' };
   return { type: 'ROLL' };
@@ -135,7 +140,7 @@ function leaveJail(state: GameView, playerId: PlayerId, table: BotTable): GameAc
 function proposeTrade(state: GameView, playerId: PlayerId, table: BotTable): GameAction | null {
   const { isStandIn = () => false, mayOffer = () => false } = table;
   if (isStandIn(playerId) || state.trades.some(({ fromId }) => fromId === playerId)) return null;
-  return new Dealer(appraise(state, table)).propose(playerId, (_toId, takes) => takes.every((id) => mayOffer(playerId, id)));
+  return new Dealer(appraise(state, playerId, table)).propose(playerId, (_toId, takes) => takes.every((id) => mayOffer(playerId, id)));
 }
 
 /** Aceita, recusa ou, com gente, responde com o preço que serviria. A contraproposta vai antes da recusa, como na tela. */
@@ -146,7 +151,7 @@ function answerTrade(state: GameView, trade: Trade, table: BotTable): BotMove {
   if (table.isStandIn?.(toId)) return decline;
   const isWinning = hasReachedGoal(state, toId);
   if (isWinning && !hasReachedGoal(afterDeal(state, trade), toId)) return decline;
-  const dealer = new Dealer(appraise(state, table));
+  const dealer = new Dealer(appraise(state, toId, table));
   if (dealer.accepts(trade)) return act({ type: 'ACCEPT_TRADE', tradeId, acknowledgeMortgages: true });
   // Uma resposta por assunto: sem isto, duas pessoas teimosas trocariam contrapropostas para sempre.
   const isNews = [...trade.offer.propertyIds, ...trade.request.propertyIds].every((id) => table.mayOffer?.(toId, id) ?? false);
@@ -159,5 +164,5 @@ function bidOrPass(state: GameView, rng: Rng, table: BotTable): BotMove | null {
   const candidates = contenders(state).filter((id) => table.isBot(id) && id !== state.auction!.highestBid?.playerId);
   if (candidates.length === 0) return null;
   const playerId = candidates[rng.int(candidates.length)]!;
-  return { playerId, action: decideBid(appraise(state, table), playerId) };
+  return { playerId, action: decideBid(appraise(state, playerId, table), playerId) };
 }

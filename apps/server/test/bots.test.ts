@@ -1,4 +1,4 @@
-import { playReplay } from '@rota/game-engine';
+import { playReplay, styleOfBot } from '@rota/game-engine';
 import { chooseBotMove, seededRng } from '@rota/game-engine/testing';
 import { FAST_BOT_DELAY_MS, replaySchema, type GameAction, type GameEvent, type GameState, type RoomPreview } from '@rota/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -58,6 +58,19 @@ describe('bots no lobby', () => {
     expect(await (await server.client()).ok<RoomPreview>('room:peek', { code })).toMatchObject({
       players: [{ isBot: false }, { isBot: false }, { isBot: true, connected: true }, { isBot: true }, { isBot: true }, { isBot: true }],
     });
+  });
+
+  it('cinco bots na mesma mesa são cinco jeitos de jogar, e outra sala traz outros', async () => {
+    const names = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      const host = await server.client();
+      await host.create('Ana', { settings: settingsWith({ maxPlayers: 6 }) });
+      for (let seat = 0; seat < 5; seat++) await host.ok('room:add-bot');
+      expect(new Set(bots(host).map(({ name }) => styleOfBot(name).label)).size).toBe(5);
+      for (const { name } of bots(host)) names.add(name);
+    }
+    // Com 32 mesas possíveis, seis iguais seriam uma em 33 milhões.
+    expect(names.size).toBeGreaterThan(5);
   });
 
   it('sai como qualquer pessoa, e o lugar volta a ficar livre', async () => {

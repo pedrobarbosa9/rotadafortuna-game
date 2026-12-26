@@ -69,7 +69,21 @@ Cada partida guarda uma cópia dos parâmetros gerais no próprio estado. Mudar 
 Limites:
 
 - Os minutos supõem 25 segundos por turno, o ritmo entre pessoas. Em uma mesa cheia de bots um turno leva uns 8 a 10, e cabe o dobro de jogadas no mesmo tempo: `--pace 10` mede isso.
-- Um bot só joga contra cópias dele mesmo. A simulação detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
+- Na simulação, um bot só joga contra cópias do equilibrado. Ela detecta desequilíbrio grosseiro; o ajuste fino depende de partidas reais.
+
+### Os jeitos de jogar dos bots
+
+À mesa, cada bot dá peso diferente ao dinheiro, aos títulos e às trocas (`bot/styles.ts`). Vitórias de cada jeito com os cinco na mesma mesa, trocando de assento, em 1.500 partidas por coluna. O justo é 20%, e o ruído, de uns 2 pontos:
+
+| Jeito | Clássica, até restar um | Clássica, 30 min | Rápida, 30 min |
+| --- | --- | --- | --- |
+| Arrisca | 24% | 21% | 19% |
+| Negocia | 21% | 19% | 20% |
+| Guarda | 19% | 22% | 25% |
+| Poupa | 17% | 20% | 20% |
+| Equilibra | 20% | 18% | 18% |
+
+Nenhum é o fraco da mesa, e nenhum ganha em todas: arriscar rende na partida longa, e guardar títulos, na curta, que acaba por patrimônio.
 
 ## Regras opcionais
 

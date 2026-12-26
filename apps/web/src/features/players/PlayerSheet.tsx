@@ -1,4 +1,4 @@
-import { buildingTotals, getCard, netWorth, propertiesOf, worthOf } from '@rota/game-engine';
+import { buildingTotals, getCard, netWorth, propertiesOf, styleOfBot, worthOf } from '@rota/game-engine';
 import { formatMoney, type BoardSpace, type PlayerId } from '@rota/shared';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
@@ -73,7 +73,7 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
       </p>
       {seat?.isBot && (
         <p className="px-5 pb-4 text-sm leading-snug">
-          É um bot: joga só com o que está à vista de todos. Propõe trocas, aceita as que o ajudam e às vezes responde com outra.
+          <strong>Bot que {styleOfBot(player.name).label}.</strong> {styleOfBot(player.name).hint} Sabe só o que está à vista de todos.
         </p>
       )}
       {seat?.playedByBot && (

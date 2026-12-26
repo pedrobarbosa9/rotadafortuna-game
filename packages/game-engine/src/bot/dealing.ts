@@ -3,7 +3,8 @@ import { activeOpponents, getPlayer, getProperty, isBlockedByBuildings, ownsGrou
 import { GROUPS, getTitle, landsOfGroup } from '../data/titles';
 import { checkPropose, checkTradeTerms } from '../rules/trade';
 import { tradeEstimate } from '../rules/valuation';
-import { TUNING, afterDeal, type Appraiser, type Deal } from './worth';
+import type { Tuning } from './tuning';
+import { afterDeal, type Appraiser, type Deal } from './worth';
 
 /** As ofertas em dinheiro são números redondos, como os de uma pessoa. */
 const ROUND: Money = 10_000;
@@ -33,6 +34,10 @@ export class Dealer {
     return this.appraiser.state;
   }
 
+  private get tuning(): Tuning {
+    return this.appraiser.tuning;
+  }
+
   private gainOf(playerId: PlayerId, deal: Deal): number {
     return this.appraiser.gain(afterDeal(this.state, deal), playerId, [deal.fromId, deal.toId]);
   }
@@ -51,8 +56,8 @@ export class Dealer {
     const { cash } = getPlayer(this.state, trade.toId);
     const after = getPlayer(afterDeal(this.state, trade), trade.toId).cash;
     // Pagar bem por uma peça não pode deixá-lo sem o dinheiro do próximo aluguel.
-    if (after < cash && after < TUNING.pocket) return false;
-    return this.gainOf(trade.toId, trade) >= TUNING.accept;
+    if (after < cash && after < this.tuning.pocket) return false;
+    return this.gainOf(trade.toId, trade) >= this.tuning.accept;
   }
 
   /**
@@ -71,7 +76,7 @@ export class Dealer {
           const deal = this.isPromising(playerId, toId, gives, takes) ? this.settle(playerId, toId, gives, takes) : null;
           if (!deal) continue;
           const gain = this.gainOf(playerId, deal);
-          if (gain >= TUNING.want && (!best || gain > best.gain)) best = { deal, gain };
+          if (gain >= this.tuning.want && (!best || gain > best.gain)) best = { deal, gain };
         }
       }
     }
@@ -140,10 +145,10 @@ export class Dealer {
     const at = (steps: number): Deal => dealOf(fromId, toId, gives, takes, steps * ROUND);
     const isGood = (steps: number): boolean => {
       const { favors } = tradeEstimate(this.state, at(steps));
-      return isDuel ? favors === toId : favors !== fromId && this.gainOf(toId, at(steps)) >= TUNING.leave;
+      return isDuel ? favors === toId : favors !== fromId && this.gainOf(toId, at(steps)) >= this.tuning.leave;
     };
-    let high = Math.floor((getPlayer(this.state, fromId).cash - TUNING.pocket) / ROUND);
-    let low = -Math.max(0, Math.floor((getPlayer(this.state, toId).cash - TUNING.pocket) / ROUND));
+    let high = Math.floor((getPlayer(this.state, fromId).cash - this.tuning.pocket) / ROUND);
+    let low = -Math.max(0, Math.floor((getPlayer(this.state, toId).cash - this.tuning.pocket) / ROUND));
     if (high < low || !isGood(high)) return null;
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
@@ -159,10 +164,10 @@ export class Dealer {
     if (offer.cardIds.length + request.cardIds.length > 0 || checkPropose(this.state, toId)) return null;
     // Agora é ele quem propõe: o que a pessoa entregava, ele pede.
     const at = (steps: number): Deal => dealOf(toId, fromId, request.propertyIds, offer.propertyIds, steps * ROUND);
-    const isGood = (steps: number): boolean => this.gainOf(toId, at(steps)) >= TUNING.want;
+    const isGood = (steps: number): boolean => this.gainOf(toId, at(steps)) >= this.tuning.want;
     const asked = Math.ceil((request.cash - offer.cash) / ROUND);
-    let low = -Math.max(0, Math.floor((getPlayer(this.state, fromId).cash - TUNING.pocket) / ROUND));
-    let high = Math.min(asked, Math.floor((getPlayer(this.state, toId).cash - TUNING.pocket) / ROUND));
+    let low = -Math.max(0, Math.floor((getPlayer(this.state, fromId).cash - this.tuning.pocket) / ROUND));
+    let high = Math.min(asked, Math.floor((getPlayer(this.state, toId).cash - this.tuning.pocket) / ROUND));
     if (high < low || !isGood(low)) return null;
     while (low < high) {
       const middle = Math.ceil((low + high) / 2);

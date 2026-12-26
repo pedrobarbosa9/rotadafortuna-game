@@ -15,40 +15,7 @@ import { GROUPS, LANDS, TITLES, getTitle, landsOfGroup } from '../data/titles';
 import { FESTIVAL_RENT_MULTIPLIER, isInFestival } from '../rules/festival';
 import { rentFor, rentTable, usualRent } from '../rules/rent';
 import { WAYS, stopsPerTurn } from './odds';
-
-/**
- * Os números que definem o jeito de jogar. Saíram de torneios entre versões do bot (docs/ECONOMY.md), e não de regras do
- * jogo.
- */
-export const TUNING = {
-  /** Visitas de adversários que entram na conta de aluguel de uma partida sem hora para acabar. */
-  horizon: 37,
-  /** Quanto pesa a obra que hoje não cabe no dinheiro, mas vai caber: um grupo inteiro não deixa de ser perigoso. */
-  someday: 0.6,
-  /** O dinheiro que uma pessoa costuma juntar para uma obra dessas. Um grupo caro demais nunca sai do papel. */
-  savings: 500_000,
-  /** Quanto vale um título parado, sobre o preço: dá para hipotecar, trocar e impedir o grupo de alguém. */
-  titleWorth: 0.85,
-  buildingWorth: 0.6,
-  /** Chance de conseguir uma peça que falta: livre, dividida entre quem pode chegar antes, ou já com outra pessoa. */
-  hopeFree: 0.75,
-  hopeOwned: 0.07,
-  /** Quantos desvios acima do gasto esperado ficam guardados para aluguéis. */
-  caution: 1,
-  /** Quanto do que ainda se pode hipotecar conta como dinheiro: resgatar custa juros, e até lá o título não cobra. */
-  trust: 0.5,
-  /** Quanto pesa cada real que falta nessa reserva. */
-  fear: 0.5,
-  /** Menos do que isto em caixa e qualquer carta já vira dívida. */
-  pocket: 45_000,
-  // Quanto a parte de cada um na mesa precisa crescer para um negócio valer a pena, em relação ao que já é.
-  /** Para o bot aceitar o que lhe propõem. */
-  accept: 0.01,
-  /** O que ele deixa para o outro lado, para a proposta ter chance de ser aceita. */
-  leave: 0.03,
-  /** O que ele precisa ganhar para se dar ao trabalho de propor. */
-  want: 0.03,
-};
+import { TUNING, type Tuning } from './tuning';
 
 const AVERAGE_ROLL = 7;
 const TURNS_PER_LAP = 40 / 8.2;
@@ -93,12 +60,12 @@ interface Site {
 }
 
 /** Com menos gente, a partida leva mais rodadas para render o mesmo aluguel. */
-const longRun = (players: number): number => TUNING.horizon / Math.max(1, players - 1);
+const longRun = (players: number, horizon: number): number => horizon / Math.max(1, players - 1);
 
 /** Quanto falta para a partida acabar, em rodadas. O relógio e a meta encurtam o que ainda dá para render. */
-function roundsAhead(state: GameView, now: number | null): number {
+function roundsAhead(state: GameView, now: number | null, horizon: number): number {
   const players = activePlayers(state);
-  let rounds = longRun(players.length);
+  let rounds = longRun(players.length, horizon);
   if (state.clock && now !== null) {
     const pace = state.turn < 2 * players.length ? USUAL_TURN_MS : Math.min(SLOWEST_TURN_MS, Math.max(1, now - state.startedAt) / state.turn);
     rounds = Math.min(rounds, timeLeft(state.clock, now) / pace / players.length);
@@ -127,9 +94,11 @@ export class Appraiser {
   constructor(
     readonly state: GameView,
     now: number | null,
+    /** O que pesa para quem decide. Ele mede os outros com a mesma régua: não tem como saber a deles. */
+    readonly tuning: Tuning = TUNING,
   ) {
-    this.rounds = roundsAhead(state, now);
-    this.isScored = this.rounds < longRun(activePlayers(state).length);
+    this.rounds = roundsAhead(state, now, tuning.horizon);
+    this.isScored = this.rounds < longRun(activePlayers(state).length, tuning.horizon);
     for (const owner of activePlayers(state)) {
       const visits: Record<PropertyId, number> = {};
       for (const { id } of TITLES) visits[id] = 0;
@@ -189,8 +158,8 @@ export class Appraiser {
       if (mortgaged || level > 0) return false;
       return title.kind === 'COMPANY' || buildRule === 'ANY_LAND' || held[title.groupId]! < landsOfGroup(title.groupId).length;
     });
-    const collateral = TUNING.trust * loose.reduce((sum, { title }) => sum + percentOf(title.price, economy.mortgagePercent), 0);
-    const need = Math.max(TUNING.pocket, Math.round(expected + TUNING.caution * Math.sqrt(square)));
+    const collateral = this.tuning.trust * loose.reduce((sum, { title }) => sum + percentOf(title.price, economy.mortgagePercent), 0);
+    const need = Math.max(this.tuning.pocket, Math.round(expected + this.tuning.caution * Math.sqrt(square)));
     return { cash, mine, held, loose, collateral, need };
   }
 
@@ -220,7 +189,7 @@ export class Appraiser {
   /** A melhor obra em um conjunto de terrenos que sobem juntos, dentro do dinheiro e do estoque. */
   private bestProject(view: GameView, ownerId: PlayerId, lands: readonly LandTitle[], budget: Money, hasGroup: boolean, onlyOne = false): Project | null {
     const { economy } = view.ruleset;
-    const keeps = this.isScored ? economy.buildingSalePercent / 100 : TUNING.buildingWorth;
+    const keeps = this.isScored ? economy.buildingSalePercent / 100 : this.tuning.buildingWorth;
     const now = lands.map((land) => buildingSteps(economy, getProperty(view, land.id).level));
     const top = onlyOne ? Math.min(economy.housesPerHotel + 1, now[0]! + 1) : economy.housesPerHotel + 1;
     let best: Project | null = null;
@@ -293,13 +262,13 @@ export class Appraiser {
     return lands.reduce((chance, { id }) => {
       const { ownerId } = getProperty(view, id);
       if (ownerId === playerId) return chance;
-      return chance * (ownerId === null ? TUNING.hopeFree / rivals + TUNING.hopeOwned / 2 : TUNING.hopeOwned);
+      return chance * (ownerId === null ? this.tuning.hopeFree / rivals + this.tuning.hopeOwned / 2 : this.tuning.hopeOwned);
     }, 1);
   }
 
   /** O que a obra renderia quando houver dinheiro para ela. */
   private somedayGain(view: GameView, playerId: PlayerId, lands: readonly LandTitle[], budget: Money, hasGroup: boolean): Money {
-    return (this.bestProject(view, playerId, lands, budget + TUNING.savings, hasGroup)?.gain ?? 0) * TUNING.someday;
+    return (this.bestProject(view, playerId, lands, budget + this.tuning.savings, hasGroup)?.gain ?? 0) * this.tuning.someday;
   }
 
   /** O que ainda dá para construir, com o dinheiro que a pessoa tem e o que deve entrar. */
@@ -331,8 +300,8 @@ export class Appraiser {
   worth(view: GameView, playerId: PlayerId): Money {
     const { economy } = view.ruleset;
     const reading = this.read(view, playerId);
-    const titleWorth = this.isScored ? 1 : TUNING.titleWorth;
-    const buildingWorth = this.isScored ? economy.buildingSalePercent / 100 : TUNING.buildingWorth;
+    const titleWorth = this.isScored ? 1 : this.tuning.titleWorth;
+    const buildingWorth = this.isScored ? economy.buildingSalePercent / 100 : this.tuning.buildingWorth;
     let total = reading.cash + view.players[playerId]!.heldCards.length * economy.bail * 0.5;
     for (const { title } of reading.mine) {
       const { mortgaged, level } = view.properties[title.id]!;
@@ -343,7 +312,7 @@ export class Appraiser {
     }
     total += this.potential(view, playerId, reading);
     const short = reading.need - reading.cash - reading.collateral;
-    if (short > 0) total -= short * TUNING.fear;
+    if (short > 0) total -= short * this.tuning.fear;
     // Quem ainda joga nunca vale nada: a parte de cada um é uma divisão.
     return Math.max(10_000, total);
   }

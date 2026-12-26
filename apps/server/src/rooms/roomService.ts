@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { DEFAULT_SETTINGS, pauseAllTimers } from '@rota/game-engine';
+import { DEFAULT_SETTINGS, pauseAllTimers, styleOfBot } from '@rota/game-engine';
 import {
   BOT_NAMES,
   MAX_SPECTATORS,
@@ -237,7 +237,12 @@ export class RoomService {
     this.assertLobby(room);
     this.assertHost(room, requesterId);
     if (room.present.length >= room.settings.maxPlayers) throw new AppError('ROOM_FULL', 'Não há lugar livre para um bot.');
-    const name = BOT_NAMES.find((candidate) => !room.present.some((member) => looksLike(member.name, candidate)))!;
+    const free = BOT_NAMES.filter((candidate) => !room.present.some((member) => looksLike(member.name, candidate)));
+    // Um jeito de jogar que ainda não está na mesa, enquanto houver: três bots iguais são um adversário só.
+    const known = room.present.filter(({ isBot }) => isBot).map((member) => styleOfBot(member.name));
+    const fresh = free.filter((candidate) => !known.includes(styleOfBot(candidate)));
+    const names = fresh.length > 0 ? fresh : free;
+    const name = names[cryptoRng.int(names.length)]!;
     const bot = this.newMember({ name, socketId: null, isBot: true }, newToken(), room.members);
     await this.changeRoom(room, () => {
       room.members = [...room.members, bot];

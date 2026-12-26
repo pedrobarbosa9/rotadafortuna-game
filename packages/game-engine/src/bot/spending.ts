@@ -18,7 +18,7 @@ import { getTitle } from '../data/titles';
 import { contenders, minimumBid } from '../rules/auction';
 import { rentFor } from '../rules/rent';
 import { WAYS, stopsPerTurn } from './odds';
-import { TUNING, imagine, type Appraiser, type Project } from './worth';
+import { imagine, type Appraiser, type Project } from './worth';
 
 // --- Levantar dinheiro -----------------------------------------------------------
 
@@ -104,7 +104,7 @@ export function decideBid(appraiser: Appraiser, playerId: PlayerId): GameAction 
   const lost = highestBid ? withTitle(state, propertyId, highestBid.playerId, highestBid.amount) : state;
   const baseline = appraiser.share(lost, playerId);
   const isWorth = (amount: Money): boolean =>
-    amount <= cash - Math.min(TUNING.pocket, cash / 2) && appraiser.share(withTitle(state, propertyId, playerId, amount), playerId) > baseline;
+    amount <= cash - Math.min(appraiser.tuning.pocket, cash / 2) && appraiser.share(withTitle(state, propertyId, playerId, amount), playerId) > baseline;
   if (!isWorth(minimum)) return { type: 'PASS_BID' };
   // Longe do preço, um salto poupa a mesa de uma escadinha de lances que todos dariam.
   const { minIncrement } = state.ruleset.economy.auction;
@@ -140,10 +140,10 @@ export function invest(appraiser: Appraiser, playerId: PlayerId): GameAction | n
   for (const project of visit ? [visit, ...projects] : projects) {
     const step = nextStep(state, playerId, project);
     if (!step) continue;
-    if (cash - step.cost >= TUNING.pocket) return step.action;
+    if (cash - step.cost >= appraiser.tuning.pocket) return step.action;
     // Um terreno solto hipotecado rende menos do que uma casa a mais em um grupo completo.
     const loose = appraiser.loose(state, playerId).filter((id) => !project.lands.some((own) => own.id === id));
-    const funds = raiseFunds(appraiser, playerId, step.cost + TUNING.pocket - cash, loose);
+    const funds = raiseFunds(appraiser, playerId, step.cost + appraiser.tuning.pocket - cash, loose);
     if (funds) return funds;
   }
   // Com uma obra pela frente, o dinheiro espera por ela.
@@ -153,7 +153,7 @@ export function invest(appraiser: Appraiser, playerId: PlayerId): GameAction | n
 function redeemSomething(appraiser: Appraiser, playerId: PlayerId): GameAction | null {
   const { state } = appraiser;
   const { cash } = getPlayer(state, playerId);
-  const spare = cash - appraiser.need(state, playerId) - TUNING.pocket;
+  const spare = cash - appraiser.need(state, playerId) - appraiser.tuning.pocket;
   const before = appraiser.worthNow(playerId);
   const [best] = propertiesOf(state, playerId)
     .filter((id) => getProperty(state, id).mortgaged && redeemCost(state, id) <= spare)

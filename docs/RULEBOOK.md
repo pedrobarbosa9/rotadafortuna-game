@@ -159,6 +159,7 @@ Se o saldo não cobre uma cobrança, nada é debitado e o jogo espera o devedor.
 
 - O anfitrião os adiciona no lobby. Cada um ocupa um lugar, com peão e cor, e segue as mesmas regras de todos.
 - Eles sabem só o que está à vista de todos: nem os dados que vêm, nem a ordem dos baralhos. Calculam quanto cada título rende pelas casas em que mais se para, e com isso compram, disputam leilões, constroem, hipotecam e negociam.
+- **Cada um tem um jeito de jogar**, que vem com o nome e aparece no lobby e na ficha dele: arrisca, negocia, guarda, poupa ou equilibra. Muda o quanto ele valoriza dinheiro, títulos e trocas, e não o que ele sabe ou pode fazer. O bot no lugar de uma pessoa sempre equilibra.
 - **Negociação:** propõem trocas que ajudam os dois lados, aceitam o que é bom para eles e respondem com uma contraproposta quando falta pouco. **Decisão:** nenhuma proposta deles parece, na estimativa da tela, pior para quem recebe. Depois de uma recusa, esperam ao menos 12 turnos para voltar ao mesmo título, e o dobro a cada nova recusa. A que ninguém respondeu cai quando a vez do bot volta.
 - Sem nenhuma pessoa conectada, a mesa para.
 

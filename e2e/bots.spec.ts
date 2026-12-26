@@ -10,7 +10,7 @@ test('uma pessoa sozinha joga com um bot: ele entra no lobby, joga a vez dele e 
   await expect(ana.page.getByRole('group', { name: 'Ritmo dos bots' })).toHaveCount(0);
   await ana.button('Adicionar um bot').click();
   const seat = ana.page.locator('[data-participante]').nth(1);
-  await expect(seat.getByText('Bot', { exact: true })).toBeVisible();
+  await expect(seat.getByText(/^Bot que (arrisca|negocia|guarda|poupa|equilibra)$/)).toBeVisible();
   const bot = (await seat.getAttribute('data-participante'))!;
   await ana.page.getByRole('group', { name: 'Ritmo dos bots' }).getByRole('button', { name: '1 s', exact: true }).click();
   await expect(ana.page.getByRole('group', { name: 'Ritmo dos bots' }).getByRole('button', { name: '1 s', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -29,7 +29,7 @@ test('uma pessoa sozinha joga com um bot: ele entra no lobby, joga a vez dele e 
   await expect(ana.button('Lançar dados')).toBeVisible({ timeout: 25_000 });
 
   await ana.page.locator(`[data-jogador="${bot}"]`).click();
-  await expect(ana.page.getByRole('dialog', { name: bot }).getByText('É um bot')).toBeVisible();
+  await expect(ana.page.getByRole('dialog', { name: bot }).getByText('Sabe só o que está à vista de todos')).toBeVisible();
 });
 
 test('"Jogar contra bots" leva da tela inicial à partida em um clique, com as regras escolhidas', async ({ page }) => {

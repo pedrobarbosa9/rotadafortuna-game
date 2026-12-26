@@ -1,3 +1,4 @@
+import { styleOfBot } from '@rota/game-engine';
 import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
 import { Bot, Check, Copy, Crown, Lock, LogOut, QrCode, Share2, Trophy, WifiOff } from 'lucide-react';
 import { useState } from 'react';
@@ -201,7 +202,7 @@ interface SeatProps {
 
 function Seat({ player, isHost, isMe, canRemove }: SeatProps) {
   const { pending, run } = useAsync();
-  const status = player.isBot ? 'Bot' : !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
+  const status = player.isBot ? `Bot que ${styleOfBot(player.name).label}` : !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
   return (
     <li
       className="sobre-papel flex min-h-20 items-center gap-3 rounded-xl bg-papel py-2 pr-4 pl-3 text-tinta"
@@ -217,7 +218,7 @@ function Seat({ player, isHost, isMe, canRemove }: SeatProps) {
         <p className="flex items-center gap-1 text-sm font-semibold text-tinta-media">
           {!player.connected && <WifiOff className="size-4 text-coral" aria-hidden="true" />}
           {player.connected && isHost && <Crown className="size-4 text-ouro-fundo" aria-hidden="true" />}
-          {player.isBot && <Bot className="size-4" aria-hidden="true" />}
+          {player.isBot && <Bot className="size-4 shrink-0" aria-hidden="true" />}
           {player.connected && !isHost && !player.isBot && player.ready && <Check className="size-4 text-esmeralda" strokeWidth={3} aria-hidden="true" />}
           {status}
           {player.wins > 0 && (

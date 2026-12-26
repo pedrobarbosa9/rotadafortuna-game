@@ -8,5 +8,5 @@ export const BRAND = {
   storagePrefix: 'rota-da-fortuna',
 } as const;
 
-/** Nomes dos bots, do folclore brasileiro. O primeiro livre na mesa é usado, então há mais nomes que lugares. */
+/** Nomes dos bots, do folclore brasileiro. Há mais nomes que lugares, e cada um tem um jeito de jogar (`styles.ts`, no mecanismo). */
 export const BOT_NAMES = ['Saci', 'Iara', 'Curupira', 'Boitatá', 'Caipora', 'Cuca', 'Mapinguari', 'Boto', 'Mula', 'Matinta'] as const;

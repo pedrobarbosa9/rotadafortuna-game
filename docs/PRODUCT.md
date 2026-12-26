@@ -51,6 +51,7 @@ Contas, bate-papo, ranking, vários servidores ao mesmo tempo e PostgreSQL. Nenh
 
 ## O que ainda não se sabe
 
+- **Se a música convive com outro aplicativo no celular.** O jogo toca pelo caminho que, pela documentação do Chrome e do Safari, não pausa o Spotify e respeita a chave de silencioso do iPhone. Falta ver em um aparelho.
 - **Se a economia agrada a pessoas.** O equilíbrio foi medido com bots. `npm run db:stats` resume as partidas de verdade: com umas 30 dá para decidir se algum valor precisa mudar.
 - **Como é em um iPhone de verdade.** Só o motor do Safari foi testado.
 - **Se os avisos fora da tela chegam.** O envio foi testado com um serviço de mentira.

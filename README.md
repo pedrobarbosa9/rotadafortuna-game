@@ -71,4 +71,4 @@ Os outros testes estão em [TESTING.md](docs/TESTING.md), e os de cópia e resta
 
 O índice está em [docs/README.md](docs/README.md). Para mudar o jogo, comece por [CONTRIBUTING.md](CONTRIBUTING.md). As novidades estão em [CHANGELOG.md](CHANGELOG.md).
 
-Todos os direitos reservados. Fontes e bibliotecas de terceiros têm as próprias licenças, em `/licencas.txt`, dentro do jogo.
+Todos os direitos reservados. Fontes e bibliotecas de terceiros têm as próprias licenças, em `/licencas.txt`, dentro do jogo. A origem dos sons está em [apps/web/src/assets](apps/web/src/assets/README.md): leia antes de tornar o repositório público.

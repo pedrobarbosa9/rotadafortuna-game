@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (150) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (151) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -11,7 +11,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 10
 - [Interface da mesa](#interface-da-mesa): 26
-- [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 18
+- [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 19
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
 - [Vulnerabilidades de dependências](#vulnerabilidades-de-dependências)
@@ -175,7 +175,8 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 95 | Avisos fora da tela com `web-push`, desligados até alguém preencher as chaves `VAPID_*` | O padrão da web não pede conta em serviço nenhum. Escrever a cifra à mão seria claramente pior. A licença (MPL-2.0) permite usar sem abrir o código do jogo |
 | 96 | O aviso leva uma palavra (`TURN`, `TRADE`, `AUCTION`, `SOON`, `OVER`), e o texto mora no aparelho | Ele passa pelo serviço de push do navegador e aparece na tela bloqueada. Não leva sala, apelido nem valor, nem cifrado. Para o clique abrir a sala certa, o próprio aparelho anota qual foi a última |
 | 97 | A permissão de aviso só é pedida depois de um clique, oferecido no fim da partida ou em Preferências | Navegadores bloqueiam de vez o site que pergunta cedo, e quem acabou de chegar não sabe para que serve |
-| 99 | O som começa desligado. Cada um é feito na hora, com osciladores, a não ser que haja um arquivo com o nome dele em `assets/sons` | Seis aparelhos na mesma sala tocariam juntos. Feito na hora, funciona sem baixar nada e sem licença a cuidar. Os arquivos só são buscados por quem liga o som, e não entram no que se guarda para abrir sem rede |
+| 99 | O som começa desligado. São efeitos gravados, e um toque feito na hora, com osciladores, no lugar do arquivo que faltar | Seis aparelhos na mesma sala tocariam juntos. Os arquivos somam 154 KB, só são buscados por quem liga o som e não entram no que se guarda para abrir sem rede |
+| 150 | A música é um elemento de áudio, e não um som decodificado como os efeitos. Toca só na sala e na mesa, para quem a ligar, com 20 segundos de pausa entre uma e outra | Decodificada, cada uma ocuparia uns 40 MB de memória no celular. Sem a pausa, uma partida de uma hora cansaria. O volume já vem baixo no arquivo, porque o iPhone não deixa a página mudá-lo |
 | 111 | Tela acesa e vibração começam ligadas; o som, desligado | As duas só dizem respeito a quem segura o aparelho. O som, em uma sala com seis pessoas, tocaria para todas |
 | 112 | A tela acesa solta depois de dez minutos sem jogada nem toque, e só existe para quem está jogando | Uma mesa abandonada não pode gastar a bateria de ninguém |
 | 118 | O código e o estilo da página são comprimidos no build, e o servidor só escolhe a versão que o navegador entende | Eram 690 KB na primeira visita, e são uns 180 KB. Comprimir a cada pedido gastaria o processador do jogo, e pediria uma dependência. A página em si é pequena e continua sem compressão |

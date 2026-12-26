@@ -235,24 +235,35 @@ test.describe('jogo atualizado com a página aberta', () => {
 
 test('as preferências ficam guardadas no aparelho, e o som só existe depois de ligado', async ({ page }) => {
   await page.addInitScript(() => {
-    const counter = window as unknown as { tones: number };
-    counter.tones = 0;
-    const { start } = OscillatorNode.prototype;
+    const counter = window as unknown as { tones: number; recorded: number };
+    Object.assign(counter, { tones: 0, recorded: 0 });
+    const tone = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...args) {
       counter.tones += 1;
-      start.apply(this, args);
+      tone.apply(this, args);
+    };
+    const record = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      counter.recorded += 1;
+      record.apply(this, args);
     };
   });
+  const files: string[] = [];
+  page.on('request', (request) => void (request.url().endsWith('.mp3') && files.push(request.url())));
+  const recorded = (): Promise<number> => page.evaluate(() => (window as unknown as { recorded: number }).recorded);
   const tones = (): Promise<number> => page.evaluate(() => (window as unknown as { tones: number }).tones);
   await page.goto('/');
   await page.getByRole('button', { name: 'Preferências' }).click();
   const sound = page.getByRole('switch', { name: 'Som' });
   const patterns = page.getByRole('switch', { name: 'Realçar padrões' });
   await expect(sound).toHaveAttribute('aria-checked', 'false');
-  expect(await tones()).toBe(0);
+  // Quem não liga o som não baixa nem um arquivo.
+  expect(files).toEqual([]);
   await sound.click();
   await expect(sound).toHaveAttribute('aria-checked', 'true');
-  await expect.poll(tones).toBeGreaterThan(0);
+  await expect.poll(recorded).toBe(1);
+  expect(await tones()).toBe(0);
+  expect(new Set(files).size).toBe(14);
   await patterns.click();
   await page.screenshot({ path: test.info().outputPath('preferencias.png') });
   await page.reload();
@@ -417,4 +428,57 @@ test('o piso da mesa é escolha de cada aparelho, fica guardado, e um valor estr
   await ana.page.reload();
   await expect(ana.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
   expect(await floor(ana)).toBe(usual);
+});
+
+test('sem os arquivos de som, o jogo toca o que ele mesmo faz', async ({ page }) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { tones: number };
+    counter.tones = 0;
+    const { start } = OscillatorNode.prototype;
+    OscillatorNode.prototype.start = function (...args) {
+      counter.tones += 1;
+      start.apply(this, args);
+    };
+  });
+  await page.route('**/*.mp3', (route) => route.abort());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Preferências' }).click();
+  await page.getByRole('switch', { name: 'Som' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { tones: number }).tones)).toBeGreaterThan(0);
+});
+
+test('a música só baixa e só toca na mesa, para quem a ligou, e para ao voltar ao início', async ({ browser }) => {
+  const { players } = await startTable(browser, ['Ana', 'Bia']);
+  const [ana, bia] = players as [Player, Player];
+  const asked = { Ana: 0, Bia: 0 };
+  ana.page.on('request', (request) => void (request.url().endsWith('.mp3') && (asked.Ana += 1)));
+  bia.page.on('request', (request) => void (request.url().endsWith('.mp3') && (asked.Bia += 1)));
+  // O tocador não fica no documento: guarda-se o último que a página mandou tocar.
+  await ana.page.evaluate(() => {
+    const { play } = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = function () {
+      Object.assign(window, { player: this });
+      return play.call(this);
+    };
+  });
+  const state = (): Promise<{ moving: boolean; paused: boolean } | null> =>
+    ana.page.evaluate(() => {
+      const { player } = window as unknown as { player?: HTMLAudioElement };
+      return player ? { moving: player.currentTime > 0.2, paused: player.paused } : null;
+    });
+  await ana.button('Preferências').click();
+  const preferences = ana.page.getByRole('dialog', { name: 'Preferências' });
+  const music = preferences.getByRole('switch', { name: 'Música' });
+  await expect(music).toHaveAttribute('aria-checked', 'false');
+  expect(asked.Ana).toBe(0);
+  await music.click();
+  await expect.poll(state).toEqual({ moving: true, paused: false });
+  expect(asked.Bia).toBe(0);
+  await music.click();
+  await expect.poll(async () => (await state())?.paused).toBe(true);
+  await music.click();
+  await expect.poll(async () => (await state())?.paused).toBe(false);
+  await preferences.getByRole('button', { name: 'Fechar' }).click();
+  await ana.page.evaluate(() => (window.location.hash = ''));
+  await expect.poll(async () => (await state())?.paused).toBe(true);
 });

@@ -123,16 +123,22 @@ const KNOCKS = [0, 0.07, 0.17, 0.24, 0.36, 0.5];
 
 let context: AudioContext | null = null;
 const ready = new Map<Sound, AudioBuffer>();
+let loading: Promise<void> | null = null;
 const lastPlayed = new Map<Sound, number>();
 
 /** O navegador só libera som depois de um toque da pessoa. Cada toque com o som ligado tenta de novo. */
 export function wakeSound(): void {
   if (!getPreferences().sound || typeof AudioContext === 'undefined') return;
-  if (!context) {
-    context = new AudioContext();
-    void loadFiles(context);
-  }
+  context ??= new AudioContext();
+  loading ??= loadFiles(context);
   if (context.state === 'suspended') void context.resume().catch(() => undefined);
+}
+
+/** Um exemplo para quem acabou de ligar o som: espera os arquivos, para ser o mesmo que tocará na partida. */
+export async function sampleSound(sound: Sound): Promise<void> {
+  wakeSound();
+  await loading;
+  playSound(sound);
 }
 
 /** Só para quem ligou o som, uma vez por página. O que falhar fica com o som feito na hora, ou em silêncio. */

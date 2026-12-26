@@ -1,5 +1,5 @@
+import { routeOf, watchRoute } from '../hooks/useRoute';
 import { getPreferences, watchPreferences } from './preferences';
-import { getState, subscribe } from './store';
 
 const TRACKS = Object.values(import.meta.glob<string>('../assets/musicas/*.mp3', { eager: true, query: '?url', import: 'default' }));
 /** Um respiro entre uma música e outra. Sem ele, uma partida de uma hora vira um elevador. */
@@ -13,8 +13,9 @@ let pause: ReturnType<typeof setTimeout> | null = null;
 /** Sem arquivo, a opção nem aparece. */
 export const hasMusic = (): boolean => TRACKS.length > 0;
 
-/** Na sala e na mesa, com a página à vista. Na tela inicial, ninguém pediu ainda para jogar. */
-const isWanted = (): boolean => getPreferences().music && getState().room !== null && document.visibilityState === 'visible';
+/** Na sala e na mesa, com a página à vista. Na tela inicial, ninguém está jogando ainda. */
+const isWanted = (): boolean =>
+  getPreferences().music && routeOf(window.location.hash.slice(1)).page !== 'home' && document.visibilityState === 'visible';
 
 function next(): void {
   current = (current + 1) % TRACKS.length;
@@ -33,7 +34,10 @@ function sync(): void {
   }
   if (pause !== null || !hasMusic()) return;
   if (!player) {
-    player = new Audio(TRACKS[current]);
+    player = new Audio();
+    // Trocar de música não baixa nada enquanto ninguém mandar tocar.
+    player.preload = 'none';
+    player.src = TRACKS[current]!;
     player.addEventListener('ended', () => {
       pause = setTimeout(() => {
         pause = null;
@@ -47,14 +51,7 @@ function sync(): void {
 
 export function watchMusic(): void {
   if (!hasMusic()) return;
-  let wasIn = false;
-  subscribe(() => {
-    const isIn = getState().room !== null;
-    if (isIn !== wasIn) {
-      wasIn = isIn;
-      sync();
-    }
-  });
+  watchRoute(sync);
   watchPreferences(sync);
   document.addEventListener('pointerdown', sync);
   document.addEventListener('visibilitychange', sync);

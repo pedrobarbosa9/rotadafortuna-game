@@ -6,7 +6,7 @@ import { hasMusic } from '../../services/music';
 import { canKeepAwake } from '../../services/keepAwake';
 import { noticesProblem, turnNoticesOff, turnNoticesOn } from '../../services/notices';
 import { FLOORS, setPreferences, usePreferences } from '../../services/preferences';
-import { playSound, wakeSound } from '../../services/sound';
+import { sampleSound } from '../../services/sound';
 import { useClient } from '../../services/store';
 import { canVibrate, vibrateFor } from '../../services/vibration';
 import { HintSettings } from '../help/HintSettings';
@@ -39,8 +39,7 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
             onChange={(isOn) => {
               setPreferences({ sound: isOn });
               // Este toque é o que o navegador exige para liberar o som. Ouvir um confirma que ligou.
-              wakeSound();
-              if (isOn) setTimeout(() => playSound('vez'), 60);
+              if (isOn) void sampleSound('vez');
             }}
           />
           {hasMusic() && (

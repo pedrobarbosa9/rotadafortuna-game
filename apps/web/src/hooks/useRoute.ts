@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 const NAVIGATION = 'rota:navegar';
 
-function subscribe(notify: () => void): () => void {
+export function watchRoute(notify: () => void): () => void {
   window.addEventListener('popstate', notify);
   window.addEventListener('hashchange', notify);
   window.addEventListener(NAVIGATION, notify);
@@ -56,5 +56,5 @@ export function routeOf(path: string): Route {
 
 /** São poucas telas com endereço próprio; não justifica uma biblioteca de rotas. */
 export function useRoute(): Route {
-  return routeOf(useSyncExternalStore(subscribe, () => window.location.hash.slice(1)));
+  return routeOf(useSyncExternalStore(watchRoute, () => window.location.hash.slice(1)));
 }

@@ -39,6 +39,8 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Galaxy 
     await first.button('Construir').click();
     const sheet = first.page.getByRole('dialog', { name: 'Meus títulos' });
     await expect(sheet.getByRole('button', { name: 'Construir', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // A última aba cabe inteira, mesmo no celular mais estreito.
+    await expect(sheet.getByRole('button', { name: 'Resgatar', exact: true })).toBeInViewport({ ratio: 1 });
     // Tudo o que o cartão do meio da mesa mostra a quem constrói, inclusive por um instante.
     await first.page.evaluate(() => {
       const seen = new Set<string>();
@@ -55,7 +57,10 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Galaxy 
     const before = await next.boundingBox();
     await sheet.getByRole('button', { name: /^Casa em Cidade Velha/ }).click();
     await expect(sheet.getByRole('button', { name: /^Casa em Cidade Velha/ })).toBeDisabled();
-    await expect(sheet.getByText(/^Construa por igual/)).toBeVisible();
+    const why = sheet.getByText('Construa por igual: outro terreno do grupo vem antes.');
+    await expect(why).toBeVisible();
+    // O motivo inteiro: em um celular não há como ver o que ficou cortado.
+    expect(await why.evaluate((line) => line.scrollWidth <= line.clientWidth)).toBe(true);
     // O aviso que apareceu não empurrou o botão seguinte.
     expect(await next.boundingBox()).toEqual(before);
     await sheet.getByRole('button', { name: /^Casa em Umarizal/ }).click();

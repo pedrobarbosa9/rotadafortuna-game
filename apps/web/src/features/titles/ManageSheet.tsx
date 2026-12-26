@@ -155,7 +155,7 @@ export function ManageSheet({ initialTask = 'all', onSelect, onClose }: ManageSh
                 type="button"
                 aria-pressed={task === id}
                 onClick={() => setTask(id)}
-                className={`min-h-11 flex-auto rounded-lg px-1.5 text-[0.8rem] font-bold sm:text-sm ${
+                className={`min-h-11 flex-auto rounded-lg px-1.5 text-[0.8rem] font-bold max-[22rem]:px-0.5 max-[22rem]:text-xs sm:text-sm ${
                   task === id ? 'bg-ouro text-tinta' : 'bg-mesa-alta text-papel'
                 }`}
               >
@@ -210,7 +210,7 @@ function TaskList({ task }: { task: Exclude<Task, 'all'> }) {
         const className = `botao min-h-12 w-34 shrink-0 flex-col gap-0 px-2 ${isIncome ? 'botao-papel' : 'botao-esmeralda'}`;
         const disabled = locked || !availability.allowed;
         return (
-          <li key={id} className="sobre-papel flex items-center gap-3 rounded-lg bg-papel py-2 pr-2.5 pl-3 text-tinta">
+          <li key={id} className="sobre-papel flex flex-wrap items-center gap-x-3 rounded-lg bg-papel pt-2 pr-2.5 pb-1 pl-3 text-tinta">
             {title.kind === 'LAND' ? (
               <span className="relative h-11 w-4 shrink-0 overflow-hidden rounded-sm" style={{ background: GROUP_COLORS[title.groupId] }}>
                 <MotifFill groupId={title.groupId} />
@@ -221,10 +221,6 @@ function TaskList({ task }: { task: Exclude<Task, 'all'> }) {
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block font-bold">{title.name}</span>
               <span className="block text-xs text-tinta-media">{title.kind === 'LAND' ? buildingLabel(level) : title.sector}</span>
-              {/* O lugar do motivo existe mesmo vazio: em uma sequência de casas, os botões não podem andar sob o dedo. */}
-              <span className="block min-h-4 truncate text-xs text-tinta-media" title={availability.reason ?? undefined}>
-                {availability.reason}
-              </span>
             </span>
             {isIncome ? (
               <ConfirmTap className={className} disabled={disabled} onConfirm={() => send(action)}>
@@ -235,6 +231,8 @@ function TaskList({ task }: { task: Exclude<Task, 'all'> }) {
                 {content}
               </button>
             )}
+            {/* Na largura toda, para caber inteiro no celular. O lugar existe mesmo vazio: em uma sequência de casas, os botões não podem andar sob o dedo. Na tela mais estreita são duas linhas. */}
+            <span className="mt-0.5 min-h-4 basis-full max-[22rem]:min-h-8 text-xs leading-tight text-tinta-media">{availability.reason}</span>
           </li>
         );
       })}

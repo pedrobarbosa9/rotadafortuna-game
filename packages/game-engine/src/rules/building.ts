@@ -64,7 +64,7 @@ export function checkBuild(state: GameView, playerId: PlayerId, propertyId: Prop
   const { level } = getProperty(state, propertyId);
   if (level >= HOTEL_LEVEL) return new RuleError('MAX_LEVEL', 'Esse terreno já tem um hotel.');
   if (!standsAlone(state, propertyId) && level > Math.min(...levelsOfGroup(state, land.groupId))) {
-    return new RuleError('UNEVEN', 'Construa por igual: há terrenos do grupo com menos construções.');
+    return new RuleError('UNEVEN', 'Construa por igual: outro terreno do grupo vem antes.');
   }
 
   const buildsHotel = levelAfterBuilding(state.ruleset.economy, level) === HOTEL_LEVEL;
@@ -89,7 +89,7 @@ export function checkSellBuilding(state: GameView, playerId: PlayerId, propertyI
   const { level } = getProperty(state, propertyId);
   if (level === 0) return new RuleError('NO_BUILDINGS', 'Não há construções para vender aqui.');
   if (buildsAsGroup(state) && level < Math.max(...levelsOfGroup(state, land.groupId))) {
-    return new RuleError('UNEVEN', 'Venda por igual: há terrenos do grupo com mais construções.');
+    return new RuleError('UNEVEN', 'Venda por igual: outro terreno do grupo vem antes.');
   }
   const { housesPerHotel } = state.ruleset.economy;
   if (level === HOTEL_LEVEL && state.bank.houses < housesPerHotel) {

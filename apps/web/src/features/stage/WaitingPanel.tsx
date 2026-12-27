@@ -13,6 +13,7 @@ import { onlyBotsRemain } from '../ending/ending';
 import { turnQueueText } from './turnQueue';
 
 function activity(game: PublicGameState, name: string): string {
+  if (game.openFestival && game.phase !== 'DEBT_RESOLUTION') return `${name} pode levar a festa para um título.`;
   switch (game.phase) {
     case 'WAITING_FOR_ROLL':
       return `${name} vai lançar os dados.`;

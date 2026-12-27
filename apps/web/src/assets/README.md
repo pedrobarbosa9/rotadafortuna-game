@@ -1,6 +1,6 @@
 # Sons e músicas
 
-Gerados com o ElevenLabs em 25 e 26/12/2026, na conta de quem hospeda (plano Starter), e aparados aqui: silêncio do começo, cauda e volume.
+Gerados com o ElevenLabs entre 25 e 27/12/2026, na conta de quem hospeda (plano Starter), e aparados aqui: silêncio do começo, cauda e volume.
 
 - **Trocar um som:** ponha outro arquivo com o mesmo nome em `sons/`. Os nomes são os de `SOUNDS`, em `services/sound.ts`. Sem o arquivo, o jogo usa um toque feito na hora.
 - **Antes de pôr outro som:** veja quantas vezes ele tocaria em uma partida e quanto dele passa de 5 kHz. Agudo e repetido cansa.

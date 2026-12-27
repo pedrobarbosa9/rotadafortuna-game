@@ -64,8 +64,8 @@ export function ActionPanel({ onTrade, onBuild, onShowResult, onManage }: Action
     case 'JAIL_DECISION':
       return <JailPanel onManage={onManage} />;
     case 'PROPERTY_MANAGEMENT':
-      return <EndTurnPanel onManage={onManage} onTrade={onTrade} onBuild={onBuild} />;
+      return <EndTurnPanel onTrade={onTrade} onBuild={onBuild} />;
     default:
-      return <RollPanel onManage={onManage} />;
+      return <RollPanel onBuild={onBuild} />;
   }
 }

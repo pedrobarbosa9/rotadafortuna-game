@@ -5,7 +5,7 @@ import { hushMusic } from './music';
 
 /** Um arquivo com este nome em `assets/sons` toma o lugar do som feito na hora. */
 export const SOUNDS = [
-  'dados', 'vez', 'leilao', 'divida', 'compra', 'recebe', 'paga', 'obra', 'carta', 'detencao', 'proposta', 'troca', 'vitoria', 'fim',
+  'dados', 'vez', 'leilao', 'divida', 'compra', 'recebe', 'paga', 'obra', 'carta', 'detencao', 'proposta', 'troca', 'festa', 'vitoria', 'fim',
 ] as const;
 export type Sound = (typeof SOUNDS)[number];
 
@@ -19,7 +19,7 @@ export function soundAfter(before: GameView | null, after: GameView, myId: Playe
 
 /**
  * O som de um acontecimento, ou null para o que passa em silêncio. Só soa o que pede atenção: o dinheiro dos outros seria
- * um caixa sem parar, e a festa muda de bairro mais de vinte vezes por partida.
+ * um caixa sem parar.
  */
 export function soundOf(event: GameEvent, myId: PlayerId): Sound | null {
   switch (event.type) {
@@ -41,6 +41,8 @@ export function soundOf(event: GameEvent, myId: PlayerId): Sound | null {
       return event.trade.toId === myId ? 'proposta' : null;
     case 'TRADE_ACCEPTED':
       return 'troca';
+    case 'PARTY_STARTED':
+      return 'festa';
     case 'GAME_OVER':
       return event.result.winnerId === myId ? 'vitoria' : 'fim';
     default:
@@ -109,6 +111,13 @@ const TUNES: Record<Exclude<Sound, 'dados'>, Note[]> = {
     [523, 0, 0.09],
     [659, 0.09, 0.09],
     [523, 0.18, 0.16],
+  ],
+  // Três toques e uma batida grave.
+  festa: [
+    [392, 0, 0.05],
+    [392, 0.13, 0.05],
+    [392, 0.26, 0.05],
+    [131, 0.42, 0.3],
   ],
   vitoria: [
     [523, 0, 0.12],

@@ -43,6 +43,54 @@
 }
 
 
+/* As horas do dia. Todo tom que fica sob um texto claro tem contraste de 4,5 para 1 ou mais. */
+.panorama {
+  --ceu-alto: #1a45c2;
+  --ceu-baixo: #2857dd;
+  --longe: #2a5ade;
+  --perto: #1a42b4;
+  --luz: #4a79f0;
+  --halo: #2a5ade;
+  --sol: rgb(74 121 240 / 0.25);
+  --mar: #1740ae;
+  --sombra: rgb(20 24 72 / 0);
+}
+.panorama[data-hora='tarde'] {
+  --ceu-alto: #27348f;
+  --ceu-baixo: #a8456b;
+  --longe: #7a3a85;
+  --perto: #35266f;
+  --luz: #e88a6a;
+  --halo: #b8493f;
+  --sol: #b8493f;
+  --mar: #2d2872;
+  --sombra: rgb(40 20 80 / 0.45);
+}
+.panorama[data-hora='noite'] {
+  --ceu-alto: #0a1742;
+  --ceu-baixo: #18317c;
+  --longe: #1f3a86;
+  --perto: #0f2260;
+  --luz: #5c80d8;
+  --halo: #1f3a86;
+  --sol: rgb(92 128 216 / 0.2);
+  --mar: #0d1d55;
+  --sombra: rgb(8 16 50 / 0.55);
+}
+.panorama :is(rect, circle, path, g, stop) {
+  transition:
+    fill 5s ease,
+    stroke 5s ease,
+    stop-color 5s ease;
+}
+.panorama-noite {
+  opacity: 0;
+  transition: opacity 5s ease;
+}
+.panorama[data-hora='noite'] .panorama-noite {
+  opacity: 1;
+}
+
 /* --- Casas --------------------------------------------------------------- */
 
 .tile {

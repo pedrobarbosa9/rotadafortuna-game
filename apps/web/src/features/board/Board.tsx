@@ -1,7 +1,7 @@
 import { BOARD, CLASSIC, createRuleset } from '@rota/game-engine';
 import type { BoardSpace, EconomyConfig, Money, PlayerId, PropertyId, PropertyState } from '@rota/shared';
 import type { ReactNode } from 'react';
-import { Panorama } from '../../components/art/Panorama';
+import { Panorama, type Hour } from '../../components/art/Panorama';
 import { PawnLayer, type BoardPlayer } from './PawnLayer';
 import { Tile } from './Tile';
 
@@ -21,6 +21,8 @@ interface BoardProps {
   currentPlayerId?: PlayerId | null;
   highlight?: PropertyId | null;
   gliding?: boolean;
+  /** A hora do cenário no centro. Sem ela, é dia. */
+  hour?: Hour;
   /** Sem ele o tabuleiro é só ilustração. */
   onSelect?: (space: BoardSpace) => void;
   /** Conteúdo da praça central. */
@@ -43,6 +45,7 @@ export function Board({
   currentPlayerId = null,
   highlight = null,
   gliding = false,
+  hour,
   onSelect,
   children,
 }: BoardProps) {
@@ -67,7 +70,7 @@ export function Board({
           );
         })}
         <div className="tabuleiro-centro">
-          <Panorama />
+          <Panorama hour={hour} />
           {children}
         </div>
       </div>

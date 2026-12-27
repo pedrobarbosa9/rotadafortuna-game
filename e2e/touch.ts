@@ -146,8 +146,8 @@ export async function sellBuildings(browser: Browser, device: BrowserContextOpti
   await table.arrange({
     properties: { 'cidade-velha': { owner: a.name, level: 5 }, umarizal: { owner: a.name, level: 5 } },
   });
-  await expectReachable(a, 'Lançar dados', 'Administrar');
-  await tap(a, 'Administrar');
+  await expectReachable(a, 'Lançar dados');
+  await tap(a, 'Títulos');
   await tap(a, 'Vender');
   const sheet = a.page.getByRole('dialog', { name: 'Meus títulos' });
   const row = sheet.getByRole('listitem').filter({ hasText: 'Cidade Velha' });

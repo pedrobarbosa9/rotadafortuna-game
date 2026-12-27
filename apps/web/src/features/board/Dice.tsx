@@ -1,4 +1,6 @@
+import type { PlayerColor } from '@rota/shared';
 import type { CSSProperties } from 'react';
+import { PLAYER_HEX } from '../../components/art/palette';
 
 type Face = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -54,9 +56,23 @@ interface DiceProps {
   size?: string;
   /** Resultado de um turno anterior: continua na mesa, apagado. */
   faded?: boolean;
+  /** A cor de quem os lança. Sem ela, são brancos. */
+  color?: PlayerColor;
 }
 
-export function Dice({ values, rolling, rollId, size = '3rem', faded = false }: DiceProps) {
+/** O corpo na cor da pessoa e os pontos escuros, que se leem em todas as seis. */
+function paint(color: PlayerColor | undefined): Record<string, string> {
+  if (!color) return {};
+  const body = PLAYER_HEX[color];
+  return {
+    '--dado': body,
+    '--dado-claro': `color-mix(in oklab, ${body} 86%, white)`,
+    '--dado-borda': `color-mix(in oklab, ${body} 78%, black)`,
+    '--dado-um': 'var(--color-tinta)',
+  };
+}
+
+export function Dice({ values, rolling, rollId, size = '3rem', faded = false, color }: DiceProps) {
   const [first, second] = (values ?? [6, 1]) as [Face, Face];
   const label = values && !rolling ? `Dados: ${first} e ${second}, soma ${first + second}` : 'Dados';
   return (
@@ -65,7 +81,7 @@ export function Dice({ values, rolling, rollId, size = '3rem', faded = false }: 
       aria-label={label}
       data-dados={values && !rolling && !faded ? `${first}+${second}` : ''}
       className={`flex items-center transition-opacity ${faded ? 'opacity-45' : ''}`}
-      style={{ '--lado': size, gap: `calc(${size} * 0.55)` } as CSSProperties}
+      style={{ '--lado': size, gap: `calc(${size} * 0.55)`, ...paint(color) } as CSSProperties}
     >
       <Die value={first} rollId={rollId} turns={2} />
       <Die value={second} rollId={rollId} turns={1} />

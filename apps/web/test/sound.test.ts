@@ -45,8 +45,8 @@ describe('o que soa', () => {
     expect(of({ type: 'TURN_STARTED', playerId: 'a', turn: 2 }, 'a')).toBeNull();
     const trade = { id: 't', fromId: 'b', toId: 'a' } as never;
     expect([of({ type: 'TRADE_PROPOSED', trade }, 'a'), of({ type: 'TRADE_PROPOSED', trade }, 'b'), of({ type: 'TRADE_PROPOSED', trade }, 'c')]).toEqual(['proposta', null, null]);
-    // A festa muda de bairro mais de vinte vezes por partida, e o tabuleiro já a mostra.
-    expect(of({ type: 'FESTIVAL_STARTED', groupId: 'salvador', turns: 8 }, 'a')).toBeNull();
+    // Umas quatro por partida, e qualquer um pode parar ali. A sorteada, de antes, mudava de lugar mais de vinte vezes.
+    expect([of({ type: 'PARTY_STARTED', playerId: 'a', propertyId: 'urca' }, 'c'), of({ type: 'FESTIVAL_STARTED', groupId: 'salvador', turns: 8 }, 'a')]).toEqual(['festa', null]);
     expect(new Set(SOUNDS).size).toBe(SOUNDS.length);
   });
 });

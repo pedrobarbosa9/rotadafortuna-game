@@ -38,6 +38,7 @@ export function TableDice({ size }: { size: string }) {
         rollId={dice?.rollId ?? 0}
         size={size}
         faded={game.dice === null && !busy}
+        color={game.players[game.currentPlayerId]?.color}
       />
       {dice && !dice.rolling && (game.dice !== null || busy) && (
         <p className="dinheiro text-3xl" aria-hidden="true">

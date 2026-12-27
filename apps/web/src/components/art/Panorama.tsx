@@ -1,9 +1,17 @@
 import { memo } from 'react';
 
-/** Três distâncias, do azul do céu ao da calçada. Tudo tom sobre tom: o texto claro por cima continua legível. */
-const FAR = '#2a5ade';
-const NEAR = '#1a42b4';
-const LIGHT = '#4a79f0';
+/** Três distâncias, do céu à calçada. Tudo tom sobre tom, em cada hora do dia: o texto claro por cima continua legível. */
+const FAR = 'var(--longe)';
+const NEAR = 'var(--perto)';
+const LIGHT = 'var(--luz)';
+
+/** Na mesa, a hora passa com as rodadas. */
+export type Hour = 'dia' | 'tarde' | 'noite';
+
+/** Longe do nome de quem joga e do "?", e sem brilho: é cenário. */
+const STARS = [[40, 60], [92, 132], [130, 44], [178, 96], [232, 30], [66, 214], [156, 188], [420, 38], [382, 96], [548, 96], [470, 206], [566, 226], [404, 252], [206, 262], [30, 296], [530, 296]] as const;
+/** Uma ou duas janelas acesas em cada marco. */
+const WINDOWS = [[27, 413], [67, 413], [117, 344], [174, 376], [214, 376], [232, 416], [465, 389], [482, 389], [506, 389], [560, 352], [560, 372], [570, 344], [570, 390]] as const;
 
 /** Uma araucária, com a copa virada para cima. */
 function Araucaria({ x, height }: { x: number; height: number }) {
@@ -21,13 +29,25 @@ function Araucaria({ x, height }: { x: number; height: number }) {
  * a capela da Pampulha, as araucárias do Sul, o Pão de Açúcar com o MASP e a praça de Brasília. Embaixo, a calçada que
  * cada pessoa escolhe nas preferências.
  */
-export const Panorama = memo(function Panorama() {
+export const Panorama = memo(function Panorama({ hour = 'dia' }: { hour?: Hour }) {
   return (
-    <svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full" aria-hidden="true">
+    <svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMax slice" className="panorama absolute inset-0 size-full" data-hora={hour} aria-hidden="true">
+      <defs>
+        <linearGradient id="ceu" x2="0" y2="1">
+          <stop offset="0.1" stopColor="var(--ceu-alto)" />
+          <stop offset="0.8" stopColor="var(--ceu-baixo)" />
+        </linearGradient>
+      </defs>
       <rect width="600" height="600" fill="url(#ceu)" />
+      <g className="panorama-noite" fill="#dfe8ff">
+        {STARS.map(([x, y], i) => (
+          <circle key={x} cx={x} cy={y} r={i % 3 === 0 ? 2 : 1.3} opacity={i % 2 === 0 ? 0.9 : 0.6} />
+        ))}
+        <path d="M508 118a30 30 0 1 0 27 43 25 25 0 0 1-27-43z" />
+      </g>
       <g transform="translate(0 46)">
-      <circle cx="318" cy="430" r="112" fill={FAR} opacity="0.55" />
-      <circle cx="318" cy="430" r="74" fill={LIGHT} opacity="0.25" />
+      <circle cx="318" cy="430" r="112" fill="var(--halo)" opacity="0.55" />
+      <circle cx="318" cy="430" r="74" fill="var(--sol)" />
 
       {/* Ao longe: as dunas, a serra e o Pão de Açúcar com o bondinho. */}
       <g fill={FAR}>
@@ -65,8 +85,14 @@ export const Panorama = memo(function Panorama() {
         <path d="M460 387h60v3h-60zM460 393h60v3h-60z" />
       </g>
 
+      <g className="panorama-noite" fill="#f5b82e">
+        {WINDOWS.map(([x, y]) => (
+          <path key={`${x}-${y}`} d={`M${x} ${y}h4v5h-4z`} />
+        ))}
+      </g>
+
       {/* O mar, com a jangada, e o meio-fio da calçada. */}
-      <rect y="430" width="600" height="44" fill="#1740ae" />
+      <rect y="430" width="600" height="44" fill="var(--mar)" />
       <path d="M22 446h38M140 458h26M170 444h30M352 456h44M424 444h28M486 460h36M546 446h32M300 448h18" stroke={FAR} strokeWidth="2" strokeLinecap="round" />
       <g fill={LIGHT}>
         <path d="M76 458c0-22 9-38 26-46-4 14-3 30 4 44z" />
@@ -76,6 +102,8 @@ export const Panorama = memo(function Panorama() {
       <rect y="516" width="600" height="84" fill="#1f4fd8" />
       {/* Reduzida, para o desenho caber inteiro na faixa. */}
       <rect width="1000" height="140" fill="url(#motivo-calcada)" transform="translate(0 516) scale(0.6)" />
+      {/* A calçada escurece junto, sem mudar o desenho que cada pessoa escolheu. */}
+      <rect y="516" width="600" height="84" fill="var(--sombra)" />
       <rect y="515" width="600" height="3" fill={LIGHT} opacity="0.7" />
     </svg>
   );

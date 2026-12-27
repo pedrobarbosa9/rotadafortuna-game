@@ -23,8 +23,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Formato da partida
 
-- **Versão 7.** Partidas das versões 1 a 6 abrem e viram 7. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
-- Os eventos passam a ter versão própria (`v`), hoje na 5.
+- **Versão 8.** Partidas das versões 1 a 7 abrem e viram 8. Depois de jogadas aqui, o servidor anterior se recusa a abri-las, sem estragá-las.
+- Os eventos passam a ter versão própria (`v`), hoje na 6.
 - Cada jogada grava também um passo, para o replay. Partidas que já estavam em andamento terminam sem replay.
 - Quatro migrações novas no banco: senha da sala, bots, passos da partida e avisos. O `npm start` as aplica sozinho.
 
@@ -51,6 +51,11 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Interface
 
+- **O dia passa na mesa:** o cenário do centro vira tarde e noite, com lua e janelas acesas, conforme as rodadas.
+- **Os dados têm a cor de quem joga.**
+- A festa que muda de lugar tem um som curto, de tamborim e surdo.
+- Os cantos do tabuleiro ganham desenho na faixa do celular, e a janela de cada casa mostra o mesmo desenho.
+- Antes de lançar os dados, "Construir" aparece quando dá para construir. No celular, os botões do fim do turno não cobrem mais o tabuleiro.
 - **O tabuleiro ganhou uma paisagem:** um horizonte com um marco de cada parada da rota, do mercado de Belém a Brasília, sobre a calçada que você escolhe. Os cantos são ilustrados, as casas têm telhado, e cartas e empresas têm papel de outra cor.
 - **Mesa mais limpa:** regras, preferências, tela cheia, encerrar e abandonar ficam em um menu só, igual no computador e no celular.
 - **O que acabou de acontecer aparece grande no meio da mesa:** quem pagou a quem, quanto e por quê, no aluguel, no leilão, na troca e nas cartas.

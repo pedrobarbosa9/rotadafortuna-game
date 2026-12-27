@@ -43,7 +43,7 @@ test('construir, vender, hipotecar e resgatar pelo celular', async ({ browser })
   const sheet = a.page.getByRole('dialog', { name: 'Meus títulos' });
   const row = (title: string) => sheet.getByRole('listitem').filter({ hasText: title });
 
-  await tap(a, 'Administrar');
+  // Antes de lançar, o botão abre a gestão já em construir.
   await tap(a, 'Construir');
   await row('Cidade Velha').getByRole('button').tap();
   await a.expectCash(a.name, '1.450.000');

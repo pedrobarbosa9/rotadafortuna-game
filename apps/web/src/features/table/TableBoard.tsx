@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useGame } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
 import { Board } from '../board/Board';
+import { hourOf } from '../board/hour';
 
 /** O tabuleiro ligado à partida em tela e às animações em curso. */
 export function TableBoard({ onSelect, children }: { onSelect: (space: BoardSpace) => void; children: ReactNode }) {
@@ -23,6 +24,7 @@ export function TableBoard({ onSelect, children }: { onSelect: (space: BoardSpac
       currentPlayerId={game.phase === 'GAME_OVER' ? null : game.currentPlayerId}
       highlight={highlight}
       gliding={gliding}
+      hour={hourOf(game.turn, game.order.length)}
       onSelect={onSelect}
     >
       {children}

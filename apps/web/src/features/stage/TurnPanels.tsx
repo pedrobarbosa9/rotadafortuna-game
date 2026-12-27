@@ -20,18 +20,20 @@ interface PanelProps {
   onManage?: () => void;
 }
 
-/** Atalho para construir, vender, hipotecar e resgatar, ao lado da decisão do turno. */
+/** Atalho para levantar dinheiro, ao lado da decisão que depende dele. Fora disso, os títulos já têm lugar na tela. */
 function ManageButton({ onManage }: { onManage: () => void }) {
   return (
-    <button type="button" className="botao botao-mesa" data-acao="BUILD" onClick={onManage}>
+    <button type="button" className="botao botao-mesa" onClick={onManage}>
       <ScrollText className="size-5" aria-hidden="true" />
       Administrar
     </button>
   );
 }
 
-export function RollPanel({ onManage }: PanelProps) {
+export function RollPanel({ onBuild }: { onBuild: () => void }) {
   const game = useGame();
+  const me = useMe()!;
+  const { canBuild } = useMemo(() => buildAdvice(game, me.id), [game, me.id]);
   const { locked, send } = useAct();
   const isExtra = game.extraRoll;
   // Os dados desta jogada já estão rolando: a frase falava dos anteriores, e ao lado de um 2 e um 4 pareceria erro.
@@ -50,10 +52,12 @@ export function RollPanel({ onManage }: PanelProps) {
         Lançar dados
       </button>
       <RollRisk isRolling={isRolling} />
-      {onManage && (
-        <div className="mt-3">
-          <ManageButton onManage={onManage} />
-        </div>
+      {canBuild && (
+        // Antes de lançar também é hora: quem vem atrás já paga pela casa nova.
+        <button type="button" className={`botao botao-mesa mt-3 ${isRolling ? 'invisible' : ''}`} data-acao="BUILD" disabled={locked} onClick={onBuild}>
+          <House className="size-5" aria-hidden="true" />
+          Construir
+        </button>
       )}
     </div>
   );
@@ -184,13 +188,13 @@ export function PurchasePanel({ onManage }: PanelProps) {
   );
 }
 
-interface EndTurnProps extends PanelProps {
+interface EndTurnProps {
   onTrade: (draft?: TradeDraft) => void;
   onBuild: () => void;
 }
 
 /** Encerrar e, antes disso, o que mais pesa na partida: o que falta para construir e o negócio que resolveria. */
-export function EndTurnPanel({ onManage, onTrade, onBuild }: EndTurnProps) {
+export function EndTurnPanel({ onTrade, onBuild }: EndTurnProps) {
   const game = useGame();
   const me = useMe()!;
   const { locked, send } = useAct();
@@ -202,21 +206,20 @@ export function EndTurnPanel({ onManage, onTrade, onBuild }: EndTurnProps) {
     onTrade(deal && { toId: deal.toId, request: { ...EMPTY_SIDE, propertyIds: deal.propertyIds } });
   return (
     <div className="w-full max-w-md text-center">
-      <div className="flex flex-wrap justify-center gap-2.5 mesa:gap-3">
+      <div className="flex flex-wrap justify-center gap-2 mesa:gap-3">
         {canBuild && (
           // Direto na lista do que dá para construir: a regra pede casas por igual, um terreno de cada vez.
-          <button type="button" className="botao botao-esmeralda" data-acao="BUILD" disabled={locked} onClick={onBuild}>
+          <button type="button" className="botao botao-esmeralda px-3 mesa:px-4.5" data-acao="BUILD" disabled={locked} onClick={onBuild}>
             <House className="size-5" aria-hidden="true" />
             Construir
           </button>
         )}
         {propose.allowed && !isLocal && (
-          <button type="button" className="botao botao-papel" disabled={locked} onClick={offer}>
+          <button type="button" className="botao botao-papel px-3 mesa:px-4.5" disabled={locked} onClick={offer}>
             <Handshake className="size-5" aria-hidden="true" />
             {deal ? 'Propor troca' : 'Fazer proposta'}
           </button>
         )}
-        {onManage && <ManageButton onManage={onManage} />}
         <button
           type="button"
           className="botao botao-ouro min-h-13 flex-[1_0_100%] px-7 text-lg mesa:flex-none"

@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (171) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (173) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 22
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -10,7 +10,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 13
-- [Interface da mesa](#interface-da-mesa): 36
+- [Interface da mesa](#interface-da-mesa): 38
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
@@ -175,6 +175,8 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 164 | O que não é jogada mora em um menu só, igual no computador e no celular. À vista ficam o código, o relógio, o som e quem está jogando | No computador eram seis controles sempre à vista, e o de mais destaque era "Abandonar", o que menos se usa. O custo é um clique a mais para as preferências. O estoque de casas só aparece fora do menu quando está acabando |
 | 165 | O centro do tabuleiro é uma paisagem, com um marco de cada grupo na ordem da volta, toda em tons do azul da mesa. A calçada escolhida fica embaixo | A calçada cobria o centro inteiro com contraste alto, e disputava com dados e decisões. Tom sobre tom, a paisagem enfeita sem competir, e o texto claro por cima tem contraste de ao menos 4,5. Cartas e empresas ganharam papel de cor, para a volta se ler antes dos nomes |
 | 166 | O dourado cheio é só da jogada. "Negociar", no celular, tem só o ícone dourado, e a casa em festa, só um véu e a bandeirinha | Dois botões dourados na mesma tela não dizem qual apertar. Uma casa inteira dourada parecia ter dono, porque essa também é a cor de um jogador |
+| 171 | O cenário do centro vira tarde e noite conforme as rodadas, e os dados têm a cor de quem os lança. Nenhum dos dois é uma opção | Uma partida de uma hora tinha a mesma cena do começo ao fim. A hora sai do turno, e não do relógio, para a mesa inteira e o replay verem a mesma. Todo tom sob um texto claro tem contraste de 4,5 para 1. Os pontos dos dados são escuros porque o branco some no dourado |
+| 172 | "Administrar" só aparece ao lado de uma compra ou fiança que o dinheiro não cobre. Antes de lançar, o botão é "Construir", e só quando dá | No celular ele repetia a aba "Títulos", e em telas estreitas os botões do fim do turno empilhavam em três linhas sobre o tabuleiro |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
 | 147 | As medalhas do fim são calculadas na página, a partir dos números que o estado já guarda, e um empate não é de ninguém | Nada novo a gravar nem a enviar, e as partidas antigas também as têm. Todos saem com uma: quem perdeu costuma ser quem menos teria o que mostrar |
@@ -193,7 +195,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 96 | O aviso leva uma palavra (`TURN`, `TRADE`, `AUCTION`, `SOON`, `OVER`), e o texto mora no aparelho | Ele passa pelo serviço de push do navegador e aparece na tela bloqueada. Não leva sala, apelido nem valor, nem cifrado. Para o clique abrir a sala certa, o próprio aparelho anota qual foi a última |
 | 97 | A permissão de aviso só é pedida depois de um clique, oferecido no fim da partida ou em Preferências | Navegadores bloqueiam de vez o site que pergunta cedo, e quem acabou de chegar não sabe para que serve |
 | 99 | Som e música vêm ligados, e um botão à vista silencia os dois. Quem pede ao navegador para economizar dados começa sem música. Se um arquivo não chegar, o jogo faz um toque na hora | Já começou desligado, porque seis aparelhos na mesma sala tocariam juntos. A decisão 153 resolveu isso, e quem hospeda preferiu o jogo com vida desde o começo. Nada é baixado na tela inicial. Os efeitos somam 160 KB e cada música, uns 940 KB, uma por vez |
-| 151 | Só tem som o que pede atenção, e o volume segue a frequência: dados, obras e cartas ficam no fundo, e a sua vez, a dívida e o leilão, à frente. A festa não tem som, e as obras seguidas de outra pessoa soam uma vez | Contado em 60 partidas de quatro bots, uma pessoa ouviria 180 dados, 46 obras e 23 festas por partida. Os tilintares de moeda saíram: a energia deles fica perto de 10 kHz, e cansavam |
+| 151 | Só tem som o que pede atenção, e o volume segue a frequência: dados, obras e cartas ficam no fundo, e a sua vez, a dívida e o leilão, à frente. A festa soa quando muda de título, e as obras seguidas de outra pessoa soam uma vez | Contado em 60 partidas de quatro bots, uma pessoa ouviria 180 dados e 46 obras por partida. A festa sorteada, de antes, mudava 23 vezes e era muda; a de hoje muda umas quatro. Os tilintares de moeda saíram: a energia deles fica perto de 10 kHz, e cansavam |
 | 150 | A música toca pela mesma saída dos efeitos (Web Audio), decodificada uma de cada vez a 24 kHz, e não em um tocador comum | O tocador pausaria a música de outro aplicativo no celular, poria um controle de mídia na tela de bloqueio e não deixaria mudar o volume no iPhone. A 24 kHz cada uma ocupa uns 23 MB na memória enquanto toca, metade do normal, e música de fundo quase não tem agudos |
 | 153 | A ordem das músicas sai do código da sala, e o ponto em que ela está, de quando a sala abriu, pela hora do servidor. Os climas têm 4, 8 e 4 músicas | Na mesma sala, todos ouvem a mesma música no mesmo ponto, sem nenhuma mensagem a mais. Um teste com dois navegadores exige menos de um décimo de segundo de diferença. Contadas por um relógio fixo, uma em cada cinco salas abria em silêncio, e as outras no meio de uma música. Com duas na espera, toda sala abria com uma das mesmas duas |
 | 154 | Três climas: espera, mesa e reta final (últimos 5 minutos, alguém a 85% da meta, ou três que viraram dois). A troca só acontece entre uma música e outra | Cortar uma música pela metade chama mais atenção do que o momento que ela anuncia |

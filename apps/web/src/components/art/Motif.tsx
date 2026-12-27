@@ -33,10 +33,6 @@ export function MotifDefs() {
           </pattern>
         ))}
         <FloorPattern id="motivo-calcada" floor={floor} />
-        <linearGradient id="ceu" x2="0" y2="1">
-          <stop offset="0.1" stopColor="#1a45c2" />
-          <stop offset="0.8" stopColor="#2857dd" />
-        </linearGradient>
       </defs>
     </svg>
   );

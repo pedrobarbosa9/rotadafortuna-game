@@ -54,8 +54,9 @@ test('com animações rápidas, "Jogar contra bots" também traz bots rápidos, 
   await page.getByRole('switch', { name: 'Animações rápidas' }).click();
   await page.getByRole('button', { name: 'Fechar' }).click();
   await page.getByLabel('Seu apelido').fill('Ana');
-  // Todos param de visita na detenção: nada a comprar nem carta a ler, só dados e peões.
-  await nextDice(...Array.from({ length: 14 }, (_, i) => (i % 2 ? 6 : 4)));
+  // Todos param de visita na detenção: nada a comprar nem carta a ler, só dados e peões. Sobram dados porque os bots da
+  // mesa do teste anterior ainda jogam um pouco, e gastam alguns.
+  await nextDice(...Array.from({ length: 40 }, (_, i) => (i % 2 ? 6 : 4)));
   await page.getByRole('button', { name: 'Jogar contra bots' }).click();
   const roll = page.getByRole('button', { name: 'Lançar dados' });
   await roll.click({ timeout: 30_000 });

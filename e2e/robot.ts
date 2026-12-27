@@ -39,8 +39,8 @@ export async function readScreen(page: Page): Promise<Screen> {
       saldos: collect('[data-saldo]', 'data-saldo', (element) => element.textContent ?? ''),
       posicoes: collect('[data-peao]', 'data-peao', (element) => element.getAttribute('data-posicao') ?? ''),
       titulos: collect('[data-jogador]', 'data-jogador', (element) =>
-        // O texto do cartão inteiro grudaria o saldo no número de títulos.
-        [...element.querySelectorAll('span')].map((item) => item.textContent ?? '').find((text) => /^\d+ títulos?$/.test(text)) ?? '',
+        // O texto do cartão inteiro grudaria o saldo no número de títulos. Na detenção e na mesa cheia, só o número aparece.
+        [...element.querySelectorAll('span')].map((item) => /^(\d+)( títulos?)?$/.exec(item.textContent ?? '')?.[1]).find((count) => count !== undefined) ?? '',
       ),
     };
   });
@@ -73,10 +73,7 @@ export async function expectAllAgree(code: string, players: Player[]): Promise<v
       posicoes: Object.fromEntries(active.map((player): [string, string] => [player.name, String(player.position)]).sort()),
       titulos: Object.fromEntries(
         seats
-          .map((player): [string, string] => {
-            const count = owned(player.id);
-            return [player.name, player.status === 'ACTIVE' ? (count === 1 ? '1 título' : `${count} títulos`) : ''];
-          })
+          .map((player): [string, string] => [player.name, player.status === 'ACTIVE' ? String(owned(player.id)) : ''])
           .sort(),
       ),
     };

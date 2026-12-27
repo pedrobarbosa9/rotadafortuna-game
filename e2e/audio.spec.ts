@@ -56,8 +56,8 @@ test('nada é baixado na tela inicial; na mesa o som já vem ligado, e um toque 
   await page.getByRole('button', { name: 'Criar partida' }).click();
   await page.getByText('Código para convidar').click();
   await expect.poll(async () => (await heardBy(page)).music.length, NEXT_TRACK).toBe(1);
-  // Quatorze efeitos e uma música: as outras esperam a vez delas.
-  expect(new Set(files).size).toBe(15);
+  // Quinze efeitos e uma música: as outras esperam a vez delas.
+  expect(new Set(files).size).toBe(16);
 
   await page.getByRole('button', { name: 'Silenciar' }).click();
   await expect(page.getByRole('button', { name: 'Ligar o som' })).toBeVisible();

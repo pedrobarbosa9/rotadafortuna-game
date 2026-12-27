@@ -660,3 +660,33 @@
 .percurso-peoes svg:not(:first-child) {
   margin-left: -4.2cqw;
 }
+
+/* --- Dinheiro entre jogadores ---------------------------------------------- */
+/* Caixas comuns, movidas só por transform: a placa de vídeo cuida delas (decisão 173). */
+.cedulas {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cedula {
+  position: absolute;
+  top: -9px;
+  left: -15px;
+  display: grid;
+  width: 30px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid var(--color-tinta);
+  border-radius: 4px;
+  background: var(--color-esmeralda);
+  box-shadow: inset 0 0 0 1.5px rgb(255 253 247 / 0.55);
+}
+.cedula::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-papel);
+}

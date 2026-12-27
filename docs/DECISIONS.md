@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (174) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (175) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 22
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -10,7 +10,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 - [Rede e tempo](#rede-e-tempo): 10
 - [Segurança e privacidade](#segurança-e-privacidade): 14
 - [Bots e equilíbrio](#bots-e-equilíbrio): 13
-- [Interface da mesa](#interface-da-mesa): 39
+- [Interface da mesa](#interface-da-mesa): 40
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
@@ -178,6 +178,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 171 | O cenário do centro vira tarde e noite conforme as rodadas, e os dados têm a cor de quem os lança. Nenhum dos dois é uma opção | Uma partida de uma hora tinha a mesma cena do começo ao fim. A hora sai do turno, e não do relógio, para a mesa inteira e o replay verem a mesma. Todo tom sob um texto claro tem contraste de 4,5 para 1. Os pontos dos dados são escuros porque o branco some no dourado |
 | 172 | "Administrar" só aparece ao lado de uma compra ou fiança que o dinheiro não cobre. Antes de lançar, o botão é "Construir", e só quando dá | No celular ele repetia a aba "Títulos", e em telas estreitas os botões do fim do turno empilhavam em três linhas sobre o tabuleiro |
 | 173 | Nenhuma animação dura para sempre nem anda em um SVG: o peão da vez balança 15 segundos, dentro de uma caixa comum | O navegador não passa a animação de um SVG para a placa de vídeo. Em um Galaxy A55, só o peão ocupava um terço de um núcleo com a mesa parada. Um teste confere |
+| 174 | O dinheiro que passa de uma pessoa a outra voa em cédulas, do peão de quem paga até o cartão de quem recebe. Com o banco, não | O valor já aparecia nos dois cartões, mas ligar um ao outro ficava por conta de quem olha. O peão está em cima do motivo. Com o banco, seria em quase toda jogada, e o enfeite cansaria. A partida não espera por ele |
 | 142 | "Negociar" aberto do zero mostra até três trocas que fecham um grupo, e só elas | São as que decidem a partida e as mais difíceis de achar no tabuleiro. Uma lista de todas as trocas possíveis seria mais uma coisa para estudar |
 | 143 | A tela de fim começa com o foco em quem venceu, e não no primeiro botão | O navegador rola até o que tem foco: no celular a janela abria nos botões, e um Enter começaria outra partida |
 | 147 | As medalhas do fim são calculadas na página, a partir dos números que o estado já guarda, e um empate não é de ninguém | Nada novo a gravar nem a enviar, e as partidas antigas também as têm. Todos saem com uma: quem perdeu costuma ser quem menos teria o que mostrar |

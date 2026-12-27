@@ -1,5 +1,6 @@
 import { FAST_MOTION, followStreak, isManagement, isManagementMoney, streakSpeed, type GameEvent, type GameUpdate, type Highlights, type PublicGameState, type Streak } from '@rota/shared';
 import { announcementFor } from '../features/history/announcement';
+import { flyMoney } from '../features/players/moneyFlight';
 import { hasFastBots } from './botPace';
 import { reportCrash } from './crashReport';
 import { getPreferences } from './preferences';
@@ -239,6 +240,9 @@ async function play(event: GameEvent, own: number): Promise<void> {
         floats[event.to] = { id: floatId, amount: event.amount };
       }
       setScene({ cash, floats });
+      // Só entre pessoas: com o banco, o dinheiro vai e vem em quase toda jogada, e o enfeite cansaria.
+      const [payer, receiver] = [getState().game?.players[event.from], getState().game?.players[event.to]];
+      if (payer && receiver && !motionQuery.matches && !document.hidden && !isBehind()) flyMoney(payer.name, receiver.name, event.amount, speedNow());
       return wait(TIMING.money);
     }
 

@@ -116,6 +116,7 @@ Sockets reais e um banco temporário por teste.
 - `buildAdvice`: o que falta para construir no fim do turno, e a troca que já vem pronta
 - `titleIncome`: os títulos que mais renderam, inclusive os que trocaram de mãos
 - `worthPlot`: escala, traço e marcas do gráfico do patrimônio
+- `moneyFlight`: quantas cédulas voam por valor
 - `presence`: a queda curta não vira aviso, e a volta só é contada a quem soube da saída
 - `turnQueue`: quantos turnos faltam para a vez de cada um
 - `savedSessions`: os lugares guardados no navegador, em ordem, e quando somem; tudo com o armazenamento recusado
@@ -130,7 +131,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `acceptance`: os 20 passos da seção 26 da especificação
 - `rooms`: lobby, convite, senha (criar, errar, acertar, trocar e tirar), sala criada em cada conjunto de regras e personalizada, início com alguém sem confirmar, regras do jogo, seis jogadores, queda, reinício, segunda aba
 - `economy`: hotel, insistir no clique depois de construir, confirmação de venda e hipoteca, negociação, leilão, detenção, falência, nova partida
-- `interface`: celular, teclado, movimento reduzido (peão e botões que pedem confirmação), nada se animando para sempre com a mesa parada, console limpo
+- `interface`: celular, teclado, movimento reduzido (peão e botões que pedem confirmação), nada se animando para sempre com a mesa parada, cédulas do aluguel, console limpo
 - `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Em quatro formatos: vender construções até o grupo inteiro com hotel, sair da detenção (fiança, dupla e carta) e resolver dívida até pagar e até falir. Recusa botões com menos de 44 px, cobertos ou fora da tela
 - `iphone`: o mesmo no motor do Safari (veja abaixo)
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado

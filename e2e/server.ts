@@ -65,7 +65,9 @@ interface Scenario {
   /** Carta que sairá na próxima compra do baralho dela. */
   nextCard?: string;
   /** Só na mesa que tem festa. */
-  festival?: { groupId: string; turnsLeft: number };
+  festival?: string;
+  /** Em que turno a partida está. */
+  turn?: number;
   /** Quanto resta do prazo da decisão em curso, no modo com tempo. */
   turnMs?: number;
   /** Quanto resta da partida, no modo com tempo. */
@@ -73,7 +75,7 @@ interface Scenario {
 }
 
 /** Reescreve a partida salva e religa o servidor, como se ela sempre tivesse sido assim. */
-function applyScenario({ code, order, players = {}, properties = {}, nextCard, festival, turnMs, clockMs }: Scenario): void {
+function applyScenario({ code, order, players = {}, properties = {}, nextCard, festival, turn, turnMs, clockMs }: Scenario): void {
   const db = new Database(config.databaseFile);
   const row = db
     .prepare('SELECT g.id, g.state FROM Game g JOIN Room r ON r.currentGameId = g.id WHERE r.code = ?')
@@ -98,6 +100,7 @@ function applyScenario({ code, order, players = {}, properties = {}, nextCard, f
     if (nextCard && deck.draw.includes(nextCard)) deck.draw = [nextCard, ...deck.draw.filter((id) => id !== nextCard)];
   }
   if (festival) state.festival = festival;
+  if (turn !== undefined) state.turn = turn;
   if (turnMs !== undefined) state.turnTimer = { remainingMs: turnMs, runningSince: null };
   if (clockMs !== undefined) state.clock = { remainingMs: clockMs, runningSince: null };
   if (state.phase === 'WAITING_FOR_ROLL' || state.phase === 'JAIL_DECISION') {

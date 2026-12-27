@@ -10,7 +10,7 @@ import {
   transferFee,
 } from '../core/selectors';
 import { timeLeft } from '../core/timer';
-import { BOARD, BOARD_SIZE } from '../data/board';
+import { BOARD, BOARD_SIZE, FREE_POSITION } from '../data/board';
 import { GROUPS, LANDS, TITLES, getTitle, landsOfGroup } from '../data/titles';
 import { FESTIVAL_RENT_MULTIPLIER, isInFestival } from '../rules/festival';
 import { rentFor, rentTable, usualRent } from '../rules/rent';
@@ -114,16 +114,33 @@ export class Appraiser {
   /** Paradas esperadas de uma pessoa em cada título: o próximo lançamento sai de onde ela está; os outros, da média. */
   private addVisits(visits: Record<PropertyId, number>, visitorId: PlayerId): void {
     const { position, jailed } = getPlayer(this.state, visitorId);
-    const { festival } = this.state;
-    const partyRounds = festival ? Math.min(this.rounds, festival.turnsLeft / activePlayers(this.state).length) : 0;
+    const partyRounds = Math.min(this.rounds, this.festivalRounds());
     for (const { title, position: at } of SQUARES) {
       const ways = WAYS[(at - position + BOARD_SIZE) % BOARD_SIZE] ?? 0;
       const within = (rounds: number): number =>
         (Math.min(1, rounds) * ways * (jailed ? 0.5 : 1)) / 36 + Math.max(0, rounds - 1) * stopsPerTurn(at);
       visits[title.id]! += within(this.rounds);
       // Uma parada durante a festa rende mais: conta como mais de uma.
-      if (title.kind === 'LAND' && isInFestival(this.state, title.groupId)) visits[title.id]! += (FESTIVAL_RENT_MULTIPLIER - 1) * within(partyRounds);
+      if (isInFestival(this.state, title.id)) visits[title.id]! += (FESTIVAL_RENT_MULTIPLIER - 1) * within(partyRounds);
     }
+  }
+
+  /** Quantas rodadas uma festa costuma durar: até alguém, entre todos, parar na Praça Livre. */
+  private festivalRounds(): number {
+    return 1 / (activePlayers(this.state).length * stopsPerTurn(FREE_POSITION));
+  }
+
+  /** O aluguel a mais que a festa neste título deve trazer ao dono, até alguém a levar embora. */
+  festivalGain(ownerId: PlayerId, id: PropertyId): Money {
+    const at = SQUARES.find(({ title }) => title.id === id)!.position;
+    const laterRounds = Math.max(0, Math.min(this.rounds, this.festivalRounds()) - 1);
+    let visits = 0;
+    for (const { id: visitorId, position, jailed } of activePlayers(this.state)) {
+      if (visitorId === ownerId) continue;
+      const ways = WAYS[(at - position + BOARD_SIZE) % BOARD_SIZE] ?? 0;
+      visits += (ways * (jailed ? 0.5 : 1)) / 36 + laterRounds * stopsPerTurn(at);
+    }
+    return (FESTIVAL_RENT_MULTIPLIER - 1) * visits * usualRent(this.state, id, AVERAGE_ROLL);
   }
 
   private visitsTo(ownerId: PlayerId, id: PropertyId): number {

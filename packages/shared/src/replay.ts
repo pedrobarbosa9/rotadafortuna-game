@@ -37,14 +37,24 @@ export const replayStepSchema = z.union([
 ]);
 export type ReplayStep = z.infer<typeof replayStepSchema>;
 
+/** Por que um replay com uma regra que saiu do jogo não abre, para dizer a quem o abriu. */
+export const RETIRED_RULE = 'Esta partida usou uma regra que saiu do jogo: o prêmio da Praça Livre ou a festa sorteada. Não dá mais para revê-la.';
+
+/** O campo do prêmio existiu enquanto a festa era sorteada: é ele que diz de que festa a partida fala. */
+function dropRetiredRules(rules: unknown, context: z.RefinementCtx): unknown {
+  if (typeof rules !== 'object' || rules === null || !('squarePrize' in rules)) return rules;
+  const { squarePrize, ...kept } = rules;
+  if (squarePrize !== false || ('festival' in kept && kept.festival === true)) context.addIssue({ code: 'custom', message: RETIRED_RULE });
+  return kept;
+}
+
 export const replayStartSchema = z.strictObject({
   /** As partidas gravadas antes de haver estas escolhas não têm os campos: entram com o que valia. */
-  rules: tableRulesSchema.extend({
+  rules: z.preprocess(dropRetiredRules, tableRulesSchema.extend({
     buildRule: tableRulesSchema.shape.buildRule.default('FULL_GROUP'),
-    squarePrize: tableRulesSchema.shape.squarePrize.default(false),
     startingTitles: tableRulesSchema.shape.startingTitles.default(0),
     festival: tableRulesSchema.shape.festival.default(false),
-  }),
+  })),
   timeLimitMs: z.number().int().positive().nullable(),
   /** As partidas gravadas antes de haver meta não têm o campo. */
   worthGoal: z.number().int().positive().nullable().default(null),

@@ -1,4 +1,5 @@
 import { actingPlayerId } from '@rota/game-engine';
+import { useState } from 'react';
 import { useGame, useIsReplay, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
 import { ReplayControls } from '../replay/ReplayControls';
@@ -6,6 +7,7 @@ import type { TradeDraft } from '../trade/TradeBuilder';
 import { AuctionPanel } from './AuctionPanel';
 import { CardReveal } from './CardReveal';
 import { DebtPanel } from './DebtPanel';
+import { FestivalPanel } from './FestivalPanel';
 import { EndTurnPanel, JailPanel, PurchasePanel, RollPanel } from './TurnPanels';
 import { WaitingPanel } from './WaitingPanel';
 
@@ -24,6 +26,9 @@ export function ActionPanel({ onTrade, onBuild, onShowResult, onManage }: Action
   const myId = useMyId();
   const busy = useClient((state) => state.scene.busy);
   const card = useClient((state) => state.scene.card);
+
+  /** O passo em que a pessoa deixou a festa passar: a escolha não volta a cobrir o fim daquele turno. */
+  const [passedAt, setPassedAt] = useState<number | null>(null);
 
   const isReplay = useIsReplay();
 
@@ -46,6 +51,10 @@ export function ActionPanel({ onTrade, onBuild, onShowResult, onManage }: Action
   // Uma negociação pode animar no meio de uma decisão; o painel continua, só que travado.
   if (game.phase === 'AUCTION') return <AuctionPanel />;
   if (actingPlayerId(game) !== myId) return <WaitingPanel busy={busy} />;
+
+  if (game.openFestival && game.phase !== 'DEBT_RESOLUTION' && passedAt !== game.step) {
+    return <FestivalPanel onPass={() => setPassedAt(game.step)} />;
+  }
 
   switch (game.phase) {
     case 'DEBT_RESOLUTION':

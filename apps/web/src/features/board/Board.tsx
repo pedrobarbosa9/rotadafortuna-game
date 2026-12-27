@@ -1,10 +1,9 @@
 import { BOARD, CLASSIC, createRuleset } from '@rota/game-engine';
-import type { BoardSpace, EconomyConfig, GroupId, Money, PlayerId, PropertyId, PropertyState } from '@rota/shared';
+import type { BoardSpace, EconomyConfig, Money, PlayerId, PropertyId, PropertyState } from '@rota/shared';
 import type { ReactNode } from 'react';
 import { Panorama } from '../../components/art/Panorama';
 import { PawnLayer, type BoardPlayer } from './PawnLayer';
 import { Tile } from './Tile';
-import { isFestive } from './festive';
 
 const CLASSIC_ECONOMY = createRuleset(CLASSIC.rules).economy;
 
@@ -13,10 +12,10 @@ interface BoardProps {
   positions: Record<PlayerId, number>;
   properties?: Record<PropertyId, PropertyState>;
   economy?: EconomyConfig;
-  /** O que há na Praça Livre. Null na mesa sem prêmio. */
-  squarePrize?: Money | null;
-  /** O grupo que cobra em dobro. Null na mesa sem festa. */
-  festivalGroup?: GroupId | null;
+  /** Se a Praça Livre desta mesa dá festa. */
+  hasFestival?: boolean;
+  /** O título em festa, que cobra em dobro. */
+  festival?: PropertyId | null;
   /** Títulos com a placa "Vende-se". */
   forSale?: readonly PropertyId[];
   currentPlayerId?: PlayerId | null;
@@ -28,9 +27,8 @@ interface BoardProps {
   children?: ReactNode;
 }
 
-function amountOf(space: BoardSpace, economy: EconomyConfig, squarePrize: Money | null): Money | null {
+function amountOf(space: BoardSpace, economy: EconomyConfig): Money | null {
   if (space.kind === 'TAX') return economy.taxAmount;
-  if (space.kind === 'FREE') return squarePrize;
   return space.kind === 'BONUS' ? economy.bonusAmount : null;
 }
 
@@ -39,8 +37,8 @@ export function Board({
   positions,
   properties,
   economy = CLASSIC_ECONOMY,
-  squarePrize = null,
-  festivalGroup = null,
+  hasFestival = false,
+  festival = null,
   forSale = [],
   currentPlayerId = null,
   highlight = null,
@@ -60,8 +58,8 @@ export function Board({
               space={space}
               property={property}
               owner={owner ?? null}
-              amount={amountOf(space, economy, squarePrize)}
-              isFestive={'propertyId' in space && isFestive(space.propertyId, festivalGroup)}
+              amount={amountOf(space, economy)}
+              isFestive={space.kind === 'FREE' ? hasFestival : 'propertyId' in space && space.propertyId === festival}
               isForSale={'propertyId' in space && forSale.includes(space.propertyId)}
               highlighted={highlight !== null && 'propertyId' in space && space.propertyId === highlight}
               onSelect={onSelect}

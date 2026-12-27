@@ -16,7 +16,7 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 | Empresa | Título sem construção. O aluguel depende dos dados e de quantas a pessoa tem | `CompanyTitle` |
 | Escritura | O cartão de um título: preço, aluguéis, dono | `TitleDeed` |
 | Encerrar por acordo | A mesa inteira concorda em parar, e vence o maior patrimônio | `EndProposal`, `AGREEMENT` |
-| Festa | Na mesa que a liga, o grupo sorteado que cobra aluguel em dobro por duas rodadas | `festival`, `FESTIVAL_STARTED` |
+| Festa | Na mesa que a liga, o que faz um título cobrar aluguel em dobro. Quem para na Praça Livre a leva para um título seu | `festival`, `START_FESTIVAL`, `PARTY_STARTED` |
 | Falência | A pessoa sai, e o que ela tinha vai para o credor ou para o banco | `BANKRUPT` |
 | Meta de patrimônio | Vence quem começar a própria vez com o patrimônio combinado | `goalPercent` na sala, `worthGoal` na partida, `GOAL` |
 | Fiança | O preço para sair da detenção | `bail` |
@@ -28,7 +28,7 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 | Malha Fina, Restituição | As casas de imposto e de bônus | `TAX`, `BONUS` |
 | Patrimônio | Dinheiro, títulos e construções. Decide a partida com relógio | `netWorth` |
 | Placa "Vende-se" | O aviso de que o dono ouve propostas por um título. Não obriga a nada | `forSale`, `SET_FOR_SALE` |
-| Praça Livre | Casa de descanso. Na mesa que quiser, guarda um prêmio para quem parar nela | `FREE`, `squarePrize` |
+| Praça Livre | Casa de descanso. Na mesa que quiser, é de onde se leva a festa | `FREE`, `openFestival` |
 | Proposta | Troca de dinheiro, títulos e cartas de saída entre duas pessoas | `Trade` |
 | Salário | O que se recebe ao passar ou parar no Início | `salary` |
 | Terreno | Título em que se constrói | `LandTitle` |

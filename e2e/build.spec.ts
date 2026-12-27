@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import { closeAll, startTable } from './support';
+import { closeAll, nextDice, startTable } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
 
@@ -108,43 +108,67 @@ test('na mesa que deixa construir onde se para, cada parada vale uma casa, sem o
   await expect(sheet.getByRole('button', { name: /^Casa em Pelourinho/ })).toHaveCount(0);
 });
 
-test('com prêmio na Praça Livre, o imposto fica nela até alguém parar', async ({ browser }) => {
-  const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Com prêmio'));
-  const [first, second] = [seats[0]!, seats[1]!];
-  await arrange({ players: { [first.name]: { position: 35 }, [second.name]: { position: 17 } } });
-  await expect(second.space('praca-livre')).toHaveAccessibleName(/sem prêmio por enquanto/);
-  await first.roll(1, 2);
-  await expect(second.space('praca-livre')).toHaveAccessibleName(/prêmio 120\smil/);
-  await first.endTurn();
-  await second.roll(1, 2);
-  await expect(second.page.locator('[data-acontecimento]')).toContainText('Você recebeu o prêmio da Praça Livre');
-  await second.expectCash(second.name, '1.620.000');
-  await expect(first.space('praca-livre')).toHaveAccessibleName(/sem prêmio por enquanto/);
+test('na mesa que deixa construir em qualquer terreno, dá para construir longe do peão, sem o grupo', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Qualquer terreno seu'));
+  const first = table.seats[0]!;
+  await table.arrange({ players: { [first.name]: { position: 0 } }, properties: { pelourinho: { owner: first.name }, savassi: { owner: first.name } } });
+  await nextDice(4, 6);
+  await first.button('Lançar dados').click();
+  await expect(first.page.getByText(/^Nesta mesa dá para construir em qualquer terreno seu/)).toBeVisible();
+  await first.button('Construir').click();
+  const works = first.page.getByRole('dialog', { name: 'Meus títulos' });
+  for (const title of ['Pelourinho', 'Savassi']) {
+    await works.getByRole('button', { name: new RegExp(`^Casa em ${title}`) }).click();
+    await expect(first.page.locator(`[data-casa="${title.toLowerCase()}"]`)).toHaveAccessibleName(/1 casa/);
+  }
+  // Sem a regra de subir por igual, a segunda casa pode vir logo no mesmo terreno.
+  await works.getByRole('button', { name: /^Casa em Pelourinho/ }).click();
+  await expect(first.page.locator('[data-casa="pelourinho"]')).toHaveAccessibleName(/2 casas/);
 });
 
-test('na festa o aluguel dobra, a mesa mostra onde ela está, e ela muda de lugar', async ({ browser }) => {
+test('quem para na Praça Livre leva a festa para um título seu, e lá o aluguel dobra', async ({ browser }) => {
   const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [{}, devices['Galaxy S9+']], (host) => host.chooseRule('Com festa'));
   const [first, second] = [seats[0]!, seats[1]!];
   await arrange({
-    festival: { groupId: 'salvador', turnsLeft: 1 },
-    players: { [first.name]: { position: 2 } },
-    properties: { pelourinho: { owner: second.name } },
+    players: { [first.name]: { position: 17 }, [second.name]: { position: 2 } },
+    properties: { pelourinho: { owner: first.name }, savassi: { owner: first.name }, boitata: { owner: first.name }, umarizal: { owner: second.name } },
   });
+  await expect(second.page.locator('[data-casa="praca-livre"]').first()).toHaveAccessibleName(/quem para aqui leva a festa/);
+  await first.roll(1, 2);
+  const places = first.page.getByRole('list', { name: 'Seus títulos' }).getByRole('button');
+  // Do que mais cobra para o que menos cobra, e só o que é de quem joga.
+  await expect(places).toHaveCount(3);
+  await expect(places.first()).toContainText('Savassi');
+  await first.page.locator('[data-festa="pelourinho"]').click();
   for (const { page } of [first, second]) {
+    await expect(page.locator('[data-acontecimento]')).toContainText('levou a festa para Pelourinho');
     await expect(page.locator('[data-casa="pelourinho"]')).toHaveAccessibleName(/em festa, aluguel em dobro/);
     await expect(page.locator('[data-casa="umarizal"]')).not.toHaveAccessibleName(/festa/);
   }
   await first.space('pelourinho').click();
   const deed = first.page.getByRole('dialog', { name: 'Pelourinho' });
-  await expect(deed.getByText('Em festa só até o fim deste turno: aluguel em dobro, CR$ 18.000.')).toBeVisible();
+  await expect(deed.getByText('Em festa: aluguel em dobro, CR$ 18.000.')).toBeVisible();
   await deed.getByRole('button', { name: 'Fechar' }).click();
-
-  await first.roll(1, 2);
-  await expect(first.page.locator('[data-acontecimento]')).toContainText('em dobro pela festa');
-  await second.expectCash(second.name, '1.518.000');
   await first.endTurn();
-  await expect(second.page.locator('[data-acontecimento]')).toContainText('Aluguel em dobro nesses bairros por 4 turnos');
-  await expect(second.page.locator('[data-casa="pelourinho"]')).not.toHaveAccessibleName(/festa/);
+
+  await second.roll(1, 2);
+  await expect(second.page.locator('[data-acontecimento]')).toContainText('em dobro pela festa');
+  await first.expectCash(first.name, '1.518.000');
+  await second.endTurn();
+  // Ela continua lá na volta seguinte.
+  await expect(first.space('pelourinho')).toHaveAccessibleName(/em festa/);
+});
+
+test('dá para deixar a festa passar, e a escolha não volta a cobrir o fim do turno', async ({ browser }) => {
+  const { seats, arrange } = await startTable(browser, ['Ana', 'Bia'], [], (host) => host.chooseRule('Com festa'));
+  const [first, second] = [seats[0]!, seats[1]!];
+  await arrange({ festival: 'umarizal', players: { [first.name]: { position: 17 } }, properties: { barra: { owner: first.name }, umarizal: { owner: second.name } } });
+  await first.roll(1, 2);
+  await expect(first.page.getByText(`Ela está em Umarizal, de ${second.name}, e sai de lá se você a levar.`)).toBeVisible();
+  await first.button('Agora não').click();
+  await expect(first.button('Encerrar turno')).toBeVisible();
+  await expect(first.space('umarizal')).toHaveAccessibleName(/em festa/);
+  await first.endTurn();
 });
 
 test('com títulos no começo, cada um vê o que recebeu, e a mesa parte com o mesmo patrimônio', async ({ browser }) => {

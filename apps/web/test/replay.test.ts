@@ -11,7 +11,7 @@ import {
   type Rng,
 } from '@rota/game-engine';
 import { chooseBotMove, seededRng } from '@rota/game-engine/testing';
-import { REPLAY_FORMAT, REPLAY_VERSION, replaySchema, type GameEvent, type GameState, type Replay, type ReplayStep } from '@rota/shared';
+import { REPLAY_FORMAT, REPLAY_VERSION, RETIRED_RULE, replaySchema, type GameEvent, type GameState, type Replay, type ReplayStep } from '@rota/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { routeOf } from '../src/hooks/useRoute';
 import { Tape } from '../src/features/replay/tape';
@@ -99,6 +99,16 @@ describe('replay', () => {
     await expect(changed(({ steps }) => void steps[0]!.draws.push(1))).rejects.toThrow(/sorteios/i);
     await expect(changed(({ steps }) => void (steps[0]!.by = 'intruso'))).rejects.toThrow(ReplayError);
     await expect(changed(({ start }) => void start.draws.pop())).rejects.toThrow(/sorteio/i);
+  });
+
+  it('um arquivo de quando havia prêmio na praça abre, a não ser que a mesa tenha usado uma regra que saiu do jogo', () => {
+    const read = (rules: object) => replaySchema.safeParse({ ...replay, start: { ...replay.start, rules: { ...replay.start.rules, ...rules } } });
+    expect(read({ squarePrize: false, festival: false }).data).toEqual(replay);
+    // Sem o campo do prêmio, a festa é a de hoje.
+    expect(read({ festival: true }).success).toBe(true);
+    for (const rules of [{ squarePrize: true }, { squarePrize: false, festival: true }]) {
+      expect(read(rules).error?.issues.map(({ message }) => message)).toEqual([RETIRED_RULE]);
+    }
   });
 
   it('o formato do arquivo recusa o que não é um replay', () => {

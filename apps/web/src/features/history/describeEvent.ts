@@ -103,6 +103,8 @@ export function describeEvent(event: GameEvent, { players, ruleset: { economy } 
       return line(event.playerId, `${name(event.playerId)} começou com ${new Intl.ListFormat('pt-BR').format(event.propertyIds.map(title))}.`, 'good');
     case 'TURN_STARTED':
       return line(event.playerId, `Turno ${event.turn}: vez de ${name(event.playerId)}.`);
+    case 'PARTY_STARTED':
+      return line(event.playerId, `${name(event.playerId)} levou a festa para ${title(event.propertyId)}: aluguel em dobro.`, 'good');
     case 'FESTIVAL_STARTED':
       return line(null, `Festa nos bairros de ${getGroup(event.groupId).name}: aluguel em dobro por ${event.turns} turnos.`);
     case 'TURN_TIMED_OUT':

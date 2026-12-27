@@ -52,6 +52,13 @@ const MIGRATIONS: Migrations = {
   5: (state) => state,
   // Entrou a placa "Vende-se". Em uma partida de antes, nenhum título tem uma.
   6: (state) => state,
+  // Saiu o prêmio da Praça Livre: o dinheiro dele já era do banco, e só a anotação some. A festa deixou de sortear um
+  // grupo e passou a ser dada por quem para na praça: a que estava em curso acaba.
+  7: (state) => {
+    const { ruleset, bank } = state;
+    const without = (record: unknown): unknown => (isRecord(record) ? Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'squarePrize')) : record);
+    return { ...state, ruleset: without(ruleset), bank: without(bank), festival: null, openFestival: false };
+  },
 };
 
 const id = z.string().min(1);
@@ -100,7 +107,6 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
     description: z.string(),
     auctionOnDecline: z.boolean(),
     buildRule: z.enum(BUILD_RULES).default('FULL_GROUP'),
-    squarePrize: z.boolean().default(false),
     startingTitles: count.default(0),
     festival: z.boolean().default(false),
     economy: z.looseObject({
@@ -143,8 +149,8 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
   players: z.record(id, player),
   properties: z.record(id, z.looseObject({ ownerId: id.nullable(), mortgaged: z.boolean(), level: count })),
   forSale: z.array(id).default([]),
-  bank: z.looseObject({ cash: money, issued: money.default(0), squarePrize: money.default(0), houses: count, hotels: count }),
-  festival: z.looseObject({ groupId: id, turnsLeft: count.min(1) }).nullable().default(null),
+  bank: z.looseObject({ cash: money, issued: money.default(0), houses: count, hotels: count }),
+  festival: id.nullable().default(null),
   decks: z.looseObject({
     OPORTUNIDADE: z.looseObject({ draw: z.array(id), discard: z.array(id) }),
     CONTRATEMPO: z.looseObject({ draw: z.array(id), discard: z.array(id) }),
@@ -156,6 +162,7 @@ export const gameStateSchema: z.ZodType<GameState, unknown> = z.looseObject({
   turnEnding: z.boolean().default(false),
   pendingPurchase: id.nullable().default(null),
   openVisit: id.nullable().default(null),
+  openFestival: z.boolean().default(false),
   auction: z
     .looseObject({
       propertyId: id,

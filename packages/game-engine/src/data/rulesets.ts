@@ -17,7 +17,6 @@ const CLASSIC_RULES: TableRules = {
   decisionSeconds: 90,
   auctionOnDecline: false,
   buildRule: 'FULL_GROUP',
-  squarePrize: false,
   startingTitles: 0,
   festival: false,
   auctionSeconds: 20,
@@ -112,6 +111,6 @@ export function createRuleset(rules: TableRules): Ruleset {
       lateExtendMs: Math.max(SHORTEST_EXTENSION_MS, auctionMs / 4),
     },
   };
-  const { auctionOnDecline, buildRule, squarePrize, startingTitles, festival } = rules;
-  return { id, name, description, auctionOnDecline, buildRule, squarePrize, startingTitles, festival, economy };
+  const { auctionOnDecline, buildRule, startingTitles, festival } = rules;
+  return { id, name, description, auctionOnDecline, buildRule, startingTitles, festival, economy };
 }

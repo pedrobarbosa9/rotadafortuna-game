@@ -1,4 +1,4 @@
-import { BOARD, COMPANIES, GROUPS, landsOfGroup, ownsGroup, isForSale, propertiesOf, rentFor } from '@rota/game-engine';
+import { BOARD, COMPANIES, GROUPS, landsOfGroup, ownsGroup, isForSale, isInFestival, propertiesOf, rentFor } from '@rota/game-engine';
 import { formatMoneyShort, type BoardSpace, type PlayerId, type PublicGameState, type Title } from '@rota/shared';
 import { Buildings, buildingLabel } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
@@ -67,7 +67,8 @@ export function Portfolio({ game, playerId, onSelect, emptyText }: PortfolioProp
 
 /** Quanto o título rende agora, com as construções e o grupo que ele tem. A taxa das empresas multiplica os dados. */
 function rentText(game: PublicGameState, { id, kind }: Title): string {
-  return kind === 'COMPANY' ? `${formatMoneyShort(rentFor(game, id, 1))} por ponto` : `aluguel ${formatMoneyShort(rentFor(game, id, 0))}`;
+  const rent = kind === 'COMPANY' ? `${formatMoneyShort(rentFor(game, id, 1))} por ponto` : `aluguel ${formatMoneyShort(rentFor(game, id, 0))}`;
+  return isInFestival(game, id) ? `${rent}, em festa` : rent;
 }
 
 function TitleRow({

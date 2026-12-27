@@ -8,7 +8,7 @@ import type { GameEventBody, GameEventType } from './domain';
  */
 
 /** Versão em que os eventos são gravados. Sobe quando a forma de algum muda; os de antes do campo existir são a 1. */
-export const EVENT_VERSION = 5;
+export const EVENT_VERSION = 6;
 
 type StoredEvent = Record<string, unknown>;
 /** `EVENT_MIGRATIONS[n]` leva um evento da versão n para a n + 1. Quem não mudou volta como veio. */
@@ -24,6 +24,9 @@ const EVENT_MIGRATIONS: EventMigrations = {
   3: (event) => event,
   // Entrou a placa "Vende-se" (`PUT_UP_FOR_SALE`).
   4: (event) => event,
+  // A festa passou a ser dada por quem para na Praça Livre (`PARTY_STARTED`). `FESTIVAL_STARTED` e `SQUARE_PRIZE` não
+  // acontecem mais, e continuam aqui para o histórico de antes ser lido.
+  5: (event) => event,
 };
 
 const id = z.string().min(1);
@@ -84,6 +87,7 @@ export const EVENT_SCHEMAS = {
   GAME_STARTED: event('GAME_STARTED', { order: z.array(id), startingCash: money }),
   TITLES_DEALT: event('TITLES_DEALT', { ...byPlayer, propertyIds: z.array(id) }),
   TURN_STARTED: event('TURN_STARTED', { ...byPlayer, turn: count }),
+  PARTY_STARTED: event('PARTY_STARTED', byPlayerOnTitle),
   FESTIVAL_STARTED: event('FESTIVAL_STARTED', { groupId: id, turns: count }),
   TURN_TIMED_OUT: event('TURN_TIMED_OUT', byPlayer),
   DICE_ROLLED: event('DICE_ROLLED', {

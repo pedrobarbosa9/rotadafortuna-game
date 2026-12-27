@@ -19,7 +19,7 @@ interface TileProps {
   owner: Owner | null;
   /** Valor das casas financeiras, conforme a economia da partida. */
   amount: Money | null;
-  /** O grupo está em festa: aluguel em dobro. */
+  /** O título está em festa, com aluguel em dobro, ou é a praça de onde ela sai. */
   isFestive: boolean;
   /** O dono pôs a placa "Vende-se". */
   isForSale: boolean;
@@ -44,8 +44,7 @@ function paperOf(space: BoardSpace): string {
 function caption(space: BoardSpace, amount: Money | null): string | null {
   if ('propertyId' in space) return formatMoneyShort(getTitle(space.propertyId).price);
   if (amount === null) return null;
-  if (space.kind === 'FREE' && amount === 0) return 'sem prêmio por enquanto';
-  return `${{ TAX: 'paga', FREE: 'prêmio' }[space.kind as string] ?? 'recebe'} ${formatMoneyShort(amount)}`;
+  return `${space.kind === 'TAX' ? 'paga' : 'recebe'} ${formatMoneyShort(amount)}`;
 }
 
 function describe({ space, property, owner, amount, isFestive, isForSale }: Omit<TileProps, 'highlighted'>): string {
@@ -61,6 +60,7 @@ function describe({ space, property, owner, amount, isFestive, isForSale }: Omit
   } else {
     const text = caption(space, amount);
     if (text) parts.push(text);
+    if (isFestive) parts.push('quem para aqui leva a festa para um título');
   }
   return parts.join(', ');
 }
@@ -77,7 +77,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, isFesti
     isCorner ? `tile-canto ${CORNER_CLASS[space.kind] ?? ''}` : `tile-${side}`,
     paperOf(space),
     property?.mortgaged ? 'tile-hipoteca' : '',
-    isFestive ? 'tile-festa' : '',
+    isFestive && !isCorner ? 'tile-festa' : '',
     highlighted ? 'tile-destaque' : '',
   ].join(' ');
   const style = {
@@ -87,7 +87,7 @@ export const Tile = memo(function Tile({ space, property, owner, amount, isFesti
   } as CSSProperties;
 
   const content = isCorner ? (
-    <CornerContent space={space} amount={amount} />
+    <CornerContent space={space} isFestive={isFestive} />
   ) : (
     <>
       {owner && (

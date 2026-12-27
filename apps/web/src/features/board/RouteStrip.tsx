@@ -1,13 +1,13 @@
 import { BOARD, BOARD_SIZE, getTitle } from '@rota/game-engine';
-import { formatMoneyShort, type BoardSpace, type GroupId, type PlayerId, type PropertyId, type PropertyState } from '@rota/shared';
+import { formatMoneyShort, type BoardSpace, type PlayerId, type PropertyId, type PropertyState } from '@rota/shared';
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Buildings } from '../../components/art/Buildings';
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS, PLAYER_HEX } from '../../components/art/palette';
 import { scrollBehavior } from '../../hooks/useMediaQuery';
-import { FestivalBadge } from './FestivalBadge';
-import { isFestive } from './festive';
+import { CornerArt } from './Corner';
+import { FestivalBadge, LongBunting } from './FestivalBadge';
 import type { BoardPlayer } from './PawnLayer';
 import { DECK_COLORS, iconOf } from './spaceIcons';
 
@@ -24,17 +24,22 @@ interface RouteStripProps {
   players: BoardPlayer[];
   positions: Record<PlayerId, number>;
   properties: Record<PropertyId, PropertyState>;
-  festivalGroup: GroupId | null;
+  /** Se a Praça Livre desta mesa dá festa. */
+  hasFestival: boolean;
+  festival: PropertyId | null;
   forSale: readonly PropertyId[];
   /** Casa que fica no meio: onde está quem joga. */
   focus: number;
   onSelect: (space: BoardSpace) => void;
 }
 
-/** Cor da faixa: a do grupo, a do baralho ou a da empresa. */
+/** Os cantos têm a cor que têm no tabuleiro. */
+const CORNER_COLORS: Partial<Record<BoardSpace['kind'], string>> = { START: '#f5b82e', JAIL: '#7d8db0', FREE: '#7cc490', GO_TO_JAIL: '#ee8a76' };
+
+/** Cor da faixa: a do grupo, a do baralho, a do canto ou a da empresa. */
 function bandColor(space: BoardSpace, groupId: string | null): string {
   if (groupId) return GROUP_COLORS[groupId]!;
-  return space.kind === 'EVENT' ? DECK_COLORS[space.deck] : 'var(--color-tinta)';
+  return space.kind === 'EVENT' ? DECK_COLORS[space.deck] : (CORNER_COLORS[space.kind] ?? 'var(--color-tinta)');
 }
 
 function centerOn(element: HTMLElement, index: number, behavior: ScrollBehavior): void {
@@ -47,7 +52,7 @@ function centerOn(element: HTMLElement, index: number, behavior: ScrollBehavior)
  * centro vazio mostra as casas em volta do peão, legíveis. Acompanha o movimento e também rola
  * com o dedo, para consultar o resto do caminho sem sair da mesa.
  */
-export function RouteStrip({ players, positions, properties, festivalGroup, forSale, focus, onSelect }: RouteStripProps) {
+export function RouteStrip({ players, positions, properties, hasFestival, festival, forSale, focus, onSelect }: RouteStripProps) {
   const list = useRef<HTMLOListElement>(null);
   const shown = useRef<{ focus: number; index: number } | null>(null);
 
@@ -92,7 +97,8 @@ export function RouteStrip({ players, positions, properties, festivalGroup, forS
             <NearTile
               space={space}
               property={'propertyId' in space ? properties[space.propertyId] : undefined}
-              isFestive={'propertyId' in space && isFestive(space.propertyId, festivalGroup)}
+              hasFestival={hasFestival}
+              isFestive={'propertyId' in space && space.propertyId === festival}
               isForSale={'propertyId' in space && forSale.includes(space.propertyId)}
               players={players}
               here={players.filter((player) => positions[player.id] === space.position)}
@@ -110,6 +116,7 @@ export function RouteStrip({ players, positions, properties, festivalGroup, forS
 interface NearTileProps {
   space: BoardSpace;
   property: PropertyState | undefined;
+  hasFestival: boolean;
   isFestive: boolean;
   isForSale: boolean;
   players: BoardPlayer[];
@@ -119,7 +126,7 @@ interface NearTileProps {
   onSelect: (space: BoardSpace) => void;
 }
 
-function NearTile({ space, property, isFestive, isForSale, players, here, isFocus, isCopy, onSelect }: NearTileProps) {
+function NearTile({ space, property, hasFestival, isFestive, isForSale, players, here, isFocus, isCopy, onSelect }: NearTileProps) {
   const title = 'propertyId' in space ? getTitle(space.propertyId) : null;
   const owner = property?.ownerId ? players.find((player) => player.id === property.ownerId) : undefined;
   const icon = iconOf(space);
@@ -140,6 +147,7 @@ function NearTile({ space, property, isFestive, isForSale, players, here, isFocu
     >
       <span className="percurso-faixa">
         {groupId && <MotifFill groupId={groupId} />}
+        {space.kind === 'FREE' && hasFestival && <LongBunting className="percurso-varal" />}
         {property && property.level > 0 && (
           <span className="relative">
             <Buildings level={property.level} size="3.4cqw" />
@@ -148,6 +156,7 @@ function NearTile({ space, property, isFestive, isForSale, players, here, isFocu
       </span>
       {isFestive && !property?.mortgaged && <FestivalBadge />}
       <span className="percurso-corpo">
+        <CornerArt kind={space.kind} />
         {icon && <icon.Icon className="percurso-icone" color={icon.color} strokeWidth={2.2} aria-hidden="true" />}
         <span className="percurso-nome">{space.name}</span>
         {property?.mortgaged ? (

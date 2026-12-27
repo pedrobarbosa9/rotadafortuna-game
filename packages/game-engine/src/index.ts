@@ -16,7 +16,7 @@ export { previewRaise } from './rules/liquidation';
 export { ROLL_WAYS, rollOutlook, type RollOutlook } from './rules/outlook';
 export { actingPlayerId } from './rules/permissions';
 export { MIN_DECISION_MS } from './rules/timeout';
-export { FESTIVAL_RENT_MULTIPLIER, FESTIVAL_ROUNDS, isInFestival } from './rules/festival';
+export { FESTIVAL_RENT_MULTIPLIER, checkStartFestival, festivalPlaces, isInFestival } from './rules/festival';
 export { companyMultiplier, rentFor, rentTable } from './rules/rent';
 export { checkTradeTerms, groupsCompletedByTrade, tradeFees } from './rules/trade';
 export { tradeEstimate, type TradeEstimate } from './rules/valuation';

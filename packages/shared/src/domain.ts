@@ -145,11 +145,9 @@ export interface Ruleset {
   description: string;
   auctionOnDecline: boolean;
   buildRule: BuildRule;
-  /** Se impostos, multas e fianças ficam na Praça Livre para quem parar nela. Sem isto, vão só para o banco. */
-  squarePrize: boolean;
   /** Quantos títulos cada pessoa recebeu no sorteio do começo. */
   startingTitles: number;
-  /** Se um grupo sorteado cobra aluguel em dobro por algumas rodadas. */
+  /** Se quem para na Praça Livre dá uma festa em um título seu, que cobra aluguel em dobro até alguém levar a festa para outro. */
   festival: boolean;
   economy: EconomyConfig;
 }
@@ -211,17 +209,8 @@ export interface BankState {
   cash: Money;
   /** Dinheiro emitido além da reserva inicial (o banco nunca quebra). */
   issued: Money;
-  /** Quanto do saldo do banco está prometido a quem parar na Praça Livre. Sempre zero na mesa sem prêmio. */
-  squarePrize: Money;
   houses: number;
   hotels: number;
-}
-
-/** O grupo em festa, que cobra aluguel em dobro. */
-export interface FestivalState {
-  groupId: GroupId;
-  /** Quantos turnos ainda dura, contando o que está em jogo. */
-  turnsLeft: number;
 }
 
 export interface DeckState {
@@ -308,7 +297,7 @@ export interface GameResult {
  * um servidor mais antigo de abrir a partida e devolvê-la com esse campo desatualizado. O passo a passo está em
  * docs/ARCHITECTURE.md ("Mudar o formato da partida").
  */
-export const GAME_STATE_VERSION = 7;
+export const GAME_STATE_VERSION = 8;
 
 export interface GameState {
   /** Formato em que este estado foi gravado. Ausente nas partidas de antes do campo existir. */
@@ -326,8 +315,8 @@ export interface GameState {
   /** Os títulos com a placa "Vende-se", na ordem em que ela foi posta. */
   forSale: PropertyId[];
   bank: BankState;
-  /** Null na mesa sem festa. */
-  festival: FestivalState | null;
+  /** O título em festa, que cobra aluguel em dobro. Fica nele até alguém levar a festa para outro. */
+  festival: PropertyId | null;
   decks: Record<DeckId, DeckState>;
   dice: [number, number] | null;
   doublesCount: number;
@@ -337,6 +326,8 @@ export interface GameState {
   pendingPurchase: PropertyId | null;
   /** Terreno próprio em que quem joga acabou de parar e ainda pode construir. Só na mesa com a regra `ON_VISIT`. */
   openVisit: PropertyId | null;
+  /** Quem joga parou na Praça Livre e ainda pode escolher onde dar a festa. */
+  openFestival: boolean;
   auction: AuctionState | null;
   debts: Debt[];
   trades: Trade[];
@@ -398,7 +389,9 @@ export type GameEventBody =
   /** O sorteio de títulos do começo, na mesa que o escolheu. */
   | { type: 'TITLES_DEALT'; playerId: PlayerId; propertyIds: PropertyId[] }
   | { type: 'TURN_STARTED'; playerId: PlayerId; turn: number }
-  /** A festa chegou a um grupo e fica por `turns` turnos, contando o que acaba de começar. */
+  /** Uma pessoa parou na Praça Livre e levou a festa para um título seu. */
+  | { type: 'PARTY_STARTED'; playerId: PlayerId; propertyId: PropertyId }
+  /** Só no histórico de partidas de até 27/12/2026, quando a festa sorteava um grupo. */
   | { type: 'FESTIVAL_STARTED'; groupId: GroupId; turns: number }
   /** O prazo da decisão acabou. Os eventos seguintes são o que o jogo fez para concluir o turno. */
   | { type: 'TURN_TIMED_OUT'; playerId: PlayerId }

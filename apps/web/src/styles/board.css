@@ -263,16 +263,13 @@
 .tile-praca {
   background: linear-gradient(#e2f3ee 62%, #a8d9b2 0);
 }
-/* O valor cabe até no tabuleiro pequeno, onde os nomes somem: é ele que faz a praça valer a parada. */
-.tile-premio {
-  padding: 0.1cqw 0.7cqw;
-  border-radius: 99px;
-  background: var(--color-tinta);
-  color: var(--color-papel);
-  font-family: var(--font-cond);
-  font-size: 1.5cqw;
-  font-weight: 700;
-  white-space: nowrap;
+/* O varal vai de um lado ao outro da casa: de longe já se vê que ali tem festa. */
+.tile-praca .praca-varal {
+  position: absolute;
+  top: 0.3cqw;
+  left: 6%;
+  width: 88%;
+  height: auto;
 }
 /* A luz do giroflex. */
 .tile-va {
@@ -438,9 +435,6 @@
     width: 4.4cqw;
     height: 4.4cqw;
   }
-  .tile-premio {
-    font-size: 2.7cqw;
-  }
   .tile-canto svg {
     width: 9cqw;
     height: 9cqw;
@@ -564,6 +558,17 @@
 }
 .percurso-casa:has(.selo-festa) .percurso-corpo {
   padding-top: max(1rem, 4.4cqw);
+}
+.percurso-corpo > svg:not(.percurso-icone) {
+  width: 7.5cqw;
+  height: 7.5cqw;
+  margin-bottom: 0.4cqw;
+}
+.percurso-varal {
+  position: absolute;
+  top: 0.4cqw;
+  left: 3%;
+  width: 94%;
 }
 .percurso-icone {
   width: 4.6cqw;

@@ -49,7 +49,6 @@ export function usualRent(state: GameView, propertyId: PropertyId, diceSum: numb
 
 /** O que um visitante deve agora, com a festa. */
 export function rentFor(state: GameView, propertyId: PropertyId, diceSum: number): Money {
-  const title = getTitle(propertyId);
-  const times = title.kind === 'LAND' && isInFestival(state, title.groupId) ? FESTIVAL_RENT_MULTIPLIER : 1;
+  const times = isInFestival(state, propertyId) ? FESTIVAL_RENT_MULTIPLIER : 1;
   return usualRent(state, propertyId, diceSum) * times;
 }

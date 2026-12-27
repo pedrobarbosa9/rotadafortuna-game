@@ -51,7 +51,7 @@ describe('o porquê do aluguel', () => {
     const party = (level: number | null): TestGame => {
       const game = new TestGame({ rules: { festival: true } }).give('b', 'rio-vermelho');
       if (level !== null) game.giveGroup('b', 'salvador', level);
-      game.state.festival = { groupId: 'salvador', turnsLeft: 3 };
+      game.state.festival = 'rio-vermelho';
       return game;
     };
     expect(rentLine(party(null))).toMatch(/ por Rio Vermelho, em dobro pela festa\.$/);

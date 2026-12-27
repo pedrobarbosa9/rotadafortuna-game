@@ -18,6 +18,7 @@ export type RuleCode =
   | 'NO_BUILDINGS'
   | 'NO_CARD'
   | 'BAIL_REQUIRED'
+  | 'ALREADY_FESTIVE'
   | 'INVALID_BID'
   | 'INVALID_TRADE'
   | 'NEEDS_ACKNOWLEDGEMENT'

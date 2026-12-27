@@ -170,6 +170,17 @@ export class Robot {
     }
     if (has('Fechar')) return this.click('Fechar', 'fechar');
 
+    // A Praça Livre com festa: um título ao acaso ou, às vezes, nenhum.
+    const skipParty = find(/^(Agora não|Deixar onde está)$/);
+    if (skipParty) {
+      const places = page.locator('[data-festa]:enabled');
+      const count = await places.count();
+      if (count === 0 || this.random() < 0.2) return this.click(skipParty, 'festa deixada para depois');
+      await places.nth(Math.floor(this.random() * count)).click({ timeout: 4_000 });
+      this.actions.festa = (this.actions.festa ?? 0) + 1;
+      return true;
+    }
+
     if (has('Lançar dados')) {
       this.builtThisTurn = 0;
       this.checkedGroups = false;

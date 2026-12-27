@@ -41,7 +41,6 @@ export const arbitraryRules: fc.Arbitrary<TableRules> = fc.oneof(
     decisionSeconds: limited('decisionSeconds'),
     auctionOnDecline: fc.boolean(),
     buildRule: fc.constantFrom(...BUILD_RULES),
-    squarePrize: fc.boolean(),
     startingTitles: fc.constantFrom(...STARTING_TITLES_OPTIONS),
     festival: fc.boolean(),
     auctionSeconds: limited('auctionSeconds'),
@@ -132,6 +131,7 @@ export function offeredActions(state: GameState): Extract<Step, { by: PlayerId }
       offer(actions.redeem.allowed, { type: 'REDEEM', propertyId });
       offer(actions.putUpForSale.allowed, { type: 'SET_FOR_SALE', propertyId, isOn: true });
       offer(actions.takeOffSale.allowed, { type: 'SET_FOR_SALE', propertyId, isOn: false });
+      offer(actions.startFestival.allowed, { type: 'START_FESTIVAL', propertyId });
     }
     for (const { id: groupId } of GROUPS) offer(canLiquidateGroup(state, by, groupId).allowed, { type: 'LIQUIDATE_GROUP', groupId });
     for (const trade of state.trades) {

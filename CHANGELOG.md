@@ -6,15 +6,14 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 ### Regras
 
-- Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) ou muda catorze valores: dinheiro inicial, salário, fiança, prazo da decisão, leilão e a duração dele, dobra do grupo completo, onde construir, prêmio na Praça Livre, casas antes do hotel, aluguel do hotel e seguir sem quem parou. A Clássica continua igual.
+- Cada mesa escolhe um conjunto pronto (Clássica, Rápida ou Maratona) e, se quiser, muda sete coisas: meta, leilão, onde construir, Praça Livre, títulos do começo, dinheiro inicial e salário. Com relógio, também o prazo da decisão. Eram quinze, e o ajuste fino saiu da tela.
 - Bots ocupam lugares livres ou jogam por quem caiu, até a volta.
 - **Bots que jogam para vencer.** Propõem trocas, respondem com contraproposta, completam grupos e constroem. Não veem dados nem cartas, e não insistem com quem recusa.
 - **O bot diz o quanto uma proposta passou longe** quando recusa: "Faltou pouco", "Quero bem mais" ou "Nem pensar". As três frases valem também para gente.
 - **Cada bot tem um jeito de jogar:** o Saci arrisca, a Iara negocia, o Curupira guarda títulos, o Boitatá poupa e a Cuca equilibra. São sorteados, sem repetir jeito enquanto dá, e o lobby diz qual é o de cada um.
 - **Onde construir**, opcional: só no grupo completo, como sempre, também no terreno em que você parar, ou em qualquer terreno seu.
-- **Prêmio na Praça Livre**, opcional: impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
 - **Títulos no começo**, opcional: cada pessoa começa com 2 ou 3 títulos sorteados, e o banco completa em dinheiro quem recebeu os mais baratos. As trocas e as casas vêm logo, o que combina com partidas curtas.
-- **Festa nos bairros**, opcional: um grupo sorteado cobra aluguel em dobro por duas rodadas, e então a festa muda de lugar. O tabuleiro a mostra com bandeirinhas e "2×".
+- **Festa na Praça Livre**, opcional: quem para na praça leva a festa para um título seu, que cobra aluguel em dobro até alguém levá-la para outro. Substitui o prêmio da praça e a festa sorteada. Uma partida em curso com uma delas continua, sem prêmio nem festa.
 - **Placa "Vende-se":** pendure em um título seu para avisar que ouve propostas. A mesa inteira vê no tabuleiro, e os bots respondem na vez deles. "Negociar" já abre em quem tem uma. Não tem preço nem compromisso.
 - **"Resolver por mim", na dívida:** o jogo hipoteca e vende só o que falta, e paga. Antes de confirmar, a tela diz o que sai e quanto sobra.
 - O limite de três propostas abertas aparece antes de montar a quarta, e não só ao enviar.

@@ -100,6 +100,12 @@ export function momentOf(event: GameEvent, scene: Scene, myId: PlayerId): Moment
     case 'TITLES_DEALT':
       // Cada um vê o que recebeu. O dos outros está no tabuleiro e no histórico.
       return event.playerId === myId ? moment([myId], `Você começa com ${listSide({ cash: 0, cardIds: [], propertyIds: event.propertyIds })}`) : null;
+    case 'PARTY_STARTED':
+      // Interessa à mesa inteira: qualquer um pode parar ali.
+      return moment([event.playerId], `${name(event.playerId)} levou a festa para ${getTitle(event.propertyId).name}`, {
+        detail: 'O aluguel dobra ali até alguém levar a festa para outro lugar',
+        isMine: true,
+      });
     case 'FESTIVAL_STARTED': {
       const owners = landsOfGroup(event.groupId).map(({ id }) => scene.properties[id]!.ownerId);
       return moment([], `Festa: ${getGroup(event.groupId).name}`, {

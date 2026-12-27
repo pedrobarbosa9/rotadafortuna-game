@@ -8,7 +8,6 @@ import { startAuction } from './auction';
 import { settleDebts } from './debt';
 import { finishByCount, finishGame } from './endgame';
 import { isEndAgreed } from './ending';
-import { moveFestival } from './festival';
 import { mustPayBail, release, sendToJail } from './jail';
 import { advance } from './movement';
 import { checkTurn } from './permissions';
@@ -31,6 +30,7 @@ export function roll(draft: Draft, playerId: PlayerId): void {
   state.hasRolled = true;
   state.extraRoll = false;
   state.openVisit = null;
+  state.openFestival = false;
 
   if (getPlayer(state, playerId).jailed) rollInJail(draft, playerId, dice);
   else rollToMove(draft, playerId, dice);
@@ -120,8 +120,8 @@ export function startTurn(draft: Draft, playerId: PlayerId): void {
   state.turnEnding = false;
   state.pendingPurchase = null;
   state.openVisit = null;
+  state.openFestival = false;
   draft.emit({ type: 'TURN_STARTED', playerId, turn: state.turn });
-  moveFestival(draft);
 }
 
 /**

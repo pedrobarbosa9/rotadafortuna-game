@@ -1,7 +1,7 @@
 import type { GameEvent, GameState, LandTitle, Party, PlayerId, PropertyId, TableRules, Trade, TradeSide } from '@rota/shared';
 import { BOARD } from '../src/data/board';
 import { CARDS } from '../src/data/cards';
-import { COMPANIES, GROUPS, LANDS, TITLES } from '../src/data/titles';
+import { COMPANIES, LANDS, TITLES } from '../src/data/titles';
 
 /**
  * Juiz independente. Lê só os eventos de uma partida e refaz tudo a partir do texto de
@@ -68,9 +68,10 @@ export class Referee {
   private visit: PropertyId | null = null;
   private auction: { id: PropertyId; best: { by: PlayerId; amount: number } | null; out: Set<PlayerId> } | null = null;
   /** O que impostos, cartas e fianças deixaram na Praça Livre. */
-  private prize = 0;
   /** A festa: onde está e quantos turnos ainda dura, contando este. */
-  private festival: { groupId: string; left: number } | null = null;
+  private festival: PropertyId | null = null;
+  /** Quem joga parou na Praça Livre e ainda não escolheu onde dar a festa. */
+  private canCelebrate = false;
   /** O patrimônio de cada um logo depois do sorteio, antes da diferença em dinheiro. */
   private dealt = new Map<PlayerId, number>();
   private owed: Owed[] = [];
@@ -110,8 +111,8 @@ export class Referee {
     }
     judge.houses = state.bank.houses;
     judge.hotels = state.bank.hotels;
-    judge.prize = state.bank.squarePrize;
-    judge.festival = state.festival && { groupId: state.festival.groupId, left: state.festival.turnsLeft };
+    judge.festival = state.festival;
+    judge.canCelebrate = state.openFestival;
     judge.current = state.currentPlayerId;
     judge.mustRoll = true;
     return judge;
@@ -215,12 +216,12 @@ export class Referee {
   private rent(id: PropertyId): number {
     const title = titleOf(id);
     const { owner, level } = this.deed(id);
+    const party = this.festival === id ? 2 : 1;
     if (title.kind === 'COMPANY') {
       const count = COMPANIES.filter((item) => this.deed(item.id).owner === owner && !this.deed(item.id).mortgaged).length;
-      return this.dice * title.feePerPoint * BOOK.companyMultipliers[count]!;
+      return this.dice * title.feePerPoint * BOOK.companyMultipliers[count]! * party;
     }
     const isComplete = this.hasWholeGroup(title, owner!) && groupOf(title).every((land) => !this.deed(land.id).mortgaged);
-    const party = this.festival?.groupId === title.groupId ? 2 : 1;
     if (level === 5) return Math.floor((title.rents[5] * this.rules.hotelRentPercent) / 100) * party;
     return title.rents[level]! * (level === 0 && isComplete && this.rules.doublesFullGroupRent ? 2 : 1) * party;
   }
@@ -232,10 +233,7 @@ export class Referee {
     if (space.kind === 'BONUS') this.expectMoney('BANK', playerId, BOOK.bonus, 'BONUS');
     if (space.kind === 'EVENT') this.next.push({ type: 'CARD_DRAWN', playerId });
     if (space.kind === 'GO_TO_JAIL') this.goToJail(playerId, 'SPACE');
-    if (space.kind === 'FREE') {
-      this.expectMoney('BANK', playerId, this.prize, 'SQUARE_PRIZE');
-      this.prize = 0;
-    }
+    if (space.kind === 'FREE') this.canCelebrate = this.rules.festival;
     if (space.kind !== 'LAND' && space.kind !== 'COMPANY') return;
     const { owner, mortgaged } = this.deed(space.propertyId);
     if (owner === null) this.offer = space.propertyId;
@@ -426,7 +424,6 @@ export class Referee {
       }
       this.owed.shift();
       this.isPending = false;
-      if (this.rules.squarePrize && to === 'BANK') this.prize += amount;
       if (reason === 'BAIL') this.next.push({ type: 'RELEASED', playerId: from, method: 'BAIL' });
     }
     if (from !== 'BANK') {
@@ -486,13 +483,18 @@ export class Referee {
         return;
       }
 
-      case 'FESTIVAL_STARTED':
-        if (!expected) this.fail(event, 'festa fora de hora');
-        if (event.groupId === this.festival?.groupId || !GROUPS.some(({ id }) => id === event.groupId)) {
-          this.fail(event, 'festa no mesmo grupo, ou em um que não existe');
-        }
-        this.festival = { groupId: event.groupId, left: event.turns };
+      case 'PARTY_STARTED': {
+        // Seção 15: só quem parou na Praça Livre, para um título seu que cobre aluguel e que ainda não esteja em festa.
+        const { owner, mortgaged } = this.deed(event.propertyId);
+        if (!this.canCelebrate || event.playerId !== this.current) this.fail(event, 'festa fora de hora');
+        if (owner !== event.playerId || mortgaged) this.fail(event, 'festa em título de outra pessoa, ou hipotecado');
+        if (this.festival === event.propertyId) this.fail(event, 'festa no título em que ela já estava');
+        this.festival = event.propertyId;
+        this.canCelebrate = false;
         return;
+      }
+      case 'FESTIVAL_STARTED':
+        return this.fail(event, 'festa sorteada, que não existe mais');
 
       case 'TURN_STARTED': {
         if (!this.current && this.dealt.size !== (this.rules.startingTitles > 0 ? this.order.length : 0)) {
@@ -504,11 +506,7 @@ export class Referee {
         if (event.playerId !== following) this.fail(event, `a vez era de ${following}`);
         Object.assign(this, { current: event.playerId, mustRoll: true, mustLeave: false, doubles: 0, dice: 0, visit: null });
         this.turns += 1;
-        // Seção 15: a festa dura duas rodadas e então muda de grupo.
-        if (this.rules.festival) {
-          if (this.festival && this.festival.left > 1) this.festival.left -= 1;
-          else this.next.push({ type: 'FESTIVAL_STARTED', turns: 2 * [...this.seats.values()].filter(({ active }) => active).length });
-        }
+        this.canCelebrate = false;
         // Seção 14: começar a vez na meta é vencer, e ninguém joga mais nada.
         if (this.goal !== null && this.worth(event.playerId) >= this.goal) {
           this.reachedGoal = event.playerId;
@@ -806,7 +804,9 @@ export class Referee {
       const property = state.properties[id]!;
       same(id, [owner, level, mortgaged], [property.ownerId, property.level, property.mortgaged]);
     }
-    same('festa', this.festival && [this.festival.groupId, this.festival.left], state.festival && [state.festival.groupId, state.festival.turnsLeft]);
+    // De volta ao banco, o título não tem quem receba pela festa.
+    if (this.festival && this.deed(this.festival).owner === null) this.festival = null;
+    same('festa', this.festival, state.festival);
     same('estoque', [this.houses, this.hotels], [state.bank.houses, state.bank.hotels]);
     if (state.phase !== 'GAME_OVER') same('vez', this.current, state.currentPlayerId);
     if (this.next.length > 0) problems.push(`faltou acontecer: ${JSON.stringify(this.next)}`);

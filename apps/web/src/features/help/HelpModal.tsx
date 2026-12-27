@@ -42,14 +42,13 @@ const steps = (economy: EconomyConfig): Step[] => [
 ];
 
 /** Onde a memória de outros jogos do gênero mais engana. */
-const differences = ({ economy, auctionOnDecline, buildRule, squarePrize, startingTitles, festival }: Ruleset): string[] => [
+const differences = ({ economy, auctionOnDecline, buildRule, startingTitles, festival }: Ruleset): string[] => [
   ...(startingTitles > 0
     ? [`Nesta mesa, cada pessoa começou com ${startingTitles} títulos sorteados. Quem recebeu os mais baratos ganhou a diferença em dinheiro.`]
     : []),
-  ...(festival ? ['Nesta mesa há sempre um grupo em festa, marcado com bandeirinhas e "2×". O aluguel dele dobra por duas rodadas, e então a festa muda de lugar.'] : []),
   `Parar no Início paga o mesmo que passar por ele: ${formatMoney(economy.salary)}.`,
-  squarePrize
-    ? 'Nesta mesa, impostos, multas de cartas e fianças ficam na Praça Livre. Quem parar ali leva tudo.'
+  festival
+    ? 'Nesta mesa, quem para na Praça Livre leva a festa para um título seu, marcado com bandeirinhas e "2×". O aluguel dobra ali até alguém levá-la para outro lugar. Impostos e multas vão para o banco.'
     : 'A Praça Livre não tem prêmio acumulado. Impostos e multas vão para o banco.',
   auctionOnDecline
     ? 'Nesta mesa, o título recusado vai a leilão, e quem recusou também pode dar lances.'

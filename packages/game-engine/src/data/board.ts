@@ -4,6 +4,7 @@ import { getTitle } from './titles';
 export const BOARD_SIZE = 40;
 export const START_POSITION = 0;
 export const JAIL_POSITION = 10;
+export const FREE_POSITION = 20;
 
 type SpaceDraft =
   | { kind: 'START' | 'JAIL' | 'FREE' | 'GO_TO_JAIL' | 'TAX' | 'BONUS'; id: string; name: string }

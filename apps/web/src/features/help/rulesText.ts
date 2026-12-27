@@ -17,7 +17,7 @@ export type AnswerId = 'aluguel' | 'construir' | 'hipotecar' | 'negociar' | 'det
 export const answers = ({ economy, auctionOnDecline, buildRule, festival }: Ruleset): Record<AnswerId, { question: string; answer: string }> => ({
   aluguel: {
     question: 'Quanto vou pagar de aluguel?',
-    answer: `Toque em qualquer casa do tabuleiro: a escritura mostra todos os valores e marca o que vale agora. Empresas cobram a soma dos dois dados vezes uma taxa, que cresce com o número de empresas do mesmo dono e chega a ${economy.companyMultipliers.at(-1)} vezes com as seis. Título hipotecado não cobra nada.${festival ? ' O grupo em festa, com bandeirinhas e "2×" no tabuleiro, cobra o dobro.' : ''}`,
+    answer: `Toque em qualquer casa do tabuleiro: a escritura mostra todos os valores e marca o que vale agora. Empresas cobram a soma dos dois dados vezes uma taxa, que cresce com o número de empresas do mesmo dono e chega a ${economy.companyMultipliers.at(-1)} vezes com as seis. Título hipotecado não cobra nada.${festival ? ' O título em festa, com bandeirinhas e "2×" no tabuleiro, cobra o dobro.' : ''}`,
   },
   construir: {
     question: 'Quando posso construir?',
@@ -61,7 +61,7 @@ export const answers = ({ economy, auctionOnDecline, buildRule, festival }: Rule
 });
 
 /** Um lugar da tela que tem o próprio "?". */
-export type TopicId = 'tabuleiro' | 'compra' | 'detencao' | 'divida' | 'leilao' | 'negociacao' | 'escritura' | 'gestao';
+export type TopicId = 'tabuleiro' | 'compra' | 'detencao' | 'divida' | 'leilao' | 'negociacao' | 'escritura' | 'gestao' | 'festa';
 
 interface Topic {
   title: string;
@@ -128,6 +128,15 @@ export function topicHelp(topic: TopicId, ruleset: Ruleset, isTimed: boolean): T
           negociar.answer,
           `A proposta só vale quando a outra pessoa aceitar, e cai sozinha se algo nela mudar antes disso. Bairros ${buildRule === 'FULL_GROUP' ? 'de um grupo ' : ''}com construções não podem ser negociados.`,
           'O jogo não diz se um negócio é bom: compare o que cada um ganha com ele. Em uma proposta recebida, toque no nome de um título para ver a escritura. Entregar a última peça de um grupo costuma valer bem mais do que o preço da escritura, e um título que ajuda a outra pessoa a fechar um grupo convence mais do que dinheiro: a lista mostra quais são.',
+        ],
+      };
+    case 'festa':
+      return {
+        title: 'A festa da Praça Livre',
+        paragraphs: [
+          'Quem para na praça leva a festa para um título seu. Enquanto ela estiver lá, quem parar paga o dobro.',
+          'Há uma festa por vez, e ela não tem prazo: fica no título até alguém parar na praça e levá-la para outro. Se ele mudar de dono, a festa vai junto.',
+          'Um título hipotecado não cobra aluguel, nem em festa.',
         ],
       };
     case 'escritura':

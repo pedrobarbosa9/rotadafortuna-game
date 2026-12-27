@@ -65,12 +65,12 @@ test('personalizar parte do conjunto escolhido, diz o que mudou e desmarca quem 
   await host.button('Rápida').click();
   await host.button('Personalizar').click();
   const dialog = host.page.getByRole('dialog', { name: 'Regras da partida' });
-  await dialog.getByRole('group', { name: 'Casas antes do hotel' }).getByRole('button', { name: '3' }).click();
+  await dialog.getByRole('group', { name: 'Praça Livre' }).getByRole('button', { name: 'Com festa' }).click();
   await expect(dialog.getByText('Partida personalizada · CR$ 1.000.000')).toBeVisible();
   await host.button('Usar estas regras').click();
   await host.button('Criar partida').click();
   const fact = (page: Player['page'], rule: string) => page.locator(`[data-regra="${rule}"]`);
-  await expect(fact(host.page, 'Casas antes do hotel')).toContainText('Na Clássica: 4');
+  await expect(fact(host.page, 'Praça Livre')).toContainText('Na Clássica: Só descanso');
 
   const code = (await host.page.locator('[data-codigo]').getAttribute('data-codigo'))!;
   const guest = new Player('Bia', await (await browser.newContext()).newPage());
@@ -87,7 +87,7 @@ test('personalizar parte do conjunto escolhido, diz o que mudou e desmarca quem 
   await expect(guest.page.getByText('Personalizar', { exact: true })).toHaveCount(0);
   await expect(guest.button('Clássica')).toHaveCount(0);
   await guest.page.getByText('Os outros valores').click();
-  await expect(fact(guest.page, 'Fiança')).toContainText('50 mil');
+  await expect(fact(guest.page, 'Onde construir')).toContainText('Grupo completo');
 });
 
 test('as regras abrem no lobby e no meio da partida, com os valores da mesa', async ({ browser }) => {

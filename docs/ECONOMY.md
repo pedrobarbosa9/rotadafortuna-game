@@ -128,15 +128,15 @@ A mesma pessoa de antes, no nível tranquilo e no esperto, que é o padrão. "Pr
 
 ## Regras opcionais
 
-Onde construir e o prêmio da Praça Livre, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:
+Onde construir, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:
 
-| Jogadores | Clássica | Construindo também onde parar | Em qualquer terreno | Com prêmio na Praça Livre |
-| --- | --- | --- | --- | --- |
-| 2 | 151 | 139 | 36 | 140 |
-| 3 | 130 | 135 | 60 | 129 |
-| 4 | 148 | 153 | 74 | 150 |
-| 5 | 168 | 166 | 86 | 169 |
-| 6 | 183 | 186 | 94 | 188 |
+| Jogadores | Clássica | Construindo também onde parar | Em qualquer terreno |
+| --- | --- | --- | --- |
+| 2 | 151 | 139 | 36 |
+| 3 | 130 | 135 | 60 |
+| 4 | 148 | 153 | 74 |
+| 5 | 168 | 166 | 86 |
+| 6 | 183 | 186 | 94 |
 
 | Onde construir | Assentos com 4 | Assentos com 6 | Trocas com 4 | Primeira construção (turno) |
 | --- | --- | --- | --- | --- |
@@ -146,7 +146,6 @@ Onde construir e o prêmio da Praça Livre, na mesa Clássica até restar um, em
 
 - **"Também onde parar" quase não muda a partida.** As casas soltas aparecem um pouco antes, e o grupo continua valendo a pena. É a opção para quem acha chato esperar.
 - **"Qualquer terreno seu" é outro jogo.** A partida cai pela metade, ninguém precisa negociar e quem começa ganha até 14 pontos a mais que o último. A tela avisa que a sorte pesa mais. Combina com partidas curtas: na Rápida de 30 minutos, toda mesa constrói desde a primeira volta.
-- **O prêmio da Praça Livre não alonga a partida**, ao contrário do que se costuma dizer dessa regra: ele devolve o que já era da mesa, e poucas vezes.
 
 ### Títulos no começo
 
@@ -164,19 +163,28 @@ Cada pessoa recebe 2 ou 3 títulos sorteados, e quem fica com os mais baratos re
 - **A ordem de jogada pesa menos na Rápida.** O que favorecia quem joga antes era chegar primeiro aos títulos livres, e parte deles já tem dono.
 - **Os conjuntos prontos continuam sem sorteio.** Chegar ao primeiro título é uma parte boa do jogo, e quem quer pular essa parte escolhe.
 
-### Festa nos bairros
+### Festa na Praça Livre
 
-Um grupo sorteado cobra aluguel em dobro por duas rodadas. Medido em 25/12/2026, em 400 partidas por célula, até restar um. Turnos, na mediana, sem e com a festa:
+Quem para na praça leva a festa para um título seu, que cobra em dobro. Quanto ela devia durar foi medido em 27/12/2026, em 200 partidas por célula, entre bots. Cobranças em dobro por partida:
 
-| Jogadores | Clássica | Rápida | Maratona |
+| Mesa | 2 rodadas | 3 rodadas | Até alguém a levar |
 | --- | --- | --- | --- |
-| 2 | 148, 147 | 100, 91 | 130, 129 |
-| 4 | 151, 143 | 176, 167 | 134, 130 |
-| 6 | 180, 174 | 193, 178 | 190, 166 |
+| Clássica, 2 jogadores | 0,4 | 0,4 | 1,5 |
+| Clássica, 4 jogadores | 0,6 | 0,6 | 1,8 |
+| Rápida de 30 min, 2 jogadores | 0,2 | 0,3 | 0,8 |
+| Rápida de 30 min, 4 jogadores | 0,7 | 0,9 | 1,7 |
 
-- **Ela apressa um pouco o fim**, mais com mais gente, e não muda quanto se constrói, quanto se troca nem a vantagem de quem joga antes.
-- **O efeito é pequeno na média** porque só um dos oito grupos está em festa de cada vez. O que muda é a hora: quem tem o grupo quer construir já, e quem está a poucas casas dele quer dinheiro em caixa.
-- Entre dois na Clássica, as partidas mais longas ficaram mais longas (uma em dez passou de 404 turnos, e eram 272). São partidas sem grupo completo de nenhum lado, que uma festa não resolve.
+Com a festa sem prazo, comparada à mesma mesa sem festa:
+
+| Mesa | Turnos, sem e com | Festas por partida | Aluguel a mais | Quem deu a primeira vence |
+| --- | --- | --- | --- | --- |
+| Clássica, 2 jogadores | 164, 153 | 3,9 | 9,8% | 46% |
+| Clássica, 4 jogadores | 156, 151 | 4,1 | 5,6% | 30% |
+| Rápida de 30 min, 2 jogadores | 102, 98 | 2,7 | 7,9% | 51% |
+| Rápida de 30 min, 4 jogadores | 143, 141 | 4,0 | 5,2% | 36% |
+
+- **Com prazo, a festa quase nunca rendia.** Com cinco rodadas ainda eram de 0,4 a 1,1 cobranças por partida. Sem prazo, ela também é mais simples de explicar.
+- **Ela não decide a partida.** A duração quase não muda. Quem dá a primeira vence entre 46% e 51% das partidas de dois, e de 30% a 36% das de quatro. Parte disso é de quem já tinha mais títulos quando parou ali.
 
 ## Meta de patrimônio
 
@@ -336,9 +344,8 @@ O que esta conta não vê: a graça de uma carta, e o efeito dela em uma partida
 | Duração do leilão | 20 s | 15 s | 20 s | 15 s a 60 s, de 5 s em 5 s |
 | Grupo completo dobra o aluguel do terreno vazio | sim | sim | sim | sim ou não |
 | Onde construir | grupo completo | grupo completo | grupo completo | grupo completo, também onde parar, qualquer terreno seu |
-| Prêmio na Praça Livre | não | não | não | sim ou não |
 | Títulos no começo | 0 | 0 | 0 | 0, 2, 3 |
-| Festa nos bairros | não | não | não | sim ou não |
+| Festa na Praça Livre | não | não | não | sim ou não |
 | Casas antes do hotel | 4 | 4 | 4 | 3 ou 4 |
 | Aluguel do hotel, sobre o da escritura | 100% | 100% | 100% | 100% a 200%, de 25% em 25% |
 | Seguir sem quem está parado, sem relógio | sim | sim | sim | sim ou não |

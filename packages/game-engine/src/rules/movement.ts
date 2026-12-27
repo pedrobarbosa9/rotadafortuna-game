@@ -7,7 +7,7 @@ import { getCard } from '../data/cards';
 import { getTitle } from '../data/titles';
 import { pushDebt } from './debt';
 import { sendToJail } from './jail';
-import { isInFestival } from './festival';
+import { isInFestival, openFestival } from './festival';
 import { rentFor } from './rent';
 
 /** Avança no sentido horário, pagando o salário ao completar a volta, e resolve a casa. */
@@ -50,7 +50,7 @@ function resolveSpace(draft: Draft, playerId: PlayerId): void {
     case 'JAIL':
       return;
     case 'FREE':
-      return collectSquarePrize(draft, playerId);
+      return openFestival(draft, playerId);
     case 'GO_TO_JAIL':
       return sendToJail(draft, playerId, 'SPACE');
     case 'TAX':
@@ -63,14 +63,6 @@ function resolveSpace(draft: Draft, playerId: PlayerId): void {
     case 'COMPANY':
       return visitProperty(draft, playerId, space.propertyId);
   }
-}
-
-/** Na mesa sem prêmio ele é sempre zero, e nada acontece. */
-function collectSquarePrize(draft: Draft, playerId: PlayerId): void {
-  const { bank } = draft.state;
-  const amount = bank.squarePrize;
-  bank.squarePrize = 0;
-  draft.transfer('BANK', playerId, amount, 'SQUARE_PRIZE');
 }
 
 function visitProperty(draft: Draft, playerId: PlayerId, propertyId: PropertyId): void {
@@ -90,8 +82,7 @@ function visitProperty(draft: Draft, playerId: PlayerId, propertyId: PropertyId)
   }
   const diceSum = state.dice ? state.dice[0] + state.dice[1] : 0;
   const amount = rentFor(state, propertyId, diceSum);
-  const title = getTitle(propertyId);
-  const inFestival = title.kind === 'LAND' && isInFestival(state, title.groupId);
+  const inFestival = isInFestival(state, propertyId);
   pushDebt(draft, { debtorId: playerId, creditorId: ownerId, amount, reason: 'RENT', propertyId, ...(inFestival ? { inFestival } : {}) });
 }
 

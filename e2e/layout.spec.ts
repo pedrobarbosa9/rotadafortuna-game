@@ -248,7 +248,7 @@ test('as janelas de consulta cabem em qualquer tela', async ({ browser }) => {
   const [first, second] = [table.seats[0]!, table.seats[1]!];
   const { page } = first;
   await table.arrange({
-    festival: { groupId: 'sul', turnsLeft: 12 },
+    festival: 'largo-da-ordem',
     players: { [first.name]: { cash: 12_345_500, position: 3 } },
     properties: {
       'cidade-velha': { owner: first.name, level: 1 },
@@ -294,7 +294,7 @@ test('as janelas de consulta cabem em qualquer tela', async ({ browser }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await first.endTurn();
   await table.arrange({
-    festival: { groupId: 'brasilia', turnsLeft: 9 },
+    festival: 'asa-sul',
     players: { [second.name]: { cash: 1_500, position: 0 } },
     properties: {
       'asa-sul': { owner: first.name, level: 5 },

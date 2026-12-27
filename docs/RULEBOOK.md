@@ -28,7 +28,7 @@ Valores vêm de [ECONOMY.md](ECONOMY.md); o código de cada regra está em `pack
 | --- | --- |
 | Início | Salário de CR$ 100.000 ao passar ou parar, uma vez por volta |
 | Detenção | Quem para com os dados está só visitando |
-| Praça Livre | Nada acontece, a não ser que a mesa ponha um prêmio nela (seção 15) |
+| Praça Livre | Nada acontece, a não ser que a mesa jogue com festa (seção 15) |
 | Vá para Detenção | Detido, sem salário, turno encerrado |
 | Malha Fina | Paga CR$ 120.000 ao banco |
 | Restituição | Recebe CR$ 80.000 do banco |
@@ -227,19 +227,14 @@ O anfitrião escolhe um conjunto pronto ao criar a sala ou no lobby, e pode muda
 | Primeira decisão do turno, com relógio | 90 segundos | 45 segundos | 150 segundos |
 | Duração sugerida | até restar um | 30 minutos | 2 horas |
 
-O que mais se pode mudar, e o efeito de cada valor nas outras seções:
+A tela deixa mudar o dinheiro inicial, o salário, o leilão, o prazo da decisão, quando há relógio, e também:
 
-- **Fiança** (seção 7).
-- **Grupo completo** (seção 5): o aluguel dos terrenos vazios dobra ou não. Sem dobrar, completar um grupo serve só para construir.
 - **Onde construir** (seção 8): só no grupo completo, também onde parar, ou em qualquer terreno seu. Os detalhes estão logo abaixo.
-- **Praça Livre** (seção 3): só descanso, ou com prêmio. Com ele, impostos, multas de cartas e fianças ficam ali, e quem parar leva tudo.
+- **Praça Livre** (seção 3): só descanso, ou com festa. Os detalhes estão logo abaixo.
 - **Títulos no começo**: nenhum, 2 ou 3 para cada pessoa. Os detalhes estão logo abaixo.
-- **Festa nos bairros** (seção 5): sem festa, ou com um grupo sorteado que cobra aluguel em dobro. Os detalhes estão logo abaixo.
-- **Casas antes do hotel** (seção 8): quatro ou três. Com três, o hotel exige três casas em todo o grupo, devolve três ao banco, e vendê-lo devolve três ao terreno.
-- **Aluguel do hotel** (seção 5): de 100% a 200% do valor da escritura.
-- **Tempo do leilão** (seção 10): cada um dos dez primeiros lances garante ao menos metade dele; os seguintes, um quarto, e nunca menos de 5 segundos.
 - **Meta de patrimônio** (seção 14): nenhuma, ou 150%, 200% ou 300% do dinheiro inicial.
-- **Quem está conectado e não age** (seção 13): sem relógio, a mesa pode escolher esperar para sempre.
+
+Cinco valores e uma escolha já estiveram na tela e hoje são fixos: a fiança, a dobra do grupo completo, as casas antes do hotel, o aluguel do hotel, a duração do leilão e seguir sem quem está parado. Uma sala de antes que os tenha mudado continua com eles, e o lobby avisa em "Diferente da Clássica".
 
 **Onde construir.** Todos os conjuntos prontos vêm com o grupo completo. As outras duas opções são para mesas que querem construções mais cedo:
 
@@ -255,26 +250,20 @@ O que mais se pode mudar, e o efeito de cada valor nas outras seções:
 - **Decisão:** sem o grupo completo, o hotel exige só as casas do próprio terreno.
 - O aluguel de um terreno construído é o da escritura, com ou sem o grupo. A dobra do grupo completo continua só para os vazios.
 
-**Prêmio da Praça Livre.** Desligado em todos os conjuntos prontos.
-
-- **Decisão:** só entra o que se deve ao banco por obrigação: a Malha Fina, as cartas que mandam pagar ao banco e a fiança. Compras, construções, juros e taxas de cartório são escolhas, e não entram.
-- **Decisão:** a dívida entra quando é paga. A de quem quebra não entra.
-- **Decisão:** a praça começa vazia e volta a zero depois de cada prêmio. Um valor inicial faria a primeira parada valer mais que o jogo.
-- O dinheiro continua no banco até alguém parar ali. Se a partida acabar antes, o prêmio não é de ninguém.
-
 **Títulos no começo.** Desligado em todos os conjuntos prontos. Antes do primeiro turno, cada pessoa recebe 2 ou 3 títulos sorteados entre todos, um por vez, na ordem de jogada. Eles são dela como os comprados: cobram aluguel, e podem ser trocados e hipotecados.
 
 - **Decisão:** o banco completa em dinheiro quem ficou com os mais baratos, até todos terem o mesmo patrimônio. O sorteio decide o que cada um tem, e não quem começa ganhando.
 - **Decisão:** ninguém recebe um grupo completo. O título que o completaria volta para o sorteio, e sai o seguinte.
 - **Decisão:** com meta de patrimônio, o valor recebido é somado à meta. Sem isso, a mesa começaria quase lá.
 
-**Festa nos bairros.** Desligada em todos os conjuntos prontos. A partida começa com um grupo de terrenos em festa, sorteado entre os oito. O aluguel dele é cobrado em dobro por duas rodadas, e então a festa vai para outro grupo, também sorteado.
+**Festa na Praça Livre.** Desligada em todos os conjuntos prontos. Quem para na Praça Livre leva a festa para um título seu, terreno ou empresa, e o aluguel dele passa a ser cobrado em dobro. Ela fica ali até alguém parar na praça e levá-la para outro título.
 
-- O dobro vale sobre o que o terreno cobraria naquela hora, com construções ou com a dobra do grupo completo. Hipotecado continua sem cobrar, e as empresas ficam de fora.
-- **Decisão:** a duração é contada em turnos, dois para cada pessoa que jogava quando a festa chegou. Se alguém sair no meio, a conta não muda.
-- **Decisão:** ela pode chegar a um grupo sem dono. Sortear só entre os que já têm dono daria a primeira festa a quem comprasse primeiro.
-- **Decisão:** ela nunca fica no mesmo grupo duas vezes seguidas. Todos sabem que aquela vantagem tem hora para acabar.
-- **Decisão:** o sorteio acontece no começo do turno, antes dos dados. Quem joga sabe do perigo a tempo de construir, negociar ou guardar dinheiro.
+- O dobro vale sobre o que o título cobraria naquela hora, com construções, com a dobra do grupo completo ou com a taxa das empresas. Só o título escolhido entra, e não o grupo.
+- Um título hipotecado não pode receber a festa. Hipotecado durante a festa, deixa de cobrar.
+- **Decisão:** há uma festa por vez. Levá-la para um título seu também a tira de outra pessoa.
+- **Decisão:** ela não tem prazo. Com duas a cinco rodadas de duração, a maioria acabava sem ninguém ter parado ali.
+- **Decisão:** a escolha é livre e vale até lançar de novo ou encerrar o turno. Quem não quer, ou não tem onde, segue o jogo, e a festa fica onde está. Se ela já é sua, dá para mudá-la de título.
+- **Decisão:** a festa segue o título em uma troca ou falência. Se ele volta ao banco, ela acaba.
 
 Decisões:
 

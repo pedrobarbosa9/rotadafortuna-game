@@ -142,7 +142,7 @@ export function TitleDeed({
             Vende-se: {owner.name} ouve propostas.
           </p>
         )}
-        {title.kind === 'LAND' && isInFestival(state, title.groupId) && <FestivalNote state={state} propertyId={propertyId} />}
+        {isInFestival(state, propertyId) && !property.mortgaged && <FestivalNote state={state} propertyId={propertyId} />}
         <dl>
           {rows.map(({ label, value, current }) => (
             <div
@@ -181,11 +181,10 @@ export function TitleDeed({
 
 /** A lista mostra os valores de sempre. Aqui vai o que se cobra agora, para ninguém ter de fazer a conta. */
 function FestivalNote({ state, propertyId }: { state: GameView; propertyId: PropertyId }) {
-  const { turnsLeft } = state.festival!;
   const rent = rentFor(state, propertyId, 0);
   return (
     <p className="mb-3 rounded-md bg-ouro/40 px-3 py-2 text-center leading-snug font-bold">
-      Em festa {turnsLeft === 1 ? 'só até o fim deste turno' : `por mais ${turnsLeft} turnos`}: aluguel em dobro
+      Em festa: aluguel em dobro
       {rent > 0 && (
         <>
           , <span className="dinheiro">{formatMoney(rent)}</span>

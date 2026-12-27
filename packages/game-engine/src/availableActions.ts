@@ -7,6 +7,7 @@ import { checkBuild, checkLiquidateGroup, checkSellBuilding } from './rules/buil
 import { checkBankruptcy, checkPayDebt } from './rules/debt';
 import { checkPayBail, checkSpendJailPass } from './rules/jail';
 import { checkAnswerEnd, checkProposeEnd } from './rules/ending';
+import { checkStartFestival } from './rules/festival';
 import { checkSetForSale } from './rules/forSale';
 import { checkRaiseAndPay } from './rules/liquidation';
 import { checkMortgage, checkRedeem } from './rules/mortgage';
@@ -83,6 +84,8 @@ export interface PropertyActions {
   /** Pôr ou tirar a placa "Vende-se". */
   putUpForSale: Availability;
   takeOffSale: Availability;
+  /** Dar ali a festa de quem parou na Praça Livre. */
+  startFestival: Availability;
 }
 
 export function getPropertyActions(state: GameView, playerId: PlayerId, propertyId: PropertyId): PropertyActions {
@@ -93,6 +96,7 @@ export function getPropertyActions(state: GameView, playerId: PlayerId, property
     redeem: toAvailability(checkRedeem(state, playerId, propertyId)),
     putUpForSale: toAvailability(checkSetForSale(state, playerId, propertyId, true)),
     takeOffSale: toAvailability(checkSetForSale(state, playerId, propertyId, false)),
+    startFestival: toAvailability(checkStartFestival(state, playerId, propertyId)),
   };
 }
 

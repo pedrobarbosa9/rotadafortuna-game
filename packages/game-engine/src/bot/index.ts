@@ -1,9 +1,10 @@
 import type { GameAction, GameView, PlayerId, PropertyId, Trade } from '@rota/shared';
 import { getTurnActions } from '../availableActions';
 import type { Rng } from '../core/rng';
-import { activePlayers, getPlayer, hasReachedGoal } from '../core/selectors';
+import { activePlayers, getPlayer, getProperty, hasReachedGoal } from '../core/selectors';
 import { getTitle } from '../data/titles';
 import { contenders } from '../rules/auction';
+import { festivalPlaces } from '../rules/festival';
 import { isForSale } from '../rules/forSale';
 import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
@@ -63,6 +64,10 @@ export function nextBotMove(state: GameView, rng: Rng, table: BotTable): BotMove
   const stale = state.hasRolled ? undefined : state.trades.find(({ fromId }) => fromId === playerId);
   if (stale) return act({ type: 'CANCEL_TRADE', tradeId: stale.id });
 
+  if (state.openFestival) {
+    const place = festivalPlace(state, playerId, table);
+    if (place) return act({ type: 'START_FESTIVAL', propertyId: place });
+  }
   switch (state.phase) {
     case 'DEBT_RESOLUTION':
       return act(settleDebt(state, playerId, table));
@@ -144,6 +149,16 @@ function leaveJail(state: GameView, playerId: PlayerId, table: BotTable): GameAc
   if (isOut && useJailPass.allowed) return { type: 'USE_JAIL_PASS' };
   if (mustPayBail(state, playerId) || (isOut && payBail.allowed)) return { type: 'PAY_BAIL' };
   return { type: 'ROLL' };
+}
+
+/** Levar a festa não custa nada, e ainda a tira de outra pessoa. Só fica onde está se já é no melhor título de quem joga. */
+function festivalPlace(state: GameView, playerId: PlayerId, table: BotTable): PropertyId | null {
+  const appraiser = appraise(state, playerId, table);
+  const gain = (id: PropertyId): number => appraiser.festivalGain(playerId, id);
+  const { festival } = state;
+  const isMine = festival !== null && getProperty(state, festival).ownerId === playerId;
+  const [best] = festivalPlaces(state, playerId).sort((a, b) => gain(b) - gain(a));
+  return best && (!isMine || gain(best) > gain(festival)) ? best : null;
 }
 
 /**

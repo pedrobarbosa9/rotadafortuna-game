@@ -2,6 +2,8 @@ import { getTitle } from '@rota/game-engine';
 import type { BoardSpace } from '@rota/shared';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
+import { CornerArt } from '../board/Corner';
+import { iconOf } from '../board/spaceIcons';
 import { TitleActions } from './TitleActions';
 import { TitleDeed } from './TitleDeed';
 import { spaceText } from './spaceTexts';
@@ -12,6 +14,16 @@ interface SpaceModalProps {
   onTrade: (playerId: string, propertyId: string) => void;
 }
 
+/** O mesmo desenho que a casa tem no tabuleiro, para ligar a explicação a ela. */
+function SpaceArt({ space }: { space: BoardSpace }) {
+  const icon = iconOf(space);
+  return (
+    <span className="grid size-16 shrink-0 place-items-center rounded-xl border-2 border-papel-sombra bg-papel-sombra/40 *:size-12" aria-hidden="true">
+      {icon ? <icon.Icon color={icon.color} strokeWidth={2} /> : <CornerArt kind={space.kind} />}
+    </span>
+  );
+}
+
 /** Detalhe de qualquer casa tocada no tabuleiro. */
 export function SpaceModal({ space, onClose, onTrade }: SpaceModalProps) {
   const game = useGame();
@@ -20,7 +32,10 @@ export function SpaceModal({ space, onClose, onTrade }: SpaceModalProps) {
   if (!('propertyId' in space)) {
     return (
       <Modal title={space.name} onClose={onClose} width="26rem">
-        <p className="px-5 pt-2 pb-6 leading-relaxed">{spaceText(space, game)}</p>
+        <div className="flex items-center gap-4 px-5 pt-2 pb-6">
+          <SpaceArt space={space} />
+          <p className="leading-relaxed">{spaceText(space, game)}</p>
+        </div>
       </Modal>
     );
   }

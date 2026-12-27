@@ -15,11 +15,10 @@ const TABLES: [name: string, rules: TableRules, alsoRequired?: string[]][] = [
   ['tudo no máximo', { ...CLASSIC.rules, ...numbersAt('max'), auctionOnDecline: true }],
   ['construindo onde se para', { ...CLASSIC.rules, buildRule: 'ON_VISIT' }, ['BUILDING_SOLD', 'construiu sem o grupo']],
   ['construindo em qualquer terreno', { ...CLASSIC.rules, buildRule: 'ANY_LAND', auctionOnDecline: true }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED', 'construiu sem o grupo']],
-  ['com prêmio na Praça Livre', { ...CLASSIC.rules, squarePrize: true }, ['MONEY:SQUARE_PRIZE', 'MONEY:BAIL', 'MONEY:TAX']],
   ['com dois títulos no começo', { ...CLASSIC.rules, startingTitles: 2 }, ['TITLES_DEALT', 'MONEY:DEAL_BALANCE']],
   ['com três títulos no começo, na Rápida', { ...PRESETS[1]!.rules, startingTitles: 3 }, ['TITLES_DEALT', 'MONEY:DEAL_BALANCE', 'BUILDING_SOLD']],
-  ['com festa nos bairros', { ...CLASSIC.rules, festival: true }, ['FESTIVAL_STARTED', 'BUILDING_SOLD']],
-  ['com festa e tudo o mais ligado', { ...PRESETS[1]!.rules, festival: true, squarePrize: true, startingTitles: 2, buildRule: 'ON_VISIT' }, ['FESTIVAL_STARTED', 'MONEY:SQUARE_PRIZE']],
+  ['com festa na Praça Livre', { ...CLASSIC.rules, festival: true }, ['PARTY_STARTED', 'BUILDING_SOLD']],
+  ['com festa e tudo o mais ligado', { ...PRESETS[1]!.rules, festival: true, startingTitles: 2, buildRule: 'ON_VISIT' }, ['PARTY_STARTED', 'TITLES_DEALT']],
   ['três casas e hotel a 200%', { ...CLASSIC.rules, housesPerHotel: 3, hotelRentPercent: 200 }, ['BUILDING_SOLD', 'GROUP_LIQUIDATED']],
 ];
 

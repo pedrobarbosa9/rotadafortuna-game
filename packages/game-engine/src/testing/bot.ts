@@ -5,6 +5,7 @@ import type { Rng } from '../core/rng';
 import { activeOpponents, activePlayers, getPlayer, isActive, propertiesOf } from '../core/selectors';
 import { getTitle } from '../data/titles';
 import { contenders, minimumBid } from '../rules/auction';
+import { festivalPlaces } from '../rules/festival';
 import { actingPlayerId } from '../rules/permissions';
 import { checkTradeTerms } from '../rules/trade';
 
@@ -48,6 +49,12 @@ export function chooseRandomMove(state: GameState, rng: Rng): BotMove {
   const vote = voteOrPropose(state, rng);
   if (vote) return vote;
   if (state.phase === 'AUCTION') return bidOrPass(state, rng);
+
+  // Quem parou na Praça Livre costuma dar a festa, mas às vezes a deixa passar.
+  if (state.openFestival && rng.int(4) > 0) {
+    const places = festivalPlaces(state, state.currentPlayerId);
+    if (places.length > 0) return { playerId: state.currentPlayerId, action: { type: 'START_FESTIVAL', propertyId: pick(places) } };
+  }
 
   const proposal = rng.int(6) === 0 ? (randomTrade(state, rng) ?? randomSign(state, rng)) : null;
   if (proposal) return proposal;

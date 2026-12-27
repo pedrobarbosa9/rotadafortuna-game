@@ -17,8 +17,8 @@ export function TableBoard({ onSelect, children }: { onSelect: (space: BoardSpac
       positions={positions}
       properties={game.properties}
       economy={game.ruleset.economy}
-      squarePrize={game.ruleset.squarePrize ? game.bank.squarePrize : null}
-      festivalGroup={game.festival?.groupId}
+      hasFestival={game.ruleset.festival}
+      festival={game.festival}
       forSale={game.forSale}
       currentPlayerId={game.phase === 'GAME_OVER' ? null : game.currentPlayerId}
       highlight={highlight}

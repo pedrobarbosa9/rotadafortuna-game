@@ -43,11 +43,14 @@ export async function openReplay(replay: Replay, from: string): Promise<void> {
 export async function openReplayFile(file: File): Promise<void> {
   if (file.size > MAX_FILE_BYTES) throw new ReplayError('Este arquivo é grande demais para ser um replay.');
   // Vem só agora: com o esquema chega a biblioteca de validação, que mais nada na página usa.
-  const { replaySchema } = await import('@rota/shared/replay').catch(() => {
+  const { RETIRED_RULE, replaySchema } = await import('@rota/shared/replay').catch(() => {
     throw new Error('Não deu para preparar a leitura do arquivo. Confira a internet, recarregue a página e tente de novo.');
   });
   const parsed = replaySchema.safeParse(parseJson(await file.text()));
-  if (!parsed.success) throw new ReplayError('Este arquivo não é um replay, ou foi alterado.');
+  if (!parsed.success) {
+    const isRetired = parsed.error.issues.some(({ message }) => message === RETIRED_RULE);
+    throw new ReplayError(isRetired ? RETIRED_RULE : 'Este arquivo não é um replay, ou foi alterado.');
+  }
   await openReplay(parsed.data, '/');
 }
 

@@ -52,8 +52,7 @@ Na primeira vez, o Playwright precisa dos navegadores: `npx playwright install c
 | `referee`, `refereeAuction` | Um juiz que não usa o código das regras relê os eventos de 360 partidas, com e sem leilão, e compara cada cobrança, movimento, posse e fim de leilão com o texto do RULEBOOK |
 | `propertyBased` | Oito propriedades com turnos sorteados (veja [Propriedades](#propriedades)) |
 | `edges` | O último valor que passa e o primeiro que não passa em cada regra. Nasceu dos [testes de mutação](#testes-de-mutação) |
-| `festival` | Quanto dura, para onde vai, o que dobra e o que não, a marca na cobrança e quanto o bot a leva em conta |
-| `squarePrize` | O que entra no prêmio da Praça Livre, quem o leva e a mesa sem ele |
+| `festival` | Quem pode levar a festa, para onde e até quando; o que dobra e o que não; a marca na cobrança; quando ela acaba e o que o bot faz com ela |
 | `styles` | Que cada jeito de jogar decide mesmo diferente dos outros na mesma mesa |
 | `bot` | O que o bot compra, constrói, oferece e recusa; que ele não insiste, não oferece o que a tela chama de ruim, nunca tenta o que a regra não deixa e nunca fica preso na própria vez |
 | `replay` | A partida refeita só com o começo, as ações e os sorteios dá o mesmo estado |
@@ -136,7 +135,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
 - `multiplayer`: de 2 a 6 navegadores jogam rodadas completas; a cada rodada, todas as telas são comparadas com o banco
 - `endgame`: "O que marcou a partida" comparado entre duas telas, uma delas recarregada antes do fim; aviso de cores no Samsung Internet
-- `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; casas em sequência na mesma lista; nada na tela diz se a troca é boa; construir onde se para; o prêmio da Praça Livre; os títulos do começo; a festa que dobra o aluguel
+- `build`: o conselho do fim do turno, a troca que ele abre e a construção depois dela; casas em sequência na mesma lista; nada na tela diz se a troca é boa; construir onde se para e em qualquer terreno; a festa que sai da Praça Livre, escolhida ou deixada passar; os títulos do começo
 - `ending`: a proposta de encerrar em três aparelhos, recusada e depois aceita; contra bots; quem faliu e encerra a mesa só de bots, com a tela de fim aberta em quem venceu; "Minhas partidas" e as conquistas novas
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso

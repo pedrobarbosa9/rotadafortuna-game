@@ -43,7 +43,7 @@ function playToTheEnd(start: GameState): GameState {
 
 const NEUTRAL = new Set([
   'schemaVersion', 'doublesCount', 'extraRoll', 'turnEnding', 'eliminations', 'clock', 'endedAt', 'result',
-  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn', 'worthGoal', 'openVisit', 'festival', 'forSale',
+  'trades', 'debts', 'auction', 'pendingPurchase', 'turnTimer', 'ending', 'endRefusedTurn', 'worthGoal', 'openVisit', 'openFestival', 'festival', 'forSale',
 ]);
 
 /** O que o código de hoje acrescenta às partidas gravadas antes: o valor atual do modo, sem tocar no resto. */
@@ -58,15 +58,14 @@ function withNewFields(old: Stored): Stored {
     endRefusedTurn: null,
     worthGoal: null,
     openVisit: null,
+    openFestival: false,
     festival: null,
     forSale: [],
-    bank: { ...old.bank, squarePrize: 0 },
     auction: old.auction && { bids: 0, ...old.auction },
     ruleset: {
       ...old.ruleset,
       id: old.ruleset.id === 'leilao' ? 'personalizada' : 'classica',
       buildRule: 'FULL_GROUP',
-      squarePrize: false,
       startingTitles: 0,
       festival: false,
       economy: {
@@ -80,22 +79,21 @@ function withNewFields(old: Stored): Stored {
   };
 }
 
-/** Até a versão 5 só se construía com o grupo completo, a Praça Livre não tinha prêmio, ninguém começava com títulos e não havia festa. */
+/** Até a versão 5 só se construía com o grupo completo, ninguém começava com títulos e não havia festa. */
 const withNewRules = (old: Stored): Stored => ({
   ...old,
   schemaVersion: GAME_STATE_VERSION,
   openVisit: null,
+  openFestival: false,
   festival: null,
   forSale: [],
-  bank: { ...old.bank, squarePrize: 0 },
-  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', squarePrize: false, startingTitles: 0, festival: false },
+  ruleset: { ...old.ruleset, buildRule: 'FULL_GROUP', startingTitles: 0, festival: false },
 });
 
 /** Campos que têm valor neutro: somem daqui como se ainda não existissem quando a partida foi gravada. */
 function stripNeutral(state: Stored): Stored {
   const old: Stored = Object.fromEntries(Object.entries(structuredClone(state)).filter(([field]) => !NEUTRAL.has(field)));
   delete old.bank.issued;
-  delete old.bank.squarePrize;
   for (const player of Object.values<Stored>(old.players)) {
     delete player.eliminationOrder;
     delete player.jailAttempts;
@@ -158,11 +156,15 @@ describe('partidas da versão 5, de antes de se escolher onde construir', () => 
   });
 });
 
-describe('partidas da versão 6, de antes da placa "Vende-se"', () => {
-  it.each(Object.keys(VERSION_6))('"%s" abre idêntica, sem placa nenhuma, e vai até o fim', (name) => {
+describe('partidas da versão 6, de antes da placa "Vende-se" e com a festa sorteada', () => {
+  it.each(Object.keys(VERSION_6))('"%s" abre idêntica, sem placa, prêmio nem festa em curso, e vai até o fim', (name) => {
     const old = VERSION_6[name]!;
     const state = hydrateGameState(JSON.stringify(old));
-    expect(state).toEqual({ ...old, schemaVersion: GAME_STATE_VERSION, forSale: [] });
+    const expected: Stored = { ...structuredClone(old), schemaVersion: GAME_STATE_VERSION, forSale: [], festival: null, openFestival: false };
+    delete expected.ruleset.squarePrize;
+    delete expected.bank.squarePrize;
+    // O dinheiro do prêmio já era do banco: nenhum saldo muda.
+    expect(state).toEqual(expected);
     expect(playToTheEnd(state).phase).toBe('GAME_OVER');
   });
 });
@@ -279,7 +281,7 @@ const VERSION_4_EVENTS = JSON.parse(readFileSync(join(import.meta.dirname, 'fixt
 
 describe('eventos gravados', () => {
   it('os de antes do campo de versão são lidos como estavam, e há um de cada tipo que existia', () => {
-    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED', 'TITLES_DEALT', 'FESTIVAL_STARTED', 'PUT_UP_FOR_SALE'];
+    const createdLater = ['BOT_CONTROL', 'END_PROPOSED', 'END_ANSWERED', 'TITLES_DEALT', 'FESTIVAL_STARTED', 'PARTY_STARTED', 'PUT_UP_FOR_SALE'];
     const types = new Set<string>();
     for (const { payload } of OLD_EVENTS) {
       const { event, problem } = readStoredEvent(payload);

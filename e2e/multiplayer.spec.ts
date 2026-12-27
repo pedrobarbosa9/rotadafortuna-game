@@ -21,7 +21,7 @@ for (const count of [2, 3, 4, 5, 6]) {
         // Cada regra opcional em uma mesa, para as telas delas também passarem por jogadas ao acaso.
         if (count === 3) await host.chooseRule('Também onde parar');
         if (count === 4) await host.chooseRule('Qualquer terreno seu');
-        if (count >= 4) await host.chooseRule('Com prêmio');
+        if (count >= 4) await host.chooseRule('Com festa');
         if (count >= 5) await host.chooseRule('2 para cada');
       },
     );
@@ -44,7 +44,10 @@ for (const count of [2, 3, 4, 5, 6]) {
       }
     }
     await expectAllAgree(table.code, table.players);
-    for (const robot of robots) expect(robot.actions.dados, robot.player.name).toBeGreaterThanOrEqual(ROUNDS - 1);
+    // Uma carta pode mandar alguém para a detenção logo no primeiro turno: tentar uma dupla também é jogar.
+    for (const { actions, player } of robots) {
+      expect((actions.dados ?? 0) + (actions.tentativa ?? 0), player.name).toBeGreaterThanOrEqual(ROUNDS - 1);
+    }
     expect(errors).toEqual([]);
   });
 }

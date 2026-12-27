@@ -20,8 +20,8 @@ export function RulesForm({ settings, disabled, startsOpen, onChange }: RulesFor
 
   const renderRule = ({ rule, label, effect, choices, show }: RuleText) => {
     const value = rules[rule];
-    // Um valor aceito pelo servidor pode não estar entre os botões: ele aparece mesmo assim.
-    const options = choices.includes(value) ? choices : [...choices, value];
+    // Um valor aceito pelo servidor pode não estar entre os botões: ele aparece mesmo assim, no lugar dele.
+    const options = choices.includes(value) ? choices : [...choices, value].sort((a, b) => Number(a) - Number(b));
     return (
       <Choice key={rule} label={label} effect={typeof effect === 'string' ? effect : effect(value)}>
         {options.map((option) => (
@@ -59,7 +59,7 @@ export function RulesForm({ settings, disabled, startsOpen, onChange }: RulesFor
           </Option>
         ))}
       </Choice>
-      <Disclosure title="Personalizar" detail="Leilão, onde construir, meta, dinheiro e mais" startsOpen={startsOpen}>
+      <Disclosure title="Personalizar" detail="Meta, leilão, onde construir, festa e dinheiro" startsOpen={startsOpen}>
         <Choice
           label="Meta de patrimônio"
           effect={
@@ -79,7 +79,8 @@ export function RulesForm({ settings, disabled, startsOpen, onChange }: RulesFor
             </Option>
           ))}
         </Choice>
-        {TABLE_RULES.map(renderRule)}
+        {/* Sem relógio não há prazo nenhum para escolher. */}
+        {TABLE_RULES.filter(({ rule }) => rule !== 'decisionSeconds' || timeLimitMinutes !== null).map(renderRule)}
       </Disclosure>
     </>
   );

@@ -2,9 +2,9 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (169) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (171) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
-- [Mecanismo e regras](#mecanismo-e-regras): 20
+- [Mecanismo e regras](#mecanismo-e-regras): 22
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
 - [Salas, sessão e presença](#salas-sessão-e-presença): 20
 - [Rede e tempo](#rede-e-tempo): 10
@@ -36,10 +36,12 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 121 | A resposta à proposta diz a qual ela se refere | Um "Concordar" enviado antes de uma queda chegaria depois, e poderia encerrar a partida em uma proposta seguinte |
 | 130 | Meta de patrimônio opcional, em porcentagem do dinheiro inicial, e só para quem começa a vez com ela | Sem relógio, partidas de seis empacavam em 9% das simulações, e com ele a mesa joga olhando a hora. A meta dá um fim previsível que se vê chegar. Em dinheiro fixo ela seria curta em uma mesa e impossível em outra |
 | 136 | "Onde construir" é uma regra da mesa com três opções, e nenhum conjunto pronto a usa | Construir sem o grupo tira parte da razão de negociar. Quem quer casas mais cedo pode escolher, e a Clássica continua a mesma |
-| 138 | O prêmio da Praça Livre é uma promessa dentro do saldo do banco (`bank.squarePrize`), e não um lugar a mais para o dinheiro | A conta do dinheiro total continua a mesma, e nenhuma regra que olha para o banco precisou mudar. O evento novo (`SQUARE_PRIZE`) é o único sinal de fora |
+| 170 | A tela oferece só as regras que mudam o jeito de jogar. Fiança, dobra do grupo, casas antes do hotel, aluguel do hotel, duração do leilão e seguir sem quem está parado ficaram fixos nela | Quem jogou achou que havia opções demais. Eram quinze em "Personalizar", e são sete, mais o prazo quando há relógio. O mecanismo e o protocolo continuam aceitando todas, porque os replays e as salas de antes dependem delas |
+| 138 | O prêmio da Praça Livre saiu do jogo em 27/12/2026. A praça agora é de onde a festa sai | Eram duas opções para a mesma casa, e a mesa tinha regras demais para escolher. O dinheiro do prêmio nunca saiu do saldo do banco, e por isso nenhuma conta mudou. `SQUARE_PRIZE` continua legível no histórico de antes |
 | 141 | Quem saiu encerra a mesa que ficou só com bots por uma mensagem própria (`game:end-bots`), que faz um bot propor pela regra de sempre | Uma ação de jogo exigiria aceitar jogada de quem não está em jogo. Assim o mecanismo não ganha exceção, e o replay chega ao mesmo fim |
 | 144 | Começar com títulos é uma regra opcional, com o patrimônio de todos igualado em dinheiro | Na Rápida entre pessoas, metade das partidas acabava sem uma casa. Com 2 títulos são 5%, e a vantagem de quem joga primeiro quase some. Cobrar pelos títulos deixaria sem saldo quem recebesse os caros |
 | 148 | O aluguel cobrado na festa leva uma marca (`inFestival`) na dívida e no evento | A decisão 58 deduz o porquê do aluguel pelo valor, e aqui ele não basta: um terreno vazio em festa custa o mesmo que com o grupo completo. Sem a marca, a tela daria o motivo errado |
+| 169 | A festa é um título (`festival`) e uma escolha aberta (`openFestival`), sem fase nova. Quem joga pode ignorá-la e encerrar | Uma fase prenderia o turno a uma decisão opcional, e o prazo teria de escolher por quem sumiu. Assim, o fim do turno já serve. A ação é conferida contra o passo, porque reenviada mais tarde valeria na parada seguinte |
 
 ## Estado gravado, histórico e replay
 

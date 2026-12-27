@@ -12,7 +12,7 @@ afterEach(() => server.stop());
 
 const MAX_MOVES = 6_000;
 /** Todas as regras opcionais juntas: cada uma guarda algo no estado que um reinício e o replay precisam manter. */
-const EVERYTHING: Partial<TableRules> = { festival: true, squarePrize: true, startingTitles: 2, buildRule: 'ON_VISIT', auctionOnDecline: true };
+const EVERYTHING: Partial<TableRules> = { festival: true, startingTitles: 2, buildRule: 'ON_VISIT', auctionOnDecline: true };
 
 describe('partida completa pela rede', () => {
   it.each<[string, number, Partial<TableRules>, number?]>([

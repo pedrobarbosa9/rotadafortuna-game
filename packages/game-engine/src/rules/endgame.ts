@@ -42,6 +42,7 @@ export function finishGame(draft: Draft, reason: GameOverReason): void {
   const { state } = draft;
   state.pendingPurchase = null;
   state.openVisit = null;
+  state.openFestival = false;
   state.auction = null;
   state.trades = [];
   state.debts = [];

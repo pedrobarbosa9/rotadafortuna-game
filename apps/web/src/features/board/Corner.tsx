@@ -1,4 +1,5 @@
-import { formatMoneyShort, type BoardSpace, type Money } from '@rota/shared';
+import type { BoardSpace } from '@rota/shared';
+import { LongBunting } from './FestivalBadge';
 
 const ink = { stroke: '#14213d', strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 
@@ -34,7 +35,33 @@ function SirenArt() {
   );
 }
 
-export function CornerContent({ space, amount }: { space: BoardSpace; amount: Money | null }) {
+/** As grades da cela, para a faixa do celular e a janela da casa. No tabuleiro ela é desenhada na própria casa. */
+function CellArt() {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" {...ink}>
+      <path d="M12 10h40v44H12z" fill="#c9d6ee" />
+      <path d="M22 10v44M32 10v44M42 10v44M12 22h40M12 42h40" fill="none" />
+    </svg>
+  );
+}
+
+/** O desenho de um canto sozinho, ou null para as outras casas. */
+export function CornerArt({ kind }: { kind: BoardSpace['kind'] }) {
+  switch (kind) {
+    case 'START':
+      return <StartArt />;
+    case 'JAIL':
+      return <CellArt />;
+    case 'FREE':
+      return <SquareArt />;
+    case 'GO_TO_JAIL':
+      return <SirenArt />;
+    default:
+      return null;
+  }
+}
+
+export function CornerContent({ space, isFestive }: { space: BoardSpace; isFestive: boolean }) {
   switch (space.kind) {
     case 'START':
       return (
@@ -56,9 +83,9 @@ export function CornerContent({ space, amount }: { space: BoardSpace; amount: Mo
     case 'FREE':
       return (
         <>
+          {isFestive && <LongBunting className="praca-varal" />}
           <SquareArt />
           <span className="tile-nome">{space.name}</span>
-          {amount !== null && amount > 0 && <span className="tile-premio">{formatMoneyShort(amount)}</span>}
         </>
       );
     default:

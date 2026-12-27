@@ -38,7 +38,7 @@ Nomes, textos, ilustrações, distribuição das casas e valores são próprios.
 | --- | --- |
 | A mesa | 40 casas, 32 cartas, detenção, construções, hipotecas, negociação com contraproposta e placa de "Vende-se", leilão, falência |
 | Como acaba | Quando resta um, pelo relógio, por uma meta de patrimônio ou por acordo |
-| Regras da mesa | Três conjuntos prontos e catorze valores para mudar |
+| Regras da mesa | Três conjuntos prontos e poucas opções: meta, leilão, onde construir, festa, títulos do começo, dinheiro e salário |
 | Bots | Ocupam lugares ou jogam por quem caiu. Negociam, constroem e jogam para vencer |
 | A sala | Código, QR Code, senha, plateia, reações prontas, revanche com placar |
 | Para aprender | Partida guiada, dicas na primeira vez, regras e um "?" em cada painel |

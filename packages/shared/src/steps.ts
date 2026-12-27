@@ -24,10 +24,11 @@ export const STEP_BOUND_ACTIONS: ReadonlySet<GameActionType> = new Set<GameActio
 /**
  * Ações conferidas contra o passo que o jogador via. Além das que fazem o turno andar, os lances:
  * eles não mudam o passo (várias pessoas disputam ao mesmo tempo), mas um lance reenviado após uma
- * queda não pode cair no leilão seguinte, de outro título.
+ * queda não pode cair no leilão seguinte, de outro título. A escolha da festa também: reenviada, valeria na próxima parada na praça.
  */
 export const STEP_CHECKED_ACTIONS: ReadonlySet<GameActionType> = new Set<GameActionType>([
   ...STEP_BOUND_ACTIONS,
   'BID',
   'PASS_BID',
+  'START_FESTIVAL',
 ]);

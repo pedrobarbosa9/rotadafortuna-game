@@ -54,6 +54,7 @@ function eliminate(draft: Draft, playerId: PlayerId, status: 'BANKRUPT' | 'ABAND
   if (state.currentPlayerId === playerId) {
     state.pendingPurchase = null;
     state.openVisit = null;
+    state.openFestival = false;
     state.extraRoll = false;
   }
   removeBidder(draft, playerId);

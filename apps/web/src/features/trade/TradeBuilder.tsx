@@ -155,12 +155,20 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
         {/* A altura mínima evita que a janela encolha sob o dedo ao trocar de lado. */}
         <div className="grid min-h-[48dvh] content-start gap-6 sm:min-h-0 sm:grid-cols-2">
           <div className={visibleSide === 'offer' ? '' : 'hidden sm:block'}>
-            <TradeSideEditor game={game} ownerId={myId} heading="Você entrega" side={offer} onChange={setOffer} />
+            <TradeSideEditor
+              game={game}
+              ownerId={myId}
+              receiver={{ id: toId, name: recipient.name, isMe: false }}
+              heading="Você entrega"
+              side={offer}
+              onChange={setOffer}
+            />
           </div>
           <div className={visibleSide === 'request' ? '' : 'hidden sm:block'}>
             <TradeSideEditor
               game={game}
               ownerId={toId}
+              receiver={{ id: myId, name: game.players[myId]!.name, isMe: true }}
               heading={`${recipient.name} entrega`}
               side={request}
               onChange={setRequest}

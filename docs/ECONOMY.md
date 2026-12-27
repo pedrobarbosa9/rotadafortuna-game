@@ -102,6 +102,16 @@ As tabelas acima são de bots contra bots. Aqui uma das cadeiras é de alguém q
 - **Quem não propõe perde.** Contra dois ou mais bots, eles fecham grupos entre si, e ela fica sem nenhum. O jogo avisa no fim do turno o que falta e com quem está.
 - **Entre dois, aceitar tudo sai caro na Clássica.** O negócio parece bom para a pessoa e serve mais ao bot. É de propósito: ele joga para ganhar, e a tela não diz se a troca é equilibrada.
 
+E quando é ela que propõe, ao preço da escritura, para fechar um grupo (200 partidas por mesa):
+
+| O que ela oferece | O bot aceita |
+| --- | --- |
+| Só dinheiro | 4% a 10% |
+| Um título que aproxima o bot de um grupo, e a diferença em dinheiro | 25% a 31% |
+| Um título que fecha um grupo do bot, e a diferença em dinheiro | 46% a 81% |
+
+Muitas vezes nem há dinheiro para a primeira: na Rápida, em 7 de cada 10. Por isso a janela de troca mostra quais títulos interessam à outra pessoa (decisão 167).
+
 ## Regras opcionais
 
 Onde construir e o prêmio da Praça Livre, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:

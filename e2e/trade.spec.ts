@@ -161,3 +161,25 @@ test('"Negociar" abre em quem tem placa, no lado do que está à venda, e diz qu
   // Quem não tem placa continua como sempre.
   await expect(people.getByRole('button', { name: 'Bia', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('a janela de troca mostra primeiro, e diz por quê, os títulos que interessam a quem os receberia', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia', 'Caio']);
+  const [ana] = table.players as [Player];
+  await table.arrange({
+    order: ['Ana', 'Bia', 'Caio'],
+    properties: Object.fromEntries([
+      ...['cidade-velha', 'saci', 'urca', 'savassi'].map((id) => [id, { owner: 'Ana' }]),
+      ...['umarizal', 'vila-madalena', 'pampulha', 'barra'].map((id) => [id, { owner: 'Bia' }]),
+      ['santa-tereza', { owner: 'Caio' }],
+    ]),
+  });
+  await ana.page.getByRole('button', { name: 'Negociar' }).first().click();
+  const side = (name: string) => builder(ana).getByRole('group', { name }).getByRole('listitem');
+  await expect(side('Você entrega')).toHaveText([/Cidade Velha.*Fecha o grupo de Bia/, /Urca.*Fecha o grupo de Bia/, /Savassi.*Bia já tem 1 de 3/, /Saci Mobilidade/]);
+  await expect(side('Bia entrega')).toHaveText([/Umarizal.*Fecha o seu grupo/, /Vila Madalena.*Fecha o seu grupo/, /Pampulha.*Você já tem 1 de 3/, /Barra/]);
+  await expect(side('Bia entrega').last()).not.toHaveText(/grupo|já tem/);
+  await ana.page.screenshot({ path: test.info().outputPath('interesse-pc.png') });
+  // A pessoa escolhida muda o que interessa.
+  await builder(ana).getByRole('button', { name: 'Caio', exact: true }).click();
+  await expect(side('Você entrega').first()).toHaveText(/Savassi.*Caio já tem 1 de 3/);
+});

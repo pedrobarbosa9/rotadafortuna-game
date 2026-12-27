@@ -14,7 +14,7 @@ export function hintText(id: HintId, { auctionOnDecline }: Ruleset): string {
         ? 'Comprar ou recusar. Se você recusar, o título vai a leilão, e você ainda pode dar lances.'
         : 'Comprar ou recusar. Se você recusar, o título continua livre para quem parar aqui depois.';
     case 'leilao':
-      return 'Todos disputam ao mesmo tempo. Cada lance garante mais alguns segundos, e vence o maior.';
+      return 'Todos disputam juntos: cada lance dá mais alguns segundos, e vence o maior.';
     case 'detencao':
       return 'Aqui você continua recebendo aluguel. Às vezes compensa esperar uma dupla em vez de pagar.';
     case 'divida':

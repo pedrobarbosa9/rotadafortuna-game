@@ -237,6 +237,8 @@ O aparelho usado é um Galaxy A55, com Android 17 e Chrome 159. A última vez fo
 | Fluidez | 60 quadros por segundo, também na virada do dia para a tarde e a noite; o pior quadro levou 67 ms |
 | Mesa parada na própria vez | 37 ms de processador por segundo enquanto o peão balança, e 13 depois que ele descansa. Eram 335 até este dia: o peão era um SVG animado sem fim |
 | Início e lobby parados | De 1 a 6 ms por segundo |
+| Leilão aberto, com lances de bots | 89 ms por segundo |
+| Partida com relógio, fim do turno, negociação e títulos abertos | De 32 a 57 ms por segundo |
 | Memória da página | Estável em uns 4 MB |
 | A tela de fim abre em quem venceu | Passou |
 | "Resolver por mim" em uma dívida, com toques | Passou; 1,5 s da confirmação ao fim da cena |

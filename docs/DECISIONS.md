@@ -241,7 +241,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 
 ## Vulnerabilidades de dependências
 
-Situação em 24/12/2026: `npm audit` e `npm audit --omit=dev` sem ocorrências, com quatro versões fixadas em `overrides`, no `package.json`: duas chegam pelo `prisma` e duas pelo Stryker. Ao atualizar um deles, retire as dele e veja se o `npm audit` continua limpo.
+Situação em 27/12/2026: `npm audit` e `npm audit --omit=dev` sem ocorrências, com quatro versões fixadas em `overrides`, no `package.json`: duas chegam pelo `prisma` e duas pelo Stryker. Ao atualizar um deles, retire as dele e veja se o `npm audit` continua limpo.
 
 **`minimatch` e `qs`** (travamento com entradas feitas para isso, GHSA-g3hv-75wg-m249 e GHSA-q8mj-m7cp-5q26, entre outras). Vêm com o `@stryker-mutator/core`, que só roda nos testes de mutação e nunca chega ao servidor. O Stryker 10.2.0 pede `minimatch` 10, que não tem conserto. Com a 11.0.19 a rodada completa funciona igual.
 

@@ -196,7 +196,7 @@ Cobertura diz que uma linha rodou, e não que alguém notaria um erro nela. `npm
 
 `npm run test:visual` compara nove imagens: começo, meio e fim no computador, peões juntos e detidos, celular inteiro e ampliado, a compra e a escritura. Apelidos, saldos, histórico e código da sala ficam cobertos, e nada se move. A tolerância é de 400 pontos: um peão uma casa adiante troca mais de mil.
 
-No motor do Safari que o Playwright traz para o Windows, os dados aparecem achatados, com uma face só: ele não desenha em três dimensões, nem uma cena mínima feita à parte. Não é defeito do jogo, e no iPhone não acontece. O resto da mesa, dos raios à paisagem, sai igual ao Chrome.
+No motor do Safari que o Playwright traz para o Windows, os dados aparecem achatados, com uma face só: ele não desenha em três dimensões, nem uma cena mínima feita à parte. Não é defeito do jogo. No iPhone eles devem aparecer inteiros, porque o Safari dele desenha em três dimensões, mas ninguém conferiu em um. O resto da mesa, dos raios à paisagem, sai igual ao Chrome.
 
 - Mudou a aparência de propósito? `npm run test:visual -- --update-snapshots`, **olhe cada imagem** e guarde-as junto com a mudança.
 - As imagens são do Chromium no Windows. Em outro sistema as letras saem diferentes, e por isso a tarefa do GitHub roda em Windows.
@@ -209,6 +209,15 @@ O jogo roda em SQLite. `npm run test:postgres` roda `recovery`, `races`, `databa
 - Os testes sobre o arquivo do SQLite (`-wal`, apagar de verdade, gravar no disco antes de seguir) são pulados.
 - **O que foi conferido:** em 24/12/2026, os quatro arquivos passaram no GitHub com o PostgreSQL 16 e várias conexões (85 testes, 5 pulados).
 - **O que falta:** o jogo inteiro, com o servidor de verdade, nunca rodou nele.
+
+## Memória do servidor
+
+Medida em 26/12/2026 com um teste avulso, que não ficou no projeto: 14 rodadas de 50 salas, cada uma com duas pessoas, um bot e alguém na plateia. Elas compram, constroem, negociam e penduram placas; um terço termina por acordo e joga a revanche. Depois todos saem, a limpeza passa e o coletor de lixo roda.
+
+- A memória em uso estabiliza em 42 MB a partir da sexta rodada. Foram 700 salas e 13.590 turnos, sem nada preso.
+- Uma sala vazia, à espera da limpeza, ocupa uns 20 KB.
+
+Ao refazer, conte também as jogadas aceitas. Na primeira versão deste teste os dados eram recusados, e a curva saiu plana do mesmo jeito.
 
 ## Celular Android de verdade
 

@@ -62,6 +62,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - Um link discreto para uma doação opcional, na página inicial e no fim da partida. Ela não muda nada no jogo.
 - Em celular deitado e tablet, sobra mais tela para o lobby e para o tabuleiro.
 - A imagem de "Compartilhar resultado" tem o visual da tela de vitória, com o peão de cada pessoa na classificação.
+- "Ver o tabuleiro", no fim da partida, mostra mesmo o tabuleiro, e não a janela que estava aberta antes ou o aviso de quem saiu.
 - Fechar essa janela com Esc, ou com o gesto de voltar no celular, não fecha mais também a tela de vitória.
 - **Cada escritura mostra um marco da cidade dela**, os mesmos do cenário do tabuleiro: o farol de Salvador, a igreja de Olinda, a capela da Pampulha.
 - **Cada carta tem um desenho.** São 32, um para cada Oportunidade e Contratempo.

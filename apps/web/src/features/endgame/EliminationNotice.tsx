@@ -14,7 +14,8 @@ export function EliminationNotice() {
   const seats = useClient((state) => state.room?.players);
   // No replay, uma janela a fechar interromperia a cena: o resumo da mesa já conta o que houve.
   const isReplay = useIsReplay();
-  if (!event || isReplay) return null;
+  // Se a saída encerrou a partida, a tela de fim já a conta, e esta surgiria no lugar do tabuleiro.
+  if (!event || isReplay || game.phase === 'GAME_OVER') return null;
 
   const player = game.players[event.playerId]!;
   const isMe = event.playerId === myId;
@@ -59,7 +60,7 @@ export function EliminationNotice() {
             {new Intl.ListFormat('pt-BR').format(event.propertyIds.map((id) => getTitle(id).name))}.
           </p>
         )}
-        {isMe && game.phase !== 'GAME_OVER' && (
+        {isMe && (
           <p className="mt-3 font-semibold">
             {onlyBotsRemain(game, myId, seats)
               ? 'Só restam bots em jogo. Assista até o fim ou encerre quando quiser: vence quem tiver o maior patrimônio.'

@@ -142,3 +142,16 @@ test('fechar "Compartilhar resultado" com Esc volta para a tela de vitória, e n
   await expect(victory).toHaveCount(0);
   await expect(first.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
 });
+
+for (const [format, options] of [['computador', {}], ['celular', devices['Pixel 7']]] as const) {
+  test(`o que estava aberto quando a partida acabou não volta no lugar do tabuleiro: ${format}`, async ({ browser }) => {
+    const { players } = await startTable(browser, ['Ana', 'Bia'], [options]);
+    const [first, second] = [players[0]!, players[1]!];
+    await first.button('Menu').click();
+    await expect(first.page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+    await second.abandon();
+    await expect(first.page.getByRole('dialog', { name: 'Fim de partida' })).toBeVisible();
+    await first.button('Ver o tabuleiro').click();
+    await expect(first.page.getByRole('dialog')).toHaveCount(0);
+  });
+}

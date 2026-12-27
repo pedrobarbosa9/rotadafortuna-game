@@ -143,6 +143,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `goal`: chegar à meta, os avisos, a volta que falta e a vitória, em um computador e um celular
 - `rules`: tirar alguém do lobby, seguir sem quem está parado, turno concluído pelo relógio, patrimônio ao vivo, leilão sem saldo, dívida explicada, aviso de grupo completo, dono de título hipotecado no percurso
 - `network`: volta ao primeiro plano com a tela defasada e com a conexão morta, internet que volta, entrada pelo IP da rede local e o QR Code que leva a ele, redes sem WebSocket, conexão recusada pelo servidor, Chrome, Edge e Firefox instalados na mesma mesa, o relógio do leilão com a hora do aparelho errada e um aviso atrasado
+- `windows`: abre tudo o que abre uma janela, uma dentro da outra, no computador e no celular. Esc fecha só a de cima, e o foco volta para a página
 - `app`: instalável (manifesto e ícones do tamanho que dizem), abre sem rede e volta sozinha, preferências guardadas, piso da mesa, padrões realçados, avisos que só pedem permissão depois de um clique e chegam a quem não está olhando; o peso da primeira visita
 - `audio`: nada baixado na tela inicial, ligado na mesa, um toque silencia e a escolha fica, dois navegadores na mesma música, e o que toca sem os arquivos. Os outros testes rodam em silêncio
 - `audience`: assistir do lobby ao fim, com queda; sala fechada; reação que some; replay revisto, salvo e aberto sem servidor; imagem do resultado sem o código da sala; o gráfico do patrimônio e os títulos que mais renderam

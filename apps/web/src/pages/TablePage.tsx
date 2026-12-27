@@ -30,6 +30,7 @@ import { TradeOffers } from '../features/trade/TradeOffers';
 import { EMPTY_SIDE } from '../features/trade/tradeValue';
 import { useBackGuard } from '../hooks/useBackGuard';
 import { useGame, useMyId } from '../hooks/useGame';
+import { useResetOnEnd } from '../hooks/useResetOnEnd';
 import { useIsDesk } from '../hooks/useMediaQuery';
 import { navigate } from '../hooks/useRoute';
 import { useClient } from '../services/store';
@@ -52,6 +53,10 @@ export function TablePage() {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [hidResult, setHidResult] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  useResetOnEnd(() => {
+    setOverlay(null);
+    setIsLeaving(false);
+  });
 
   const close = useCallback(() => setOverlay(null), []);
   const openSpace = useCallback((space: BoardSpace) => setOverlay({ kind: 'space', space }), []);
@@ -132,6 +137,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, openBuild, show
   const myId = useMyId();
   const canReact = useClient((state) => state.session !== null && state.local === null);
   const [isReacting, setIsReacting] = useState(false);
+  useResetOnEnd(() => setIsReacting(false));
   // Quem só assiste acompanha os títulos de quem está jogando.
   const shown = game.players[myId] ?? game.players[game.currentPlayerId]!;
   const offers = game.trades.filter(({ toId }) => toId === myId).length;

@@ -4,6 +4,7 @@ import { Expand, Flag, Handshake, History, Menu, ScrollText, SmilePlus, ZoomIn, 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
+import { useResetOnEnd } from '../../hooks/useResetOnEnd';
 import { toast, useClient } from '../../services/store';
 import { RouteStrip } from '../board/RouteStrip';
 import { awaitsMyVote } from '../ending/ending';
@@ -47,6 +48,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
   const myId = useMyId();
   const positions = useClient((state) => state.scene.positions);
   const [sheet, setSheet] = useState<Sheet>(null);
+  useResetOnEnd(() => setSheet(null));
   const [zoomed, setZoomed] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const close = (): void => setSheet(null);

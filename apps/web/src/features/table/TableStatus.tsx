@@ -1,6 +1,7 @@
 import { Copy, Eye, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useGame } from '../../hooks/useGame';
+import { useResetOnEnd } from '../../hooks/useResetOnEnd';
 import { navigate } from '../../hooks/useRoute';
 import { copyInvite, copyWatchLink } from '../../services/share';
 import { useClient } from '../../services/store';
@@ -18,6 +19,7 @@ const ICON_BUTTON = 'grid size-9 place-items-center rounded-lg hover:bg-mesa-alt
 export function TableStatus() {
   const { bank } = useGame();
   const [isOpen, setIsOpen] = useState(false);
+  useResetOnEnd(() => setIsOpen(false));
   const isScarce = bank.houses <= FEW_HOUSES || bank.hotels <= FEW_HOTELS;
   return (
     <div className="space-y-2.5 text-nevoa">

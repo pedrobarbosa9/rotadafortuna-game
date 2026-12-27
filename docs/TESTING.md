@@ -116,6 +116,7 @@ Sockets reais e um banco temporário por teste.
 - `buildAdvice`: o que falta para construir no fim do turno, e a troca que já vem pronta
 - `titleIncome`: os títulos que mais renderam, inclusive os que trocaram de mãos
 - `worthPlot`: escala, traço e marcas do gráfico do patrimônio
+- `cardArt`: toda carta tem um desenho, e nenhum se repete
 - `moneyFlight`: quantas cédulas voam por valor
 - `presence`: a queda curta não vira aviso, e a volta só é contada a quem soube da saída
 - `turnQueue`: quantos turnos faltam para a vez de cada um

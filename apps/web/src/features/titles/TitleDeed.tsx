@@ -16,6 +16,7 @@ import {
 import { formatMoney, type CompanyTitle, type GameView, type LandTitle, type PropertyId } from '@rota/shared';
 import { Tag } from 'lucide-react';
 import { buildingLabel } from '../../components/art/Buildings';
+import { LandmarkArt } from '../../components/art/landmarks';
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
@@ -80,8 +81,10 @@ function DeedHeader({ propertyId, compact }: { propertyId: PropertyId; compact: 
   return (
     <header className="relative overflow-hidden" style={{ background: GROUP_COLORS[title.groupId] }}>
       <MotifFill groupId={title.groupId} opacity={0.3} scale={compact ? 1.6 : 2.2} />
-      <div className={`relative ${compact ? 'p-2' : 'p-4'}`}>
-        <div className={`w-fit max-w-[88%] rounded-md bg-papel ${compact ? 'px-2.5 py-1.5' : 'px-3.5 py-2'}`}>
+      {/* À esquerda do botão de fechar, que taparia os mais altos. Com um nome comprido, a placa passa na frente. */}
+      <LandmarkArt groupId={title.groupId} className={`absolute bottom-0 ${compact ? 'right-2 h-12 w-16' : 'right-18 h-24 w-24'}`} />
+      <div className={`relative flex flex-col justify-end ${compact ? 'p-2' : 'min-h-30 p-4'}`}>
+        <div className={`w-fit max-w-[78%] rounded-md bg-papel ${compact ? 'px-2.5 py-1.5' : 'px-3.5 py-2'}`}>
           {name}
           <p className="text-sm text-tinta-media">
             {title.city}, {title.state}

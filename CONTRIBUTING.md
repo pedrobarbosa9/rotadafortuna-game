@@ -12,6 +12,7 @@ Uma carta é dado, e não código.
 2. São 16 em cada baralho. Entrou uma, sai outra.
 3. **Partidas em andamento têm o baralho gravado.** Suba `GAME_STATE_VERSION` e, no passo da migração, troque a carta que saiu pela que entrou, no monte, no descarte e na mão de quem a guardou ([como](docs/ARCHITECTURE.md#mudar-o-formato-da-partida)).
 4. Um efeito novo é um tipo em `CardEffect` (`packages/shared/src/domain.ts`), um `case` em `applyCardEffect`, um no juiz (`test/referee.ts`) e um teste em `cards.test.ts`. Nunca uma função dentro da carta.
+5. Escolha o desenho dela em `CARD_ART` (`apps/web/src/features/stage/cardArt.ts`). Um teste cobra.
 
 | Testes que cobram | Documentos |
 | --- | --- |

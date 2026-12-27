@@ -27,7 +27,8 @@ test('partida completa com quatro participantes, do início à vitória', async 
     player.page.on('pageerror', (error) => errors.push(`${player.name}: ${error.message}`));
   };
   const reduced = { reducedMotion: 'reduce' } as const;
-  const table = await startTable(browser, NAMES, [{}, reduced, reduced, reduced]);
+  // Com festa, a escolha da Praça Livre também passa por uma partida inteira.
+  const table = await startTable(browser, NAMES, [{}, reduced, reduced, reduced], (host) => host.chooseRule('Com festa'));
   const players = [...table.players];
   players.forEach(watch);
   const random = seeded(20_261);

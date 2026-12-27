@@ -1,7 +1,7 @@
 import { activeOpponents, checkTradeTerms, getTitle, getTurnActions, tradeFees } from '@rota/game-engine';
-import { formatMoney, type PlayerId, type PublicGameState, type TradeId, type TradeSide } from '@rota/shared';
-import { Tag } from 'lucide-react';
-import { useState } from 'react';
+import { formatMoney, type PlayerId, type PublicGameState, type Trade, type TradeId, type TradeSide } from '@rota/shared';
+import { RotateCcw, Tag } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
@@ -9,10 +9,11 @@ import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { act } from '../../services/client';
 import { GROUP_COLORS } from '../../components/art/palette';
-import { getState, toast } from '../../services/store';
+import { getState, toast, useClient } from '../../services/store';
 import { TopicHelp } from '../help/TopicHelp';
 import { listSide } from '../history/describeEvent';
 import { GroupNotice } from './GroupNotice';
+import { asksTheSame, isSameOffer, lastRefusal } from './refusal';
 import { groupShortcuts, type Shortcut } from './shortcuts';
 import { TradeSideEditor } from './TradeSideEditor';
 import { EMPTY_SIDE, hasMortgaged, isEmptySide, listPrice } from './tradeValue';
@@ -40,9 +41,13 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const signsOf = (id: PlayerId): number => game.forSale.filter((title) => game.properties[title]!.ownerId === id).length;
   // Aberta do zero, começa por quem pendurou uma placa: é quem disse que ouve propostas.
   const seller = draft.toId ? undefined : opponents.find(({ id }) => signsOf(id) > 0);
+  const history = useClient((state) => state.history);
+  const refusal = useMemo(() => lastRefusal(history, game, myId), [history, game, myId]);
+  // Pedir de novo o que acabou de ser recusado parte do que já se ofereceu, e não do preço da escritura.
+  const resumed = !draft.offer && refusal && asksTheSame(refusal, draft.toId, draft.request) ? refusal : null;
   const [toId, setToId] = useState(draft.toId ?? seller?.id ?? opponents[0]?.id ?? '');
-  const [offer, setOffer] = useState(() => draft.offer ?? firstOffer(game, myId, draft.request));
-  const [request, setRequest] = useState(draft.request ?? EMPTY_SIDE);
+  const [offer, setOffer] = useState(() => resumed?.offer ?? draft.offer ?? firstOffer(game, myId, draft.request));
+  const [request, setRequest] = useState(resumed?.request ?? draft.request ?? EMPTY_SIDE);
   /** Os títulos hipotecados que a pessoa viu ao declarar ciência. */
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
   /** Em tela estreita, um lado por vez. Quem chega querendo um título começa pelo que vai oferecer; por uma placa, pelo que está à venda. */
@@ -69,12 +74,21 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const needsAck = !problem && hasMortgaged(game, request);
   const terms = { fromId: myId, toId, offer, request };
 
-  const shortcuts = draft.replyTo ? [] : groupShortcuts(game, myId);
+  const isRepeated = ({ toId, propertyIds }: Shortcut): boolean => refusal !== null && asksTheSame(refusal, toId, { ...EMPTY_SIDE, propertyIds });
+  const shortcuts = draft.replyTo ? [] : groupShortcuts(game, myId).filter((shortcut) => !isRepeated(shortcut));
+  const isRefused = !draft.replyTo && refusal !== null && isSameOffer(refusal, terms);
   const start = ({ toId, propertyIds }: Shortcut): void => {
     const wanted = { ...EMPTY_SIDE, propertyIds };
     setToId(toId);
     setRequest(wanted);
     setOffer(firstOffer(game, myId, wanted));
+    setVisibleSide('offer');
+  };
+
+  const resume = (trade: Trade): void => {
+    setToId(trade.toId);
+    setRequest(trade.request);
+    setOffer(trade.offer);
     setVisibleSide('offer');
   };
 
@@ -103,6 +117,9 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
           <p className="mb-4 text-sm leading-snug text-tinta-media">
             Ajuste os termos e envie. A proposta original só é recusada quando você enviar esta.
           </p>
+        )}
+        {isRefused && (
+          <p className="mb-4 text-sm leading-snug text-tinta-media">{recipient.name} recusou esta oferta. Melhore algum dos lados e envie de novo.</p>
         )}
         {opponents.length > 1 && !draft.replyTo && (
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Com quem negociar">
@@ -158,7 +175,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
             <TradeSideEditor
               game={game}
               ownerId={myId}
-              receiver={{ id: toId, name: recipient.name, isMe: false }}
+              receiver={{ id: toId, name: recipient.name, isMe: false, gives: request.propertyIds }}
               heading="Você entrega"
               side={offer}
               onChange={setOffer}
@@ -168,7 +185,7 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
             <TradeSideEditor
               game={game}
               ownerId={toId}
-              receiver={{ id: myId, name: game.players[myId]!.name, isMe: true }}
+              receiver={{ id: myId, name: game.players[myId]!.name, isMe: true, gives: offer.propertyIds }}
               heading={`${recipient.name} entrega`}
               side={request}
               onChange={setRequest}
@@ -178,14 +195,20 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
       </div>
       <div className="sticky bottom-0 teclado:static border-t-2 border-tinta bg-papel px-5 pt-3 pb-4 text-sm leading-snug sm:flex sm:items-center sm:justify-between sm:gap-5">
         <div className="min-w-0">
-          {untouched && shortcuts.length === 0 && (
+          {untouched && shortcuts.length === 0 && !refusal && (
             <p>Marque o que cada lado entrega. Dinheiro sozinho não vale: inclua um título ou uma carta.</p>
           )}
-          {untouched && shortcuts.length > 0 && (
-            <div role="group" aria-label="Trocas que fecham um grupo seu">
-              <p>Comece por uma troca que fecha um grupo seu:</p>
+          {untouched && (shortcuts.length > 0 || refusal) && (
+            <div role="group" aria-label={refusal ? 'Por onde começar' : 'Trocas que fecham um grupo seu'}>
+              <p>{refusal ? 'Por onde começar:' : 'Comece por uma troca que fecha um grupo seu:'}</p>
               {/* No celular, em uma fileira que desliza: empilhados, tomariam o lugar da lista de títulos. */}
               <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+                {refusal && (
+                  <button type="button" className="botao botao-papel botao-compacto shrink-0" onClick={() => resume(refusal)}>
+                    <RotateCcw className="size-4" aria-hidden="true" />
+                    Melhorar a oferta que {game.players[refusal.toId]!.name} recusou
+                  </button>
+                )}
                 {shortcuts.map((shortcut) => (
                   <button key={shortcut.groupId} type="button" className="botao botao-papel botao-compacto shrink-0" onClick={() => start(shortcut)}>
                     <span className="relative size-4 shrink-0 overflow-hidden rounded-sm" style={{ background: GROUP_COLORS[shortcut.groupId] }}>

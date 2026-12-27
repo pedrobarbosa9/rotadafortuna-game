@@ -11,12 +11,13 @@ export interface Interest {
 /**
  * Se o título completa ou aproxima alguém de um grupo. Está tudo no tabuleiro, mas procurar casa por casa é o que mais
  * demora, e é o que mais convence: ver "O que uma pessoa ouve dos bots", em docs/ECONOMY.md. Não diz se a troca é boa.
+ * `leaving` são os títulos que essa pessoa entrega na mesma troca: com eles fora, o grupo não fecha.
  */
-export function interestOf(state: GameView, propertyId: PropertyId, receiverId: PlayerId): Interest | null {
+export function interestOf(state: GameView, propertyId: PropertyId, receiverId: PlayerId, leaving: readonly PropertyId[] = []): Interest | null {
   const title = getTitle(propertyId);
   if (title.kind !== 'LAND') return null;
   const others = landsOfGroup(title.groupId).filter(({ id }) => id !== propertyId);
-  const held = others.filter(({ id }) => getProperty(state, id).ownerId === receiverId).length;
+  const held = others.filter(({ id }) => getProperty(state, id).ownerId === receiverId && !leaving.includes(id)).length;
   return held === 0 ? null : { held, total: others.length + 1, closes: held === others.length };
 }
 

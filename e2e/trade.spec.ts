@@ -179,7 +179,56 @@ test('a janela de troca mostra primeiro, e diz por quê, os títulos que interes
   await expect(side('Bia entrega')).toHaveText([/Umarizal.*Fecha o seu grupo/, /Vila Madalena.*Fecha o seu grupo/, /Pampulha.*Você já tem 1 de 3/, /Barra/]);
   await expect(side('Bia entrega').last()).not.toHaveText(/grupo|já tem/);
   await ana.page.screenshot({ path: test.info().outputPath('interesse-pc.png') });
+  // Pedindo Umarizal, a outra metade de Belém já não fecha nada para Bia, e desce na lista.
+  await builder(ana).getByRole('checkbox', { name: /Umarizal/ }).check();
+  await expect(side('Você entrega')).toHaveText([/Urca.*Fecha o grupo de Bia/, /Savassi.*Bia já tem 1 de 3/, /Cidade Velha/, /Saci Mobilidade/]);
+  await expect(side('Você entrega').nth(2)).not.toHaveText(/grupo/);
   // A pessoa escolhida muda o que interessa.
   await builder(ana).getByRole('button', { name: 'Caio', exact: true }).click();
   await expect(side('Você entrega').first()).toHaveText(/Savassi.*Caio já tem 1 de 3/);
 });
+
+for (const [format, device] of [['computador', undefined], ['celular', devices['Pixel 7']]] as const) {
+  test(`depois de um "não", a oferta volta pronta para melhorar: ${format}`, async ({ browser }) => {
+    const table = await startTable(browser, ['Ana', 'Bia', 'Caio'], device ? [device, device] : []);
+    const [ana, bia] = table.players as [Player, Player];
+    await table.arrange({ order: ['Ana', 'Bia', 'Caio'], properties: { 'cidade-velha': { owner: 'Ana' }, saci: { owner: 'Ana' }, umarizal: { owner: 'Bia' } } });
+    const cash = () => builder(ana).getByRole('spinbutton').first();
+    const note = builder(ana).getByText('Bia recusou esta oferta.');
+    const deed = async (): Promise<void> => {
+      await ana.space('umarizal').click();
+      await ana.button('Negociar com Bia').click();
+    };
+    await deed();
+    await expect(cash()).toHaveValue('90');
+    await expect(note).toHaveCount(0);
+    await cash().fill('130');
+    await builder(ana).getByRole('checkbox', { name: /Saci/ }).check();
+    await builder(ana).getByRole('button', { name: 'Enviar proposta' }).click();
+    if (device) await bia.button('Ver proposta recebida').click();
+    await bia.button('Recusar').click();
+    await expect(ana.page.getByText('Bia recusou sua proposta').first()).toBeVisible();
+
+    // Pela escritura, o mesmo pedido parte do que já foi oferecido, e não dos 90 mil da tabela.
+    await deed();
+    await expect(note).toBeVisible();
+    await expect(cash()).toHaveValue('130');
+    await expect(builder(ana).getByRole('checkbox', { name: /Saci/ })).toBeChecked();
+    await cash().fill('200');
+    await expect(note).toHaveCount(0);
+    await ana.page.keyboard.press('Escape');
+
+    // E do zero há um atalho para ela, no lugar do que sugeria a mesma troca.
+    await ana.page.getByRole('button', { name: 'Negociar', exact: true }).first().click();
+    await expect(builder(ana).getByRole('button', { name: 'Umarizal, de Bia' })).toHaveCount(0);
+    await ana.page.waitForTimeout(500);
+    await ana.page.screenshot({ path: test.info().outputPath(`recusada-${format}.png`) });
+    await builder(ana).getByRole('button', { name: 'Melhorar a oferta que Bia recusou' }).click();
+    await expect(cash()).toHaveValue('130');
+    await cash().fill('300');
+    await builder(ana).getByRole('button', { name: 'Enviar proposta' }).click();
+    if (device) await bia.button('Ver proposta recebida').click();
+    await bia.confirm('Aceitar');
+    await expect(ana.space('umarizal')).toHaveAccessibleName(/pertence a Ana/);
+  });
+}

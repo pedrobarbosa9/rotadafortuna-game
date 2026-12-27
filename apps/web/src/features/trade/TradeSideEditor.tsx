@@ -1,5 +1,5 @@
 import { buildsAsGroup, getCard, getTitle, isBlockedByBuildings, isForSale, propertiesOf } from '@rota/game-engine';
-import { formatMoney, type PlayerId, type PublicGameState, type TradeSide } from '@rota/shared';
+import { formatMoney, type PlayerId, type PropertyId, type PublicGameState, type TradeSide } from '@rota/shared';
 import { KeyRound, Layers } from 'lucide-react';
 import { MotifFill } from '../../components/art/Motif';
 import { GROUP_COLORS } from '../../components/art/palette';
@@ -9,8 +9,8 @@ import { interestOf, interestText } from './interest';
 interface TradeSideEditorProps {
   game: PublicGameState;
   ownerId: PlayerId;
-  /** Quem ficaria com o que está neste lado. */
-  receiver: { id: PlayerId; name: string; isMe: boolean };
+  /** Quem ficaria com o que está neste lado, e os títulos que entrega em troca. */
+  receiver: { id: PlayerId; name: string; isMe: boolean; gives: PropertyId[] };
   heading: string;
   side: TradeSide;
   onChange: (side: TradeSide) => void;
@@ -33,7 +33,7 @@ export function TradeSideEditor({ game, ownerId, receiver, heading, side, onChan
   const rank = (id: string): number => {
     if (isBlockedByBuildings(game, id)) return 4;
     if (isForSale(game, id)) return 0;
-    const interest = interestOf(game, id, receiver.id);
+    const interest = interestOf(game, id, receiver.id, receiver.gives);
     return interest ? (interest.closes ? 1 : 2) : 3;
   };
   const ids = [...goneIds, ...propertiesOf(game, ownerId).sort((a, b) => rank(a) - rank(b))];
@@ -91,7 +91,7 @@ export function TradeSideEditor({ game, ownerId, receiver, heading, side, onChan
           const blocked = !isGone && isBlockedByBuildings(game, id);
           const isChosen = side.propertyIds.includes(id);
           const { mortgaged } = game.properties[id]!;
-          const interest = isGone || blocked ? null : interestOf(game, id, receiver.id);
+          const interest = isGone || blocked ? null : interestOf(game, id, receiver.id, receiver.gives);
           return (
             <li key={id}>
               <label

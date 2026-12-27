@@ -45,6 +45,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - A política de conteúdo só deixa a página falar com o servidor que a entregou.
 - Propostas de troca e placas têm um limite próprio por pessoa: ninguém mais faz o aparelho dos outros tocar sem parar.
 - Na janela de troca, os títulos que ajudam a outra pessoa a fechar um grupo vêm primeiro e dizem por quê. Oferecer um deles convence bem mais do que dinheiro.
+- Recusaram a sua proposta? Ela volta pronta para você melhorar, em vez de recomeçar pelo preço da escritura.
 - Os bots se revezam para negociar com você: depois de uma proposta, são 8 turnos sem outra. Antes, com vários à mesa, podiam vir dez em cinco rodadas.
 - No GitHub: testes por propriedades e de mutação à noite, PostgreSQL e comparação de imagens.
 

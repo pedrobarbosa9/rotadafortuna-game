@@ -18,6 +18,13 @@ it('diz quantos do grupo a pessoa já tem, quando ainda falta outro', () => {
   expect(says('barra', 'a', true)).toBe('Você já tem 1 de 3');
 });
 
+it('não conta o que a pessoa entrega na mesma troca: pedindo uma metade do grupo, a outra não o fecha', () => {
+  const state = table().state;
+  expect(interestOf(state, 'pelourinho', 'b', ['barra'])).toEqual({ held: 1, total: 3, closes: false });
+  expect(interestOf(state, 'cidade-velha', 'a', ['umarizal'])).toBeNull();
+  expect(interestOf(state, 'cidade-velha', 'a', ['saci'])).toMatchObject({ closes: true });
+});
+
 it('não diz nada de um grupo em que a pessoa não tem nenhum, nem de empresas', () => {
   expect(says('urca', 'b')).toBeNull();
   expect(says('pelourinho', 'c')).toBeNull();

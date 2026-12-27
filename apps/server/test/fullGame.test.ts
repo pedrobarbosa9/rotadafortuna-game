@@ -24,6 +24,8 @@ describe('partida completa pela rede', () => {
   ])(
     '%s, com %i jogadores vai do início à vitória com todos em sincronia',
     async (_name, count, rules, restartEvery = Infinity) => {
+      // Com dados de verdade, uma partida a dois às vezes passa do limite de jogadas por azar, sem defeito nenhum.
+      server.dice.source = seededRng(count * 17);
       const names = ['Ana', 'Bia', 'Caio', 'Duda'].slice(0, count);
       const { code, seats } = await startTable(server, names, settingsWith(rules));
       const rng = seededRng(count * 31);

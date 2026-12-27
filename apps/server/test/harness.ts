@@ -24,7 +24,7 @@ import {
   type Session,
   type TableRules,
 } from '@rota/shared';
-import { DEFAULT_SETTINGS, applyReplayStep, startReplay } from '@rota/game-engine';
+import { DEFAULT_SETTINGS, applyReplayStep, startReplay, type Rng } from '@rota/game-engine';
 import { readStoredEvent } from '@rota/shared/events';
 import { io, type Socket } from 'socket.io-client';
 import { startServer, type RunningServer } from '../src/app';
@@ -44,10 +44,12 @@ export class LoadedDice {
     this.faces.push(...faces);
   }
 
+  /** De onde vem o que ninguém combinou. Um teste que joga partidas inteiras troca por um sorteio repetível. */
+  source: Rng = cryptoRng;
   readonly rng = {
     int: (maxExclusive: number): number => {
       const face = maxExclusive === 6 ? this.faces.shift() : undefined;
-      return face === undefined ? cryptoRng.int(maxExclusive) : face - 1;
+      return face === undefined ? this.source.int(maxExclusive) : face - 1;
     },
   };
 }

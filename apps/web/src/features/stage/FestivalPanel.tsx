@@ -40,7 +40,7 @@ export function FestivalPanel({ onPass }: { onPass: () => void }) {
             ? `Ela está em ${where}, que é seu. Dá para mudar ou deixar onde está.`
             : `Ela está em ${where}, de ${getPlayer(game, ownerId!).name}, e sai de lá se você a levar.`}
       </p>
-      <ul className="mt-2.5 grid max-h-[min(15rem,38dvh)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain p-0.5 pb-1.5" aria-label="Seus títulos">
+      <ul className={`mt-2.5 grid max-h-[min(15rem,38dvh)] gap-2 overflow-y-auto overscroll-contain p-0.5 pb-1.5 ${places.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`} aria-label="Seus títulos">
         {places.map(({ id, rent }) => (
           <li key={id}>
             <PlaceButton id={id} rent={rent} disabled={locked} onClick={() => send({ type: 'START_FESTIVAL', propertyId: id })} />

@@ -129,7 +129,7 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
     // O texto continua ocupando a linha: a de baixo não pode pular a cada animação.
     return (
       <div className="text-center">
-        <p className="invisible text-lg font-semibold">{activity(game, acting.name)}</p>
+        <p className="invisible text-lg font-semibold text-balance">{activity(game, acting.name)}</p>
         <p className="mt-1 text-sm text-white/95">{queue}</p>
       </div>
     );
@@ -137,7 +137,7 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
   if (isWatching) {
     return (
       <div className="text-center">
-        <p className="text-lg font-semibold">{activity(game, acting.name)}</p>
+        <p className="text-lg font-semibold text-balance">{activity(game, acting.name)}</p>
         <p className="mt-1 text-sm text-white/95">
           {isAway ? `${acting.name} está sem conexão. Quem joga decide quanto esperar.` : 'Você está assistindo.'}
         </p>
@@ -148,7 +148,7 @@ export function WaitingPanel({ busy }: { busy: boolean }) {
   if (idleAt !== null && now >= idleAt) return <IdleNotice playerId={acting.id} name={acting.name} />;
   return (
     <div className="text-center">
-      <p className="text-lg font-semibold">{activity(game, acting.name)}</p>
+      <p className="text-lg font-semibold text-balance">{activity(game, acting.name)}</p>
       <p className="mt-1 text-sm text-white/95">{queue ?? 'Você está assistindo ao restante da partida.'}</p>
     </div>
   );

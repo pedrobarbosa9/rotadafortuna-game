@@ -212,6 +212,35 @@ for (const [format, device] of FORMATS) {
     expect(inspector.problems).toEqual([]);
   });
 
+  test(`a festa e as horas do dia: ${format}`, async ({ browser }) => {
+    const inspector = new Inspector();
+    const table = await startTable(browser, ['Ana', 'Bia'], [device, device], (host) => host.chooseRule('Com festa'));
+    const [a, b] = [table.seats[0]!, table.seats[1]!];
+    // Uma tarde e uma noite inteiras: o texto claro fica por cima do cenário.
+    for (const [hour, turn] of [['tarde', 19], ['noite', 27]] as const) {
+      await table.arrange({ turn });
+      await expect(a.page.locator('.panorama')).toHaveAttribute('data-hora', hour);
+      await inspector.look(a.page, `lançar dados, ${hour}`);
+      await inspector.look(b.page, `esperar a vez, ${hour}`);
+    }
+    await table.arrange({
+      festival: 'umarizal',
+      players: { [a.name]: { position: 17 } },
+      properties: { barra: { owner: a.name }, saci: { owner: a.name }, umarizal: { owner: b.name } },
+    });
+    await nextDice(1, 2);
+    await a.button('Lançar dados').click();
+    await expect(a.page.getByText('Para onde vai a festa?')).toBeVisible();
+    await inspector.look(a.page, 'escolher para onde vai a festa');
+    await inspector.look(b.page, 'esperar a escolha da festa');
+    await a.page.locator('[data-festa="barra"]').click();
+    await expect(a.button('Encerrar turno')).toBeEnabled();
+    await inspector.look(a.page, 'encerrar o turno à noite, com a festa em um título');
+    await a.space('praca-livre').click();
+    await inspector.look(a.page, 'explicação da Praça Livre');
+    expect(inspector.problems).toEqual([]);
+  });
+
   // À parte: uma partida montada pelo teste não tem como ser refeita.
   test(`proposta de encerrar, patrimônio e replay: ${format}`, async ({ browser }) => {
     const inspector = new Inspector();

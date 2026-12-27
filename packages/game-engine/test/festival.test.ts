@@ -73,6 +73,36 @@ describe('festa na Praça Livre', () => {
     expect(atSquare(table().give('a', 'barra').mortgaged('barra')).state.openFestival).toBe(false);
   });
 
+  it('se o prazo acaba durante a escolha, o turno passa sem festa', () => {
+    const timed = new TestGame({ rules: { festival: true }, timeLimitMs: 3_600_000 }).give('a', 'pelourinho');
+    const game = atSquare(timed).runOut();
+    expect(game.state).toMatchObject({ openFestival: false, festival: null, currentPlayerId: 'b' });
+  });
+
+  it('se quem escolhia sai da partida, a escolha some, e o prazo acabado depois de uma dupla não a leva adiante', () => {
+    const game = atSquare(table(3).give('a', 'pelourinho')).system({ type: 'ABANDON', playerId: 'a' });
+    expect(game.state).toMatchObject({ openFestival: false, festival: null, currentPlayerId: 'b' });
+    const double = new TestGame({ rules: { festival: true }, timeLimitMs: 3_600_000 }).give('a', 'pelourinho').place('a', FREE_POSITION - 4).roll('a', 2, 2);
+    expect(double.state.openFestival).toBe(true);
+    double.runOut(3, 4);
+    expect(double.state.openFestival).toBe(false);
+  });
+
+  it('com a troca que leva o último título embora, não resta onde dar a festa, e o turno segue', () => {
+    const game = atSquare(table().give('a', 'pelourinho').give('b', 'saci'));
+    game.act('b', {
+      type: 'PROPOSE_TRADE',
+      toId: 'a',
+      offer: { cash: 100_000, propertyIds: [], cardIds: [] },
+      request: { cash: 0, propertyIds: ['pelourinho'], cardIds: [] },
+      acknowledgeMortgages: false,
+    });
+    game.act('a', { type: 'ACCEPT_TRADE', tradeId: game.state.trades[0]!.id, acknowledgeMortgages: false });
+    expect(festivalPlaces(game.state, 'a')).toEqual([]);
+    game.act('a', { type: 'END_TURN' });
+    expect(game.state.currentPlayerId).toBe('b');
+  });
+
   it('na mesa sem festa, parar na praça não oferece nada', () => {
     const game = atSquare(new TestGame().give('a', 'pelourinho'));
     expect(game.state).toMatchObject({ openFestival: false, festival: null });

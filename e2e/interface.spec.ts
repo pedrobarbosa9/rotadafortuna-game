@@ -60,6 +60,21 @@ test('com movimento reduzido, o peão chega sem passar casa a casa', async ({ br
   await expect(first.button('Encerrar turno')).toBeVisible({ timeout: 3_000 });
 });
 
+test('com a mesa parada, nada se anima para sempre nem fora da placa de vídeo', async ({ browser }) => {
+  const { seats } = await startTable(browser, ['Ana', 'Bia']);
+  const { page } = seats[0]!;
+  await expect(page.locator('.peao-da-vez')).toBeVisible();
+  // O peão da vez balança um pouco e descansa. Uma animação sem fim, ou em um SVG, gasta bateria enquanto a pessoa pensa.
+  const running = await page.evaluate(() =>
+    document.getAnimations().map(({ effect }) => {
+      const { target } = effect as KeyframeEffect;
+      return { isEndless: effect!.getComputedTiming().endTime === Infinity, isDrawing: target instanceof SVGElement };
+    }),
+  );
+  expect(running.length).toBeGreaterThan(0);
+  expect(running.filter(({ isEndless, isDrawing }) => isEndless || isDrawing)).toEqual([]);
+});
+
 test('nenhuma tela registra erro no console', async ({ browser }) => {
   const errors: string[] = [];
   const { players, seats } = await startTable(browser, ['Ana', 'Bia']);

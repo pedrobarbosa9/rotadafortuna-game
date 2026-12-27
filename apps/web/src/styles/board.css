@@ -385,13 +385,23 @@
     transform calc(var(--passo, 170ms) / var(--ritmo, 1)) ease-in-out,
     width 150ms,
     height 150ms;
+}
+.peao-corpo {
+  display: block;
+  width: 100%;
+  height: 100%;
   filter: drop-shadow(0 0.35cqw 0.2cqw rgb(6 15 34 / 0.45));
 }
 .peao-da-vez {
   z-index: 2;
 }
-.peao-da-vez > svg {
-  animation: respirar 1.5s ease-in-out infinite;
+/*
+  Na caixa, e não no desenho: o navegador não passa a animação de um SVG para a placa de vídeo. Em um Galaxy A55, com a mesa
+  parada, ela sozinha ocupava 330 ms de cada segundo; assim, 36. E descansa depois de 15 segundos, para o aparelho também
+  descansar enquanto a pessoa pensa.
+*/
+.peao-da-vez > .peao-corpo {
+  animation: respirar 1.5s ease-in-out 10;
 }
 @keyframes respirar {
   50% {

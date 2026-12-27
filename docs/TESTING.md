@@ -129,7 +129,7 @@ Cada jogador em um contexto isolado, como se fosse outro aparelho.
 - `acceptance`: os 20 passos da seção 26 da especificação
 - `rooms`: lobby, convite, senha (criar, errar, acertar, trocar e tirar), sala criada em cada conjunto de regras e personalizada, início com alguém sem confirmar, regras do jogo, seis jogadores, queda, reinício, segunda aba
 - `economy`: hotel, insistir no clique depois de construir, confirmação de venda e hipoteca, negociação, leilão, detenção, falência, nova partida
-- `interface`: celular, teclado, movimento reduzido (peão e botões que pedem confirmação), console limpo
+- `interface`: celular, teclado, movimento reduzido (peão e botões que pedem confirmação), nada se animando para sempre com a mesa parada, console limpo
 - `mobile`: o fluxo completo só com toques, em cinco formatos de tela; gestão de títulos, negociação, leilão com teclado aberto, botão voltar, pinça e quatro aparelhos na mesma mesa. Em quatro formatos: vender construções até o grupo inteiro com hotel, sair da detenção (fiança, dupla e carta) e resolver dívida até pagar e até falir. Recusa botões com menos de 44 px, cobertos ou fora da tela
 - `iphone`: o mesmo no motor do Safari (veja abaixo)
 - `accessibility`: axe e contraste dos botões desabilitados em todas as telas, no computador e no celular; o que o leitor de tela ouve, dentro e fora das janelas; retorno do foco pelo teclado
@@ -229,12 +229,14 @@ Em 26/12/2026, um teste avulso apertou ao acaso o que estivesse habilitado, com 
 
 A emulação do Playwright usa o motor do computador. Ela não mostra a barra do navegador, o teclado do sistema, o gesto de voltar nem o modo escuro forçado. Para conferir em um aparelho, veja [HOSTING.md](HOSTING.md#android-pelo-cabo).
 
-O aparelho usado é um Galaxy A55, com Android 17 e Chrome 159. A última vez foi em 26/12/2026:
+O aparelho usado é um Galaxy A55, com Android 17 e Chrome 159. A última vez foi em 27/12/2026:
 
 | O quê | Resultado |
 | --- | --- |
 | Partida contra bots, com aluguel, construção e troca | Sem erro no console |
-| Fluidez | 60 quadros por segundo; o pior quadro levou 67 ms |
+| Fluidez | 60 quadros por segundo, também na virada do dia para a tarde e a noite; o pior quadro levou 67 ms |
+| Mesa parada na própria vez | 37 ms de processador por segundo enquanto o peão balança, e 13 depois que ele descansa. Eram 335 até este dia: o peão era um SVG animado sem fim |
+| Início e lobby parados | De 1 a 6 ms por segundo |
 | Memória da página | Estável em uns 4 MB |
 | A tela de fim abre em quem venceu | Passou |
 | "Resolver por mim" em uma dívida, com toques | Passou; 1,5 s da confirmação ao fim da cena |

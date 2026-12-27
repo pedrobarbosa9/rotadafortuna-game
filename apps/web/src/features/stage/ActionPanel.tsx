@@ -1,4 +1,4 @@
-import { actingPlayerId } from '@rota/game-engine';
+import { actingPlayerId, festivalPlaces } from '@rota/game-engine';
 import { useState } from 'react';
 import { useGame, useIsReplay, useMyId } from '../../hooks/useGame';
 import { useClient } from '../../services/store';
@@ -52,7 +52,9 @@ export function ActionPanel({ onTrade, onBuild, onShowResult, onManage }: Action
   if (game.phase === 'AUCTION') return <AuctionPanel />;
   if (actingPlayerId(game) !== myId) return <WaitingPanel busy={busy} />;
 
-  if (game.openFestival && game.phase !== 'DEBT_RESOLUTION' && passedAt !== game.step) {
+  // Uma troca ou hipoteca feita durante a escolha pode deixar a pessoa sem título para receber a festa.
+  const canCelebrate = game.openFestival && game.phase !== 'DEBT_RESOLUTION' && festivalPlaces(game, myId).length > 0;
+  if (canCelebrate && passedAt !== game.step) {
     return <FestivalPanel onPass={() => setPassedAt(game.step)} />;
   }
 

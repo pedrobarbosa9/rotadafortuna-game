@@ -52,6 +52,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 ### Interface
 
 - **O dia passa na mesa:** o cenário do centro vira tarde e noite, com lua e janelas acesas, conforme as rodadas.
+- **O celular trabalha 25 vezes menos com a mesa parada**, medido em um Galaxy A55: menos calor e menos bateria enquanto alguém pensa.
 - **Os dados têm a cor de quem joga.**
 - No computador, o lobby ficou mais curto: as opções da sala vão para baixo de "Iniciar partida", onde sobrava espaço.
 - A festa que muda de lugar tem um som curto, de tamborim e surdo.

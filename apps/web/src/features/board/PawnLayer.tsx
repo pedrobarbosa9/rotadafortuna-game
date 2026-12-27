@@ -37,7 +37,9 @@ export function PawnLayer({ players, positions, currentPlayerId, gliding }: Pawn
             data-peao={player.name}
             data-posicao={position}
           >
-            <PawnIcon pawn={player.pawn} color={player.color} className="size-full" />
+            <span className="peao-corpo">
+              <PawnIcon pawn={player.pawn} color={player.color} className="size-full" />
+            </span>
           </span>
         );
       })}

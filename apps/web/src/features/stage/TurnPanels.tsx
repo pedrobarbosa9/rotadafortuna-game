@@ -39,7 +39,7 @@ export function RollPanel({ onBuild }: { onBuild: () => void }) {
   // Os dados desta jogada já estão rolando: a frase falava dos anteriores, e ao lado de um 2 e um 4 pareceria erro.
   const isRolling = useClient((state) => state.scene.busy);
   return (
-    <div className="w-full max-w-md text-center mesa:w-auto">
+    <div className="flex w-full max-w-md flex-col items-center text-center mesa:w-auto">
       {isExtra && <p className={`mb-2 font-bold text-ouro ${isRolling ? 'invisible' : ''}`}>Dupla! Você joga de novo.</p>}
       <button
         type="button"
@@ -233,7 +233,6 @@ export function EndTurnPanel({ onTrade, onBuild }: EndTurnProps) {
       <p className="mx-auto mt-2.5 max-w-sm text-sm leading-snug text-balance text-white" data-conselho>
         {text}
       </p>
-      {canBuild && <HintCard id="construir" />}
     </div>
   );
 }

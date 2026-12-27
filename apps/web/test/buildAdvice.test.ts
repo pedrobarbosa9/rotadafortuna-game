@@ -1,3 +1,4 @@
+import { LANDS } from '@rota/game-engine';
 import { TestGame } from '@rota/game-engine/testing';
 import type { TableRules } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
@@ -43,10 +44,19 @@ describe('o conselho do fim do turno', () => {
   });
 
   it('com o grupo na mão, manda construir ou diz o que impede', () => {
-    expect(advise(table().giveGroup('a', 'belem'))).toEqual({ text: 'Belém está completo: construa para cobrar bem mais.', canBuild: true });
+    expect(advise(table().giveGroup('a', 'belem'))).toEqual({ text: 'Belém está completo: construa para cobrar bem mais. O maior salto do aluguel vem na terceira casa.', canBuild: true });
+    // Depois dela, a frase não serve mais.
+    expect(advise(table().giveGroup('a', 'belem', 3)).text).toBe('Belém está completo: construa para cobrar bem mais.');
     expect(advise(table().giveGroup('a', 'belem').setCash('a', 20_000)).text).toBe('Belém está completo. Para construir nele, faltam CR$ 30.000.');
     expect(advise(table().giveGroup('a', 'belem').mortgaged('umarizal')).text).toBe('Belém está completo. Resgate as hipotecas do grupo antes de construir.');
     expect(advise(table().giveGroup('a', 'belem', 5)).text).toBe('Belém já tem hotel em todos os terrenos.');
+  });
+
+  it('o maior salto do aluguel vem mesmo na terceira casa, em todos os terrenos', () => {
+    for (const { name, rents } of LANDS) {
+      const jumps = [1, 2, 3, 4, 5].map((level) => rents[level]! - rents[level - 1]!);
+      expect(jumps.indexOf(Math.max(...jumps)) + 1, name).toBe(3);
+    }
   });
 
   it('acompanha a regra da mesa', () => {

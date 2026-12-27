@@ -2,12 +2,12 @@ import { BRAND, type Ruleset } from '@rota/shared';
 import { browserStore } from '../../services/storage';
 
 /** Situações explicadas uma vez a quem nunca passou por elas. As chaves não mudam: são o que o navegador lembra. */
-export type HintId = 'compra' | 'leilao' | 'detencao' | 'divida' | 'construir';
+export type HintId = 'compra' | 'leilao' | 'detencao' | 'divida';
 
 const PREFIX = `${BRAND.storagePrefix}:dica:`;
 const OFF_KEY = `${PREFIX}desligadas`;
 
-export function hintText(id: HintId, { auctionOnDecline, buildRule }: Ruleset): string {
+export function hintText(id: HintId, { auctionOnDecline }: Ruleset): string {
   switch (id) {
     case 'compra':
       return auctionOnDecline
@@ -19,10 +19,6 @@ export function hintText(id: HintId, { auctionOnDecline, buildRule }: Ruleset): 
       return 'Aqui você continua recebendo aluguel. Às vezes compensa esperar uma dupla em vez de pagar.';
     case 'divida':
       return 'Nada foi cobrado ainda. Escolha acima o que vender ou hipotecar, negocie, ou deixe o jogo resolver por você.';
-    case 'construir':
-      return buildRule === 'FULL_GROUP'
-        ? 'Você tem um grupo completo. Construir nele é o que mais aumenta o aluguel.'
-        : 'Construir é o que mais aumenta o aluguel. O salto maior está na terceira casa.';
   }
 }
 

@@ -646,6 +646,10 @@
 .percurso-hipoteca .percurso-corpo {
   background: repeating-linear-gradient(-45deg, rgb(20 33 61 / 0.14) 0 0.8cqw, transparent 0.8cqw 2.4cqw);
 }
+/* O nome de uma empresa ocupa duas linhas: com um peão ali, o desenho cede o lugar para o preço não ficar embaixo dele. */
+.percurso-empresa:has(.percurso-peoes) .percurso-icone {
+  display: none;
+}
 .percurso-peoes {
   position: absolute;
   inset: auto 0 0.4cqw;

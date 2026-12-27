@@ -139,7 +139,7 @@ function NearTile({ space, property, hasFestival, isFestive, isForSale, players,
   return (
     <button
       type="button"
-      className={`percurso-casa ${isFocus ? 'percurso-foco' : ''} ${property?.mortgaged ? 'percurso-hipoteca' : ''}`}
+      className={`percurso-casa ${isFocus ? 'percurso-foco' : ''} ${title?.kind === 'COMPANY' ? 'percurso-empresa' : ''} ${property?.mortgaged ? 'percurso-hipoteca' : ''}`}
       style={style}
       tabIndex={isCopy ? -1 : 0}
       data-percurso={isCopy ? undefined : space.id}

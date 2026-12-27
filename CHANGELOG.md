@@ -53,6 +53,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 - **O dia passa na mesa:** o cenário do centro vira tarde e noite, com lua e janelas acesas, conforme as rodadas.
 - **O celular trabalha 25 vezes menos com a mesa parada**, medido em um Galaxy A55: menos calor e menos bateria enquanto alguém pensa.
+- No computador, "Meus títulos" aproveita o espaço que o histórico não usa, em vez de cortar um título ao meio.
+- No fim do turno, uma frase só diz o que construir e por quê, no lugar de uma frase e uma dica quase iguais.
 - **Os dados têm a cor de quem joga.**
 - No computador, o lobby ficou mais curto: as opções da sala vão para baixo de "Iniciar partida", onde sobrava espaço.
 - A festa que muda de lugar tem um som curto, de tamborim e surdo.

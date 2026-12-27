@@ -170,7 +170,8 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, openBuild, show
           {offers > 1 && <h2 className="text-lg font-extrabold">{offers} propostas para você</h2>}
           <TradeOffers onCounter={openTrade} />
         </div>
-        <section className="flex max-h-[52%] min-h-0 flex-col">
+        {/* Os títulos ocupam o que precisam, e só cedem o mínimo do histórico. Com propostas em cima, é ele que cede. */}
+        <section className="flex min-h-0 flex-col">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-1 text-lg font-extrabold">
               {shown.id === myId ? 'Meus títulos' : `Títulos de ${shown.name}`}
@@ -187,7 +188,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, openBuild, show
             <Portfolio game={game} playerId={shown.id} onSelect={openSpace} emptyText={shown.id === myId ? NO_TITLES : 'Ainda não tem títulos.'} />
           </div>
         </section>
-        <section className="flex min-h-28 flex-1 flex-col border-t-2 border-mesa-linha pt-3">
+        <section className={`flex flex-1 flex-col border-t-2 border-mesa-linha pt-3 ${offers > 0 ? 'min-h-28' : 'min-h-[34%]'}`}>
           <h2 className="mb-1 text-lg font-extrabold">Histórico</h2>
           <HistoryPanel className="min-h-0 flex-1" />
         </section>

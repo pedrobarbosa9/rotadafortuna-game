@@ -21,6 +21,9 @@ export interface BuildAdvice {
   deal?: { toId: PlayerId; propertyIds: PropertyId[] };
 }
 
+/** A construção que mais aumenta o aluguel. Vale para todos os terrenos (um teste confere). */
+const BIGGEST_JUMP = 3;
+
 const list = (items: string[]): string => new Intl.ListFormat('pt-BR').format(items);
 
 /** O grupo mais perto de fechar: primeiro o que falta menos, e entre iguais o que uma troca só resolve. */
@@ -53,7 +56,7 @@ export function buildAdvice(state: GameView, playerId: PlayerId): BuildAdvice {
   const ready = lands.find(({ id }) => getPropertyActions(state, playerId, id).build.allowed);
   if (ready) {
     const text = ownsGroup(state, playerId, ready.groupId)
-      ? `${getGroup(ready.groupId).name} está completo: construa para cobrar bem mais.`
+      ? `${getGroup(ready.groupId).name} está completo: construa para cobrar bem mais.${getProperty(state, ready.id).level < BIGGEST_JUMP ? ' O maior salto do aluguel vem na terceira casa.' : ''}`
       : `Nesta mesa dá para construir em qualquer terreno seu. ${ready.name}: ${formatMoney(ready.buildCost)}.`;
     return { text, canBuild: true };
   }

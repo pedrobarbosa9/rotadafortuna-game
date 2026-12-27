@@ -6,7 +6,7 @@ import { hintText, takeHint, type HintId } from '../src/features/help/hints';
 import { answers, topicHelp, type TopicId } from '../src/features/help/rulesText';
 
 const TOPICS: TopicId[] = ['tabuleiro', 'compra', 'detencao', 'divida', 'leilao', 'negociacao', 'escritura', 'gestao'];
-const HINTS: HintId[] = ['compra', 'leilao', 'detencao', 'divida', 'construir'];
+const HINTS: HintId[] = ['compra', 'leilao', 'detencao', 'divida'];
 const TABLES = [...PRESETS.map(({ rules }) => rulesetWith(rules)), rulesetWith({ housesPerHotel: 3, doublesFullGroupRent: false })];
 
 function fakeStorage(): Pick<Storage, 'getItem' | 'setItem'> {

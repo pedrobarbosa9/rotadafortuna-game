@@ -90,7 +90,7 @@ function TitleRow({
         className="flex min-h-8 w-full items-center toque:min-h-11 gap-2 px-2.5 py-0.5 text-left leading-tight font-semibold hover:bg-papel-sombra"
       >
         {title.kind === 'COMPANY' && <CompanyIcon id={title.id} className="size-4 shrink-0" />}
-        <span className={`flex-1 ${mortgaged ? 'opacity-60' : ''}`}>
+        <span className={`flex-1 ${mortgaged ? 'opacity-70' : ''}`}>
           {title.name}
           {!mortgaged && <span className="block text-xs text-tinta-media">{rentText(game, title)}</span>}
         </span>

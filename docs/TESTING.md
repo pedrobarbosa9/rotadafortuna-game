@@ -219,6 +219,13 @@ Medida em 26/12/2026 com um teste avulso, que não ficou no projeto: 14 rodadas 
 
 Ao refazer, conte também as jogadas aceitas. Na primeira versão deste teste os dados eram recusados, e a curva saiu plana do mesmo jeito.
 
+## Gestos ao acaso
+
+Em 26/12/2026, um teste avulso apertou ao acaso o que estivesse habilitado, com "voltar", F5, quedas de rede, rolagem e textos estranhos no meio. Foram uns 44 mil gestos, no computador e em telas de celular em pé e deitada: na mesa com bots, no meio da partida com casas e hipotecas, e pelo resto do site.
+
+- Nenhum erro de página, tela de falha, texto como "undefined" nem página mais larga que a tela, e a mesa nunca travou.
+- Para saber que ele enxergava, três defeitos foram plantados, e os três foram acusados.
+
 ## Celular Android de verdade
 
 A emulação do Playwright usa o motor do computador. Ela não mostra a barra do navegador, o teclado do sistema, o gesto de voltar nem o modo escuro forçado. Para conferir em um aparelho, veja [HOSTING.md](HOSTING.md#android-pelo-cabo).

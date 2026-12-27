@@ -116,7 +116,7 @@ export function TradeSideEditor({ game, ownerId, receiver, heading, side, onChan
                 )}
                 <span className="flex-1">
                   {title.name}
-                  {isGone && <span className="block text-xs text-coral">Não está mais com {owner.name}</span>}
+                  {isGone && <span className="block text-xs text-coral-fundo">Não está mais com {owner.name}</span>}
                   {isForSale(game, id) && !isGone && <span className="block text-xs">Vende-se</span>}
                   {interest && (
                     <span className={`flex items-center gap-1 text-xs ${interest.closes ? '' : 'font-normal text-tinta-media'}`}>
@@ -124,7 +124,7 @@ export function TradeSideEditor({ game, ownerId, receiver, heading, side, onChan
                       {interestText(interest, receiver)}
                     </span>
                   )}
-                  {mortgaged && !isGone && <span className="block text-xs text-coral">Hipotecado</span>}
+                  {mortgaged && !isGone && <span className="block text-xs text-coral-fundo">Hipotecado</span>}
                   {blocked && <span className="block text-xs">{buildsAsGroup(game) ? 'Grupo com construções' : 'Com construções'}</span>}
                 </span>
                 <span className="dinheiro text-sm text-tinta-media">{formatMoney(title.price)}</span>
@@ -148,7 +148,7 @@ export function TradeSideEditor({ game, ownerId, receiver, heading, side, onChan
               <KeyRound className="size-4" aria-hidden="true" />
               <span>
                 Carta {getCard(id).name}
-                {goneCards.includes(id) && <span className="block text-xs text-coral">Não está mais com {owner.name}</span>}
+                {goneCards.includes(id) && <span className="block text-xs text-coral-fundo">Não está mais com {owner.name}</span>}
               </span>
             </label>
           </li>

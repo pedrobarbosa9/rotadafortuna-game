@@ -164,6 +164,9 @@ for (const [format, device] of FORMATS) {
     await inspector.look(a.page, 'negociação vazia');
     await a.page.getByRole('dialog').getByRole('checkbox', { name: /Saci/ }).check();
     await inspector.look(a.page, 'negociação incompleta');
+    // Marcado, o título muda de fundo, e o aviso em cima dele é o que ninguém pode deixar de ler.
+    await a.page.getByRole('dialog').getByRole('checkbox', { name: /Pelourinho.*Hipotecado/ }).check();
+    await inspector.look(a.page, 'negociação com um título hipotecado marcado');
     await close(a);
     if (device === PHONE) {
       await a.button('Títulos').click();

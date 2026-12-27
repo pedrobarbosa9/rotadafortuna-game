@@ -85,6 +85,23 @@ Limites:
 
 Nenhum é o fraco da mesa, e nenhum ganha em todas: arriscar rende na partida longa, e guardar títulos, na curta, que acaba por patrimônio.
 
+### O que uma pessoa ouve dos bots
+
+As tabelas acima são de bots contra bots. Aqui uma das cadeiras é de alguém que joga bem, mas nunca propõe uma troca. Medido em 26/12/2026, em 300 partidas por linha, a 12 segundos por turno. "Aceita" é quem diz sim a tudo o que não pende para o bot:
+
+| Mesa | Bots | Partidas com alguma proposta | Propostas a quem recusa tudo (mediana) | Sem construção: recusa, aceita | Vitórias dela: recusa, aceita |
+| --- | --- | --- | --- | --- | --- |
+| Clássica | 1 | 89% | 7 | 8%, 0% | 47%, 18% |
+| Clássica | 2 | 90% | 6 | 0%, 0% | 15%, 18% |
+| Clássica | 3 | 86% | 5 | 0%, 0% | 4%, 6% |
+| Rápida, 30 min | 1 | 93% | 6 | 4%, 0% | 56%, 44% |
+| Rápida, 30 min | 2 | 83% | 3 | 7%, 0% | 27%, 31% |
+| Rápida, 30 min | 3 | 81% | 3 | 8%, 1% | 15%, 22% |
+
+- **Os bots procuram a pessoa**, em geral a partir do turno 30, quando os títulos já têm dono.
+- **Quem não propõe perde.** Contra dois ou mais bots, eles fecham grupos entre si, e ela fica sem nenhum. O jogo avisa no fim do turno o que falta e com quem está.
+- **Entre dois, aceitar tudo sai caro na Clássica.** O negócio parece bom para a pessoa e serve mais ao bot. É de propósito: ele joga para ganhar, e a tela não diz se a troca é equilibrada.
+
 ## Regras opcionais
 
 Onde construir e o prêmio da Praça Livre, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:

@@ -52,6 +52,8 @@ export class BotPlayer {
       isBot: (playerId) => room.isPlayedByBot(playerId),
       isStandIn: (playerId) => room.findMember(playerId)?.playedByBot === true,
       mayOffer: (fromId, propertyId) => room.botOffers.mayOffer(turn, fromId, propertyId),
+      // Entre bots ninguém se cansa: eles podem negociar à vontade.
+      isAtPeace: (playerId) => !room.isPlayedByBot(playerId) && room.botOffers.isAtPeace(turn, playerId),
       tuningOf: (playerId) => {
         const member = room.findMember(playerId);
         // No lugar de uma pessoa ele joga equilibrado, mesmo que ela se chame Saci.

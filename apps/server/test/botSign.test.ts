@@ -7,19 +7,12 @@ import type { Room } from '../src/rooms/room';
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
-it('um título que o bot já ouviu "não" volta a interessar quando o dono põe a placa', async () => {
-  const game = new TestGame({ players: 3 }).give('a', 'barra').give('b', 'pelourinho');
-  const asked: BotMove = {
-    playerId: 'b',
-    action: { type: 'PROPOSE_TRADE', toId: 'a', offer: { cash: 10_000, propertyIds: [], cardIds: [] }, request: { cash: 0, propertyIds: ['barra'], cardIds: [] }, acknowledgeMortgages: true },
-  };
-  const botOffers = new OfferMemory();
-  botOffers.note(1, asked);
-  // Só o que o BotPlayer lê de uma sala.
+/** O bot "b" joga a vez dele, em uma sala com só o que o BotPlayer lê. Devolve a última jogada. */
+async function turnOfB(game: TestGame, botOffers: OfferMemory, { bots = ['b'], before }: { bots?: string[]; before?: () => void } = {}): Promise<BotMove['action']> {
   const room = {
     ...{ settings: { botDelayMs: 500 }, game: game.state, status: 'PLAYING', connected: ['a'], isDiscarded: false },
     ...{ sceneEndsAt: 0, streak: null, botFailures: 0, botTimer: null, botOffers },
-    ...{ isPlayedByBot: (id: string) => id === 'b', findMember: () => undefined, queue: { run: (job: () => unknown) => job() } },
+    ...{ isPlayedByBot: (id: string) => bots.includes(id), findMember: () => undefined, queue: { run: (job: () => unknown) => job() } },
   } as unknown as Room;
   const played: BotMove['action'][] = [];
   const bot = new BotPlayer({ int: () => 0 }, 1, (_room, move) => {
@@ -32,11 +25,39 @@ it('um título que o bot já ouviu "não" volta a interessar quando o dono põe 
     return Promise.resolve();
   }, () => undefined);
 
-  game.act('a', { type: 'SET_FOR_SALE', propertyId: 'barra', isOn: true });
-  bot.noteScene(room, game.lastEvents);
+  if (before) {
+    before();
+    bot.noteScene(room, game.lastEvents);
+  }
   game.roll('a', 4, 6).act('a', { type: 'END_TURN' });
   room.game = game.state;
   bot.schedule(room);
   await vi.advanceTimersByTimeAsync(30_000);
-  expect(played.at(-1)).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'a', request: { propertyIds: ['barra'] } });
+  return played.at(-1)!;
+}
+
+const askFor = (playerId: string, propertyId: string): BotMove => ({
+  playerId,
+  action: { type: 'PROPOSE_TRADE', toId: 'a', offer: { cash: 10_000, propertyIds: [], cardIds: [] }, request: { cash: 0, propertyIds: [propertyId], cardIds: [] }, acknowledgeMortgages: true },
+});
+
+it('um título que o bot já ouviu "não" volta a interessar quando o dono põe a placa', async () => {
+  const game = new TestGame({ players: 3 }).give('a', 'barra').give('b', 'pelourinho');
+  const botOffers = new OfferMemory();
+  botOffers.note(1, askFor('b', 'barra'));
+  const last = await turnOfB(game, botOffers, { before: () => game.act('a', { type: 'SET_FOR_SALE', propertyId: 'barra', isOn: true }) });
+  expect(last).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'a', request: { propertyIds: ['barra'] } });
+});
+
+it('depois da proposta de um bot, os outros dão sossego à pessoa, e bots negociam entre si sem esperar', async () => {
+  const table = (): TestGame => new TestGame({ players: 3 }).give('a', 'barra', 'urca').give('b', 'pelourinho', 'rio-vermelho');
+  const wanted = { type: 'PROPOSE_TRADE', toId: 'a', request: { propertyIds: ['barra'] } };
+  expect(await turnOfB(table(), new OfferMemory())).toMatchObject(wanted);
+  const heardFromC = (): OfferMemory => {
+    const memory = new OfferMemory();
+    memory.note(1, askFor('c', 'urca'));
+    return memory;
+  };
+  expect(await turnOfB(table(), heardFromC())).toEqual({ type: 'END_TURN' });
+  expect(await turnOfB(table(), heardFromC(), { bots: ['a', 'b'] })).toMatchObject(wanted);
 });

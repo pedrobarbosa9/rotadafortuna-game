@@ -248,6 +248,49 @@ describe('bot', () => {
     expect([memory.mayOffer(1_001, 'c', 'barra'), memory.mayOffer(1_001, 'a', 'urca')]).toEqual([true, true]);
   });
 
+  it('quem acabou de ouvir uma proposta tem oito turnos de sossego, de qualquer bot e por qualquer título', () => {
+    const memory = new OfferMemory();
+    const ask = (toId: string) => ({ playerId: 'a', action: { type: 'PROPOSE_TRADE' as const, toId, offer: side(10_000), request: side(0, ['barra']), acknowledgeMortgages: true } });
+    expect(memory.isAtPeace(5, 'b')).toBe(false);
+    memory.note(5, { playerId: 'a', action: { type: 'END_TURN' } });
+    expect(memory.isAtPeace(5, 'b')).toBe(false);
+    memory.note(5, ask('b'));
+    expect([5, 12, 13].map((turn) => memory.isAtPeace(turn, 'b'))).toEqual([true, true, false]);
+    expect(memory.isAtPeace(5, 'c')).toBe(false);
+    // Conta da última.
+    memory.note(20, ask('b'));
+    expect([27, 28].map((turn) => memory.isAtPeace(turn, 'b'))).toEqual([true, false]);
+  });
+
+  it('faz uma proposta por vez: com uma sem resposta, passa a vez sem procurar outra pessoa', () => {
+    const game = new TestGame({ players: 3 }).give('a', 'cidade-velha', 'pelourinho', 'rio-vermelho').give('b', 'umarizal').give('c', 'barra').roll('a', 4, 6);
+    const next = (): GameAction => nextBotMove(toPublicState(game.state), always(0), { ...onlyBots('a'), mayOffer: () => true })!.action;
+    const first = next();
+    expect(first.type).toBe('PROPOSE_TRADE');
+    game.act('a', first);
+    expect(next()).toEqual({ type: 'END_TURN' });
+  });
+
+  it('não pede dois títulos juntos se um deles acabou de ser recusado', () => {
+    const game = new TestGame({ players: 3 }).give('a', 'pelourinho').give('b', 'rio-vermelho', 'barra').roll('a', 4, 6);
+    const move = (...refused: string[]): GameAction =>
+      nextBotMove(toPublicState(game.state), always(0), { ...onlyBots('a'), mayOffer: (_from, id) => !refused.includes(id) })!.action;
+    expect(move()).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'b', request: { propertyIds: ['rio-vermelho', 'barra'] } });
+    expect(move('barra')).toEqual({ type: 'END_TURN' });
+    expect(move('rio-vermelho')).toEqual({ type: 'END_TURN' });
+  });
+
+  it('respeita o sossego de uma pessoa, menos pelo título em que ela pôs a placa', () => {
+    const game = new TestGame({ players: 3 }).give('a', 'cidade-velha', 'pelourinho', 'rio-vermelho').give('b', 'umarizal').give('c', 'barra').roll('a', 4, 6);
+    const move = (...resting: string[]): GameAction =>
+      nextBotMove(toPublicState(game.state), always(0), { ...onlyBots('a'), mayOffer: () => true, isAtPeace: (id) => resting.includes(id) })!.action;
+    expect(move('c')).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'b', request: { propertyIds: ['umarizal'] } });
+    expect(move('b')).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'c', request: { propertyIds: ['barra'] } });
+    expect(move('b', 'c')).toEqual({ type: 'END_TURN' });
+    game.act('b', { type: 'SET_FOR_SALE', propertyId: 'umarizal', isOn: true });
+    expect(move('b', 'c')).toMatchObject({ type: 'PROPOSE_TRADE', toId: 'b', request: { propertyIds: ['umarizal'] } });
+  });
+
   it('esquece as recusas de um título quando o dono põe a placa nele, e só dele', () => {
     const memory = new OfferMemory();
     const ask = (propertyId: string) => ({ playerId: 'a', action: { type: 'PROPOSE_TRADE' as const, toId: 'b', offer: side(10_000), request: side(0, [propertyId]), acknowledgeMortgages: true } });

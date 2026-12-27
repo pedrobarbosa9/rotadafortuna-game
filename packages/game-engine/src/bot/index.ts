@@ -3,6 +3,7 @@ import { getTurnActions } from '../availableActions';
 import type { Rng } from '../core/rng';
 import { activePlayers, getPlayer, hasReachedGoal } from '../core/selectors';
 import { contenders } from '../rules/auction';
+import { isForSale } from '../rules/forSale';
 import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
 import { Dealer, type TradeRemark } from './dealing';
@@ -29,6 +30,8 @@ export interface BotTable {
   isStandIn?: (playerId: PlayerId) => boolean;
   /** Se ele pode pôr este título em uma proposta agora (`OfferMemory`). Sem isto ele não propõe: repetiria um pedido recusado. */
   mayOffer?: (fromId: PlayerId, propertyId: PropertyId) => boolean;
+  /** Se esta pessoa ouviu uma proposta há pouco e merece sossego (`OfferMemory`). Quem pôs uma placa ouve por ela mesmo assim. */
+  isAtPeace?: (playerId: PlayerId) => boolean;
   /** O jeito de jogar de cada bot (`styles.ts`). Sem isto, todos jogam equilibrado. */
   tuningOf?: (playerId: PlayerId) => Tuning;
   /** A hora do servidor, para saber quanto falta em uma partida com relógio. Sem ela, joga como se não houvesse um. */
@@ -141,9 +144,12 @@ function leaveJail(state: GameView, playerId: PlayerId, table: BotTable): GameAc
 }
 
 function proposeTrade(state: GameView, playerId: PlayerId, table: BotTable): GameAction | null {
-  const { isStandIn = () => false, mayOffer = () => false } = table;
+  const { isStandIn = () => false, mayOffer = () => false, isAtPeace = () => false } = table;
   if (isStandIn(playerId) || state.trades.some(({ fromId }) => fromId === playerId)) return null;
-  return new Dealer(appraise(state, playerId, table)).propose(playerId, (_toId, takes) => takes.every((id) => mayOffer(playerId, id)));
+  return new Dealer(appraise(state, playerId, table)).propose(
+    playerId,
+    (toId, takes) => takes.every((id) => mayOffer(playerId, id) && (!isAtPeace(toId) || isForSale(state, id))),
+  );
 }
 
 /** Aceita, recusa ou, com gente, responde com o preço que serviria. A contraproposta vai antes da recusa, como na tela. */

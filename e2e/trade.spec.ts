@@ -138,3 +138,26 @@ for (const [format, device] of [['computador', {}], ['celular', devices['Pixel 7
     for (const { page } of [ana, bia]) await expect(page.locator('[data-casa="barra"]')).toHaveAccessibleName(new RegExp(`pertence a ${ana.name}$`));
   });
 }
+
+test('"Negociar" abre em quem tem placa, no lado do que está à venda, e diz quantas cada pessoa tem', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia', 'Caio'], [devices['Pixel 7']]);
+  const [ana, , caio] = table.players as [Player, Player, Player];
+  await table.arrange({ order: ['Ana', 'Bia', 'Caio'], properties: { saci: { owner: 'Ana' }, urca: { owner: 'Bia' }, barra: { owner: 'Caio' }, savassi: { owner: 'Caio' } } });
+  const people = builder(ana).getByRole('group', { name: 'Com quem negociar' });
+  await ana.button('Negociar').click();
+  await expect(people.getByRole('button', { name: 'Bia', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await ana.page.keyboard.press('Escape');
+
+  for (const [id, name] of [['barra', 'Barra'], ['savassi', 'Savassi']] as const) {
+    await caio.space(id).click();
+    await caio.page.getByRole('dialog', { name }).getByRole('button', { name: 'Pôr a placa "Vende-se"' }).click();
+    await caio.page.keyboard.press('Escape');
+  }
+  await expect(ana.space('savassi')).toHaveAccessibleName(/com a placa Vende-se/);
+  await ana.button('Negociar').click();
+  await expect(people.getByRole('button', { name: 'Caio 2 à venda' })).toHaveAttribute('aria-pressed', 'true');
+  // No celular só um lado aparece por vez, e o que está à venda não pode ficar no escondido.
+  await expect(builder(ana).getByRole('checkbox', { name: /Savassi.*Vende-se/ })).toBeVisible();
+  // Quem não tem placa continua como sempre.
+  await expect(people.getByRole('button', { name: 'Bia', exact: true })).toHaveAttribute('aria-pressed', 'false');
+});

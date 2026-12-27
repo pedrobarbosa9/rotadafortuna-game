@@ -1,5 +1,6 @@
 import { activeOpponents, checkTradeTerms, getTitle, getTurnActions, tradeFees } from '@rota/game-engine';
 import { formatMoney, type PlayerId, type PublicGameState, type TradeId, type TradeSide } from '@rota/shared';
+import { Tag } from 'lucide-react';
 import { useState } from 'react';
 import { MotifFill } from '../../components/art/Motif';
 import { PawnIcon } from '../../components/art/PawnIcon';
@@ -36,13 +37,16 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const game = useGame();
   const myId = useMyId();
   const opponents = activeOpponents(game, myId);
-  const [toId, setToId] = useState(draft.toId ?? opponents[0]?.id ?? '');
+  const signsOf = (id: PlayerId): number => game.forSale.filter((title) => game.properties[title]!.ownerId === id).length;
+  // Aberta do zero, começa por quem pendurou uma placa: é quem disse que ouve propostas.
+  const seller = draft.toId ? undefined : opponents.find(({ id }) => signsOf(id) > 0);
+  const [toId, setToId] = useState(draft.toId ?? seller?.id ?? opponents[0]?.id ?? '');
   const [offer, setOffer] = useState(() => draft.offer ?? firstOffer(game, myId, draft.request));
   const [request, setRequest] = useState(draft.request ?? EMPTY_SIDE);
   /** Os títulos hipotecados que a pessoa viu ao declarar ciência. */
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
-  /** Em tela estreita, um lado por vez. Quem chega querendo um título começa pelo que vai oferecer. */
-  const [visibleSide, setVisibleSide] = useState<'offer' | 'request'>('offer');
+  /** Em tela estreita, um lado por vez. Quem chega querendo um título começa pelo que vai oferecer; por uma placa, pelo que está à venda. */
+  const [visibleSide, setVisibleSide] = useState<'offer' | 'request'>(seller ? 'request' : 'offer');
   const { pending, run } = useAsync();
   // A ciência vale para o que a pessoa viu: mudou o que ela recebe hipotecado, por escolha dela ou por uma jogada do
   // dono, precisa confirmar de novo.
@@ -117,6 +121,13 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
               >
                 <PawnIcon pawn={player.pawn} color={player.color} className="size-8" />
                 {player.name}
+                {signsOf(player.id) > 0 && (
+                  <span className="flex items-center gap-1 rounded-sm border border-tinta bg-papel px-1 text-xs">
+                    <Tag className="size-3" aria-hidden="true" />
+                    {signsOf(player.id)}
+                    <span className="sr-only"> à venda</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>

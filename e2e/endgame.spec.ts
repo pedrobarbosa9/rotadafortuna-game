@@ -126,3 +126,19 @@ test('a doação é um link para fora, no início e no fim, e nunca durante a pa
   await second.page.goto('/');
   await expectOutside(second.page);
 });
+
+test('fechar "Compartilhar resultado" com Esc volta para a tela de vitória, e não para a mesa', async ({ browser }) => {
+  const { players } = await startTable(browser, ['Ana', 'Bia']);
+  const [first, second] = [players[0]!, players[1]!];
+  await second.abandon();
+  const victory = first.page.getByRole('dialog', { name: 'Fim de partida' });
+  await first.button('Compartilhar resultado').click();
+  await expect(first.page.getByRole('dialog')).toHaveCount(2);
+  await first.page.keyboard.press('Escape');
+  await expect(first.page.getByRole('dialog')).toHaveCount(1);
+  await expect(victory).toBeVisible();
+  // Sozinha na tela, ela fecha como qualquer outra.
+  await first.page.keyboard.press('Escape');
+  await expect(victory).toHaveCount(0);
+  await expect(first.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+});

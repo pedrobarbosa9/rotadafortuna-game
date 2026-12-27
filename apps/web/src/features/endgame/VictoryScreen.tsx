@@ -84,6 +84,8 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
       aria-label="Fim de partida"
       className="rolagem m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto border-0 bg-cobalto p-0 text-papel"
       onCancel={(event) => {
+        // Como em `Modal`: fechar a janela de compartilhar com Esc, ou com o gesto de voltar, levaria esta junto.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}
@@ -220,7 +222,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
         {!isHost && <p className="mt-3 text-sm text-white/85">O anfitrião pode abrir uma nova partida com a mesma mesa.</p>}
         <DonationLine className="mt-4 text-sm leading-snug text-white/85" />
       </div>
-      {isSharing && <ShareResult summary={summarize(game, moments)} winner={winner} onClose={() => setIsSharing(false)} />}
+      {isSharing && <ShareResult summary={summarize(game, moments)} onClose={() => setIsSharing(false)} />}
     </dialog>
   );
 }

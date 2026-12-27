@@ -61,6 +61,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - A mesa só avisa por escrito que alguém caiu se a pessoa ficar mais de 10 segundos fora. Uma tela que apaga por um instante aparece só no cartão dela.
 - Um link discreto para uma doação opcional, na página inicial e no fim da partida. Ela não muda nada no jogo.
 - Em celular deitado e tablet, sobra mais tela para o lobby e para o tabuleiro.
+- A imagem de "Compartilhar resultado" tem o visual da tela de vitória, com o peão de cada pessoa na classificação.
+- Fechar essa janela com Esc, ou com o gesto de voltar no celular, não fecha mais também a tela de vitória.
 - **Cada escritura mostra um marco da cidade dela**, os mesmos do cenário do tabuleiro: o farol de Salvador, a igreja de Olinda, a capela da Pampulha.
 - **Cada carta tem um desenho.** São 32, um para cada Oportunidade e Contratempo.
 - **O aluguel voa em cédulas**, do peão de quem paga até o cartão de quem recebe, e quanto maior o valor, mais cédulas.

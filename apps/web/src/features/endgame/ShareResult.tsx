@@ -1,4 +1,4 @@
-import { BRAND, type PlayerState } from '@rota/shared';
+import { BRAND } from '@rota/shared';
 import { Copy, Download, Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '../../components/Modal';
@@ -13,22 +13,21 @@ const FILE_NAME = 'resultado.png';
 
 interface ShareResultProps {
   summary: ResultSummary;
-  winner: PlayerState;
   onClose: () => void;
 }
 
 /** Mostra a imagem antes de sair daqui: ela leva os apelidos, e quem compartilha precisa ver o que está mandando. */
-export function ShareResult({ summary, winner, onClose }: ShareResultProps) {
+export function ShareResult({ summary, onClose }: ShareResultProps) {
   const { players } = useGame();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const pawn = useRef<HTMLSpanElement>(null);
+  const pawns = useRef<HTMLSpanElement>(null);
   const [image, setImage] = useState<File | null>(null);
 
   useEffect(() => {
     let active = true;
     const target = canvas.current!;
-    const colors = Object.fromEntries(Object.values(players).map(({ id, color }) => [id, color]));
-    void drawResult(target, { summary, colors, pawn: pawn.current!.querySelector('svg') }).then(() =>
+    const drawings = pawns.current!.querySelectorAll('svg');
+    void drawResult(target, { summary, pawns: Object.fromEntries(summary.standings.map(({ id }, i) => [id, drawings[i] ?? null])) }).then(() =>
       target.toBlob((blob) => {
         if (active && blob) setImage(new File([blob], FILE_NAME, { type: 'image/png' }));
       }, 'image/png'),
@@ -64,8 +63,10 @@ export function ShareResult({ summary, winner, onClose }: ShareResultProps) {
   return (
     <Modal title="Compartilhar resultado" onClose={onClose} width="26rem">
       <div className="px-5 pt-3 pb-5">
-        <span ref={pawn} hidden>
-          <PawnIcon pawn={winner.pawn} color={winner.color} />
+        <span ref={pawns} hidden>
+          {summary.standings.map(({ id }) => (
+            <PawnIcon key={id} pawn={players[id]!.pawn} color={players[id]!.color} />
+          ))}
         </span>
         <canvas
           ref={canvas}

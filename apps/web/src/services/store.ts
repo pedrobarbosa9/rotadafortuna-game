@@ -64,6 +64,8 @@ export interface Scene {
   /** Há animação em curso; os botões de ação esperam. */
   busy: boolean;
   positions: Record<PlayerId, number>;
+  /** Quem está na cela. Muda junto com o peão, e não só no fim da jogada: a carta que vem depois fica segundos na tela. */
+  jailed: Record<PlayerId, boolean>;
   cash: Record<PlayerId, number>;
   dice: { values: [number, number]; rolling: boolean; rollId: number } | null;
   card: { cardId: string; playerId: PlayerId } | null;
@@ -78,6 +80,7 @@ export interface Scene {
 export const EMPTY_SCENE: Scene = {
   busy: false,
   positions: {},
+  jailed: {},
   cash: {},
   dice: null,
   card: null,

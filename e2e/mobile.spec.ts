@@ -133,6 +133,47 @@ test('na compra, no leilão e na proposta, o nome do título abre a escritura se
   await peek(a, 'Urca', /Com hotel/);
   // A proposta continua aberta, à espera da resposta.
   await expect(a.page.getByRole('dialog', { name: 'Propostas' }).getByRole('button', { name: 'Aceitar' })).toBeVisible();
+
+  // Quem enviou acha a proposta no mesmo botão por onde a fez.
+  await b.page.getByRole('button', { name: 'Negociar 1 em aberto' }).tap();
+  const sent = builder.getByRole('list', { name: 'Propostas enviadas' });
+  await expect(sent).toContainText(`Aguardando ${a.name}`);
+  await sent.getByRole('button', { name: 'Cancelar' }).tap();
+  await expect(sent).toHaveCount(0);
+  await expect(a.page.getByRole('dialog', { name: 'Propostas' })).toHaveCount(0);
+});
+
+test('quem sai da detenção perde o selo na hora, e o aviso nunca fica meio coberto', async ({ browser }) => {
+  const table = await startTable(browser, ['Ana', 'Bia'], [A55, A55]);
+  const [a, b] = seatsOf(table);
+  await table.arrange({
+    players: { [a.name]: { position: 10, jailed: true } },
+    properties: { urca: { owner: a.name }, saci: { owner: b.name } },
+    nextCard: 'co-boleto',
+  });
+  const mark = (player: Player) => player.page.locator(`[data-jogador="${a.name}"]`).getByText('Na detenção');
+  for (const player of [a, b]) await expect(mark(player)).toHaveCount(1);
+
+  // Uma proposta e uma carta juntas fazem o painel crescer até por cima do aviso.
+  await b.page.getByRole('button', { name: 'Negociar' }).tap();
+  const builder = b.page.getByRole('dialog', { name: 'Negociar' });
+  await builder.getByRole('checkbox', { name: /Saci/ }).check();
+  await builder.getByRole('group', { name: 'Lado da proposta' }).getByRole('button').last().tap();
+  await builder.getByRole('checkbox', { name: /Urca/ }).check();
+  await builder.getByRole('button', { name: 'Enviar proposta' }).tap();
+  await expect(a.button('Ver proposta recebida')).toBeVisible();
+  await nextDice(1, 1);
+  await tap(a, 'Tentar uma dupla');
+  await expect(a.page.getByRole('heading', { name: 'Boleto vencido' })).toBeVisible();
+  // A carta ainda está na tela, e a detenção já ficou para trás.
+  for (const player of [a, b]) await expect(mark(player)).toHaveCount(0);
+  await a.page.waitForTimeout(500);
+  const overlap = await a.page.evaluate(() => {
+    const card = document.querySelector('[data-acontecimento]');
+    if (!card || getComputedStyle(card).visibility === 'hidden') return 0;
+    return card.getBoundingClientRect().bottom - document.querySelector('[data-decisao] > div')!.getBoundingClientRect().top;
+  });
+  expect(overlap).toBeLessThanOrEqual(1);
 });
 
 test('carta, detenção e dívida cabem no painel do celular', async ({ browser }) => {

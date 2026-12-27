@@ -15,6 +15,7 @@ import { listSide } from '../history/describeEvent';
 import { GroupNotice } from './GroupNotice';
 import { asksTheSame, isSameOffer, lastRefusal } from './refusal';
 import { groupShortcuts, type Shortcut } from './shortcuts';
+import { SentOffers } from './TradeOffers';
 import { TradeSideEditor } from './TradeSideEditor';
 import { EMPTY_SIDE, hasMortgaged, isEmptySide, listPrice } from './tradeValue';
 
@@ -63,7 +64,10 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   if (!recipient || !propose.allowed) {
     return (
       <Modal title="Negociar" onClose={onClose} width="26rem">
-        <p className="px-5 pt-2 pb-6">{propose.reason ?? 'Não há com quem negociar agora.'}</p>
+        <div className="px-5 pt-2 pb-6">
+          <p>{propose.reason ?? 'Não há com quem negociar agora.'}</p>
+          <SentOffers className="mt-4" />
+        </div>
       </Modal>
     );
   }
@@ -74,7 +78,9 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
   const needsAck = !problem && hasMortgaged(game, request);
   const terms = { fromId: myId, toId, offer, request };
 
-  const isRepeated = ({ toId, propertyIds }: Shortcut): boolean => refusal !== null && asksTheSame(refusal, toId, { ...EMPTY_SIDE, propertyIds });
+  // O que acabou de ser recusado, ou ainda espera resposta, não é sugestão.
+  const asked = [...game.trades.filter(({ fromId }) => fromId === myId), ...(refusal ? [refusal] : [])];
+  const isRepeated = ({ toId, propertyIds }: Shortcut): boolean => asked.some((trade) => asksTheSame(trade, toId, { ...EMPTY_SIDE, propertyIds }));
   const shortcuts = draft.replyTo ? [] : groupShortcuts(game, myId).filter((shortcut) => !isRepeated(shortcut));
   const isRefused = !draft.replyTo && refusal !== null && isSameOffer(refusal, terms);
   const start = ({ toId, propertyIds }: Shortcut): void => {
@@ -113,6 +119,8 @@ export function TradeBuilder({ draft, onClose }: { draft: TradeDraft; onClose: (
       keepOpen={!untouched}
     >
       <div className="px-5 pt-3 pb-4">
+        {/* No computador elas já estão à vista, ao lado do tabuleiro. */}
+        {!draft.replyTo && <SentOffers className="mb-4 mesa:hidden" />}
         {draft.replyTo && (
           <p className="mb-4 text-sm leading-snug text-tinta-media">
             Ajuste os termos e envie. A proposta original só é recusada quando você enviar esta.

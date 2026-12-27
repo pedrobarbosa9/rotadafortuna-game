@@ -140,11 +140,28 @@ function SideList({ heading, side }: { heading: string; side: TradeSide }) {
   );
 }
 
+/** As que esta pessoa enviou e ninguém respondeu ainda. */
+export function SentOffers({ className = '' }: { className?: string }) {
+  const { trades } = useGame();
+  const myId = useMyId();
+  const sent = trades.filter((trade) => trade.fromId === myId);
+  if (sent.length === 0) return null;
+  return (
+    <ul className={`space-y-2 ${className}`} aria-label="Propostas enviadas">
+      {sent.map((trade) => (
+        <li key={trade.id}>
+          <Outgoing trade={trade} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Outgoing({ trade }: { trade: Trade }) {
   const game = useGame();
   const { locked, answer } = useAnswer();
   return (
-    <article className="flex items-center gap-3 rounded-lg bg-mesa-alta p-3 text-sm leading-snug">
+    <article className="flex items-center gap-3 rounded-lg bg-mesa-alta p-3 text-sm leading-snug text-papel">
       <Handshake className="size-5 shrink-0 text-ouro" aria-hidden="true" />
       <p className="flex-1">
         Aguardando {game.players[trade.toId]!.name}: {listSide(trade.offer)} por {listSide(trade.request)}.

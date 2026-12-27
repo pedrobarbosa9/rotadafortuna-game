@@ -59,6 +59,7 @@ export function PlayerList({ onSelect, look }: PlayerListProps) {
   const isLesson = useClient((state) => state.local?.kind === 'lesson');
   const cash = useClient((state) => state.scene.cash);
   const floats = useClient((state) => state.scene.floats);
+  const jailed = useClient((state) => state.scene.jailed);
   const actingId = actingPlayerId(game) ?? game.currentPlayerId;
 
   return (
@@ -71,6 +72,7 @@ export function PlayerList({ onSelect, look }: PlayerListProps) {
           <PlayerCard
             player={game.players[id]!}
             isMe={id === myId && !isLesson}
+            isJailed={jailed[id] === true}
             isActing={game.phase !== 'GAME_OVER' && id === actingId}
             seat={room?.players.find((player) => player.id === id)}
             cash={cash[id] ?? 0}
@@ -89,6 +91,7 @@ export function PlayerList({ onSelect, look }: PlayerListProps) {
 interface PlayerCardProps {
   player: PlayerState;
   isMe: boolean;
+  isJailed: boolean;
   isActing: boolean;
   seat: RoomPlayerView | undefined;
   cash: number;
@@ -111,6 +114,15 @@ function SmallCurrency({ text }: { text: string }) {
   );
 }
 
+function JailMark({ isLong = false }: { isLong?: boolean }) {
+  return (
+    <span className={`flex shrink-0 items-center gap-1 rounded-sm bg-tinta text-xs font-bold text-papel ${isLong ? 'px-1.5' : 'p-0.5'}`}>
+      <Lock className="size-3" aria-hidden="true" />
+      <span className={isLong ? '' : 'sr-only'}>Na detenção</span>
+    </span>
+  );
+}
+
 const STATUS = { BANKRUPT: 'Faliu', ABANDONED: 'Saiu da partida' } as const;
 
 const BOXES: Record<Look, string> = {
@@ -128,9 +140,11 @@ const NAMES: Record<Look, string> = { card: 'gap-1.5', row: 'col-span-2 gap-1.5 
 /** Na grade, com seis na mesa e a letra do aparelho grande, o saldo encolhe para caber: cortado, ele diria outro valor. */
 const AMOUNTS: Record<Look, string> = { card: 'text-lg', row: 'text-base', grid: 'col-span-2 text-base' };
 
-function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, goal, look, onSelect }: PlayerCardProps) {
+function PlayerCard({ player, isMe, isJailed, isActing, seat, cash, float, titles, goal, look, onSelect }: PlayerCardProps) {
   const compact = look === 'grid';
   const isOut = player.status !== 'ACTIVE';
+  /** Só os números: por extenso, com o selo da detenção ao lado, o cartão ganharia uma linha e empurraria os outros. */
+  const isTight = look === 'row' || isJailed;
   const isBot = seat?.isBot === true || seat?.playedByBot === true;
 
   return (
@@ -140,7 +154,7 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, goal, l
       data-jogador={player.name}
       className={`relative w-full rounded-lg text-left ${BOXES[look]} ${goal !== null ? GOAL_SPACE[look] : ''} ${isActing ? 'sobre-papel bg-papel text-tinta' : 'bg-mesa-alta text-papel hover:bg-mesa-linha'} ${isOut ? 'opacity-55' : ''}`}
       style={{ boxShadow: `inset 6px 0 0 ${PLAYER_HEX[player.color]}` }}
-      aria-label={`${player.name}${isMe ? ' (você)' : ''}${isBot ? ' (bot)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}${goal === null ? '' : goal === 100 ? ', na meta' : `, ${goal}% da meta`}. Ver patrimônio`}
+      aria-label={`${player.name}${isMe ? ' (você)' : ''}${isBot ? ' (bot)' : ''}, ${isOut ? STATUS[player.status as 'BANKRUPT'] : formatMoney(cash)}${isJailed && !isOut ? ', na detenção' : ''}${goal === null ? '' : goal === 100 ? ', na meta' : `, ${goal}% da meta`}. Ver patrimônio`}
     >
       <span className={`shrink-0 rounded-full ${PAWNS[look]}`} style={{ background: `color-mix(in srgb, ${PLAYER_HEX[player.color]} 26%, #fffdf7)` }}>
         <PawnIcon pawn={player.pawn} color={player.color} className="size-full" />
@@ -149,14 +163,7 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, goal, l
         <span className={`flex items-center leading-tight font-bold ${NAMES[look]}`}>
           <span className="truncate">{player.name}</span>
           {isMe && <span className="text-xs font-semibold opacity-70">você</span>}
-          {player.jailed && (
-            <span
-              className={`flex shrink-0 items-center gap-1 rounded-sm bg-tinta text-xs font-bold text-papel ${compact ? 'p-0.5' : 'px-1.5'}`}
-            >
-              <Lock className="size-3" aria-hidden="true" />
-              <span className={compact ? 'sr-only' : ''}>Na detenção</span>
-            </span>
-          )}
+          {isJailed && look !== 'card' && <JailMark />}
           {goal === 100 && <Flag className={`size-4 shrink-0 ${isActing ? 'text-cobalto' : 'text-ouro'}`} aria-label="Na meta" />}
           {isBot && <Bot className="size-4 shrink-0" aria-label={seat.isBot ? 'Bot' : 'Um bot joga por esta pessoa'} />}
           {!isOut && seat?.connected === false && <WifiOff className="size-4 shrink-0 text-coral" aria-label="Sem conexão" />}
@@ -167,15 +174,17 @@ function PlayerCard({ player, isMe, isActing, seat, cash, float, titles, goal, l
           </span>
         </span>
         {!compact && !isOut && (
-          <span className={`flex flex-wrap items-center gap-x-3 text-xs font-semibold ${isActing ? 'text-tinta-media' : 'text-nevoa'}`}>
+          <span className={`flex flex-wrap items-center text-xs font-semibold ${isJailed ? 'gap-x-2' : 'gap-x-3'} ${isActing ? 'text-tinta-media' : 'text-nevoa'}`}>
             <span className="flex items-center gap-1">
               <ScrollText className="size-3.5" aria-hidden="true" />
-              {look === 'row' ? titles : titles === 1 ? '1 título' : `${titles} títulos`}
+              {isTight ? titles : titles === 1 ? '1 título' : `${titles} títulos`}
             </span>
+            {/* Ao lado do nome, o selo por extenso o cortava. */}
+            {isJailed && look === 'card' && <JailMark isLong />}
             {player.heldCards.length > 0 && (
               <span className="flex items-center gap-1">
                 <KeyRound className="size-3.5" aria-hidden="true" />
-                {look === 'row' ? player.heldCards.length : player.heldCards.length === 1 ? 'carta de saída' : `${player.heldCards.length} cartas de saída`}
+                {isTight ? player.heldCards.length : player.heldCards.length === 1 ? 'carta de saída' : `${player.heldCards.length} cartas de saída`}
               </span>
             )}
           </span>

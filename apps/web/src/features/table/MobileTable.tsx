@@ -1,7 +1,7 @@
 import { actingPlayerId, contenders, getTitle, hasManagementOptions } from '@rota/game-engine';
 import type { BoardSpace, PlayerId } from '@rota/shared';
 import { Expand, Flag, Handshake, History, Menu, ScrollText, SmilePlus, ZoomIn, ZoomOut, type LucideIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Modal } from '../../components/Modal';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { toast, useClient } from '../../services/store';
@@ -48,6 +48,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
   const positions = useClient((state) => state.scene.positions);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [zoomed, setZoomed] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const close = (): void => setSheet(null);
   // Quem só assiste não tem títulos nem com quem negociar, e em uma partida deste navegador ninguém leria uma reação.
   const hasSeat = game.players[myId] !== undefined;
@@ -60,7 +61,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
   useDecisionNotice();
 
   // Respondida a última proposta, não há por que manter a janela aberta.
-  if (sheet?.kind === 'offers' && offers + sent === 0) setSheet(null);
+  if (sheet?.kind === 'offers' && offers === 0) setSheet(null);
   const isAsked = awaitsMyVote(game, myId);
   if (sheet?.kind === 'ending' && !isAsked) setSheet(null);
 
@@ -90,7 +91,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
                 onSelect={openSpace}
               />
               <TableDice size="clamp(1.7rem, 9cqw, 3.4rem)" />
-              <MomentCard />
+              <MomentInSight panel={panel} />
             </div>
           </TableBoard>
         </BoardViewport>
@@ -99,6 +100,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
       {/* Painéis mais altos que este espaço crescem para cima, sobre o tabuleiro, sem empurrá-lo. Param antes dos saldos, que com mais de três pessoas ocupam duas fileiras. */}
       <section aria-label="Sua decisão" data-decisao tabIndex={-1} className="relative z-10 min-h-0 deitado:col-start-2 teclado:col-start-1">
         <div
+          ref={panel}
           className={`absolute inset-x-0 bottom-0 flex min-h-full flex-col items-center justify-center gap-2 px-2.5 py-2 deitado:max-h-[calc(100dvh-3.5rem)] teclado:max-h-[var(--altura-visivel,100dvh)] ${
             game.order.length > 3 ? 'max-h-[calc(100dvh-10.5rem-env(safe-area-inset-bottom))]' : 'max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))]'
           }`}
@@ -135,13 +137,12 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
         className="z-20 flex border-t-2 border-mesa-linha bg-mesa-alta pb-[env(safe-area-inset-bottom)] deitado:col-start-2 deitado:rounded-tl-xl teclado:hidden"
       >
         {hasSeat && <NavButton icon={ScrollText} label="Títulos" onClick={() => setSheet({ kind: 'titles', task: 'all' })} />}
-        {hasSeat && <NavButton icon={Handshake} label="Negociar" isKey disabled={!canTrade} onClick={() => openTrade()} />}
+        {hasSeat && <NavButton icon={Handshake} label="Negociar" isKey badge={sent} disabled={!canTrade} onClick={() => openTrade()} />}
         <NavButton icon={History} label="Histórico" onClick={() => setSheet({ kind: 'history' })} />
         {canReact && <NavButton icon={SmilePlus} label="Reagir" onClick={() => setSheet({ kind: 'reactions' })} />}
         <NavButton
           icon={Menu}
           label="Menu"
-          badge={sent}
           face={game.clock && <MiniClock timer={game.clock} />}
           onClick={() => setSheet({ kind: 'menu' })}
         />
@@ -185,11 +186,34 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
       {sheet?.kind === 'menu' && (
         <TableMenu onClose={close}>
           {!isAsked && <EndingNotice />}
-          {sent > 0 && <TradeOffers onCounter={openTrade} />}
           <Standing />
         </TableMenu>
       )}
     </main>
+  );
+}
+
+/**
+ * O painel da decisão cresce por cima do tabuleiro. Um aviso pela metade parece defeito: ou ele aparece inteiro, ou fica
+ * só no histórico.
+ */
+function MomentInSight({ panel }: { panel: RefObject<HTMLElement | null> }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const card = box.current!;
+    const over = panel.current!;
+    const watcher = new ResizeObserver(() => {
+      const [a, b] = [card.getBoundingClientRect(), over.getBoundingClientRect()];
+      card.toggleAttribute('data-coberto', a.right > b.left && a.left < b.right && a.bottom > b.top + 1);
+    });
+    watcher.observe(card);
+    watcher.observe(over);
+    return () => watcher.disconnect();
+  }, [panel]);
+  return (
+    <div ref={box} className="flex w-full justify-center empty:hidden data-coberto:invisible">
+      <MomentCard />
+    </div>
   );
 }
 

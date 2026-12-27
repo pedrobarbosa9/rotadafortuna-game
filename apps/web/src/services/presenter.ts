@@ -53,6 +53,8 @@ const isBehind = (): boolean => queue.length > MAX_BACKLOG || queue.slice(1).som
 
 const positionsOf = (state: PublicGameState): Record<string, number> =>
   Object.fromEntries(Object.values(state.players).map((player) => [player.id, player.position]));
+const jailedOf = (state: PublicGameState): Record<string, boolean> =>
+  Object.fromEntries(Object.values(state.players).map((player) => [player.id, player.jailed]));
 const cashOf = (state: PublicGameState): Record<string, number> =>
   Object.fromEntries(Object.values(state.players).map((player) => [player.id, player.cash]));
 
@@ -72,6 +74,7 @@ export function presentNow(state: PublicGameState | null, history: GameEvent[], 
       ? {
           ...EMPTY_SCENE,
           positions: positionsOf(state),
+          jailed: jailedOf(state),
           cash: cashOf(state),
           dice: state.dice ? { values: state.dice, rolling: false, rollId: ++rollId } : null,
         }
@@ -161,6 +164,7 @@ function commit({ state, highlights }: GameUpdate, more: boolean): void {
     scene: {
       ...scene,
       positions: positionsOf(state),
+      jailed: jailedOf(state),
       cash: cashOf(state),
       card: null,
       gliding: false,
@@ -210,6 +214,11 @@ async function play(event: GameEvent, own: number): Promise<void> {
 
     case 'PLAYER_MOVED':
       return move(event, own);
+
+    case 'JAILED':
+    case 'RELEASED':
+      setScene({ jailed: { ...scene.jailed, [event.playerId]: event.type === 'JAILED' } });
+      return;
 
     case 'CARD_DRAWN':
       setScene({ card: { cardId: event.cardId, playerId: event.playerId } });

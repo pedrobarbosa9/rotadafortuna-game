@@ -9,9 +9,12 @@ import { hourOf } from '../board/hour';
 export function TableBoard({ onSelect, children }: { onSelect: (space: BoardSpace) => void; children: ReactNode }) {
   const game = useGame();
   const positions = useClient((state) => state.scene.positions);
+  const jailed = useClient((state) => state.scene.jailed);
   const highlight = useClient((state) => state.scene.highlight);
   const gliding = useClient((state) => state.scene.gliding);
-  const players = game.order.map((id) => game.players[id]!).filter((player) => player.status === 'ACTIVE');
+  const players = game.order
+    .map((id) => ({ ...game.players[id]!, jailed: jailed[id] === true }))
+    .filter((player) => player.status === 'ACTIVE');
   return (
     <Board
       players={players}

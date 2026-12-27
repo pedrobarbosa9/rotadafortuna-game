@@ -150,9 +150,9 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
                       <td className="dinheiro px-5 text-right align-top leading-[2.75rem] whitespace-nowrap sm:px-2">
                         {player.status === 'ACTIVE' ? formatMoney(netWorth) : player.status === 'BANKRUPT' ? 'Faliu' : 'Saiu'}
                       </td>
-                      <td className="dinheiro hidden px-2 text-right sm:table-cell">{formatMoney(player.stats.rentReceived)}</td>
-                      <td className="dinheiro hidden px-2 text-right sm:table-cell">{formatMoney(player.stats.rentPaid)}</td>
-                      <td className="dinheiro hidden px-5 text-right sm:table-cell">{player.stats.laps}</td>
+                      <td className="dinheiro hidden px-2 text-right align-top leading-[2.75rem] sm:table-cell">{formatMoney(player.stats.rentReceived)}</td>
+                      <td className="dinheiro hidden px-2 text-right align-top leading-[2.75rem] sm:table-cell">{formatMoney(player.stats.rentPaid)}</td>
+                      <td className="dinheiro hidden px-5 text-right align-top leading-[2.75rem] sm:table-cell">{player.stats.laps}</td>
                     </tr>
                   );
                 })}

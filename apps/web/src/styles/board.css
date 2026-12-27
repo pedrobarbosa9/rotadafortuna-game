@@ -417,8 +417,7 @@
   9 px. Cada casa vira um ponto do mapa: cor, motivo, sigla ou ícone, dono e construções. Os nomes
   ficam no percurso visto de perto, no centro.
 */
-.percurso,
-.so-reduzido {
+.percurso {
   display: none;
 }
 
@@ -519,9 +518,6 @@
   }
   .peao {
     --aumento: 1.35;
-  }
-  .so-reduzido {
-    display: contents;
   }
   /* O percurso vai de ponta a ponta e o cortaria. */
   .tabuleiro-centro::after {

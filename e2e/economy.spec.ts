@@ -41,7 +41,7 @@ for (const [device, options] of [['mouse', {}], ['dedo', PHONE]] as const) {
         properties: Object.fromEntries(GROUP.map((id, i) => [id, { owner: first.name, level: before[i]! }])),
       });
       await first.space('pelourinho').click();
-      const { x, y, width, height } = (await first.button(/^Construir/).boundingBox())!;
+      const { x, y, width, height } = (await first.page.getByRole('dialog').getByRole('button', { name: /^Construir/ }).boundingBox())!;
       for (let click = 0; click < 5; click++) {
         await first.page.mouse.click(x + width / 2, y + height / 2);
         // Mais que a animação e que a trava contra clique duplo: cada clique já encontra os botões liberados.

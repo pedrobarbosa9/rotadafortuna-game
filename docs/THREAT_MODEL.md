@@ -139,7 +139,7 @@ Propostas e placas "Vende-se" chamam a atenção dos outros, com som ou cartão,
 
 | | Ameaça | Defesa |
 | --- | --- | --- |
-| E | Mexer na partida em andamento | Depois do início ele só tem, a mais que os outros, o ritmo dos bots, que não é regra. Regras, senha e tirar gente são do lobby |
+| E | Mexer na partida em andamento | Depois do início ele só tem, a mais que os outros, o ritmo dos bots, que não é regra. O nível deles só muda se ele for a única pessoa na mesa: com outras, ele os amansaria na hora do próprio negócio. Regras, senha e tirar gente são do lobby |
 | E | Tirar um adversário que está jogando | "Seguir sem" é da mesa inteira, e só depois do prazo de ausência |
 | D | Anfitrião que some | O papel passa adiante em 20 segundos |
 

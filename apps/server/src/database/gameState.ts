@@ -258,6 +258,7 @@ const storedSettingsSchema = z.object({
   timeLimitMinutes: shape.timeLimitMinutes.catch(DEFAULT_SETTINGS.timeLimitMinutes),
   goalPercent: shape.goalPercent.catch(DEFAULT_SETTINGS.goalPercent),
   botDelayMs: shape.botDelayMs.catch(DEFAULT_SETTINGS.botDelayMs),
+  botLevel: shape.botLevel.catch(DEFAULT_SETTINGS.botLevel),
   allowsSpectators: shape.allowsSpectators.catch(DEFAULT_SETTINGS.allowsSpectators),
 });
 

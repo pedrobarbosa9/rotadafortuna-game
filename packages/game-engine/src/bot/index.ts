@@ -2,19 +2,20 @@ import type { GameAction, GameView, PlayerId, PropertyId, Trade } from '@rota/sh
 import { getTurnActions } from '../availableActions';
 import type { Rng } from '../core/rng';
 import { activePlayers, getPlayer, hasReachedGoal } from '../core/selectors';
+import { getTitle } from '../data/titles';
 import { contenders } from '../rules/auction';
 import { isForSale } from '../rules/forSale';
 import { mustPayBail } from '../rules/jail';
 import { actingPlayerId } from '../rules/permissions';
 import { Dealer, type TradeRemark } from './dealing';
-import { decideBid, decidePurchase, invest, raiseFunds, wantsOut } from './spending';
+import { completesGroup, decideBid, decidePurchase, invest, raiseFunds, wantsOut } from './spending';
 import { TUNING, type Tuning } from './tuning';
 import { Appraiser, afterDeal } from './worth';
 
 export { tradeSide } from './dealing';
 export type { TradeRemark } from './dealing';
 export { OfferMemory } from './memory';
-export { styleOfBot, type BotStyle } from './styles';
+export { styleOfBot, tuningOfBot, type BotStyle } from './styles';
 
 export interface BotMove {
   playerId: PlayerId;
@@ -32,6 +33,8 @@ export interface BotTable {
   mayOffer?: (fromId: PlayerId, propertyId: PropertyId) => boolean;
   /** Se esta pessoa ouviu uma proposta há pouco e merece sossego (`OfferMemory`). Quem pôs uma placa ouve por ela mesmo assim. */
   isAtPeace?: (playerId: PlayerId) => boolean;
+  /** Se ele joga no nível tranquilo: deixa passar metade das compras, e assim sobram títulos para as pessoas. */
+  isCalm?: (playerId: PlayerId) => boolean;
   /** O jeito de jogar de cada bot (`styles.ts`). Sem isto, todos jogam equilibrado. */
   tuningOf?: (playerId: PlayerId) => Tuning;
   /** A hora do servidor, para saber quanto falta em uma partida com relógio. Sem ela, joga como se não houvesse um. */
@@ -64,7 +67,7 @@ export function nextBotMove(state: GameView, rng: Rng, table: BotTable): BotMove
     case 'DEBT_RESOLUTION':
       return act(settleDebt(state, playerId, table));
     case 'WAITING_FOR_PURCHASE_DECISION':
-      return act(decidePurchase(appraise(state, playerId, table), playerId));
+      return act(buyOrPass(state, playerId, rng, table));
     case 'JAIL_DECISION':
       return act(leaveJail(state, playerId, table));
     case 'WAITING_FOR_ROLL':
@@ -143,6 +146,23 @@ function leaveJail(state: GameView, playerId: PlayerId, table: BotTable): GameAc
   return { type: 'ROLL' };
 }
 
+/**
+ * Se foi este bot que, podendo comprar, mandou o título a leilão. O tranquilo não volta para arrematá-lo mais barato: sairia
+ * ganhando com a própria calma. Quem recusou por falta de dinheiro dá lances como todos.
+ */
+function hasLetGo(state: GameView, playerId: PlayerId): boolean {
+  const { propertyId } = state.auction!;
+  return playerId === state.currentPlayerId && getPlayer(state, playerId).cash >= getTitle(propertyId).price && !completesGroup(state, propertyId, playerId);
+}
+
+function buyOrPass(state: GameView, playerId: PlayerId, rng: Rng, table: BotTable): GameAction {
+  const isCalm = table.isCalm?.(playerId) ?? false;
+  const decision = decidePurchase(appraise(state, playerId, table), playerId, isCalm);
+  // A peça que fecha um grupo ninguém deixa passar: seria descuido, e não calma, e a mesa ficaria sem casas.
+  const isOrdinary = decision.type === 'BUY' && !completesGroup(state, state.pendingPurchase!, playerId);
+  return isCalm && isOrdinary && rng.int(2) === 0 ? { type: 'DECLINE_PURCHASE' } : decision;
+}
+
 function proposeTrade(state: GameView, playerId: PlayerId, table: BotTable): GameAction | null {
   const { isStandIn = () => false, mayOffer = () => false, isAtPeace = () => false } = table;
   if (isStandIn(playerId) || state.trades.some(({ fromId }) => fromId === playerId)) return null;
@@ -175,5 +195,5 @@ function bidOrPass(state: GameView, rng: Rng, table: BotTable): BotMove | null {
   const candidates = contenders(state).filter((id) => table.isBot(id) && id !== state.auction!.highestBid?.playerId);
   if (candidates.length === 0) return null;
   const playerId = candidates[rng.int(candidates.length)]!;
-  return { playerId, action: decideBid(appraise(state, playerId, table), playerId) };
+  return { playerId, action: table.isCalm?.(playerId) && hasLetGo(state, playerId) ? { type: 'PASS_BID' } : decideBid(appraise(state, playerId, table), playerId) };
 }

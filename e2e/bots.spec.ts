@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import { Player, closeAll, nextDice, openLobby, startTable } from './support';
 
 test.afterEach(({ browser }) => closeAll(browser));
@@ -91,4 +91,45 @@ test('um bot joga por quem sumiu, e a pessoa retoma o lugar ao voltar', async ({
   await expect(returned.button('Lançar dados')).toBeVisible();
   await returned.page.waitForTimeout(2_500);
   await expect(returned.button('Lançar dados')).toBeVisible();
+});
+
+for (const [format, device] of [['computador', undefined], ['celular', devices['Pixel 7']]] as const) {
+  test(`o nível dos bots se escolhe no lobby, a mesa toda o vê, e sozinho dá para mudar no meio: ${format}`, async ({ browser }) => {
+    const { players } = await openLobby(browser, ['Ana', 'Bia'], device ? [device, device] : []);
+    const [ana, bia] = players as [Player, Player];
+    const levels = (player: Player) => player.page.getByRole('group', { name: 'Nível dos bots' });
+    await expect(levels(ana)).toHaveCount(0);
+    await ana.button('Adicionar um bot').click();
+    await expect(levels(ana).getByRole('button', { name: 'Espertos' })).toHaveAttribute('aria-pressed', 'true');
+    await levels(ana).getByRole('button', { name: 'Tranquilos' }).click();
+    await expect(levels(ana).getByText('Deixam passar metade das compras')).toBeVisible();
+    // Quem não hospeda não escolhe, mas fica sabendo.
+    await expect(levels(bia)).toHaveCount(0);
+    await expect(bia.page.getByText('Bot tranquilo', { exact: true })).toBeVisible();
+    await ana.page.screenshot({ path: test.info().outputPath(`nivel-${format}.png`), fullPage: true });
+
+    await ana.confirm('Iniciar partida');
+    await expect(ana.page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+    // Com outra pessoa à mesa, só o ritmo muda no meio da partida.
+    await ana.fromMenu('Preferências');
+    await expect(ana.page.getByRole('group', { name: 'Ritmo dos bots' })).toBeVisible();
+    await expect(levels(ana)).toHaveCount(0);
+  });
+}
+
+test('quem joga sozinho amansa os bots no meio da partida, em Preferências', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Seu apelido').fill('Ana');
+  await page.getByRole('button', { name: 'Jogar contra bots' }).click();
+  await expect(page.getByRole('region', { name: 'Tabuleiro' })).toBeVisible();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Preferências' }).click();
+  const levels = page.getByRole('group', { name: 'Nível dos bots' });
+  await expect(levels.getByRole('button', { name: 'Espertos' })).toHaveAttribute('aria-pressed', 'true');
+  await levels.getByRole('button', { name: 'Tranquilos' }).click();
+  await expect(levels.getByRole('button', { name: 'Tranquilos' })).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: test.info().outputPath('nivel-preferencias.png') });
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await page.locator('[data-jogador]').filter({ has: page.getByLabel('Bot', { exact: true }) }).first().click();
+  await expect(page.getByRole('dialog').getByText(/^Bot tranquilo que (arrisca|negocia|guarda|poupa|equilibra)\.$/)).toBeVisible();
 });

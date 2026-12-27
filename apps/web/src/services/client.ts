@@ -194,6 +194,7 @@ export function detachRoom(): void {
 export const updatePlayer = (changes: Payload<'player:update'>): Promise<null> => request('player:update', changes);
 export const updateSettings = (settings: RoomSettings): Promise<null> => request('room:settings', settings);
 export const setBotPace = (botDelayMs: RoomSettings['botDelayMs']): Promise<null> => request('room:bot-pace', { botDelayMs });
+export const setBotLevel = (botLevel: RoomSettings['botLevel']): Promise<null> => request('room:bot-level', { botLevel });
 /** Nulo tira a senha. */
 export const updatePassword = (password: string | null): Promise<null> => request('room:password', { password });
 export const endBotsMatch = (): Promise<null> => request('game:end-bots');

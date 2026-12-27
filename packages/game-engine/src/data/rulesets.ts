@@ -62,6 +62,7 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   goalPercent: null,
   rules: CLASSIC.rules,
   botDelayMs: 1_500,
+  botLevel: 'SHARP',
   allowsSpectators: false,
 };
 

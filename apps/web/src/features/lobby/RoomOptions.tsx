@@ -1,6 +1,7 @@
 import { MAX_PLAYERS, MIN_PLAYERS, type RoomSettings } from '@rota/shared';
 import { useAsync } from '../../hooks/useAsync';
 import { updateSettings } from '../../services/client';
+import { BotLevelChoice } from './BotLevelChoice';
 import { BotPaceChoice } from './BotPaceChoice';
 import { Choice, Option } from './Choice';
 import { PasswordEditor } from './PasswordEditor';
@@ -15,7 +16,7 @@ interface RoomOptionsProps {
   spectators: number;
 }
 
-/** O que é da sala e não do jogo: quem entra, quem assiste e o ritmo dos bots. Só o anfitrião vê. */
+/** O que é da sala e não do jogo: quem entra, quem assiste e como os bots jogam. Só o anfitrião vê. */
 export function RoomOptions({ settings, hasPassword, playerCount, hasBots, code, spectators }: RoomOptionsProps) {
   const { pending, run } = useAsync();
   const change = (partial: Partial<RoomSettings>): void => run(() => updateSettings({ ...settings, ...partial }));
@@ -38,6 +39,7 @@ export function RoomOptions({ settings, hasPassword, playerCount, hasBots, code,
         ))}
       </Choice>
 
+      {hasBots && <BotLevelChoice current={settings.botLevel} />}
       {hasBots && <BotPaceChoice current={settings.botDelayMs} />}
 
       <Choice label="Quem só quer assistir">

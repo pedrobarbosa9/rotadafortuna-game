@@ -22,7 +22,7 @@ export { checkTradeTerms, groupsCompletedByTrade, tradeFees } from './rules/trad
 export { tradeEstimate, type TradeEstimate } from './rules/valuation';
 export * from './applyAction';
 export * from './availableActions';
-export { OfferMemory, nextBotMove, plainBotMove, styleOfBot, type BotMove, type BotStyle, type BotTable, type TradeRemark } from './bot';
+export { OfferMemory, nextBotMove, plainBotMove, styleOfBot, tuningOfBot, type BotMove, type BotStyle, type BotTable, type TradeRemark } from './bot';
 export * from './createGame';
 export * from './highlights';
 export * from './invariants';

@@ -351,3 +351,48 @@ describe('quando só restam bots', () => {
     expect(await host.refused('game:end-bots')).toBe('NOT_ALLOWED');
   });
 });
+
+describe('nível dos bots', () => {
+  it('quem hospeda escolhe no lobby, sem pedir confirmação de novo, e a mesa toda fica sabendo', async () => {
+    const host = await server.client();
+    const code = await host.create('Ana');
+    const guest = await server.client();
+    await guest.join(code, 'Bia');
+    await host.ok('room:add-bot');
+    await guest.ok('player:update', { ready: true });
+    expect(guest.room!.settings.botLevel).toBe('SHARP');
+    expect(await guest.refused('room:bot-level', { botLevel: 'CALM' })).toBe('NOT_HOST');
+    expect(await host.refused('room:bot-level', { botLevel: 'BOBO' })).toBe('INVALID_PAYLOAD');
+    await host.ok('room:bot-level', { botLevel: 'CALM' });
+    await until(() => guest.room!.settings.botLevel === 'CALM', 'nível novo na tela do convidado');
+    expect(host.room!.players.map(({ ready }) => ready)).toEqual([false, true, true]);
+  });
+
+  it('com duas pessoas à mesa, ninguém amansa os bots no meio da partida', async () => {
+    const host = await server.client();
+    const code = await host.create('Ana');
+    const guest = await server.client();
+    await guest.join(code, 'Bia');
+    await host.ok('room:add-bot');
+    await guest.ok('player:update', { ready: true });
+    await host.ok('game:start');
+    await until(() => host.game !== null, 'início');
+    expect(await host.refused('room:bot-level', { botLevel: 'CALM' })).toBe('NOT_ALLOWED');
+    // Se a outra pessoa sai, sobra um só, e a escolha não prejudica ninguém.
+    await guest.ok('room:leave');
+    await host.ok('room:bot-level', { botLevel: 'CALM' });
+  });
+
+  it('quem joga sozinho muda no meio da partida, e vale depois de o servidor reiniciar', async () => {
+    const host = await server.client();
+    const code = await host.create('Ana');
+    await host.ok('room:add-bot');
+    await host.ok('game:start');
+    await until(() => host.game !== null, 'início');
+    await host.ok('room:bot-level', { botLevel: 'CALM' });
+    await until(() => host.room!.settings.botLevel === 'CALM', 'nível novo');
+    await server.restart();
+    const back = await server.client();
+    expect((await back.resume(code, host.token)).room.settings.botLevel).toBe('CALM');
+  });
+});

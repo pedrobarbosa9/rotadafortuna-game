@@ -24,6 +24,7 @@ const SAMPLES = {
   'room:leave': null,
   'room:settings': { ...DEFAULT_SETTINGS, rules },
   'room:bot-pace': { botDelayMs: 1_000 },
+  'room:bot-level': { botLevel: 'CALM' },
   'room:password': { password: 'senha boa' },
   'room:add-bot': null,
   'room:rematch': null,

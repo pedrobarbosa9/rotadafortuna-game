@@ -11,6 +11,7 @@ import {
   pushTargetSchema,
   reactionSchema,
   resumeRoomSchema,
+  botLevelSchema,
   botPaceSchema,
   roomPasswordSchema,
   roomSettingsSchema,
@@ -461,6 +462,7 @@ export function createGateway(
       inRoom((room, playerId) => rooms.updateSettings(room, playerId, settings)),
     );
     on('room:bot-pace', botPaceSchema, ({ botDelayMs }) => inRoom((room, playerId) => rooms.updateBotPace(room, playerId, botDelayMs)));
+    on('room:bot-level', botLevelSchema, ({ botLevel }) => inRoom((room, playerId) => rooms.updateBotLevel(room, playerId, botLevel)));
     on('room:password', roomPasswordSchema, ({ password }) =>
       inRoom((room, playerId) => rooms.updatePassword(room, playerId, password)),
     );

@@ -10,6 +10,7 @@ import { sampleSound } from '../../services/sound';
 import { useClient } from '../../services/store';
 import { canVibrate, vibrateFor } from '../../services/vibration';
 import { HintSettings } from '../help/HintSettings';
+import { BotLevelChoice } from '../lobby/BotLevelChoice';
 import { BotPaceChoice } from '../lobby/BotPaceChoice';
 
 /** O que muda só neste aparelho. */
@@ -22,6 +23,8 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
       ? room.settings.botDelayMs
       : null,
   );
+  // Só para quem joga sozinho com eles, como no servidor.
+  const botLevel = useClient(({ room }) => (botDelayMs !== null && room!.players.filter(({ isBot }) => !isBot).length === 1 ? room!.settings.botLevel : null));
   const track = useTrackName();
   const isInRoom = useClient(({ room, local }) => room !== null || local !== null);
   // Entre uma música e outra há um silêncio: sem dizer isso, quem a liga ali acha que não funcionou.
@@ -32,6 +35,7 @@ export function PreferencesModal({ onClose }: { onClose: () => void }) {
       <div className="px-5 pt-1 pb-6 leading-snug">
         {botDelayMs !== null && (
           <div className="mb-5">
+            {botLevel && <BotLevelChoice current={botLevel} />}
             <BotPaceChoice current={botDelayMs} />
           </div>
         )}

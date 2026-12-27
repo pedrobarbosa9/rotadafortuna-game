@@ -383,10 +383,11 @@ export function settingsWith({
   timeLimitMinutes = null,
   goalPercent = null,
   botDelayMs = DEFAULT_SETTINGS.botDelayMs,
+  botLevel = DEFAULT_SETTINGS.botLevel,
   allowsSpectators = false,
   ...rules
 }: Partial<Omit<RoomSettings, 'rules'> & TableRules> = {}): RoomSettings {
-  return { maxPlayers, timeLimitMinutes, goalPercent, botDelayMs, allowsSpectators, rules: { ...DEFAULT_SETTINGS.rules, ...rules } };
+  return { maxPlayers, timeLimitMinutes, goalPercent, botDelayMs, botLevel, allowsSpectators, rules: { ...DEFAULT_SETTINGS.rules, ...rules } };
 }
 
 /** Sala com a partida já iniciada. */

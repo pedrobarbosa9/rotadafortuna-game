@@ -1,4 +1,4 @@
-import type { BOT_NAMES } from '@rota/shared';
+import type { BOT_NAMES, BotLevel } from '@rota/shared';
 import { TUNING, type Tuning } from './tuning';
 
 /** Um jeito de jogar. Muda só o peso que o bot dá a cada coisa: ele continua sabendo e podendo o mesmo que os outros. */
@@ -58,3 +58,12 @@ const styles = new Map<string, BotStyle>(Object.entries(STYLE_OF));
 
 /** O jeito de um bot pelo nome dele. Sem nome, no lugar de uma pessoa, ou com um que já não existe, ele joga equilibrado. */
 export const styleOfBot = (name: string | null): BotStyle => styles.get(name ?? '') ?? BOT_STYLES.STEADY;
+
+/** Que parte da mesa ele aceita perder em uma troca, no nível tranquilo. */
+const CALM_GENEROSITY = 0.05;
+
+/** O jeito do bot no nível da mesa. A outra metade do nível tranquilo, as compras que ele deixa passar, é `BotTable.isCalm`. */
+export function tuningOfBot(name: string | null, level: BotLevel): Tuning {
+  const { tuning } = styleOfBot(name);
+  return level === 'SHARP' ? tuning : { ...tuning, accept: tuning.accept - CALM_GENEROSITY };
+}

@@ -69,12 +69,12 @@ export function raiseFunds(appraiser: Appraiser, playerId: PlayerId, missing: Mo
 const withTitle = (state: GameView, id: PropertyId, ownerId: PlayerId, price: Money): GameView =>
   imagine(state, { cash: { [ownerId]: -price }, owners: { [id]: ownerId } });
 
-function completesGroup(state: GameView, id: PropertyId, playerId: PlayerId): boolean {
+export function completesGroup(state: GameView, id: PropertyId, playerId: PlayerId): boolean {
   const title = getTitle(id);
   return title.kind === 'LAND' && ownsGroup(withTitle(state, id, playerId, 0), playerId, title.groupId);
 }
 
-export function decidePurchase(appraiser: Appraiser, playerId: PlayerId): GameAction {
+export function decidePurchase(appraiser: Appraiser, playerId: PlayerId, isCalm = false): GameAction {
   const { state } = appraiser;
   const id = state.pendingPurchase!;
   const { price } = getTitle(id);
@@ -82,9 +82,9 @@ export function decidePurchase(appraiser: Appraiser, playerId: PlayerId): GameAc
   const decline: GameAction = { type: 'DECLINE_PURCHASE' };
   const gain = appraiser.gain(withTitle(state, id, playerId, price), playerId);
   if (cash >= price) {
-    // Ninguém mais tem dinheiro para disputar: no leilão o mesmo título sai por menos.
+    // Ninguém mais tem dinheiro para disputar: no leilão o mesmo título sai por menos. É esperteza, e o tranquilo não a usa.
     const rival = Math.max(...activeOpponents(state, playerId).map((player) => player.cash));
-    if (state.ruleset.auctionOnDecline && rival < price * 0.8) return decline;
+    if (!isCalm && state.ruleset.auctionOnDecline && rival < price * 0.8) return decline;
     return gain > 0 ? { type: 'BUY' } : decline;
   }
   // Hipotecar para comprar só compensa por uma peça que completa um grupo.

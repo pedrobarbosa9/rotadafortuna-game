@@ -333,6 +333,21 @@ export class RoomService {
     await this.games.syncTimers(room);
   }
 
+  /**
+   * O nível dos bots. No meio da partida, só para quem joga sozinho com eles: com mais gente, quem hospeda poderia
+   * amansá-los na hora do próprio negócio.
+   */
+  async updateBotLevel(room: Room, playerId: PlayerId, botLevel: RoomSettings['botLevel']): Promise<void> {
+    this.assertHost(room, playerId);
+    if (room.status === 'PLAYING' && room.people.length > 1) {
+      throw new AppError('NOT_ALLOWED', 'Com mais de uma pessoa na mesa, o nível dos bots só muda antes de a partida começar.');
+    }
+    if (room.settings.botLevel === botLevel) return;
+    await this.changeRoom(room, () => {
+      room.settings = { ...room.settings, botLevel };
+    });
+  }
+
   /** Põe, troca ou tira a senha. Não é regra do jogo: ninguém precisa confirmar de novo, e quem já entrou fica. */
   async updatePassword(room: Room, playerId: PlayerId, password: string | null): Promise<void> {
     this.assertLobby(room);

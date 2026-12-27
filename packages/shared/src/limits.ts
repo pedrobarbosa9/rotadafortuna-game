@@ -33,6 +33,9 @@ export const FAST_MOTION = 2;
 export const FAST_BOT_DELAY_MS = 500;
 /** Quanto um bot espera antes de cada jogada, depois que a cena anterior acaba. */
 export const BOT_DELAY_OPTIONS = [FAST_BOT_DELAY_MS, 1_000, 1_500, 2_000] as const;
+/** O esperto joga para ganhar. O tranquilo deixa passar compras e é generoso nas trocas. */
+export const BOT_LEVELS = ['CALM', 'SHARP'] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
 
 /** Assistindo ao mesmo tempo, por sala. */
 export const MAX_SPECTATORS = 10;

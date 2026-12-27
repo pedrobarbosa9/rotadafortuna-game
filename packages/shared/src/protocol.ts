@@ -3,6 +3,7 @@ import { gameActionSchema } from './actions';
 import { REACTION_IDS, type ReactionId } from './reactions';
 import {
   BOT_DELAY_OPTIONS,
+  BOT_LEVELS,
   CRASH_LIMITS,
   GOAL_PERCENT_OPTIONS,
   NAME_MAX_LENGTH,
@@ -126,12 +127,15 @@ export const roomSettingsSchema = z.strictObject({
   rules: tableRulesSchema,
   /** Não é regra: muda só o ritmo dos bots. */
   botDelayMs: z.literal(BOT_DELAY_OPTIONS),
+  /** Quanto os bots jogam para ganhar. Também não é regra: as jogadas permitidas são as mesmas. */
+  botLevel: z.enum(BOT_LEVELS),
   /** Se quem tem o código pode só assistir. Também não é regra. */
   allowsSpectators: z.boolean(),
 });
 export type RoomSettings = z.infer<typeof roomSettingsSchema>;
 
 export const botPaceSchema = roomSettingsSchema.pick({ botDelayMs: true });
+export const botLevelSchema = roomSettingsSchema.pick({ botLevel: true });
 
 export const createRoomSchema = z.strictObject({
   name: playerNameSchema,
@@ -327,6 +331,7 @@ export interface ClientToServerEvents {
   'room:password': (payload: z.input<typeof roomPasswordSchema>, reply: Reply) => void;
   /** Só o anfitrião, no lobby ou no meio da partida. O ritmo não é regra: ninguém precisa confirmar de novo. */
   'room:bot-pace': (payload: z.input<typeof botPaceSchema>, reply: Reply) => void;
+  'room:bot-level': (payload: z.input<typeof botLevelSchema>, reply: Reply) => void;
   'player:update': (payload: z.input<typeof updatePlayerSchema>, reply: Reply) => void;
   /** Seguir sem quem caiu ou, com a partida esperando, sem quem está parado há tempo demais. */
   'player:remove-absent': (payload: z.input<typeof targetPlayerSchema>, reply: Reply) => void;

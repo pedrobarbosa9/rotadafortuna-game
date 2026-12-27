@@ -1,5 +1,4 @@
-import { styleOfBot } from '@rota/game-engine';
-import { MIN_PLAYERS, type RoomPlayerView, type RoomView } from '@rota/shared';
+import { MIN_PLAYERS, type BotLevel, type RoomPlayerView, type RoomView } from '@rota/shared';
 import { Bot, Check, Copy, Crown, Lock, LogOut, QrCode, Share2, Trophy, WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmTap } from '../components/ConfirmTap';
@@ -12,6 +11,7 @@ import { InviteQr } from '../features/lobby/InviteQr';
 import { PieceEditor } from '../features/lobby/PieceEditor';
 import { RoomOptions } from '../features/lobby/RoomOptions';
 import { TableRulesCard } from '../features/lobby/TableRulesCard';
+import { botLabel } from '../features/players/botText';
 import { MuteButton } from '../features/preferences/MuteButton';
 import { useAsync } from '../hooks/useAsync';
 import { navigate } from '../hooks/useRoute';
@@ -99,6 +99,7 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                   isHost={player.id === room.hostId}
                   isMe={player.id === myId}
                   canRemove={isHost && player.id !== myId}
+                  botLevel={room.settings.botLevel}
                 />
               ))}
               {vacancies > 0 && (
@@ -194,11 +195,12 @@ interface SeatProps {
   isHost: boolean;
   isMe: boolean;
   canRemove: boolean;
+  botLevel: BotLevel;
 }
 
-function Seat({ player, isHost, isMe, canRemove }: SeatProps) {
+function Seat({ player, isHost, isMe, canRemove, botLevel }: SeatProps) {
   const { pending, run } = useAsync();
-  const status = player.isBot ? `Bot que ${styleOfBot(player.name).label}` : !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
+  const status = player.isBot ? botLabel(player.name, botLevel) : !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
   return (
     <li
       className="sobre-papel flex min-h-20 items-center gap-3 rounded-xl bg-papel py-2 pr-4 pl-3 text-tinta"

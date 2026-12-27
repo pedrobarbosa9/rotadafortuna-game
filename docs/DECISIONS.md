@@ -2,7 +2,7 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (168) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (169) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 20
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
@@ -133,6 +133,7 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 160 | Ao recusar uma pessoa, o bot reage: "Faltou pouco", "Quero bem mais" ou "Nem pensar" | Em uma partida real, duas ofertas seguidas foram recusadas sem pista nenhuma, e a pessoa só podia adivinhar. Ele diz para que lado tentar, e não o preço: por pouco é até um quinto dele, e "nem pensar" quer dizer que nem todo o dinheiro da pessoa bastaria. É fala, pela lista fechada da decisão 91: não entra no histórico nem no estado |
 | 135 | O bot aceita e propõe trocas entre bots do mesmo jeito que com pessoas | Dar preferência a um ou a outro seria jogar a mesa contra alguém |
 | 152 | Cada bot tem um jeito de jogar, que vem com o nome. O bot no lugar de uma pessoa sempre equilibra | Dez bots iguais eram um adversário só. Pelo nome, não há nada a mais para gravar nem para enviar, e quem jogou contra a Cuca ontem sabe o que esperar hoje. Os pesos foram medidos em torneio para nenhum ser o fraco da mesa ([ECONOMY.md](ECONOMY.md)) |
+| 168 | Os bots têm dois níveis. O esperto, padrão, joga para ganhar. O tranquilo deixa passar metade das compras, nunca a que fecha um grupo dele, e aceita trocas um pouco piores para ele. No meio da partida, só quem joga sozinho muda o nível | Contra três espertos, quem não propõe trocas vence 5% das Clássicas. Proibir trocas entre bots deixava a mesa justa, mas a partida dobrava de tamanho e tinha menos casas; construir só até duas casas a triplicava. Deixar compras passar devolve chances sem mudar a duração. Com mais gente à mesa, quem hospeda poderia amansar os bots na hora do próprio negócio ([medidas](ECONOMY.md#bots-tranquilos)) |
 
 ## Interface da mesa
 

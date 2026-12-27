@@ -1,6 +1,6 @@
 import { BOT_NAMES } from '@rota/shared';
 import { describe, expect, it } from 'vitest';
-import { nextBotMove, styleOfBot, toPublicState, type BotStyle } from '../src';
+import { nextBotMove, styleOfBot, toPublicState, tuningOfBot, type BotStyle } from '../src';
 import { BOT_STYLES } from '../src/bot/styles';
 import { TestGame } from '../src/testing';
 
@@ -65,5 +65,57 @@ describe('jeitos de jogar', () => {
 
   it('no leilão, quem guarda títulos vai mais longe', () => {
     expect(topBid(BOT_STYLES.KEEPER)).toBeGreaterThan(topBid(BOT_STYLES.STEADY));
+  });
+});
+
+describe('nível tranquilo', () => {
+  /** O que o bot "a" faz diante de um título, com a moeda caindo de um lado ou do outro. */
+  const facing = (game: TestGame, coin: number, isCalm: boolean) =>
+    nextBotMove(toPublicState(game.state), { int: () => coin }, { isBot: (id) => id === 'a', isCalm: () => isCalm })!.action.type;
+
+  it('deixa passar metade das compras, e o esperto, nenhuma que compense', () => {
+    const game = new TestGame({ players: 3 }).roll('a', 1, 2);
+    expect(game.state.phase).toBe('WAITING_FOR_PURCHASE_DECISION');
+    expect([facing(game, 0, true), facing(game, 1, true)]).toEqual(['DECLINE_PURCHASE', 'BUY']);
+    expect([facing(game, 0, false), facing(game, 1, false)]).toEqual(['BUY', 'BUY']);
+  });
+
+  it('nunca deixa passar a peça que fecha um grupo dele', () => {
+    const game = new TestGame({ players: 3 }).give('a', 'cidade-velha').roll('a', 1, 2);
+    expect(game.state.pendingPurchase).toBe('umarizal');
+    expect(facing(game, 0, true)).toBe('BUY');
+  });
+
+  it('no leilão, não disputa o que deixou passar, a não ser que lhe feche um grupo; o dos outros, sim', () => {
+    const auction = (owned: string[], declinedBy: 'a' | 'b'): TestGame => {
+      const game = new TestGame({ players: 3, rules: { auctionOnDecline: true } }).give('a', ...owned);
+      if (declinedBy === 'b') game.roll('a', 4, 6).act('a', { type: 'END_TURN' });
+      return game.roll(declinedBy, 1, 2).act(declinedBy, { type: 'DECLINE_PURCHASE' });
+    };
+    expect(facing(auction([], 'a'), 0, false)).toBe('BID');
+    expect(facing(auction([], 'a'), 0, true)).toBe('PASS_BID');
+    expect(facing(auction(['cidade-velha'], 'a'), 0, true)).toBe('BID');
+    expect(facing(auction([], 'b'), 0, true)).toBe('BID');
+  });
+
+  it('quem recusou por falta de dinheiro disputa o leilão como todos', () => {
+    const game = new TestGame({ players: 3, rules: { auctionOnDecline: true } }).setCash('a', 85_000).roll('a', 1, 2).act('a', { type: 'DECLINE_PURCHASE' });
+    expect(game.state.players.a!.cash).toBeLessThan(90_000);
+    expect(facing(game, 0, true)).toBe('BID');
+  });
+
+  it('não recusa de propósito para arrematar mais barato de quem não tem dinheiro, como faz o esperto', () => {
+    const game = new TestGame({ players: 2, rules: { auctionOnDecline: true } }).setCash('b', 20_000).roll('a', 1, 2);
+    expect([facing(game, 1, false), facing(game, 1, true)]).toEqual(['DECLINE_PURCHASE', 'BUY']);
+  });
+
+  it('cobra menos pelo mesmo título, qualquer que seja o jeito de jogar dele', () => {
+    for (const name of ['Saci', 'Iara', 'Curupira', 'Boitatá', 'Cuca']) {
+      const priceAt = (level: 'CALM' | 'SHARP'): number => priceOf({ ...styleOfBot(name), tuning: tuningOfBot(name, level) }, 'santa-tereza');
+      expect(tuningOfBot(name, 'SHARP')).toEqual(styleOfBot(name).tuning);
+      expect(priceAt('CALM'), name).toBeLessThan(priceAt('SHARP'));
+      // Generoso, e não bobo: de graça ele não dá.
+      expect(priceAt('CALM'), name).toBeGreaterThan(50_000);
+    }
   });
 });

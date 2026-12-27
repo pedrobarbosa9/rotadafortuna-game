@@ -112,6 +112,20 @@ E quando é ela que propõe, ao preço da escritura, para fechar um grupo (200 p
 
 Muitas vezes nem há dinheiro para a primeira: na Rápida, em 7 de cada 10. Por isso a janela de troca mostra quais títulos interessam à outra pessoa (decisão 167).
 
+### Bots tranquilos
+
+A mesma pessoa de antes, no nível tranquilo e no esperto, que é o padrão. "Propõe" é quem usa o atalho da tela e oferece junto um título que interessa ao bot. Vitórias dela, medidas em 27/12/2026 em 200 partidas por célula:
+
+| Mesa | Bots | Não propõe: esperto, tranquilo | Propõe: esperto, tranquilo | O justo |
+| --- | --- | --- | --- | --- |
+| Clássica | 1 | 54%, 66% | 46%, 56% | 50% |
+| Clássica | 3 | 5%, 22% | 12%, 38% | 25% |
+| Rápida, 30 min | 1 | 53%, 82% | 47%, 73% | 50% |
+| Rápida, 30 min | 3 | 19%, 19% | 19%, 24% | 25% |
+
+- **As casas continuam.** No nível tranquilo, de 0% a 7% das partidas acabam sem construção, e a Clássica de quatro passa de 183 para 239 turnos com quem não propõe nada.
+- **Onde há leilão, quem deixou passar não volta para arrematar.** Sem isso, o tranquilo comprava mais barato e ficava mais difícil que o esperto. Quem recusou por falta de dinheiro dá lances como todos.
+
 ## Regras opcionais
 
 Onde construir e o prêmio da Praça Livre, na mesa Clássica até restar um, em 500 partidas por célula. Turnos, na mediana:

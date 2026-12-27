@@ -1,4 +1,4 @@
-import { buildingTotals, getCard, netWorth, propertiesOf, styleOfBot, worthOf } from '@rota/game-engine';
+import { buildingTotals, getCard, netWorth, propertiesOf, worthOf } from '@rota/game-engine';
 import { formatMoney, type BoardSpace, type PlayerId } from '@rota/shared';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { Modal } from '../../components/Modal';
@@ -7,6 +7,7 @@ import { useClient } from '../../services/store';
 import { GoalBar } from '../goal/GoalBar';
 import { goalProgress } from '../goal/goal';
 import { Portfolio } from '../titles/Portfolio';
+import { botHint, botTitle } from './botText';
 
 interface PlayerSheetProps {
   playerId: PlayerId;
@@ -20,6 +21,7 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
   const game = useGame();
   const myId = useMyId();
   const player = game.players[playerId]!;
+  const botLevel = useClient((state) => state.room?.settings.botLevel ?? 'SHARP');
   const seat = useClient((state) => (state.local ? null : state.room)?.players.find(({ id }) => id === playerId));
   const { houses, hotels } = buildingTotals(game, playerId);
   const canTrade =
@@ -73,7 +75,7 @@ export function PlayerSheet({ playerId, onClose, onSelectSpace, onTrade }: Playe
       </p>
       {seat?.isBot && (
         <p className="px-5 pb-4 text-sm leading-snug">
-          <strong>Bot que {styleOfBot(player.name).label}.</strong> {styleOfBot(player.name).hint} Sabe só o que está à vista de todos.
+          <strong>{botTitle(player.name, botLevel)}</strong> {botHint(player.name, botLevel)}
         </p>
       )}
       {seat?.playedByBot && (

@@ -1,4 +1,4 @@
-import { RuleError, nextBotMove, plainBotMove, styleOfBot, toPublicState, type BotMove, type BotTable, type Rng, type TradeRemark } from '@rota/game-engine';
+import { RuleError, nextBotMove, plainBotMove, styleOfBot, toPublicState, tuningOfBot, type BotMove, type BotTable, type Rng, type TradeRemark } from '@rota/game-engine';
 import { FAST_BOT_DELAY_MS, FAST_MOTION, followStreak, streakSpeed, type GameActionType, type GameEvent, type PlayerId, type ReactionId } from '@rota/shared';
 import type { Room } from '../rooms/room';
 import { logError } from '../services/log';
@@ -57,8 +57,9 @@ export class BotPlayer {
       tuningOf: (playerId) => {
         const member = room.findMember(playerId);
         // No lugar de uma pessoa ele joga equilibrado, mesmo que ela se chame Saci.
-        return styleOfBot(member?.isBot ? member.name : null).tuning;
+        return member?.isBot ? tuningOfBot(member.name, room.settings.botLevel) : styleOfBot(null).tuning;
       },
+      isCalm: (playerId) => room.settings.botLevel === 'CALM' && room.findMember(playerId)?.isBot === true,
       now: Date.now(),
     };
   }

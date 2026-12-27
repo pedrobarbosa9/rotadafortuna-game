@@ -40,7 +40,7 @@ As palavras do jogo, como aparecem na tela, e o nome de cada uma no código. As 
 
 | Palavra | O que é | No código |
 | --- | --- | --- |
-| Anfitrião | Quem cuida das regras e do início. Durante a partida só escolhe, a mais que os outros, o ritmo dos bots | `hostId` |
+| Anfitrião | Quem cuida das regras e do início. Durante a partida só escolhe, a mais que os outros, o ritmo dos bots e, se joga sozinho com eles, o nível | `hostId` |
 | Aprender jogando | Uma partida curta contra um bot, no próprio navegador, com o próximo passo destacado | `features/lesson` |
 | Bot | Jogador automático. Ocupa um lugar ou joga por quem caiu | `isBot`, `playedByBot` |
 | Conjunto de regras, preset | Clássica, Rápida ou Maratona. Mudou um valor, é Personalizada | `PRESETS` |

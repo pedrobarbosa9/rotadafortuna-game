@@ -3,6 +3,7 @@ import { BRAND, FAST_BOT_DELAY_MS, NAME_MAX_LENGTH, ROOM_PASSWORD, formatMoney }
 import { Bot, Film, GraduationCap } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Logo } from '../components/art/Logo';
+import { DonationCorner } from '../components/Donation';
 import { PasswordField } from '../components/PasswordField';
 import { PrivacyNote } from '../components/PrivacyNote';
 import { HelpButton } from '../features/help/HelpButton';
@@ -108,6 +109,7 @@ export function HomePage() {
           <PosterBoard />
         </div>
         <div className="relative mx-auto flex min-h-[min(100dvh,52rem)] max-w-7xl flex-col justify-center px-5 py-6 teclado:py-0 sm:px-10 sm:py-10">
+          <DonationCorner className="absolute top-5 right-5 teclado:hidden sm:top-7 sm:right-10" />
           {/* Com o teclado aberto, o formulário ocupa o lugar da apresentação. */}
           <h1 className="teclado:sr-only">
             <Logo className="text-[clamp(2.6rem,min(11vw,8.5vh),6.5rem)]" />

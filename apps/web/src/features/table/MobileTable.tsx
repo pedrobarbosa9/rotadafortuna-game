@@ -78,7 +78,7 @@ export function MobileTable({ canTrade, openSpace, openPlayer, openTrade, openBu
         <BoardViewport followId={followId} zoomed={zoomed} onZoom={setZoomed}>
           <TableBoard onSelect={openSpace}>
             <div className="relative flex h-full flex-col items-center justify-evenly">
-              <TopicHelp topic="tabuleiro" className="absolute! top-0 right-0 @max-[13rem]:hidden" />
+              <TopicHelp topic="tabuleiro" className="absolute! top-0 right-0 @max-[17.5rem]/tabuleiro:hidden" />
               <TurnPlate />
               <RouteStrip
                 players={players}

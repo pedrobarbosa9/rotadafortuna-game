@@ -116,11 +116,11 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
             )}
           </section>
 
-          <section className="sticky bottom-0 z-10 order-last -mx-4 border-t-2 border-mesa-linha bg-mesa-alta px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:rounded-xl sm:border-0 sm:p-5 lg:static">
+          <section className="sticky bottom-0 z-10 order-last -mx-4 border-t-2 border-mesa-linha bg-mesa-alta px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:mx-0 sm:rounded-xl sm:border-0 sm:p-5 lg:static deitado:max-lg:flex deitado:max-lg:items-center deitado:max-lg:gap-4 deitado:max-lg:py-2.5">
             {isHost ? (
               <>
                 <StartButton asksFirst={waitingFor.length > 0} disabled={pending || missing > 0} onStart={() => run(startGame)} />
-                <p className="mt-2 text-center text-sm leading-snug text-nevoa sm:mt-3" role="status">
+                <p className="mt-2 text-center text-sm leading-snug text-nevoa sm:mt-3 deitado:max-lg:order-first deitado:max-lg:mt-0 deitado:max-lg:flex-1 deitado:max-lg:text-left" role="status">
                   {missing > 0
                     ? 'Convide pelo menos mais uma pessoa, ou adicione um bot, para começar.'
                     : waitingFor.length > 0
@@ -133,14 +133,14 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
                 <button
                   type="button"
                   aria-pressed={me.ready}
-                  className={`botao min-h-13 w-full text-lg ${me.ready ? 'botao-esmeralda' : 'botao-ouro'}`}
+                  className={`botao ${WIDE} ${me.ready ? 'botao-esmeralda' : 'botao-ouro'}`}
                   disabled={pending}
                   onClick={() => run(() => updatePlayer({ ready: !me.ready }))}
                 >
                   {me.ready && <Check className="size-5" aria-hidden="true" />}
                   {me.ready ? 'Pronto para jogar' : 'Estou pronto'}
                 </button>
-                <p className="mt-2 text-center text-sm text-nevoa sm:mt-3" role="status">
+                <p className="mt-2 text-center text-sm text-nevoa sm:mt-3 deitado:max-lg:order-first deitado:max-lg:mt-0 deitado:max-lg:flex-1 deitado:max-lg:text-left" role="status">
                   {me.ready ? 'Aguardando o anfitrião iniciar.' : 'Confira as regras da mesa antes de confirmar.'}
                 </p>
               </>
@@ -171,6 +171,9 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
   );
 }
 
+/** Em um celular deitado, o rodapé fixo tomaria quase metade da tela: o botão divide a linha com o recado. */
+const WIDE = 'min-h-13 w-full text-lg deitado:max-lg:w-auto deitado:max-lg:min-w-56';
+
 interface StartButtonProps {
   asksFirst: boolean;
   disabled: boolean;
@@ -179,7 +182,7 @@ interface StartButtonProps {
 
 /** Depois de iniciada, a partida não aceita mais ninguém: com alguém ainda se arrumando, pede um segundo clique. */
 function StartButton({ asksFirst, disabled, onStart }: StartButtonProps) {
-  const className = 'botao botao-ouro min-h-13 w-full text-lg';
+  const className = `botao botao-ouro ${WIDE}`;
   if (asksFirst) {
     return (
       <ConfirmTap className={className} disabled={disabled} onConfirm={onStart}>

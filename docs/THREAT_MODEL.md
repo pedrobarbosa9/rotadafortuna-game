@@ -41,6 +41,7 @@ As letras são do STRIDE: **S** se passar por outro, **T** adulterar, **R** nega
 | T | Injetar código na página | Política de conteúdo sem código embutido nem de fora; o React escapa todo texto; apelidos sem caractere de controle |
 | I | Código injetado mandar o token para fora | A página só pode se conectar ao endereço que a entregou (`connect-src` com o próprio host, e não `ws:` inteiro), e formulários não têm destino |
 | T | Abrir o jogo dentro de outro site para roubar cliques | `frame-ancestors 'none'` |
+| I | O link de doação contar ao outro site de que mesa a pessoa veio, ou mexer na aba do jogo | `noopener noreferrer`, em outra aba. Nada do serviço é carregado na página |
 | I | Erro que mostra a pilha | `plainErrors`: o detalhe fica no log |
 | I | Ler `/metrics` de fora | Sem token, só esta máquina, e nunca através de um proxy ou túnel. Com `METRICS_TOKEN`, ele é exigido de todos. Quem não pode vê o 404 de um endereço que não existe |
 | D | Encher o log por `/api/client-error` | 4 KB por aviso, 3 por endereço e 30 no servidor inteiro, e a origem precisa ser a página |

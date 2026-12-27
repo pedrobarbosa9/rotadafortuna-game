@@ -166,17 +166,20 @@ export function ManageSheet({ initialTask = 'all', onSelect, onClose }: ManageSh
         </div>
       }
     >
-      {/* Altura mínima fixa: trocar de aba não pode tirar os botões de baixo do dedo. */}
-      <div className="min-h-[55dvh] px-4 pt-1 pb-5">
-        {task === 'all' ? (
+      {/* A lista inteira continua ali, invisível, e segura a altura: trocar de aba não pode tirar os botões de baixo do dedo. */}
+      <div className="grid items-start px-4 pt-1 pb-5">
+        <div className={`[grid-area:1/1] ${task === 'all' ? '' : 'invisible'}`} inert={task !== 'all'}>
           <Portfolio
             game={game}
             playerId={me.id}
             onSelect={onSelect}
             emptyText="Você ainda não tem títulos. Pare em um terreno livre para comprar o primeiro."
           />
-        ) : (
-          <TaskList task={task} />
+        </div>
+        {task !== 'all' && (
+          <div className="[grid-area:1/1]">
+            <TaskList task={task} />
+          </div>
         )}
       </div>
     </Modal>

@@ -34,7 +34,7 @@ async function defects(page: Page): Promise<string[]> {
     }
 
     for (const element of root.querySelectorAll<HTMLElement>('button, .dinheiro, h1, h2, h3, p, dd, dt, label, .placa')) {
-      if (!element.checkVisibility() || element.closest('.sr-only, .tile, .percurso, nav, [aria-hidden="true"]')) continue;
+      if (!element.checkVisibility() || element.closest('.sr-only, .tile, .percurso, nav, [aria-hidden="true"], [inert]')) continue;
       const style = getComputedStyle(element);
       // Saldo e preço nunca podem terminar em reticências.
       if (element.matches('.dinheiro') && style.textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth) {
@@ -64,7 +64,8 @@ async function defects(page: Page): Promise<string[]> {
       if (area && (box.top < area.top - 1 || box.bottom > area.bottom + 1)) found.push(`saldo fora da vista: ${label(amount)}`);
     }
     for (const button of root.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')) {
-      if (!button.checkVisibility() || button.closest('.sr-only, .percurso, nav')) continue;
+      // Em `inert` ninguém toca: é a lista invisível que segura a altura da janela de títulos.
+      if (!button.checkVisibility() || button.closest('.sr-only, .percurso, nav, [inert]')) continue;
       button.scrollIntoView({ block: 'center', inline: 'center' });
       const box = button.getBoundingClientRect();
       const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);

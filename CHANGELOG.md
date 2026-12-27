@@ -59,6 +59,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - O selo "Na detenção" some no instante em que a pessoa sai, e não corta mais o nome dela.
 - No computador, o lobby mostra o nome inteiro de quem está em cada vaga, e o tabuleiro fica centralizado também em janelas estreitas.
 - A mesa só avisa por escrito que alguém caiu se a pessoa ficar mais de 10 segundos fora. Uma tela que apaga por um instante aparece só no cartão dela.
+- Um link discreto para uma doação opcional, na página inicial e no fim da partida. Ela não muda nada no jogo.
+- Em celular deitado e tablet, sobra mais tela para o lobby e para o tabuleiro.
 - **O aluguel voa em cédulas**, do peão de quem paga até o cartão de quem recebe, e quanto maior o valor, mais cédulas.
 - **Os dados têm a cor de quem joga.**
 - No computador, o lobby ficou mais curto: as opções da sala vão para baixo de "Iniciar partida", onde sobrava espaço.

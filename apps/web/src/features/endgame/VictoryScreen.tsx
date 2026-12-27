@@ -4,6 +4,7 @@ import { Film, Medal, Share2 } from 'lucide-react';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PawnIcon } from '../../components/art/PawnIcon';
 import { GROUP_COLORS } from '../../components/art/palette';
+import { DonationLine } from '../../components/Donation';
 import { useAsync } from '../../hooks/useAsync';
 import { useGame, useMyId } from '../../hooks/useGame';
 import { useModalDialog } from '../../hooks/useModalDialog';
@@ -217,6 +218,7 @@ export function VictoryScreen({ onClose }: { onClose: () => void }) {
         </div>
         {!isWatching && <NoticesOffer />}
         {!isHost && <p className="mt-3 text-sm text-white/85">O anfitrião pode abrir uma nova partida com a mesma mesa.</p>}
+        <DonationLine className="mt-4 text-sm leading-snug text-white/85" />
       </div>
       {isSharing && <ShareResult summary={summarize(game, moments)} winner={winner} onClose={() => setIsSharing(false)} />}
     </dialog>

@@ -19,7 +19,7 @@ interface PlayerListProps {
 }
 
 /** Colunas para a grade nunca ter mais de duas linhas. */
-const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4 deitado:grid-cols-2' };
+const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4 deitado:grid-cols-2', 5: 'grid-cols-3 md:grid-cols-5 deitado:grid-cols-3', 6: 'grid-cols-3 md:grid-cols-6 deitado:grid-cols-3' };
 
 /** A altura de um cartão com folga, contando o espaço até o próximo. Cresce com a letra da pessoa. */
 const CARD_REM = 5.2;

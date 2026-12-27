@@ -168,10 +168,11 @@ export function PurchasePanel({ onManage }: PanelProps) {
             <GroupStatus propertyId={propertyId} />
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
+        {/* Ao lado da escritura a coluna é estreita: lado a lado, "Mandar a leilão" quebrava em duas linhas. */}
+        <div className="flex flex-wrap gap-3 amplo:flex-col">
           <button
             type="button"
-            className="botao botao-ouro flex-1"
+            className="botao botao-ouro flex-1 amplo:flex-none"
             data-acao="BUY"
             disabled={locked || !buy.allowed}
             onClick={() => send({ type: 'BUY' })}
@@ -180,7 +181,7 @@ export function PurchasePanel({ onManage }: PanelProps) {
           </button>
           <button
             type="button"
-            className="botao botao-papel flex-1"
+            className="botao botao-papel flex-1 amplo:flex-none"
             disabled={locked}
             onClick={() => send({ type: 'DECLINE_PURCHASE' })}
           >

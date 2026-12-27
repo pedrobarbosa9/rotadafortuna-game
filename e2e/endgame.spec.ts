@@ -1,4 +1,5 @@
-import { devices, expect, test } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
+import { BRAND } from '@rota/shared';
 import { official } from './robot';
 import { closeAll, startTable, type Player } from './support';
 
@@ -105,4 +106,23 @@ test('aviso das cores: só no Samsung Internet, uma vez, e dispensado para sempr
     await expect(page.locator('[data-codigo]')).toBeVisible();
     await expect(page.getByText(notice)).toHaveCount(0);
   }
+});
+
+test('a doação é um link para fora, no início e no fim, e nunca durante a partida', async ({ browser }) => {
+  const { players } = await startTable(browser, ['Ana', 'Bia'], [devices['Pixel 7']]);
+  const [first, second] = [players[0]!, players[1]!];
+  const link = (page: Page) => page.getByRole('link', { name: /Apoi(ar|e)/ });
+  const expectOutside = async (page: Page): Promise<void> => {
+    await expect(link(page)).toBeVisible();
+    await expect(link(page)).toHaveAttribute('href', BRAND.donationUrl);
+    await expect(link(page)).toHaveAttribute('target', '_blank');
+    // Sem isto, o outro site saberia de onde a pessoa veio e poderia mexer nesta aba.
+    await expect(link(page)).toHaveAttribute('rel', 'noopener noreferrer');
+  };
+  for (const { page } of players) await expect(link(page)).toHaveCount(0);
+  await second.abandon();
+  await expect(first.page.getByRole('heading', { name: 'Você venceu!' })).toBeVisible();
+  await expectOutside(first.page);
+  await second.page.goto('/');
+  await expectOutside(second.page);
 });

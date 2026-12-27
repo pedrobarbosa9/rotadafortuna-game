@@ -136,7 +136,7 @@ test('dívida: "Resolver por mim" mostra o que vai embora e faz exatamente aquil
   await expect(a.button('Declarar falência')).toHaveCount(0);
   await a.button('Resolver por mim').click();
   const question = a.page.getByRole('dialog', { name: 'Resolver por mim?' });
-  await expect(question).toContainText('O jogo hipoteca 2 títulos. Saci Mobilidade e Barra. A dívida fica paga, e sobram CR$ 50.000.');
+  await expect(question).toContainText('O jogo hipoteca 2 títulos: Saci Mobilidade e Barra. A dívida fica paga, e sobram CR$ 50.000.');
   // Desistir não custa nada.
   await question.getByRole('button', { name: 'Quero escolher' }).click();
   await a.expectCash(a.name, '20.000');

@@ -19,6 +19,7 @@ import {
 } from '@rota/shared';
 import { io, type Socket } from 'socket.io-client';
 import { renewIfOutdated } from './freshness';
+import { createPresenceNews } from './presence';
 import { isKnown, present, presentNow } from './presenter';
 import { ServerClock } from './serverClock';
 import { forgetSession, saveSession } from './sessionStorage';
@@ -364,13 +365,24 @@ socket.on('game:update', (update) => {
   setState({ clockOffset: hearClock(update.serverNow), idleAt: update.idleAt });
   present(update);
 });
+const presenceNews = createPresenceNews((playerId, news) => {
+  // Entre a queda e o aviso, esta tela pode ter mudado de sala ou aberto um replay.
+  const { room, local } = getState();
+  const player = room?.players.find(({ id }) => id === playerId);
+  if (!player || local) return;
+  if (news === 'BACK') toast(`${player.name} voltou para a partida.`, 'success');
+  else if (!player.connected) toast(`${player.name} perdeu a conexão. O lugar fica guardado.`);
+});
 socket.on('player:presence', ({ playerId, kind }) => {
   const { session, room, local } = getState();
   const name = room?.players.find((player) => player.id === playerId)?.name;
   if (!name || playerId === session?.playerId || local) return;
-  if (kind === 'DISCONNECTED') toast(`${name} perdeu a conexão. O lugar fica guardado.`);
-  if (kind === 'RECONNECTED') toast(`${name} voltou para a partida.`, 'success');
-  if (kind === 'LEFT') toast(`${name} saiu da sala.`);
+  if (kind === 'DISCONNECTED') presenceNews.dropped(playerId);
+  if (kind === 'RECONNECTED') presenceNews.returned(playerId);
+  if (kind === 'LEFT') {
+    presenceNews.left(playerId);
+    toast(`${name} saiu da sala.`);
+  }
 });
 socket.on('player:reaction', ({ playerId, reaction }) => {
   const { room, local } = getState();

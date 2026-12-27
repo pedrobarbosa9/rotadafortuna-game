@@ -57,6 +57,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - No fim do turno, uma frase só diz o que construir e por quê, no lugar de uma frase e uma dica quase iguais.
 - No celular, a proposta que você enviou fica em "Negociar", com um número no botão. Antes, para cancelar, era preciso achá-la no menu. O atalho de trocas não sugere de novo a que ainda espera resposta.
 - O selo "Na detenção" some no instante em que a pessoa sai, e não corta mais o nome dela.
+- No computador, o lobby mostra o nome inteiro de quem está em cada vaga, e o tabuleiro fica centralizado também em janelas estreitas.
+- A mesa só avisa por escrito que alguém caiu se a pessoa ficar mais de 10 segundos fora. Uma tela que apaga por um instante aparece só no cartão dela.
 - **Os dados têm a cor de quem joga.**
 - No computador, o lobby ficou mais curto: as opções da sala vão para baixo de "Iniciar partida", onde sobrava espaço.
 - A festa que muda de lugar tem um som curto, de tamborim e surdo.

@@ -243,6 +243,8 @@
     border-radius: 14px;
     background: var(--color-papel);
     color: var(--color-tinta);
+    /* Uma janela aberta de dentro de um painel herdaria o texto centralizado dele, com o título à esquerda. */
+    text-align: start;
     overflow: auto;
     overscroll-behavior: contain;
   }

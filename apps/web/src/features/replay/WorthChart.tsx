@@ -90,14 +90,14 @@ export function WorthChart({ worth, last, turnStarts, position, onPick, height, 
           {[scale.base, ...scale.ticks].map((tick, i) => (
             <div key={tick} className="absolute inset-x-0 border-t border-mesa-linha" style={{ top: y(tick) }}>
               {tick > 0 && (
-                <span className={`absolute left-0 text-[0.65rem] leading-tight text-nevoa ${i === 0 ? 'bottom-0' : 'top-0'}`}>{formatMoneyShort(tick)}</span>
+                <span className={`absolute left-2 text-[0.65rem] leading-tight text-nevoa ${i === 0 ? 'bottom-0' : 'top-0'}`}>{formatMoneyShort(tick)}</span>
               )}
             </div>
           ))}
           {/* Enquanto ninguém chega perto, a meta fica acima do desenho, e não o achata. */}
           {worthGoal !== null && worthGoal < scale.top && (
             <div className="absolute inset-x-0 border-t border-dashed border-ouro" style={{ top: y(worthGoal) }}>
-              <span className="absolute top-0 left-10 text-[0.65rem] leading-tight font-bold text-ouro">meta</span>
+              <span className="absolute top-0 left-12 text-[0.65rem] leading-tight font-bold text-ouro">meta</span>
             </div>
           )}
           <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" aria-hidden="true">

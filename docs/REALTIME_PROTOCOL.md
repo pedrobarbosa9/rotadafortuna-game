@@ -62,7 +62,7 @@ Os tipos de ação estão em `packages/shared/src/actions.ts`. A especificação
 | --- | --- |
 | `room:update` | Sala, participantes, conexão, prazo de abandono, quantos assistem (`spectators`) e quem é bot (`isBot`) ou está sendo jogado por um (`playedByBot`) e quantas partidas cada um venceu na sala (`wins`) |
 | `game:update` | Estado público, eventos novos, destaques da partida (só no fim), `idleAt` e relógio do servidor |
-| `player:presence` | Caiu, voltou ou saiu, durante a partida |
+| `player:presence` | Caiu, voltou ou saiu, durante a partida. A interface só escreve um aviso se a queda passar de 10 segundos |
 | `player:reaction` `{ playerId, reaction }` | Alguém reagiu. Não é gravada, e quem chega depois não a recebe |
 | `session:replaced` | A mesma identidade foi aberta em outro lugar. A página que o recebe se desconecta e não tenta voltar sozinha: na próxima queda ela tomaria o lugar de quem está jogando |
 | `session:removed` `{ reason }` | Só para quem perdeu o lugar com a página aberta: `KICKED` (tirado do lobby) ou `IDLE` (a mesa seguiu sem a pessoa). Para quem assiste: `SPECTATORS_OFF` (o anfitrião fechou a sala à plateia) ou `CLOSED` (a sala acabou) |

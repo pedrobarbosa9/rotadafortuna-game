@@ -69,7 +69,16 @@ function RollRisk({ isRolling }: { isRolling: boolean }) {
   const me = useMe()!;
   const text = useMemo(() => riskText(game, me.id), [game, me.id]);
   if (!text) return null;
-  return <p className={`mx-auto mt-2 max-w-xs text-sm leading-snug text-balance text-white/95 mesa:max-w-60 ${isRolling ? 'invisible' : ''}`}>{text}</p>;
+  return (
+    <p className={`mx-auto mt-2 max-w-xs text-sm leading-snug text-balance text-white/95 ${isRolling ? 'invisible' : ''}`}>
+      {/* Uma frase por linha: corridas, a segunda começava no fim da primeira. */}
+      {text.split(/(?<=\.) /).map((sentence) => (
+        <span key={sentence} className="block">
+          {sentence}{' '}
+        </span>
+      ))}
+    </p>
+  );
 }
 
 export function JailPanel({ onManage }: PanelProps) {

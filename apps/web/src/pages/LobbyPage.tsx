@@ -1,5 +1,5 @@
 import { MIN_PLAYERS, type BotLevel, type RoomPlayerView, type RoomView } from '@rota/shared';
-import { Bot, Check, Copy, Crown, Lock, LogOut, QrCode, Share2, Trophy, WifiOff } from 'lucide-react';
+import { Bot, Check, Copy, Crown, Lock, LogOut, QrCode, Share2, Trophy, WifiOff, X } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmTap } from '../components/ConfirmTap';
 import { Logo } from '../components/art/Logo';
@@ -207,11 +207,11 @@ function Seat({ player, isHost, isMe, canRemove, botLevel }: SeatProps) {
   const status = player.isBot ? botLabel(player.name, botLevel) : !player.connected ? 'Sem conexão' : isHost ? 'Anfitrião' : player.ready ? 'Pronto' : 'Escolhendo';
   return (
     <li
-      className="sobre-papel flex min-h-20 items-center gap-3 rounded-xl bg-papel py-2 pr-4 pl-3 text-tinta"
+      className="sobre-papel flex min-h-20 items-center gap-3 rounded-xl bg-papel py-2 pr-4 pl-3 text-tinta sm:gap-2.5 sm:pr-3"
       style={{ boxShadow: `inset 8px 0 0 ${PLAYER_HEX[player.color]}` }}
       data-participante={player.name}
     >
-      <PawnIcon pawn={player.pawn} color={player.color} className="ml-1.5 size-14 shrink-0" />
+      <PawnIcon pawn={player.pawn} color={player.color} className="ml-1.5 size-14 shrink-0 sm:size-12" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-lg leading-tight font-extrabold">
           {player.name}
@@ -233,7 +233,9 @@ function Seat({ player, isHost, isMe, canRemove, botLevel }: SeatProps) {
       </div>
       {canRemove && player.connected && (
         <ConfirmTap className="botao botao-papel botao-compacto" disabled={pending} onConfirm={() => run(() => kickPlayer(player.id))}>
-          <span>
+          {/* Em duas colunas, a palavra não deixava lugar para o nome de quem ocupa a vaga. */}
+          <X className="hidden size-4 sm:block" aria-hidden="true" />
+          <span className="sm:sr-only">
             Remover<span className="sr-only"> {player.name}</span>
           </span>
         </ConfirmTap>

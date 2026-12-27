@@ -24,6 +24,8 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
   const reason = debt.propertyId && rentReason(game.ruleset.economy, debt);
   // O que a mesa venderia por ela, pelos mesmos passos que o servidor vai dar.
   const plan = useMemo(() => summarize(previewRaise(game, me.id), game.ruleset.economy, 'present'), [game, me.id]);
+  // Só nomes completam a frase; com "Hipotecas: …" na frente, são outra.
+  const places = plan?.places && (plan.places.includes(':') ? `. ${plan.places}` : `: ${plan.places}`);
   const isAutomatic = missing > 0 && raiseAndPay.allowed && plan !== null;
 
   return (
@@ -62,7 +64,8 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
         </p>
       )}
       {missing > 0 && !declareBankruptcy.allowed && <HintCard id="divida" />}
-      <div className="sticky bottom-0 mt-3 flex flex-wrap justify-center gap-2.5 bg-papel deitado:mt-2">
+      {/* Vai até a borda do painel: parada antes dela, deixava aparecer embaixo um fio do que rola por trás. */}
+      <div className="sticky -bottom-3.5 -mb-3.5 mt-3 flex flex-wrap justify-center gap-2.5 bg-papel pb-3.5 deitado:mt-2 mesa:-bottom-4 mesa:-mb-4 mesa:pb-4">
         {isAutomatic ? (
           <button type="button" className="botao botao-esmeralda" disabled={locked} onClick={() => setConfirming('raise')}>
             Resolver por mim
@@ -89,7 +92,7 @@ export function DebtPanel({ onTrade }: { onTrade: () => void }) {
       {confirming === 'raise' && isAutomatic && (
         <ConfirmModal
           title="Resolver por mim?"
-          text={`O jogo ${plan.deed}. ${plan.places && `${plan.places}. `}A dívida fica paga, e sobram ${formatMoney(me.cash + (plan.amount ?? 0) - debt.amount)}.`}
+          text={`O jogo ${plan.deed}${places}. A dívida fica paga, e sobram ${formatMoney(me.cash + (plan.amount ?? 0) - debt.amount)}.`}
           confirmLabel="Resolver e pagar"
           cancelLabel="Quero escolher"
           onClose={() => setConfirming(null)}

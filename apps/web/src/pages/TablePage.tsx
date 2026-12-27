@@ -149,7 +149,7 @@ function DeskTable({ canTrade, openSpace, openPlayer, openTrade, openBuild, show
         {isReacting && <ReactionPicker onClose={() => setIsReacting(false)} />}
       </aside>
 
-      <section aria-label="Tabuleiro" className="aspect-square h-[calc(100dvh-2.2rem)] max-w-[calc(100vw-34rem)] self-center">
+      <section aria-label="Tabuleiro" className="aspect-square w-[min(calc(100dvh-2.2rem),calc(100vw-34rem))] self-center">
         <TableBoard onSelect={openSpace}>
           <div data-decisao tabIndex={-1} className="relative flex h-full flex-col items-center justify-evenly gap-2 p-4">
             <TopicHelp topic="tabuleiro" className="absolute! top-[1.5cqw] right-[1.5cqw]" />

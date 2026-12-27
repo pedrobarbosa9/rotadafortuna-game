@@ -223,7 +223,9 @@ test('quem fecha o navegador pode voltar, e quem some pode ser removido', async 
   await returned.page.goto(`/#/sala/${code}`);
   await returned.button(`Voltar como ${first.name}`).click();
   await expect(returned.button('Lançar dados')).toBeVisible();
-  await expect(second.page.getByText(`${first.name} voltou para a partida.`)).toBeVisible();
+  // Voltou logo: o cartão dela já mostrou a queda e a volta, e um aviso escrito por cima da mesa seria demais.
+  await expect(second.page.locator(`[data-jogador="${first.name}"]`).getByLabel('Sem conexão')).toHaveCount(0);
+  await expect(second.page.getByText(/voltou para a partida|O lugar fica guardado/)).toHaveCount(0);
 
   await returned.page.close();
   // Um clique só não elimina ninguém: a pergunta some sozinha, e a pessoa continua na partida.

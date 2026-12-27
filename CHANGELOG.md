@@ -53,6 +53,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 
 - **O dia passa na mesa:** o cenário do centro vira tarde e noite, com lua e janelas acesas, conforme as rodadas.
 - **Os dados têm a cor de quem joga.**
+- No computador, o lobby ficou mais curto: as opções da sala vão para baixo de "Iniciar partida", onde sobrava espaço.
 - A festa que muda de lugar tem um som curto, de tamborim e surdo.
 - Os cantos do tabuleiro ganham desenho na faixa do celular, e a janela de cada casa mostra o mesmo desenho.
 - Antes de lançar os dados, "Construir" aparece quando dá para construir. No celular, os botões do fim do turno não cobrem mais o tabuleiro.

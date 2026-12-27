@@ -146,21 +146,25 @@ export function LobbyPage({ room, myId }: { room: RoomView; myId: string }) {
               </>
             )}
           </section>
+
+          {/* No computador, embaixo do botão, onde sobra lugar. No celular, depois das regras do jogo, que pesam mais. */}
+          {isHost && (
+            <div className="order-1">
+              <RoomOptions
+                settings={room.settings}
+                hasPassword={room.hasPassword}
+                playerCount={room.players.length}
+                hasBots={room.players.some((player) => player.isBot)}
+                code={room.code}
+                spectators={room.spectators}
+              />
+            </div>
+          )}
         </div>
 
         <div className="space-y-4 sm:space-y-5">
           <PieceEditor key={me.name} me={me} others={others} />
           <TableRulesCard settings={room.settings} isHost={isHost} code={room.code} spectators={room.spectators} />
-          {isHost && (
-            <RoomOptions
-              settings={room.settings}
-              hasPassword={room.hasPassword}
-              playerCount={room.players.length}
-              hasBots={room.players.some((player) => player.isBot)}
-              code={room.code}
-              spectators={room.spectators}
-            />
-          )}
         </div>
       </div>
     </main>

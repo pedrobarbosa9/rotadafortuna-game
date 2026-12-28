@@ -2,15 +2,15 @@
 
 O que foi escolhido, por quê, e o que se perdeu com isso. As decisões de regra estão em [RULEBOOK.md](RULEBOOK.md), marcadas como **Decisão**; aqui ficam as técnicas e de produto.
 
-O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (176) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
+O número é a ordem em que cada uma foi tomada e não muda: comentários no código e outros documentos citam por ele. Para acrescentar, use o próximo número (180) no assunto certo. Uma decisão revista ganha texto novo no mesmo número.
 
 - [Mecanismo e regras](#mecanismo-e-regras): 22
 - [Estado gravado, histórico e replay](#estado-gravado-histórico-e-replay): 11
 - [Salas, sessão e presença](#salas-sessão-e-presença): 20
 - [Rede e tempo](#rede-e-tempo): 10
-- [Segurança e privacidade](#segurança-e-privacidade): 14
-- [Bots e equilíbrio](#bots-e-equilíbrio): 13
-- [Interface da mesa](#interface-da-mesa): 41
+- [Segurança e privacidade](#segurança-e-privacidade): 17
+- [Bots e equilíbrio](#bots-e-equilíbrio): 14
+- [Interface da mesa](#interface-da-mesa): 43
 - [Aparelhos, instalação e avisos](#aparelhos-instalação-e-avisos): 22
 - [Operação](#operação): 5
 - [Ferramentas, testes e dependências](#ferramentas-testes-e-dependências): 15
@@ -112,6 +112,9 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 | 60 | Senha da sala com `scrypt`, do próprio Node, e não argon2id ou bcrypt | O argon2id é a primeira indicação da OWASP, mas pediria uma dependência com código nativo. O `scrypt` já está no Node, roda fora do laço de eventos e está na mesma lista, com o custo usado aqui (N = 2¹⁴, r = 8, p = 5). O bcrypt corta a senha em 72 bytes. O custo fica gravado junto do hash e pode subir depois |
 | 61 | Em sala com senha, a prévia não mostra nomes, regras nem vagas, mas continua dizendo que a sala existe | Esconder a existência faria a senha errada responder "sala não encontrada", e quem errou uma letra procuraria o erro no código. O que a senha protege é quem está na mesa |
 | 62 | O limite de senhas por sala pode deixar um convidado esperando enquanto alguém ataca | Sem ele, bastaria dividir os chutes entre muitos endereços. Quem já está na sala não é afetado, e o anfitrião pode tirar a senha ou abrir outra sala |
+| 177 | Os erros de senha contam por sala e endereço, e a sala repõe só 2 tentativas por minuto | Contados só por endereço, acertar a senha de uma sala própria perdoava os erros na alheia: um computador testava 10.800 senhas por dia, e agora testa 300. Mil endereços juntos testam 2.900, menos de um terço das senhas de quatro números. O preço é o da decisão 62: dez endereços bastam para fazer um convidado esperar |
+| 178 | Senhas óbvias ("1234", "0000", "senha") são recusadas ao criar | São as primeiras de qualquer lista, e nenhum limite de tentativas protege contra um chute que acerta de primeira. É o que o NIST pede no lugar de exigir maiúsculas e símbolos. Salas que já tinham uma continuam com ela |
+| 179 | Quem manda mensagens demais tem a conexão cortada na hora, mesmo que sejam mensagens que o jogo ignora | O limite antigo só contava eventos do jogo. Com quatro conexões, pedir sem parar uma "sala" do protocolo que não existe parava todas as mesas |
 | 73 | Sem token, `/metrics` recusa também quem chega de `127.0.0.1` com marca de proxy ou outro nome de site | O nginx e o Cloudflare Tunnel rodam na mesma máquina: por eles, a internet inteira chega do endereço local. Olhar só o endereço publicaria os números |
 | 74 | O código da sala vai depois do `#` no endereço | O navegador não envia essa parte a ninguém, então nenhum proxy, túnel ou registro no caminho a vê. Os links antigos, com o código no caminho, continuam abrindo e viram o novo formato na hora |
 | 75 | Os apelidos são apagados do log pelo contexto da sala, e não por um padrão de texto | Um padrão genérico apagaria palavras comuns e deixaria passar apelidos incomuns. O custo: um apelido igual a uma palavra da mensagem a troca também, e um erro fora de qualquer sala não tem lista para consultar |
@@ -244,7 +247,9 @@ O número é a ordem em que cada uma foi tomada e não muda: comentários no có
 
 ## Vulnerabilidades de dependências
 
-Situação em 27/12/2026: `npm audit` e `npm audit --omit=dev` sem ocorrências, com quatro versões fixadas em `overrides`, no `package.json`: duas chegam pelo `prisma` e duas pelo Stryker. Ao atualizar um deles, retire as dele e veja se o `npm audit` continua limpo.
+Situação em 28/12/2026: `npm audit` e `npm audit --omit=dev` sem ocorrências, com quatro versões fixadas em `overrides`, no `package.json`: duas chegam pelo `prisma` e duas pelo Stryker. Ao atualizar um deles, retire as dele e veja se o `npm audit` continua limpo.
+
+**`engine.io`** (queda do servidor por uma conexão cortada no meio do aperto de mão, CVE-2026-160211, publicada em 26/12/2026). Atinge até a 6.6.13, a mais nova e a que usamos, e o `npm audit` ainda não a conhece. Só há brecha quando a conferência da conexão demora, e a nossa é imediata: 3.000 quedas não derrubaram o servidor. Mesmo assim `surviveBrokenUpgrades` fecha o intervalo. Quando sair uma versão corrigida, atualize.
 
 **`minimatch` e `qs`** (travamento com entradas feitas para isso, GHSA-g3hv-75wg-m249 e GHSA-q8mj-m7cp-5q26, entre outras). Vêm com o `@stryker-mutator/core`, que só roda nos testes de mutação e nunca chega ao servidor. O Stryker 10.2.0 pede `minimatch` 10, que não tem conserto. Com a 11.0.19 a rodada completa funciona igual.
 

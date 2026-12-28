@@ -249,7 +249,17 @@ describe('sala com senha', () => {
     expect(await refusal('ab\u0007cd')).toMatch(/^INVALID_PAYLOAD .*não aparece/);
     expect(await refusal('a'.repeat(65))).toMatch(/^INVALID_PAYLOAD .*no máximo 64/);
     expect(await refusal('a'.repeat(5_000))).toMatch(/^INVALID_PAYLOAD .*no máximo 64/);
-    for (const fine of ['1234', 'a'.repeat(64), 'dois mundos', '🎲🎲🎲🎲']) expect(await refusal(fine)).toBe('ACEITA');
+    for (const fine of ['4829', 'serra e mar '.repeat(6).slice(0, 64), 'dois mundos', '🎲🏆🎯🎪']) expect(await refusal(fine)).toBe('ACEITA');
+  });
+
+  it('recusa a senha que alguém tentaria primeiro, e aceita as outras curtas', async () => {
+    const ana = await server.client();
+    await ana.create('Ana');
+    for (const obvious of ['1234', '0000', '1212', '4321', '7890', '123456', 'abcd', 'AAAA', 'Senha', 'rota da fortuna']) {
+      const ack = await ana.send('room:password', { password: obvious });
+      expect([obvious, ack.ok ? 'ACEITA' : ack.error.message]).toEqual([obvious, expect.stringContaining('primeiras que alguém tentaria')]);
+    }
+    for (const fine of ['4829', 'caju', 'mar aberto', '1235', 'pão de queijo']) await ana.ok('room:password', { password: fine });
   });
 
   it('o anfitrião troca e tira a senha no lobby, sem mexer com quem já entrou', async () => {

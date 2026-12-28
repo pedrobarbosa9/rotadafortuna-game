@@ -65,8 +65,11 @@ type RawListener = (...args: unknown[]) => void;
 /** Conexão do transporte, abaixo do evento "connection" do jogo. */
 interface Connection {
   request: IncomingMessage;
+  /** Só o WebSocket tem `socket`. */
+  readonly transport: { socket?: { terminate(): void } };
+  on(event: 'packet', listener: () => void): void;
   once(event: 'close', listener: () => void): void;
-  close(): void;
+  close(discard?: boolean): void;
 }
 
 /** O que falta enviar a uma conexão. A biblioteca não o declara. */
@@ -82,6 +85,12 @@ const MAX_MESSAGE_BYTES = 16 * 1024;
  */
 const MAX_QUEUED_MESSAGES = 64;
 const VIOLATIONS_BEFORE_DISCONNECT = 40;
+/**
+ * Tudo o que chega por uma conexão, inclusive o que o jogo ignora: eventos que não existem e avisos do próprio protocolo.
+ * Folgado o bastante para quem passa do limite de eventos ouvir primeiro que precisa ter calma.
+ */
+const PACKET_BURST = 150;
+const PACKETS_PER_SECOND = 40;
 const LAST_REPLIES_MS = 1_000;
 /** Jogadas que chegam aos outros com som ou cartão. */
 const callsTable = (action: GameAction): boolean => action.type === 'PROPOSE_TRADE' || (action.type === 'SET_FOR_SALE' && action.isOn);
@@ -142,6 +151,14 @@ export function createGateway(
     const address = addressOf(connection.request);
     open.add(connection);
     openByAddress.set(address, (openByAddress.get(address) ?? 0) + 1);
+    const packets = new TokenBucket(PACKET_BURST * config.rateLimitFactor, PACKETS_PER_SECOND * config.rateLimitFactor);
+    connection.on('packet', () => {
+      if (packets.take()) return;
+      metrics.floods.inc();
+      connection.close(true);
+      // Fechar com educação espera a resposta do outro lado, e até lá ele continuaria mandando.
+      connection.transport.socket?.terminate();
+    });
     connection.once('close', () => {
       open.delete(connection);
       const left = openByAddress.get(address)! - 1;
@@ -195,6 +212,8 @@ export function createGateway(
   // Criar salas é caro; tentar códigos é o caminho de quem quer adivinhar convites.
   const createLimiter = new KeyedRateLimiter(10 * factor, (1 / 30) * factor);
   const codeLimiter = new KeyedRateLimiter(30 * factor, 0.5 * factor);
+  // Cifrar uma senha custa um décimo de segundo de processador.
+  const newPasswordLimiter = new KeyedRateLimiter(5 * factor, (1 / 15) * factor);
 
   // Uma reação a cada 2 segundos por pessoa, e 20 por minuto na sala: animam a mesa, e não a tomam.
   const reactionLimiter = new KeyedRateLimiter(factor, 0.5 * factor);
@@ -463,9 +482,10 @@ export function createGateway(
     );
     on('room:bot-pace', botPaceSchema, ({ botDelayMs }) => inRoom((room, playerId) => rooms.updateBotPace(room, playerId, botDelayMs)));
     on('room:bot-level', botLevelSchema, ({ botLevel }) => inRoom((room, playerId) => rooms.updateBotLevel(room, playerId, botLevel)));
-    on('room:password', roomPasswordSchema, ({ password }) =>
-      inRoom((room, playerId) => rooms.updatePassword(room, playerId, password)),
-    );
+    on('room:password', roomPasswordSchema, ({ password }) => {
+      if (password !== null) throttle(newPasswordLimiter, socket);
+      return inRoom((room, playerId) => rooms.updatePassword(room, playerId, password));
+    });
     on('player:update', updatePlayerSchema, (changes) =>
       inRoom((room, playerId) => rooms.updatePlayer(room, playerId, changes)),
     );
@@ -537,6 +557,7 @@ export function createGateway(
     sweep() {
       createLimiter.sweep();
       codeLimiter.sweep();
+      newPasswordLimiter.sweep();
       reactionLimiter.sweep();
       callLimiter.sweep();
       notices.sweep();

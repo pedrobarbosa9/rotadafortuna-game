@@ -45,6 +45,7 @@ export class Metrics {
   readonly clockRetries = this.counter('rota_clock_retries_total', 'Vezes em que um relógio não pôde ser gravado e ficou para tentar de novo.');
   readonly reconnects = this.counter('rota_reconnects_total', 'Voltas a uma sala com o token guardado.');
   readonly clientErrors = this.counter('rota_client_errors_total', 'Avisos de tela quebrada aceitos.');
+  readonly floods = this.counter('rota_flooding_connections_total', 'Conexões cortadas por mandar mensagens demais.');
   readonly slowConnections = this.counter('rota_slow_connections_total', 'Conexões fechadas por acumular mensagens que não conseguiam receber.');
   private readonly clockGap = new Histogram({
     name: 'rota_clock_gap_seconds',

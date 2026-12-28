@@ -11,6 +11,18 @@ describe('endereço de quem conecta', () => {
     expect(proxied('2001:db8:9:9::1,198.51.100.10')).toBe('198.51.100.10');
   });
 
+  it('a porta que alguns proxies escrevem junto não faz de cada conexão outra pessoa', () => {
+    expect(proxied('198.51.100.10:5678')).toBe('198.51.100.10');
+    expect(proxied('[2001:db8:1:2::1]:443')).toBe(proxied('2001:db8:1:2::1'));
+  });
+
+  it('quem chega direto da internet não é o proxy: o cabeçalho dele não vale nada', () => {
+    const from = (peer: string): string => clientAddress({ 'x-forwarded-for': '203.0.113.1' }, peer, true);
+    for (const stranger of ['198.51.100.10', '::ffff:198.51.100.10', '172.32.0.1', '11.0.0.1']) expect(from(stranger)).toBe(direct(stranger));
+    expect(from('2001:db8:1:2::1')).toBe(direct('2001:db8:1:2::1'));
+    for (const proxy of ['127.0.0.1', '::1', '::ffff:127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.0.2', 'fd00::1', 'fe80::1%eth0']) expect(from(proxy)).toBe('203.0.113.1');
+  });
+
   it('sem proxy confiável, ignora o cabeçalho', () => {
     expect(clientAddress({ 'x-forwarded-for': '203.0.113.1' }, '198.51.100.10', false)).toBe('198.51.100.10');
   });
@@ -37,7 +49,8 @@ describe('endereço de quem conecta', () => {
   });
 
   it('um valor que não é endereço não derruba o servidor', () => {
-    for (const odd of ['', 'unknown', '[2001:db8::1]:443', '1.2.3.4:5678']) expect(proxied(odd)).toBe(odd);
+    // Sem um endereço de verdade, todos contam como um só: o do proxy.
+    for (const odd of ['', 'unknown', 'a'.repeat(200), '1.2.3.4.5']) expect(proxied(odd)).toBe('127.0.0.1');
     expect(direct(undefined)).toBe('');
   });
 });

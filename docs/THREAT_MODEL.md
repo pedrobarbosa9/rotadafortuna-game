@@ -31,6 +31,8 @@ As letras são do STRIDE: **S** se passar por outro, **T** adulterar, **R** nega
 | I | Pedir o replay no meio da partida, que diria os sorteios | Só depois do fim |
 | I | Receber a ordem dos baralhos ou o token alheio | `toPublicState` e `RoomView`. Todo teste de servidor confere cada aviso contra um esquema que recusa campo a mais |
 | D | Uma conexão ocupando vários lugares, para prender salas na memória | Ela ocupa só o último que pediu. O anterior é solto na hora |
+| D | Enxurrada do que o jogo ignora: eventos inventados, salas do protocolo que não existem | Tudo o que chega conta, e a conexão é cortada sem esperar resposta |
+| D | Cair no meio do aperto de mão, para um erro sem dono derrubar o processo | `surviveBrokenUpgrades` |
 | D | Mensagem enorme, enxurrada, conexão muda, conexão que não lê o que recebe | 16 KB por mensagem, frequência por conexão, 60 conexões por endereço, contagem antes do jogo, e quem acumula 64 mensagens sem receber é desconectado |
 | E | Usar um comando do anfitrião | `NOT_HOST`, conferido na fila da sala |
 
@@ -45,6 +47,8 @@ As letras são do STRIDE: **S** se passar por outro, **T** adulterar, **R** nega
 | I | Erro que mostra a pilha | `plainErrors`: o detalhe fica no log |
 | I | Ler `/metrics` de fora | Sem token, só esta máquina, e nunca através de um proxy ou túnel. Com `METRICS_TOKEN`, ele é exigido de todos. Quem não pode vê o 404 de um endereço que não existe |
 | D | Encher o log por `/api/client-error` | 4 KB por aviso, 3 por endereço e 30 no servidor inteiro, e a origem precisa ser a página |
+| I | Ler o banco pelo servidor de desenvolvimento, que atende a rede local | `npm run dev` só entrega `apps/web`, `packages` e `node_modules` |
+| S | Inventar o próprio endereço para escapar dos limites | `X-Forwarded-For` só vale com `TRUST_PROXY=true` e vindo desta máquina ou da rede dela, e só o último item |
 | D | Outro site abrindo conexões pelo navegador de quem o visita | Origem conferida no aperto de mão |
 
 ### Banco e cópias
@@ -131,10 +135,11 @@ Propostas e placas "Vende-se" chamam a atenção dos outros, com som ou cartão,
 
 | | Ameaça | Defesa |
 | --- | --- | --- |
-| S | Testar senhas | Limite por endereço, com espera que dobra, e outro por sala |
+| S | Testar senhas | Limite por endereço, com espera que dobra e que só perdoa quem acerta naquela sala, e outro por sala. Um endereço testa 300 por dia; todos juntos, 2.900 |
+| S | Acertar de primeira | "1234", "0000", "senha" e parecidas são recusadas ao criar |
 | I | Saber quem está na mesa sem a senha | A prévia só diz que a sala existe e tem senha |
 | I | Ler a senha no banco ou na tela | `scrypt` com sal. Ela não volta para ninguém |
-| D | Gastar o processador com senhas | O `scrypt` roda fora do laço de eventos e o limite vem antes dele |
+| D | Gastar o processador com senhas | O `scrypt` roda fora do laço de eventos, no máximo dois por vez, e o limite vem antes dele, para conferir e para criar |
 
 ### Poderes do anfitrião
 

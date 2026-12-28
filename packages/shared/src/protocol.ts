@@ -69,6 +69,18 @@ export const roomCodeSchema = z
 /** Duas teclas diferentes podem escrever o mesmo "é". Sem isto, a senha certa seria recusada em outro aparelho. */
 const samePassword = (value: string): string => value.normalize('NFC');
 
+/** As mais comuns em português que as regras abaixo não pegam. */
+const COMMON_PASSWORDS = new Set(['senha', 'senha123', 'password', 'qwerty', 'asdf', 'admin', 'teste', 'jogo', 'rota', 'fortuna', 'rotadafortuna', 'brasil', 'amor', 'abc123', '1q2w3e4r', '2580', '1122']);
+
+/** O que alguém tentaria antes de qualquer outra coisa: "1111", "1212", "1234", "4321", "abcd", "senha". Contra isto, limite de tentativas nenhum resolve. */
+function isObviousPassword(value: string): boolean {
+  const text = value.toLowerCase();
+  const steps = [...text].slice(1).map((letter, i) => letter.codePointAt(0)! - text.codePointAt(i)!);
+  // Depois do 9, o teclado continua no 0.
+  const climbs = (step: number): boolean => steps.every((item) => item === step || item === -9 * step);
+  return climbs(1) || climbs(-1) || /^(.{1,2})\1+$/u.test(text) || COMMON_PASSWORDS.has(text.replace(/\s/g, ''));
+}
+
 /** Senha nova, escolhida pelo anfitrião. Recusar é melhor que consertar: ele vai ditá-la a outras pessoas. */
 export const newRoomPasswordSchema = z
   .string()
@@ -80,7 +92,8 @@ export const newRoomPasswordSchema = z
       .refine((value) => value === value.trim(), 'A senha não pode começar nem terminar com espaço.')
       .refine((value) => !/\p{Cc}/u.test(value), 'A senha tem um caractere que não aparece. Digite de novo.')
       .min(ROOM_PASSWORD.min, `Use uma senha com pelo menos ${ROOM_PASSWORD.min} caracteres.`)
-      .max(ROOM_PASSWORD.max, `Use no máximo ${ROOM_PASSWORD.max} caracteres na senha.`),
+      .max(ROOM_PASSWORD.max, `Use no máximo ${ROOM_PASSWORD.max} caracteres na senha.`)
+      .refine((value) => !isObviousPassword(value), 'Essa senha é uma das primeiras que alguém tentaria. Escolha outra: duas palavras já bastam.'),
   );
 
 /** Senha digitada por quem entra. Só limita o tamanho: qualquer outro defeito é uma senha incorreta. */

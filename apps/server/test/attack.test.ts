@@ -218,6 +218,33 @@ describe('abuso de frequência e de cargo', () => {
     await until(() => flooder.socket.disconnected, 'desconexão de quem inunda');
   });
 
+  it('o que o jogo ignora também gasta: quem inunda é cortado, e a mesa não percebe', async () => {
+    await server.stop();
+    server = await new TestServer({ rateLimitFactor: 1 }).start();
+    const player = await server.client();
+    await player.create('Ana');
+    // Um evento que não existe, uma sala do protocolo que não existe, uma confirmação solta e um "pong" sem "ping".
+    for (const message of ['42["nada",1]', '40/outra,', '43999[1]', '3']) {
+      const flooder = await server.client();
+      const { transport } = flooder.socket.io.engine as unknown as { transport: { ws: { send(text: string): void } } };
+      for (let i = 0; i < 400; i++) transport.ws.send(message);
+      await until(() => flooder.socket.disconnected, `corte de quem inunda com ${message}`);
+    }
+    await player.ok('game:sync');
+  });
+
+  it('trocar a senha da sala sem parar não ocupa o processador, e tirá-la é sempre permitido', async () => {
+    await server.stop();
+    server = await new TestServer({ rateLimitFactor: 1 }).start();
+    const host = await server.client();
+    await host.create('Ana');
+    const answers: string[] = [];
+    for (let i = 0; i < 8; i++) answers.push(await host.refused('room:password', { password: `serra ${i} acima` }));
+    expect(answers.slice(0, 5)).toEqual(Array(5).fill('ACEITO'));
+    expect(answers.at(-1)).toBe('RATE_LIMITED');
+    await host.ok('room:password', { password: null });
+  });
+
   it('ninguém enche a mesa de propostas nem de placas, e quem negocia de verdade não percebe o limite', async () => {
     await server.stop();
     server = await new TestServer({ rateLimitFactor: 1 }).start();

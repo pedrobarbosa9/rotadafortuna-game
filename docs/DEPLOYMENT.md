@@ -100,6 +100,7 @@ Só funcionam por `https`. Pelo endereço da rede local (`http://192.168...`) o 
 | `rota_clock_gap_seconds` | Vezes em que o computador dormiu ou teve a hora acertada, e por quanto tempo |
 | `rota_rooms_active`, `rota_rooms_loaded` | Salas com gente, e salas na memória |
 | `rota_sockets_connected`, `rota_reconnects_total`, `rota_slow_connections_total` | Conexões abertas, voltas com token e conexões fechadas por não darem conta |
+| `rota_flooding_connections_total` | Conexões cortadas por mandar mensagens demais. Passou de zero, alguém está atacando ou há um defeito na página |
 | `rota_auctions_active`, `rota_trades_pending` | Leilões e propostas em aberto |
 | `rota_client_errors_total` | Telas que quebraram |
 

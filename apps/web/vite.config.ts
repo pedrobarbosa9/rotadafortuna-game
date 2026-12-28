@@ -22,6 +22,8 @@ export default defineConfig({
     port: 5173,
     // Aceita conexões da rede local, para testar com celular e outros computadores.
     host: true,
+    // Por isso só entrega o que a página usa. O padrão é o projeto inteiro, e o banco, as cópias e o log moram nele.
+    fs: { allow: ['.', '../../packages', '../../node_modules'] },
     proxy: {
       '/socket.io': { target: server, ws: true },
       '/api': server,

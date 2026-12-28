@@ -148,12 +148,14 @@ O código da sala não passa por HTTP: a página o lê do endereço, depois do `
 | --- | --- |
 | Tamanho de mensagem | 16 KB. A maior intenção de verdade, uma troca com muitos títulos, não chega a 2 KB |
 | Mensagens à espera de uma conexão lenta | 64, cerca de 500 KB. Passou disto, ela é fechada e a página volta sozinha |
-| Mensagens por conexão | rajada de 40, depois 12 por segundo, inclusive malformadas ou sem pedido de confirmação |
+| Mensagens do jogo por conexão | rajada de 40, depois 12 por segundo, inclusive malformadas ou sem pedido de confirmação. Quem insiste é desconectado |
+| Tudo o que chega por uma conexão | rajada de 150, depois 40 por segundo, contando eventos que não existem e avisos do próprio protocolo. Passou disto, ela é cortada |
 | Conexões abertas por IP | 60 (`MAX_CONNECTIONS_PER_IP`). Em todos os limites por IP, uma rede IPv6 `/64` conta como um endereço só. O excesso recebe HTTP 403 com a explicação, que a página mostra |
 | Criação de salas por IP | rajada de 10, depois 2 por minuto |
 | Códigos consultados por IP | rajada de 30, depois 1 a cada 2 segundos |
-| Senhas testadas por IP | rajada de 10, depois 10 por minuto. A partir do quarto erro seguido, uma espera de 2 segundos que dobra a cada erro, até 5 minutos |
-| Senhas testadas por sala | rajada de 30, depois 30 por minuto, somando todos os endereços |
+| Senhas testadas por IP | rajada de 10, depois 10 por minuto. A partir do quarto erro seguido na mesma sala, uma espera de 2 segundos que dobra a cada erro, até 5 minutos. Uma hora sem errar, ou acertar, zera a conta daquela sala |
+| Senhas testadas por sala | rajada de 30, depois 2 por minuto, somando todos os endereços |
+| Senhas novas por IP | rajada de 5, depois 4 por minuto. Tirar a senha não conta |
 | Reações | 1 a cada 2 segundos por pessoa e 20 por minuto na sala |
 | Propostas de troca e placas "Vende-se" | rajada de 10 por pessoa, somadas, depois 1 a cada 4 segundos |
 | Pessoas assistindo | 10 por sala |

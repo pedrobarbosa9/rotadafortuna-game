@@ -10,6 +10,7 @@ import { RoomRepository } from './database/roomRepository';
 import { clientErrors } from './middleware/clientError';
 import { healthCheck } from './middleware/health';
 import { metricsRoute } from './middleware/metrics';
+import { surviveBrokenUpgrades } from './middleware/upgrade';
 import { plainErrors, robots, securityContact, securityHeaders, unknownAddress } from './middleware/security';
 import { precompressed } from './middleware/precompressed';
 import { cryptoRng } from './services/identity';
@@ -84,6 +85,7 @@ export async function startServer(config: ServerConfig, overrides: ServerOverrid
   app.use(plainErrors);
 
   const http = createServer(app);
+  surviveBrokenUpgrades(http);
   // O `closeAllConnections()` do Node não alcança as que viraram WebSocket.
   const connections = new Set<Socket>();
   http.on('connection', (connection: Socket) => {

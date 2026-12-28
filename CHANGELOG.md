@@ -43,6 +43,8 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - A limpeza dos 30 dias não apaga mais uma sala com gente dentro, e uma conexão que muda de sala não deixa um lugar preso na anterior.
 - A política de conteúdo só deixa a página falar com o servidor que a entregou.
 - Propostas de troca e placas têm um limite próprio por pessoa: ninguém mais faz o aparelho dos outros tocar sem parar.
+- **Segurança:** testar senhas de sala ficou 36 vezes mais lento para quem usava uma brecha, senhas óbvias como "1234" são recusadas ao criar, e quem inunda o servidor é cortado na hora. Antes, quatro conexões bastavam para parar todas as mesas.
+- **Segurança:** `npm run dev` não entrega mais o banco, as cópias e o log a quem estiver na mesma rede. O jogo no ar, pelo `npm start`, nunca os entregou.
 - **Nível dos bots:** espertos, como sempre, ou tranquilos, para aprender ou jogar leve. Escolha no lobby ou, se joga sozinho, em Preferências, no meio da partida.
 - Na janela de troca, os títulos que ajudam a outra pessoa a fechar um grupo vêm primeiro e dizem por quê. Oferecer um deles convence bem mais do que dinheiro.
 - Recusaram a sua proposta? Ela volta pronta para você melhorar, em vez de recomeçar pelo preço da escritura.

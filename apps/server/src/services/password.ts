@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
+import { SerialQueue } from './serialQueue';
 
 /**
  * Uma das combinações que a OWASP recomenda para o scrypt. São 16 MB e cerca de um décimo de segundo por senha,
@@ -8,10 +9,22 @@ const COST = { exponent: 14, blockSize: 8, parallelism: 5 };
 const SALT_BYTES = 16;
 const KEY_BYTES = 32;
 
-const derive = (password: string, salt: Buffer, options: ScryptOptions): Promise<Buffer> =>
-  new Promise((done, fail) => {
-    scrypt(password, salt, KEY_BYTES, options, (error, key) => (error ? fail(error) : done(key)));
-  });
+/**
+ * O Node tem quatro ajudantes para o que é demorado, e são os mesmos que leem os arquivos da página. As senhas ocupam no
+ * máximo dois: muitas de uma vez fazem fila entre si, e não param o site.
+ */
+const lanes = [new SerialQueue(), new SerialQueue()];
+let turn = 0;
+
+function derive(password: string, salt: Buffer, options: ScryptOptions): Promise<Buffer> {
+  turn = (turn + 1) % lanes.length;
+  return lanes[turn]!.run(
+    () =>
+      new Promise((done, fail) => {
+        scrypt(password, salt, KEY_BYTES, options, (error, key) => (error ? fail(error) : done(key)));
+      }),
+  );
+}
 
 /**
  * O custo vai junto, para poder subir um dia sem invalidar as senhas já guardadas. Em hexadecimal e com "-", o

@@ -30,6 +30,9 @@ const server = await startServer(config).catch((error: NodeJS.ErrnoException) =>
 logInfo(`${BRAND.name} ${BRAND.version} no ar em http://localhost:${server.port}`);
 // Em desenvolvimento a página vem do Vite, que mostra o próprio endereço de rede.
 const servesPage = import.meta.filename.endsWith('.js');
+if (config.trustProxy && !config.host) {
+  logInfo('Atenção: TRUST_PROXY=true sem HOST. Um aparelho da rede local pode inventar o próprio endereço e escapar dos limites. Use HOST=127.0.0.1.');
+}
 if (servesPage && !config.host) {
   for (const { address, family, internal } of Object.values(networkInterfaces()).flatMap((list) => list ?? [])) {
     if (family === 'IPv4' && !internal) logInfo(`Outros aparelhos da mesma rede: http://${address}:${server.port}`);

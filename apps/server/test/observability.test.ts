@@ -158,6 +158,7 @@ describe('métricas', () => {
       rota_trades_pending: 0,
       rota_clock_retries_total: 0,
       rota_slow_connections_total: 0,
+      rota_flooding_connections_total: 0,
       rota_clock_gap_seconds_count: 0,
     };
     for (const [name, value] of Object.entries(values)) expect([name, await read(name)]).toEqual([name, value]);

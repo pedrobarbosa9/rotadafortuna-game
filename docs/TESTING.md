@@ -77,6 +77,8 @@ Sockets reais e um banco temporário por teste.
 - `database`: isolamento entre as gravações de salas diferentes; cada jogada no disco antes de seguir; apelidos apagados que somem do arquivo e do `-wal`, sem travar o jogo nem mexer na espera das outras salas; backup tirado com o `-wal` ainda cheio
 - `audit`: a própria auditoria contábil, com o banco adulterado de propósito
 - `address`: quem conta como um só nos limites, atrás de proxy ou não; redes IPv6 e IPv4 dentro de IPv6
+- `passwordGate`: dias de tentativas de senha com o relógio acelerado, de um endereço e de muitos, inclusive com o truque de acertar em uma sala própria
+- `upgrade`: conexões que caem no meio do aperto de mão não derrubam o servidor
 - `operation`: saúde (no ar, com falha e com o banco travado), limite de conexões por IP com e sem proxy, desligamento com jogadas na fila e com aparelhos que não respondem, sinal no programa de verdade, janela do terminal fechada, programa morto de repente, defeito não tratado que vai para o log
 - `maintenance`: os scripts de operação de verdade: backup, `db:prune` (o que sai, o que fica, simulação e falta de confirmação), ensaio de restauração com cópia boa, estragada, velha e sem cópia, `db:check` com partidas de cada conjunto de regras, boas, estragadas e de versão futura, evento ilegível e regras de sala ilegíveis, `db:stats` sem apelidos nem códigos
 - `observability`: cabeçalhos de segurança, `robots.txt` e `security.txt`, métricas (valores, nada sobre quem joga, recusa de proxy e túnel, token), sala solta da memória que volta inteira, aviso de erro na página e seus limites, logs sem token, hash, código da sala nem apelido
@@ -118,6 +120,7 @@ Sockets reais e um banco temporário por teste.
 - `worthPlot`: escala, traço e marcas do gráfico do patrimônio
 - `cardArt`: toda carta tem um desenho, e nenhum se repete
 - `palette`: as cores dos jogadores não se confundem entre si, e a tinta se lê sobre todas
+- `devServer`: o servidor de desenvolvimento não entrega nada fora das pastas da página
 - `moneyFlight`: quantas cédulas voam por valor
 - `presence`: a queda curta não vira aviso, e a volta só é contada a quem soube da saída
 - `turnQueue`: quantos turnos faltam para a vez de cada um

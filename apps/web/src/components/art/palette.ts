@@ -12,8 +12,9 @@ export const GROUP_COLORS: Record<string, string> = {
   brasilia: '#2450c4',
 };
 
+/** O código `coral` é de quando esta cor era um coral. Hoje é laranja, e o código ficou por causa das partidas gravadas. */
 export const PLAYER_HEX: Record<PlayerColor, string> = {
-  coral: '#ee5a40',
+  coral: '#ff5500',
   ouro: '#f4b01f',
   esmeralda: '#1aa574',
   violeta: '#9063dd',
@@ -22,7 +23,7 @@ export const PLAYER_HEX: Record<PlayerColor, string> = {
 };
 
 export const COLOR_NAMES: Record<PlayerColor, string> = {
-  coral: 'Coral',
+  coral: 'Laranja',
   ouro: 'Ouro',
   esmeralda: 'Esmeralda',
   violeta: 'Violeta',

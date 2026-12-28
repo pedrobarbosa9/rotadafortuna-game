@@ -6,6 +6,7 @@ export type CardId = string;
 export type GroupId = string;
 export type TradeId = string;
 
+/** Códigos gravados em partidas, salas e replays: trocar um nome aqui impediria de abri-los. O tom e o nome na tela são de `palette.ts`. */
 export const PLAYER_COLORS = ['coral', 'ouro', 'esmeralda', 'violeta', 'celeste', 'rosa'] as const;
 export type PlayerColor = (typeof PLAYER_COLORS)[number];
 

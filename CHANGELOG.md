@@ -61,6 +61,7 @@ Quatro seções fixas por versão. **Regras** muda como se joga. **Formato da pa
 - A mesa só avisa por escrito que alguém caiu se a pessoa ficar mais de 10 segundos fora. Uma tela que apaga por um instante aparece só no cartão dela.
 - Um link discreto para uma doação opcional, na página inicial e no fim da partida. Ela não muda nada no jogo.
 - Em celular deitado e tablet, sobra mais tela para o lobby e para o tabuleiro.
+- A cor de jogador Coral virou **Laranja**. Quem já jogava com ela continua com o mesmo peão, no tom novo.
 - A imagem de "Compartilhar resultado" tem o visual da tela de vitória, com o peão de cada pessoa na classificação.
 - "Ver o tabuleiro", no fim da partida, mostra mesmo o tabuleiro, e não a janela que estava aberta antes ou o aviso de quem saiu.
 - Fechar essa janela com Esc, ou com o gesto de voltar no celular, não fecha mais também a tela de vitória.

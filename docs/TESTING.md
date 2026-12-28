@@ -117,6 +117,7 @@ Sockets reais e um banco temporário por teste.
 - `titleIncome`: os títulos que mais renderam, inclusive os que trocaram de mãos
 - `worthPlot`: escala, traço e marcas do gráfico do patrimônio
 - `cardArt`: toda carta tem um desenho, e nenhum se repete
+- `palette`: as cores dos jogadores não se confundem entre si, e a tinta se lê sobre todas
 - `moneyFlight`: quantas cédulas voam por valor
 - `presence`: a queda curta não vira aviso, e a volta só é contada a quem soube da saída
 - `turnQueue`: quantos turnos faltam para a vez de cada um

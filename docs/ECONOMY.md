@@ -77,13 +77,22 @@ Limites:
 
 | Jeito | Clássica, até restar um | Clássica, 30 min | Rápida, 30 min |
 | --- | --- | --- | --- |
-| Arrisca | 24% | 21% | 19% |
-| Negocia | 21% | 19% | 20% |
-| Guarda | 19% | 22% | 25% |
-| Poupa | 17% | 20% | 20% |
-| Equilibra | 20% | 18% | 18% |
+| Arrisca | 25% | 24% | 19% |
+| Negocia | 21% | 20% | 19% |
+| Guarda | 18% | 19% | 24% |
+| Poupa | 17% | 17% | 17% |
+| Equilibra | 20% | 20% | 21% |
 
 Nenhum é o fraco da mesa, e nenhum ganha em todas: arriscar rende na partida longa, e guardar títulos, na curta, que acaba por patrimônio.
+
+### De onde vêm os pesos dos bots
+
+Em 27/12/2026, cada um dos 14 pesos de `bot/tuning.ts` jogou um pouco acima e um pouco abaixo, em metade das cadeiras contra o bot de então: 1.600 partidas por variação, entre Clássica e Rápida, de dois e de quatro. As três melhores repetiram a prova em 4.000 partidas inéditas, porque entre 28 tentativas alguma sempre parece ganhar por sorte.
+
+- **Só uma se confirmou:** `hopeFree` de 0,75 para 0,55, com 53,3% das vitórias. O bot contava demais com títulos ainda livres para fechar um grupo.
+- **As outras duas não passaram de 51%.** Os demais pesos já estavam perto do melhor.
+- **Quatro ideias novas não ajudaram** (de 49% a 51%) e ficaram de fora: hipotecar para comprar qualquer título bom, segurar casas em vez de trocar por hotel, oferecer dois títulos ou pedir uma peça que só aproxima de um grupo, e mirar em quem lidera.
+- **As outras tabelas desta página continuam valendo:** duração, trocas, construções e vitórias por assento não mudaram além do ruído.
 
 ### O que uma pessoa ouve dos bots
 

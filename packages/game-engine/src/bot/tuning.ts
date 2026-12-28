@@ -13,7 +13,7 @@ export const TUNING = {
   titleWorth: 0.85,
   buildingWorth: 0.6,
   /** Chance de conseguir uma peça que falta: livre, dividida entre quem pode chegar antes, ou já com outra pessoa. */
-  hopeFree: 0.75,
+  hopeFree: 0.55,
   hopeOwned: 0.07,
   /** Quantos desvios acima do gasto esperado ficam guardados para aluguéis. */
   caution: 1,

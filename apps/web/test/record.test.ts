@@ -108,9 +108,12 @@ describe('minhas partidas', () => {
   });
 
   it('toda conquista é possível: aparece em partidas entre bots, ou pede várias partidas', () => {
-    const seen = new Set<string>();
-    for (let seed = 1; seed <= 12; seed++) {
-      let { state } = new TestGame({ players: seed % 2 ? 6 : 4 });
+    // As duas primeiras pedem várias partidas. A última, vencer sem construir, é rara entre bots: eles sempre constroem.
+    const unlikely = ['cinco-vitorias', 'veterano', 'sem-tijolo'];
+    const seen = new Set(unlikely);
+    for (let seed = 1; seed <= 60 && seen.size < ACHIEVEMENTS.length; seed++) {
+      // Com dois, a partida dura mais voltas; com seis, há mais trocas e hotéis.
+      let { state } = new TestGame({ players: [2, 4, 6][seed % 3] });
       const rng = seededRng(seed);
       for (let i = 0; i < 4_000 && state.phase !== 'GAME_OVER'; i++) {
         const { playerId, action } = chooseBotMove(state, rng);
@@ -121,6 +124,6 @@ describe('minhas partidas', () => {
         if (standing) for (const { id, isDone } of ACHIEVEMENTS) if (isDone({ game: state, me, standing, totals: { games: 1, wins: 1 } })) seen.add(id);
       }
     }
-    expect(ACHIEVEMENTS.map(({ id }) => id).filter((id) => !seen.has(id))).toEqual(['cinco-vitorias', 'veterano', 'sem-tijolo']);
+    expect(ACHIEVEMENTS.map(({ id }) => id).filter((id) => !seen.has(id))).toEqual([]);
   });
 });
